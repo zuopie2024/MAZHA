@@ -1,0 +1,22 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    # vendored from FlClash 0.9.2，保持原样以便后续 diff 上游
+    - lib/ui/icons/app_glyphs.dart
+    - build/**
+    - android/**
+  errors:
+    invalid_annotation_target: ignore
+
+linter:
+  rules:
+    prefer_single_quotes: true
+    sort_child_properties_last: true
+    prefer_const_constructors: true
+    prefer_final_locals: true
+    always_declare_return_types: true
+    unawaited_futures: true
+    # lib/ui 由 FlClash 原样搬运，下面几条会大面积误报，先关掉
+    public_member_api_docs: false
+    avoid_print: true

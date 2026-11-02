@@ -1,0 +1,69 @@
+name: m3_catvod
+description: M3CatVod - FlClash-like UI with CatVod spider core
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+  flutter: '>=3.47.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  material_ui: ^1.8.0
+  material_color_utilities: ^0.13.0
+  material_new_shapes: ^1.0.0
+  dynamic_color: ^2.1.0
+  animations: ^3.0.0
+  collection: ^1.19.1
+  emoji_regex: ^0.0.5
+  path_parsing: ^1.1.0
+  qr: ^4.0.0
+  super_sliver_list: ^0.4.1
+  freezed_annotation: ^3.1.0
+
+  flutter_riverpod: ^3.4.3
+  riverpod_annotation: ^4.0.7
+
+  dio: ^5.11.1
+  webview_flutter: ^4.13.0
+  html: ^0.15.4
+  intl: any
+  path_provider: ^2.1.6
+  shared_preferences: ^2.5.6
+  package_info_plus: ^10.2.2
+  cached_network_image: ^3.4.1
+  video_player: ^2.10.0
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.16.1
+  json_serializable: ^6.14.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/fonts/
+  shaders:
+    - shaders/liquid_glass.frag
+  fonts:
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit.ttf
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+    - family: Twemoji
+      fonts:
+        - asset: assets/fonts/Twemoji.Mozilla.ttf
+
+# 鏈満娌℃湁 CMake/NDK 缂栬瘧閾撅紝jni 鎻掍欢锛坧ath_provider_android / shared_preferences_android
+# pin android plugins without jni
+dependency_overrides:
+  path_provider_android: 2.2.23
+  shared_preferences_android: 2.4.28

@@ -1,0 +1,400 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/catvod/catvod_repository.dart';
+import 'package:m3_catvod/catvod/quark_tv_api.dart';
+import 'package:m3_catvod/common/haptics.dart';
+import 'package:m3_catvod/providers/app_providers.dart';
+import 'package:m3_catvod/providers/catvod_providers.dart';
+import 'package:m3_catvod/providers/subscription_providers.dart';
+import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/icons/app_glyphs.dart';
+import 'package:m3_catvod/ui/icons/glyph.dart';
+import 'package:m3_catvod/ui/icons/glyph_icon.dart';
+import 'package:m3_catvod/ui/pan/quark_drive_view.dart';
+import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
+import 'package:m3_catvod/ui/settings/player_settings_view.dart';
+import 'package:m3_catvod/ui/shape.dart';
+import 'package:m3_catvod/ui/shell/app_shell.dart';
+import 'package:m3_catvod/ui/subscription/subscription_view.dart';
+import 'package:m3_catvod/ui/surface.dart';
+import 'package:m3_catvod/ui/theme/theme_center_view.dart';
+import 'package:m3_catvod/ui/widgets/flowing_background.dart';
+import 'package:m3_catvod/ui/widgets/pressable.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// 我的：顶上一张会呼吸的状态卡 + 「库」「偏好」两组圆角行。
+class MineView extends ConsumerWidget {
+  const MineView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ColorScheme cs = context.colorScheme;
+    final ParsedConfig? parsed = ref.watch(parsedConfigProvider).value;
+    final ParseTiming? timing = ref.watch(lastParseProvider);
+    final int sites = parsed?.siteCount ?? timing?.siteCount ?? 0;
+    final int urls = ref.watch(subscriptionListProvider).urls.length;
+    final String cost = parsed?.elapsedMs != null
+        ? '${parsed!.elapsedMs} ms'
+        : (timing?.millis != null ? '${timing!.millis} ms' : '—');
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
+      children: <Widget>[
+        _Hero(sites: sites, cost: cost, urls: urls, ready: sites > 0),
+        const SizedBox(height: 22),
+        const _SectionLabel('库'),
+        const SizedBox(height: 10),
+        _Row(
+          glyph: AppGlyphs.cloudDownload,
+          label: '下载',
+          trailing: '即将上线',
+          onTap: () => Haptics.tap(),
+        ),
+        const SizedBox(height: 10),
+        _Row(
+          glyph: AppGlyphs.clock,
+          label: '观看记录',
+          trailing: '按时间倒序',
+          onTap: () {
+            Haptics.tap();
+            ref.read(shellProvider.notifier).select(1);
+          },
+        ),
+        const SizedBox(height: 10),
+        _Row(
+          glyph: AppGlyphs.account,
+          label: '夸克网盘',
+          trailing: ref.watch(quarkTvStatusProvider).label,
+          onTap: () => _openQuark(context, ref),
+        ),
+        const SizedBox(height: 10),
+        _Row(
+          glyph: AppGlyphs.link,
+          label: '订阅源',
+          trailing: urls == 0 ? '未订阅' : '$urls 条',
+          onTap: () {
+            Haptics.tap();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SubscriptionView()),
+            );
+          },
+        ),
+        const SizedBox(height: 22),
+        const _SectionLabel('偏好'),
+        const SizedBox(height: 10),
+        _Row(
+          glyph: AppGlyphs.sun,
+          label: '主题',
+          trailing: '外观与配色',
+          onTap: () {
+            Haptics.tap();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ThemeCenterView()),
+            );
+          },
+        ),
+        const SizedBox(height: 10),
+        _Row(
+          glyph: AppGlyphs.speed,
+          label: '播放设置',
+          trailing: '倍数与手势',
+          onTap: () {
+            Haptics.tap();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const PlayerSettingsRoute()),
+            );
+          },
+        ),
+        const SizedBox(height: 10),
+        _Row(
+          glyph: AppGlyphs.info,
+          label: '关于 M3CatVod',
+          trailing: '解析 $cost',
+          onTap: () => _openAbout(context),
+        ),
+        const SizedBox(height: 18),
+      ],
+    );
+  }
+
+  Future<void> _openAbout(BuildContext context) async {
+    Haptics.tap();
+    final ThemeData t = Theme.of(context);
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: const Text('关于 M3CatVod'),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text('M3CatVod 0.1.0', style: t.textTheme.bodyMedium),
+            const SizedBox(height: 6),
+            Text(
+              'CatVod 内核 + Material 3 界面\n订阅解析与播放均在本地完成',
+              style: t.textTheme.bodySmall,
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('关闭'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openQuark(BuildContext context, WidgetRef ref) async {
+    Haptics.tap();
+    final QuarkTvStatus st = ref.read(quarkTvStatusProvider);
+    if (st.loggedIn) {
+      // 已登录：直接进网盘文件列表（真实文件），长按可退出登录。
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const QuarkDriveView()),
+      );
+      await showDialog<void>(
+        context: context,
+        builder: (BuildContext ctx) => AlertDialog(
+          title: const Text('夸克网盘'),
+          content: Text('已登录：${st.nickname.isEmpty ? '夸克用户' : st.nickname}'),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () async {
+                await quarkTvApi.logout();
+                await ref.read(quarkTvStatusProvider.notifier).reload();
+                if (ctx.mounted) {
+                  Navigator.of(ctx).pop();
+                }
+              },
+              child: const Text('退出登录'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('关闭'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    final bool? ok = await showQuarkTvLogin(context);
+    await ref.read(quarkTvStatusProvider.notifier).reload();
+    if (ok == true) {
+      Haptics.success();
+    }
+  }
+}
+
+class _Hero extends StatelessWidget {
+  const _Hero({
+    required this.sites,
+    required this.cost,
+    required this.urls,
+    required this.ready,
+  });
+
+  final int sites;
+  final String cost;
+  final int urls;
+  final bool ready;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme cs = context.colorScheme;
+    return FlowingBackground(
+      radius: 22,
+      breathing: true,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      colors: <Color>[cs.primary, cs.tertiary, cs.secondary],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: ready ? const Color(0xFF4ADE80) : cs.outline,
+                  shape: BoxShape.circle,
+                  boxShadow: ready
+                      ? const <BoxShadow>[
+                          BoxShadow(
+                            color: Color(0xCC4ADE80),
+                            blurRadius: 10,
+                            spreadRadius: 2,
+                          ),
+                        ]
+                      : null,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                ready ? '运行中' : '待就绪',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurface.withValues(alpha: 0.75),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Text(
+                '$sites',
+                style: TextStyle(
+                  fontSize: 46,
+                  height: 1,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1.6,
+                  color: cs.onSurface,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: Text(
+                  '个站点',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: cs.onSurface.withValues(alpha: 0.7),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: <Widget>[
+              _Metric(value: cost, label: '解析耗时'),
+              _Metric(value: '$urls 条', label: '订阅地址'),
+              _Metric(value: ready ? '已就绪' : '未加载', label: '内核'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Metric extends StatelessWidget {
+  const _Metric({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme cs = context.colorScheme;
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: cs.onSurface,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              color: cs.onSurface.withValues(alpha: 0.62),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme cs = context.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.4,
+          color: cs.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.glyph,
+    required this.label,
+    this.trailing = '',
+    this.onTap,
+  });
+
+  final Glyph glyph;
+  final String label;
+  final String trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme cs = context.colorScheme;
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        height: 58,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: SurfaceLevel.card.colorOf(cs),
+          borderRadius: AppRadius.lg,
+        ),
+        child: Row(
+          children: <Widget>[
+            GlyphIcon(glyph, size: 20, color: cs.onSurface),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurface,
+                ),
+              ),
+            ),
+            if (trailing.isNotEmpty)
+              Text(
+                trailing,
+                style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+              ),
+            const SizedBox(width: 6),
+            GlyphIcon(
+              AppGlyphs.chevronForward,
+              size: 16,
+              color: cs.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

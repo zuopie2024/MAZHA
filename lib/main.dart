@@ -1,0 +1,66 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/app.dart';
+import 'package:m3_catvod/common/poster_palette.dart';
+import 'package:m3_catvod/catvod/catvod_api.dart';
+import 'package:m3_catvod/config/app_config.dart';
+import 'package:m3_catvod/providers/app_providers.dart';
+import 'package:m3_catvod/providers/history_providers.dart';
+import 'package:m3_catvod/providers/playback_providers.dart';
+import 'package:m3_catvod/providers/subscription_providers.dart';
+
+/// 进程入口。
+///
+/// 这个 App 是**壳**：启动时不带任何内置订阅源，只把内核初始化好、
+/// 把用户之前保存的订阅地址读回来；有源才解析，没源就显示添加引导。
+void main(List<String> args) {
+  runZonedGuarded(
+    () async {
+      WidgetsFlutterBinding.ensureInitialized();
+
+      // 全局沉浸：内容画到状态栏/手势条底下，两个条都透明。
+      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      SystemChrome.setSystemUIOverlayStyle(
+        const SystemUiOverlayStyle(
+          statusBarColor: Color(0x00000000),
+          systemNavigationBarColor: Color(0x00000000),
+          systemNavigationBarDividerColor: Color(0x00000000),
+          systemNavigationBarContrastEnforced: false,
+        ),
+      );
+
+      FlutterError.onError = (details) {
+        debugPrint('flutter error: ${details.exception}');
+      };
+
+      final container = ProviderContainer();
+
+      // 用户自己填的订阅源（SharedPreferences）
+      await container.read(subscriptionListProvider.notifier).load();
+      await container.read(appearanceProvider.notifier).load();
+      await container.read(playbackSettingsProvider.notifier).load();
+      await container.read(watchHistoryProvider.notifier).load();
+
+      // CatVodSpider 内核：只有 Android 有 native 侧，其它平台走纯 UI 预览
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        await CatVodApi.instance.init(
+          cacheDir: (await catVodCacheDir()).path,
+        );
+      }
+      container.read(catVodReadyProvider.notifier).markReady();
+
+      unawaited(PosterPalette.restore());
+  runApp(
+        UncontrolledProviderScope(
+          container: container,
+          child: const M3CatVodApp(),
+        ),
+      );
+    },
+    (error, stack) => debugPrint('uncaught: $error\n$stack'),
+  );
+}

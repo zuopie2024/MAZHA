@@ -1,0 +1,631 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
+import 'package:m3_catvod/common/idna.dart';
+
+import 'package:dio/dio.dart';
+import 'package:m3_catvod/catvod/catvod_api.dart';
+import 'package:m3_catvod/catvod/catvod_models.dart';
+import 'package:m3_catvod/catvod/quark_pan.dart';
+import 'package:m3_catvod/catvod/quark_tv_api.dart';
+import 'package:m3_catvod/catvod/quark_web_api.dart';
+import 'package:m3_catvod/catvod/maccms.dart';
+import 'package:m3_catvod/config/subscription.dart';
+import 'package:m3_catvod/config/tvbox_config.dart';
+
+/// 一次订阅解析的结果（配置 + 耗时 + 实际使用的地址），供「订阅源」页展示。
+class ParsedConfig {
+  const ParsedConfig({
+    required this.config,
+    required this.sourceUrl,
+    required this.elapsedMs,
+  });
+
+  final TvBoxConfig config;
+  final String sourceUrl;
+  final int elapsedMs;
+
+  int get siteCount => config.sites.length;
+}
+
+/// 订阅 → 配置 → 内核。
+///
+/// 这是「壳」的核心：用户填什么就解析什么，没有任何内置源。
+/// 输入支持三种形态：
+///   1. TVBox 配置地址（`.../tvbox.json`）
+///   2. 直接粘一段 TVBox 配置 JSON
+///   3. 一篇列着若干配置链接的网页（自动抽第一个能解析的链接）
+class CatVodRepository {
+  CatVodRepository({Dio? dio, CatVodApi? api})
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 15),
+              followRedirects: true,
+              headers: const {'User-Agent': _ua},
+            ),
+          ),
+      _api = api ?? CatVodApi.instance;
+
+  static const _ua =
+      'Mozilla/5.0 (Linux; Android 15; M3CatVod) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
+
+  final Dio _dio;
+  final CatVodApi _api;
+  final MacCmsClient _macCms = MacCmsClient();
+
+  /// 上一次 applyConfig 的站点表：内核加载失败时用它查 ext 里的站点域名。
+  final Map<String, TvBoxSite> _sites = <String, TvBoxSite>{};
+
+  CatVodApi get api => _api;
+
+  /// 解析用户输入，返回配置与耗时（毫秒）。
+  Future<ParsedConfig> parse(String input) async {
+    final watch = Stopwatch()..start();
+    final raw = input.trim();
+    if (raw.isEmpty) {
+      throw const FormatException('请填写订阅地址或粘贴配置 JSON');
+    }
+
+    // ① 直接贴 JSON
+    if (raw.startsWith('{')) {
+      final config = TvBoxConfig.fromJson(_decode(raw));
+      return _finish(config, 'inline://json', watch);
+    }
+
+    // 中文域名要先转 punycode（饭太硬.cc 这类），否则 DNS 一定失败
+    final text = normalizeSubscriptionUrl(raw);
+
+    // ② 配置地址
+    final body = await _getText(text);
+    final direct = _tryParseJson(body, text);
+    if (direct != null) {
+      return _finish(direct, text, watch);
+    }
+
+    // ③ 网页（例如导航页）：抽链接按「像配置的程度」排序后逐个试
+    final links = extractLinks(body, baseUrl: text);
+    for (final link in links) {
+      try {
+        final candidate = _tryParseJson(await _getText(link), link);
+        if (candidate != null && candidate.isValid) {
+          return _finish(candidate, link, watch);
+        }
+      } on Object {
+        // 换下一个链接
+      }
+    }
+    throw FormatException(
+      links.isEmpty
+          ? '内容既不是 TVBox 配置，也没有找到配置链接'
+          : '找到 ${links.length} 个链接，但都不是可用的 TVBox 配置',
+    );
+  }
+
+  ParsedConfig _finish(TvBoxConfig config, String sourceUrl, Stopwatch watch) {
+    watch.stop();
+    if (!config.isValid) {
+      throw const FormatException('配置里没有 sites（不是 TVBox 订阅）');
+    }
+    return ParsedConfig(
+      config: config,
+      sourceUrl: sourceUrl,
+      elapsedMs: watch.elapsedMilliseconds,
+    );
+  }
+
+  /// 把配置交给内核，返回可用站点数。spider jar 由内核下载 + DexClassLoader 加载。
+  Future<int> applyConfig(TvBoxConfig config) async {
+    _sites
+      ..clear()
+      ..addEntries(config.sites.map((site) => MapEntry(site.key, site)));
+    return _api.setConfig(_toKernelJson(config), spider: config.spider);
+  }
+
+  Future<String> _getText(String url) async {
+    Future<String> once() async {
+      final response = await _dio.get<String>(
+        url,
+        options: Options(
+          responseType: ResponseType.plain,
+          headers: const {
+            // 饭太硬这类站会看 UA：浏览器 UA 会被 301 到导航页，
+            // 播放器 UA 才拿到真正的配置（配置还常被塞进图片末尾）。
+            'User-Agent': 'okhttp/3.15',
+            'Accept': '*/*',
+          },
+        ),
+      );
+      return response.data ?? '';
+    }
+
+    try {
+      return await once();
+    } on DioException {
+      // 移动网络下 TLS 握手/首包偶尔超时，给一次重试的机会，避免误判「源挂了」
+      return await once();
+    }
+  }
+
+  TvBoxConfig? _tryParseJson(String body, String baseUrl) {
+    final direct = _parseConfigText(body, baseUrl);
+    if (direct != null) {
+      return direct;
+    }
+    // 「图片马」：配置被 base64 藏进图片末尾（饭太硬、部分导航站都这么干）
+    for (final blob in _base64Blobs(body)) {
+      try {
+        final decoded = utf8.decode(
+          base64Decode(blob.replaceAll(RegExp(r'\s'), '')),
+          allowMalformed: true,
+        );
+        if (!decoded.contains('{')) {
+          continue;
+        }
+        final config = _parseConfigText(decoded, baseUrl);
+        if (config != null) {
+          return config;
+        }
+      } on Object {
+        // 这段不是配置，试下一段
+      }
+    }
+    return null;
+  }
+
+  /// 从正文里挖出足够长的 base64 串（越长越可能是配置）。
+  List<String> _base64Blobs(String body) {
+    final blobs = <String>[];
+    for (final match in RegExp(r'[A-Za-z0-9+/=\s]{400,}').allMatches(body)) {
+      final value = match.group(0)!;
+      if (value.length > 400) {
+        blobs.add(value);
+      }
+    }
+    blobs.sort((a, b) => b.length.compareTo(a.length));
+    return blobs.take(3).toList(growable: false);
+  }
+
+  TvBoxConfig? _parseConfigText(String body, String baseUrl) {
+    var text = body.trim();
+    final start = text.indexOf('{');
+    if (start < 0) {
+      return null;
+    }
+    text = text.substring(start);
+    final end = text.lastIndexOf('}');
+    if (end > 0) {
+      text = text.substring(0, end + 1);
+    }
+    text = _stripJsonComments(text);
+    try {
+      final config = TvBoxConfig.fromJson(_decode(text));
+      if (!config.isValid) {
+        return null;
+      }
+      // 订阅里的 spider 通常是相对路径（"./fty.jar;md5;xxx"），要相对配置地址解析。
+      final spider = resolveSpider(config.spider, baseUrl);
+      // js 源（drpy 之类）的 api 可能是 `js:./libs/js/drpy2.min.js`，
+      // 也可能只是 `./libs/js/drpy2.min.js`（靠 .js 后缀识别），统一解析成绝对地址。
+      final sites = <TvBoxSite>[];
+      for (final site in config.sites) {
+        final api = site.api;
+        if (api != null && api.isNotEmpty) {
+          final lower = api.toLowerCase();
+          final isJs =
+              api.startsWith('js:') ||
+              api.startsWith('js_') ||
+              lower.endsWith('.js');
+          if (isJs) {
+            final prefixed = api.startsWith('js:');
+            final raw = prefixed ? api.substring(3) : api;
+            final path = raw.split(';').first;
+            if (!path.startsWith('http')) {
+              final resolved = Uri.parse(baseUrl).resolve(path).toString();
+              sites.add(
+                site.withApi(prefixed ? 'js:$resolved' : resolved),
+              );
+              continue;
+            }
+          }
+        }
+        sites.add(site);
+      }
+      return config.replacedSpider(spider).withSites(sites);
+    } on Object {
+      return null;
+    }
+  }
+
+  Map<String, dynamic> _decode(String text) {
+    final decoded = jsonDecode(_stripJsonComments(text));
+    if (decoded is! Map) {
+      throw const FormatException('配置 JSON 顶层不是对象');
+    }
+    return decoded.cast<String, dynamic>();
+  }
+
+  /// 有些订阅在 JSON 前面塞 `//` 注释行（TVBox 自己也容忍），先剥掉再解析。
+  String _stripJsonComments(String raw) {
+    final buffer = StringBuffer();
+    for (final line in raw.replaceFirst('\uFEFF', '').split('\n')) {
+      if (line.trimLeft().startsWith('//')) {
+        continue;
+      }
+      buffer.writeln(line);
+    }
+    return buffer.toString().trim();
+  }
+
+  /// 从网页里抽候选配置链接：先按「像不像配置」打分，再逐个试。
+  ///
+  /// 导航页（饭太硬那种）里既有配置，也有网盘、Github、图片、统计脚本，
+  /// 直接按页面顺序试很容易卡在打不开的链接上。
+  List<String> extractLinks(String body, {String? baseUrl}) {
+    final base = baseUrl == null ? null : Uri.tryParse(baseUrl);
+    final seen = <String>{};
+    final scored = <({String url, int score, int order})>[];
+    var order = 0;
+    for (final match in subscriptionLinkPattern.allMatches(body)) {
+      var link = (match.group(0) ?? '').replaceAll('&amp;', '&').trim();
+      if (link.isEmpty) {
+        continue;
+      }
+      if (link.startsWith('//')) {
+        link = '${base?.scheme ?? 'http'}:$link';
+      } else if (!link.startsWith('http')) {
+        continue;
+      }
+      final lower = link.toLowerCase();
+      if (kSubscriptionLinkBlocklist.any(lower.contains)) {
+        continue;
+      }
+      if (!seen.add(link)) {
+        continue;
+      }
+      scored.add((url: link, score: _configScore(lower), order: order++));
+    }
+    scored.sort((a, b) {
+      final byScore = b.score.compareTo(a.score);
+      return byScore != 0 ? byScore : a.order.compareTo(b.order);
+    });
+    return [for (final item in scored) item.url];
+  }
+
+  /// 越像 TVBox 配置分越高；图片、网盘、脚本一律负分。
+  int _configScore(String lower) {
+    var score = 0;
+    if (RegExp(r'\.(json|txt|bmp|ya?ml|conf|cfg)(\?|$)').hasMatch(lower)) {
+      score += 4;
+    }
+    if (lower.contains('tvbox') || lower.contains('config')) {
+      score += 3;
+    }
+    if (RegExp(r'/(tv|index|box)(\?|/|$)').hasMatch(lower)) {
+      score += 2;
+    }
+    if (RegExp(r'\.(png|jpe?g|webp|gif|svg|ico|css|js)(\?|$)').hasMatch(lower)) {
+      score -= 6;
+    }
+    if (lower.contains('pan.quark') ||
+        lower.contains('github.com') ||
+        lower.contains('googletagmanager') ||
+        lower.contains('baidu.com') ||
+        lower.contains('imagehub') ||
+        lower.contains('aliyundrive')) {
+      score -= 8;
+    }
+    return score;
+  }
+
+  /// `spider` 字段可能是 `url`、`url;md5;hash`、`a.jar|b.jar`，也可能是相对路径。
+  String? resolveSpider(Object? raw, String baseUrl) {
+    if (raw is! String || raw.trim().isEmpty) {
+      return null;
+    }
+    final first = raw.trim().split(';').first.split('|').first.trim();
+    if (first.isEmpty) {
+      return null;
+    }
+    final uri = Uri.tryParse(first);
+    if (uri != null && uri.hasScheme) {
+      return first;
+    }
+    return Uri.parse(baseUrl).resolve(first).toString();
+  }
+
+  /// 内核只认 `sites`（spider jar 走单独参数），这里保持原样输出。
+  String _toKernelJson(TvBoxConfig config) {
+    return jsonEncode({
+      if (config.spider != null) 'spider': config.spider,
+      if (config.hosts.isNotEmpty) 'hosts': config.hosts,
+      'sites': [
+        for (final site in config.sites)
+          {
+            'key': site.key,
+            'name': site.name,
+            'type': site.type,
+            if (site.api != null) 'api': site.api,
+            if (site.ext != null) 'ext': site.ext,
+            'searchable': site.searchable,
+            'quickSearch': site.quickSearch,
+            'filterable': site.filterable,
+            if (site.playerType != 0) 'playerType': site.playerType,
+          },
+      ],
+    });
+  }
+
+  Future<HomeContent> home(String siteKey) async {
+    final root = _macCmsRoot(siteKey);
+    if (root != null && _guardBroken(siteKey)) {
+      final viaMac = await _tryMacCms(() => _macCms.home(root));
+      if (viaMac != null) {
+        return viaMac;
+      }
+    }
+    final raw = await _api.home(siteKey);
+    final map = decodeKernelJson(raw);
+    // 诊断：class 是缺键，还是类型不对（列表 / 字符串）
+    final classValue = map['class'];
+    debugPrint(
+      'HOME[$siteKey] rawLen=${raw.length} '
+      'keys=${map.keys.toList()} '
+      'classType=${classValue.runtimeType} '
+      'classLen=${classValue is List ? classValue.length : -1}',
+    );
+    return HomeContent.fromJson(map);
+  }
+
+  Future<CategoryContent> category({
+    required String siteKey,
+    required String tid,
+    required int page,
+    bool quick = false,
+    Map<String, String> filters = const {},
+  }) async => CategoryContent.fromJson(
+    decodeKernelJson(
+      await _api.category(
+        siteKey: siteKey,
+        tid: tid,
+        page: page,
+        quick: quick,
+        filters: filters,
+      ),
+    ),
+  );
+
+  Future<Vod?> detail(String siteKey, String vodId) async {
+    final root = _macCmsRoot(siteKey);
+    if (root != null && _guardBroken(siteKey)) {
+      final viaMac = await _tryMacCms(() async {
+        final result = await _macCms.detail(root, vodId);
+        return result.vod;
+      });
+      if (viaMac != null) {
+        return viaMac;
+      }
+    }
+    final json = decodeKernelJson(await _api.detail(siteKey, [vodId]));
+    final list = json['list'];
+    if (list is! List || list.isEmpty) {
+      return null;
+    }
+    final first = list.first;
+    if (first is! Map) {
+      return null;
+    }
+    final Vod vod = Vod.fromJson(first.cast<String, dynamic>());
+    return _expandPanShare(vod);
+  }
+
+  /// 云盘源：详情里的选集其实是「一条分享链接」占位，这里换成分享里的真实文件。
+  /// 公开分享列目录不需要登录态，所以没登录也能看到 `[771.4MB] 中字EP1.mp4`。
+  Future<Vod> _expandPanShare(Vod vod) async {
+    final List<EpisodeGroup> groups = vod.episodeGroups;
+    if (groups.isEmpty) {
+      return vod;
+    }
+    final String firstUrl = groups.first.episodes.isEmpty ? '' : groups.first.episodes.first.url;
+    final RegExp shareRe = RegExp(r'pan\.quark\.cn/s/([A-Za-z0-9_\-]+)');
+    final RegExpMatch? hit = shareRe.firstMatch(firstUrl);
+    if (hit == null) {
+      return vod;
+    }
+    final String pwdId = hit.group(1)!;
+    final String passcode =
+        RegExp(r'[?&]pwd=([A-Za-z0-9]+)').firstMatch(firstUrl)?.group(1) ?? '';
+    try {
+      // 列目录不需要登录，但与播放共用同一个网页桥，省一套会话。
+      if (QuarkWebApi.instance.ready) {
+        final String stoken = await QuarkWebApi.instance.shareToken(pwdId, passcode);
+        final List<({String fid, String name, int size})> files =
+            await QuarkWebApi.instance.listShare(pwdId, stoken);
+        if (files.isNotEmpty) {
+          debugPrint('QUARK share $pwdId files=${files.length} first=${files.first.name}');
+          final List<Episode> eps = <Episode>[
+            for (final ({String fid, String name, int size}) f in files)
+              Episode(name: '[${_sizeText(f.size)}] ${f.name}', url: 'quark://$pwdId/${f.fid}'),
+          ];
+          return vod.withEpisodes(<EpisodeGroup>[
+            for (final EpisodeGroup g in groups)
+              EpisodeGroup(flag: g.flag, label: g.label, episodes: eps),
+          ]);
+        }
+      }
+      final QuarkPan pan = QuarkPan()..cookie = QuarkCredential.cookie;
+      final String stoken = await pan.shareToken(pwdId, passcode);
+      final List<QuarkFile> files = await pan.listShareDeep(pwdId, stoken);
+      if (files.isEmpty) {
+        return vod;
+      }
+      debugPrint('QUARK share $pwdId files=${files.length} first=${files.first.name}');
+      final List<Episode> eps = <Episode>[
+        for (final QuarkFile f in files)
+          Episode(name: '[${f.sizeText}] ${f.name}', url: 'quark://$pwdId/${f.fid}'),
+      ];
+      return vod.withEpisodes(<EpisodeGroup>[
+        for (final EpisodeGroup g in groups)
+          EpisodeGroup(flag: g.flag, label: g.label, episodes: eps),
+      ]);
+    } catch (e) {
+      debugPrint('QUARK share expand failed: $e');
+      return vod;
+    }
+  }
+
+  Future<List<Vod>> search({
+    required String siteKey,
+    required String keyword,
+    bool quick = false,
+  }) async {
+    final json = decodeKernelJson(
+      await _api.search(siteKey: siteKey, keyword: keyword, quick: quick),
+    );
+    final list = json['list'];
+    if (list is! List) {
+      return const [];
+    }
+    return [
+      for (final item in list)
+        if (item is Map) Vod.fromJson(item.cast<String, dynamic>()),
+    ];
+  }
+
+  Future<PlayerContent> player({
+    required String siteKey,
+    required String flag,
+    required String id,
+  }) async {
+    if (id.startsWith('quark://')) {
+      return _playQuark(id);
+    }
+    if (id.startsWith('quarkown://')) {
+      return _playQuarkOwn(id.substring('quarkown://'.length));
+    }
+    final content = PlayerContent.fromJson(
+      decodeKernelJson(
+        await _api.player(siteKey: siteKey, flag: flag, id: id),
+      ),
+    );
+    final url = content.url.isNotEmpty ? content.url : content.playUrl;
+    if (content.parse == 0 || url.isEmpty) {
+      return content;
+    }
+    if (_looksLikeMedia(url)) {
+      return content;
+    }
+    // parse=1：地址是播放页，用原生 WebView 嗅探真实媒体流
+    final media = await _api.sniff(url, timeoutMs: 15000);
+    if (media == null || media.isEmpty) {
+      return content;
+    }
+    return content.withResolvedUrl(media);
+  }
+
+  /// `quark://<pwdId>/<fid>`：转存到自己的盘 → 取直链 → 交给播放器。
+  /// 转存失败时把网盘原话透传（典型是「夸克盘容量不足,请购买会员扩容或清理空间」）。
+  Future<PlayerContent> _playQuark(String id) async {
+    final String body = id.substring('quark://'.length);
+    final int slash = body.indexOf('/');
+    if (slash <= 0) {
+      throw StateError('夸克选集地址不合法: $id');
+    }
+    final String pwdId = body.substring(0, slash);
+    final String fid = body.substring(slash + 1);
+    debugPrint('QUARK play begin pwdId=$pwdId fid=$fid tv=${QuarkCredential.isLoggedIn}');
+    try {
+      // 1) 先用原生 TV token 直取播放地址（文件若已在本人网盘，这一步就够了）。
+      final Map<dynamic, dynamic>? direct = await quarkTvApi.playUrl(fid);
+      final String url0 = (direct?['url'] as String?) ?? '';
+      debugPrint('QUARK play tv-direct src=${direct?['src']} ok=${direct?['ok']} '
+          'url.len=${url0.length} msg=${direct?['message']}');
+      if (url0.isNotEmpty) {
+        return PlayerContent(
+          parse: 0,
+          url: url0,
+          header: <String, String>{
+            'User-Agent': _quarkUa,
+            'Referer': 'https://pan.quark.cn/',
+          },
+        );
+      }
+      // 2) 直取不到：把 TV 接口上的分享能力探测结果写进日志（只读），并原样透传网盘原话。
+      final String probe = await quarkTvApi.probeShare(pwdId);
+      debugPrint('QUARK play probe:\n$probe');
+      final String msg = (direct?['message'] as String?) ?? '';
+      throw StateError(
+        msg.isEmpty
+            ? '这个分享文件还没转存到你的网盘，无法取直链'
+            : '夸克返回：$msg',
+      );
+    } catch (e, st) {
+      debugPrint('QUARK play failed: $e');
+      debugPrint('QUARK play at ${st.toString().split('\n').take(3).join(' | ')}');
+      rethrow;
+    }
+  }
+
+  /// `quarkown://<fid>`：直接播自己网盘里的文件（原生 TV token 取直链）。
+  Future<PlayerContent> _playQuarkOwn(String fid) async {
+    final Map<dynamic, dynamic>? r = await quarkTvApi.playUrl(fid);
+    final String url = (r?['url'] as String?) ?? '';
+    debugPrint('QUARK own play fid=$fid src=${r?['src']} ok=${r?['ok']} '
+        'url.len=${url.length} msg=${r?['message']}');
+    if (url.isEmpty) {
+      throw StateError((r?['message'] as String?) ?? '夸克没有返回播放地址');
+    }
+    return PlayerContent(
+      parse: 0,
+      url: url,
+      header: <String, String>{
+        'User-Agent': _quarkUa,
+        'Referer': 'https://pan.quark.cn/',
+      },
+    );
+  }
+
+  String _sizeText(int bytes) {
+    if (bytes <= 0) return '未知大小';
+    const List<String> units = <String>['B', 'KB', 'MB', 'GB', 'TB'];
+    double v = bytes.toDouble();
+    int i = 0;
+    while (v >= 1024 && i < units.length - 1) {
+      v /= 1024;
+      i++;
+    }
+    return '${v.toStringAsFixed(v >= 100 || i == 0 ? 0 : 1)}${units[i]}';
+  }
+  static const String _quarkUa =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+  bool _looksLikeMedia(String url) {    final lower = url.toLowerCase();
+    return lower.contains('.m3u8') ||
+        lower.contains('.mp4') ||
+        lower.contains('.flv') ||
+        lower.contains('.m4s');
+  }
+  // ── 加固源兜底（MacCMS） ────────────────────────────────────────
+  /// 这个站点的 api 是不是加固类（`csp_XXXGuard`）。
+  bool _guardBroken(String siteKey) {
+    final api = _sites[siteKey]?.api ?? '';
+    return api.contains('Guard');
+  }
+
+  /// 从 ext 里拿站点根地址；拿不到返回 null。
+  String? _macCmsRoot(String siteKey) =>
+      MacCmsClient.siteUrlOf(_sites[siteKey]?.ext);
+
+  Future<T?> _tryMacCms<T>(Future<T> Function() run) async {
+    try {
+      return await run();
+    } catch (error) {
+      debugPrint('MACCMS fallback failed: $error');
+      return null;
+    }
+  }}

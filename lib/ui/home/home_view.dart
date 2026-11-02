@@ -1,0 +1,912 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/catvod/catvod_models.dart';
+import 'package:m3_catvod/common/poster_palette.dart';
+import 'package:m3_catvod/common/haptics.dart';
+import 'package:m3_catvod/config/tvbox_config.dart';
+import 'package:m3_catvod/providers/backdrop_provider.dart';
+import 'package:m3_catvod/providers/catvod_providers.dart';
+import 'package:m3_catvod/providers/subscription_providers.dart';
+import 'package:m3_catvod/ui/color.dart';
+import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/detail/detail_view.dart';
+import 'package:m3_catvod/ui/icons/app_glyphs.dart';
+import 'package:m3_catvod/ui/icons/glyph_icon.dart';
+import 'package:m3_catvod/ui/loading.dart';
+import 'package:m3_catvod/ui/navigation_dock.dart';
+import 'package:m3_catvod/ui/null_status.dart';
+import 'package:m3_catvod/ui/shape.dart';
+import 'package:m3_catvod/ui/shell/app_shell.dart';
+import 'package:m3_catvod/ui/subscription/subscription_view.dart';
+import 'package:m3_catvod/ui/surface.dart';
+import 'package:m3_catvod/ui/widgets/vod_image.dart';
+import 'package:m3_catvod/ui/typography.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// 当前选中的站点（首页/搜索共用；换源入口在「长按底部首页」）。
+final selectedSiteProvider = NotifierProvider<SelectedSiteNotifier, String?>(
+  SelectedSiteNotifier.new,
+);
+
+class SelectedSiteNotifier extends Notifier<String?> {
+  @override
+  String? build() {
+    final config = ref.watch(subscriptionProvider).value;
+    if (config == null || config.sites.isEmpty) {
+      return null;
+    }
+    // 优先选影视类源（type==0）；这类订阅 51 条常全是 type 3（工具/配置），
+    // 此时按「能出片的名字」挑一个，末尾再退回第一条。
+    for (final site in config.sites) {
+      if (site.type == 0) {
+        return site.key;
+      }
+    }
+    for (final site in config.sites) {
+      final text = '${site.name}${site.key}';
+      if (text.contains('玩偶') || text.toLowerCase().contains('wogg')) {
+        return site.key;
+      }
+    }
+    return config.sites.first.key;
+  }
+
+  void select(String key) => state = key;
+}
+
+/// 影视类站点（首页可选源）。`type==0`；一条都没有时退回全部站点。
+List<TvBoxSite> playableSites(TvBoxConfig? config) {
+  if (config == null) {
+    return const <TvBoxSite>[];
+  }
+  final movies = [
+    for (final site in config.sites)
+      if (site.type == 0) site,
+  ];
+  return movies.isEmpty ? config.sites : movies;
+}
+
+/// 首页：只有「推荐 + 分类」——搜索走底部栏，换源走长按底部「首页」。
+///
+/// 首屏还带「自动换源」：当前源超时没内容时，后台按顺序试后面几个源，
+/// 谁先有分类/推荐就用谁。
+class HomeView extends ConsumerStatefulWidget {
+  const HomeView({super.key});
+
+  @override
+  ConsumerState<HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends ConsumerState<HomeView> {
+  String? _fallbackTriedFor;
+  String? _fallbackTrying;
+
+  Future<void> _tryFallback(String failedKey, List<TvBoxSite> sites) async {
+    if (_fallbackTriedFor == failedKey) {
+      return;
+    }
+    _fallbackTriedFor = failedKey;
+    final repository = ref.read(catVodRepositoryProvider);
+    for (final site in sites.where((site) => site.key != failedKey).take(8)) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _fallbackTrying = site.name);
+      try {
+        final home = await repository
+            .home(site.key)
+            .timeout(const Duration(seconds: 8));
+        if (home.categories.isNotEmpty || home.list.isNotEmpty) {
+          if (!mounted) {
+            return;
+          }
+          setState(() => _fallbackTrying = null);
+          ref.read(selectedSiteProvider.notifier).select(site.key);
+          return;
+        }
+      } on Object {
+        // 这个源也不行，换下一个
+      }
+    }
+    if (mounted) {
+      setState(() => _fallbackTrying = null);
+    }
+  }
+
+  /// 标题就是当前站源名（长按底部「首页」可换源）。
+  String _siteName() {
+    final config = ref.watch(subscriptionProvider).value;
+    final siteKey = ref.watch(selectedSiteProvider);
+    if (config == null || config.sites.isEmpty) {
+      return '首页';
+    }
+    for (final site in config.sites) {
+      if (site.key == siteKey) {
+        return site.name;
+      }
+    }
+    return '首页';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final config = ref.watch(subscriptionProvider);
+    final siteKey = ref.watch(selectedSiteProvider);
+    final hasSubscription =
+        ref.watch(subscriptionListProvider).urls.isNotEmpty;
+    return Column(
+      children: [
+        ShellAppBar(
+          title: _plainName(_siteName()),
+          subtitle: hasSubscription ? '长按底部「首页」换源' : '还没有订阅源',
+        ),
+        Expanded(
+          child: config.when(
+            loading: () => const Center(child: CommonCircleLoading()),
+            error: (error, _) => Column(
+              children: [
+                Expanded(
+                  child: NullStatus(
+                    label: '订阅解析失败',
+                    description: '$error',
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: FilledButton(
+                    onPressed: () {
+                      Haptics.tap();
+                      openSubscriptionPage(context);
+                    },
+                    child: const Text('去换一个订阅源'),
+                  ),
+                ),
+              ],
+            ),
+            data: (config) {
+              // 壳模式：没填订阅源时直接引导，不去连任何内置地址。
+              if (config == null || config.sites.isEmpty) {
+                return _NoSubscription(hasSubscription: hasSubscription);
+              }
+              if (siteKey == null) {
+                return const NullStatus(
+                  label: '没有站点',
+                  description: '订阅里没有可用站点',
+                );
+              }
+              return ref
+                  .watch(homeContentProvider(siteKey))
+                  .when(
+                    loading: () => const Center(child: CommonCircleLoading()),
+                    error: (error, _) {
+                      Future<void>.microtask(
+                        () => _tryFallback(siteKey, config.sites),
+                      );
+                      return NullStatus(
+                        label: _fallbackTrying == null
+                            ? '该源无响应'
+                            : '该源无响应，正在试「$_fallbackTrying」',
+                        description: '$error',
+                      );
+                    },
+                    data: (home) {
+                      return _HomeBody(siteKey: siteKey, home: home);
+                    },
+                  );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HomeBody extends StatefulWidget {
+  const _HomeBody({required this.siteKey, required this.home});
+
+  final String siteKey;
+  final HomeContent home;
+
+  @override
+  State<_HomeBody> createState() => _HomeBodyState();
+}
+
+class _HomeBodyState extends State<_HomeBody> {
+  int _loaded = 0;
+  bool _anyData = false;
+
+  void _onStripLoaded(bool hasData) {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _loaded++;
+      _anyData = _anyData || hasData;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final categories = widget.home.categories.take(12).toList(growable: false);
+    final allLoaded = categories.isNotEmpty && _loaded >= categories.length;
+    return CustomScrollView(
+      slivers: [
+        if (widget.home.list.isNotEmpty) ...[
+          const SliverToBoxAdapter(child: SectionHeader(title: '推荐')),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 236,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: widget.home.list.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, index) => VodPosterCard(
+                  vod: widget.home.list[index],
+                  siteKey: widget.siteKey,
+                ),
+              ),
+            ),
+          ),
+        ],
+        // 每个分类 = 一行横向无限的海报（没有多余的分类九宫格）
+        for (final category in categories)
+          SliverToBoxAdapter(
+            child: CategoryStrip(
+              siteKey: widget.siteKey,
+              category: category,
+              onLoaded: _onStripLoaded,
+            ),
+          ),
+        // 该源所有分类都拿不到内容时的兜底提示
+        if (categories.isNotEmpty && allLoaded && !_anyData)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+              child: Text(
+                '这个源没有返回分类内容（详情页仍可正常观看）',
+                style: AppTextStyle.caption1.of(context).copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        const SliverToBoxAdapter(child: SizedBox(height: 12)),
+      ],
+    );
+  }
+}
+
+/// 一个分类 = 一条横向推荐带（标题 + 「更多」+ 海报列表，懒加载）。
+class CategoryStrip extends ConsumerStatefulWidget {
+  const CategoryStrip({
+    super.key,
+    required this.siteKey,
+    required this.category,
+    this.onLoaded,
+  });
+
+  final String siteKey;
+  final VodCategory category;
+
+  /// 加载完通知父级：这一带有没有内容（用来决定要不要退回分类网格）
+  final ValueChanged<bool>? onLoaded;
+
+  @override
+  ConsumerState<CategoryStrip> createState() => _CategoryStripState();
+}
+
+class _CategoryStripState extends ConsumerState<CategoryStrip> {
+  final _scroll = ScrollController();
+  List<Vod> _items = const [];
+  bool _loading = true;
+  bool _loadingMore = false;
+  int _page = 1;
+  int _pageCount = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _scroll
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients) {
+      return;
+    }
+    // 横向滚到接近尾部就续拉下一页，做到「一行无限」
+    if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 420) {
+      unawaited(_loadMore());
+    }
+  }
+
+  Future<void> _load() async {
+    debugPrint('STRIP start site= tid=');
+    try {
+      final content = await ref
+          .read(catVodRepositoryProvider)
+          .category(
+            siteKey: widget.siteKey,
+            tid: widget.category.typeId,
+            page: 1,
+          );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _items = content.list;
+        _pageCount = content.pageCount <= 0 ? 1 : content.pageCount;
+        _page = 2;
+        _loading = false;
+      });
+      debugPrint('STRIP ok tid= items=');
+      widget.onLoaded?.call(_items.isNotEmpty);
+    } on Object catch (error) {
+      debugPrint('STRIP fail tid=${widget.category.typeId} err=$error');
+      if (mounted) {
+        setState(() => _loading = false);
+        widget.onLoaded?.call(false);
+      }
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || _loading || _page > _pageCount) {
+      return;
+    }
+    setState(() => _loadingMore = true);
+    try {
+      final content = await ref
+          .read(catVodRepositoryProvider)
+          .category(
+            siteKey: widget.siteKey,
+            tid: widget.category.typeId,
+            page: _page,
+          );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _items = [..._items, ...content.list];
+        _pageCount = content.pageCount <= 0 ? _pageCount : content.pageCount;
+        _page++;
+        _loadingMore = false;
+      });
+    } on Object {
+      if (mounted) {
+        setState(() => _loadingMore = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_loading && _items.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final colorScheme = context.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          title: widget.category.typeName,
+          trailing: TextButton(
+            onPressed: () {
+              Haptics.tap();
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => CategoryListView(
+                    siteKey: widget.siteKey,
+                    typeId: widget.category.typeId,
+                    title: widget.category.typeName,
+                  ),
+                ),
+              );
+            },
+            child: const Text('更多'),
+          ),
+        ),
+        SizedBox(
+          height: 214,
+          child: _loading
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: NeverScrollableScrollPhysics(),
+                    child: Row(
+                      children: [
+                        _PosterSkeleton(),
+                        SizedBox(width: 12),
+                        _PosterSkeleton(),
+                        SizedBox(width: 12),
+                        _PosterSkeleton(),
+                      ],
+                    ),
+                  ),
+                )
+              : ListView.separated(
+                  controller: _scroll,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  // 末尾留一格：还有下一页时显示加载指示
+                  itemCount: _items.length + (_page <= _pageCount ? 1 : 0),
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) {
+                    if (index >= _items.length) {
+                      return SizedBox(
+                        width: 96,
+                        child: Center(
+                          child: _loadingMore
+                              ? const CommonCircleLoading(size: 22)
+                              : Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 20,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                        ),
+                      );
+                    }
+                    return VodPosterCard(
+                      vod: _items[index],
+                      siteKey: widget.siteKey,
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PosterSkeleton extends StatelessWidget {
+  const _PosterSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return SizedBox(
+      width: 116,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: 2 / 3,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: SurfaceLevel.block.colorOf(colorScheme),
+                shape: AppShape.all(14),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            height: 10,
+            width: 70,
+            decoration: ShapeDecoration(
+              color: SurfaceLevel.block.colorOf(colorScheme),
+              shape: AppShape.full,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SectionHeader extends StatelessWidget {
+  const SectionHeader({super.key, required this.title, this.trailing});
+
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: AppTextStyle.headline.of(context, emphasized: true),
+            ),
+          ),
+          if (trailing != null) trailing!,
+        ],
+      ),
+    );
+  }
+}
+
+class CategoryCard extends StatelessWidget {
+  const CategoryCard({
+    super.key,
+    required this.category,
+    required this.siteKey,
+  });
+
+  final VodCategory category;
+  final String siteKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return Material(
+      color: SurfaceLevel.card.colorOf(colorScheme),
+      borderRadius: AppRadius.all(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          Haptics.tap();
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => CategoryListView(
+                siteKey: siteKey,
+                typeId: category.typeId,
+                title: category.typeName,
+              ),
+            ),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  category.typeName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyle.callout.of(context, emphasized: true),
+                ),
+              ),
+              const SizedBox(width: 6),
+              GlyphIcon(
+                AppGlyphs.chevronForward,
+                size: 14,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 单张海报卡：2:3 封面 + 两行标题 + 更新集数角标。
+class VodPosterCard extends StatelessWidget {
+  const VodPosterCard({
+    super.key,
+    required this.vod,
+    required this.siteKey,
+    this.width = 116,
+  });
+
+  final Vod vod;
+  final String siteKey;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    // 列表里出现就顺手取主色，点进详情页时颜色已经算好
+    PosterPalette.warm(vod.vodPic);
+    return SizedBox(
+      width: width,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: AppRadius.all(14),
+          onTap: () {
+            Haptics.tap();
+            _openDetail(
+              context,
+              siteKey: siteKey,
+              vodId: vod.vodId,
+              vodName: vod.vodName,
+            );
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(
+                aspectRatio: 2 / 3,
+                child: ClipRRect(
+                  borderRadius: AppRadius.all(14),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ColoredBox(
+                        color: SurfaceLevel.block.colorOf(colorScheme),
+                      ),
+                      VodImage(url: vod.vodPic),
+                      if (_remarkLabel(vod.vodRemarks).isNotEmpty)
+                        PositionedDirectional(
+                          start: 6,
+                          bottom: 6,
+                          child: DecoratedBox(
+                            decoration: ShapeDecoration(
+                              color: colorScheme.scrim.opacity60,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: AppRadius.all(6),
+                              ),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                _remarkLabel(vod.vodRemarks),
+                                style: AppTextStyle.caption2
+                                    .of(context)
+                                    .copyWith(color: colorScheme.onPrimary),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                vod.vodName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.footnote.of(context, emphasized: true),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 分类列表页（无限滚动）：每页调一次内核 `categoryContent(tid, page)`。
+class CategoryListView extends ConsumerStatefulWidget {
+  const CategoryListView({
+    super.key,
+    required this.siteKey,
+    required this.typeId,
+    required this.title,
+  });
+
+  final String siteKey;
+  final String typeId;
+  final String title;
+
+  @override
+  ConsumerState<CategoryListView> createState() => _CategoryListViewState();
+}
+
+class _CategoryListViewState extends ConsumerState<CategoryListView> {
+  final _items = <Vod>[];
+  final _scroll = ScrollController();
+  int _page = 1;
+  int _pageCount = 1;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+    unawaited(_loadNext());
+  }
+
+  @override
+  void dispose() {
+    _scroll
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 480) {
+      unawaited(_loadNext());
+    }
+  }
+
+  Future<void> _loadNext() async {
+    if (_loading || _page > _pageCount) {
+      return;
+    }
+    _loading = true;
+    try {
+      final content = await ref
+          .read(catVodRepositoryProvider)
+          .category(siteKey: widget.siteKey, tid: widget.typeId, page: _page);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _items.addAll(content.list);
+        _pageCount = content.pageCount;
+        _page++;
+      });
+    } on Object {
+      // 单页失败就停在这里，用户下拉可重试。
+    } finally {
+      _loading = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.title)),
+      body: CustomScrollView(
+        controller: _scroll,
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.all(16),
+            sliver: SliverGrid(
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 124,
+                mainAxisSpacing: 14,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.56,
+              ),
+              delegate: SliverChildBuilderDelegate(
+                (context, index) => VodPosterCard(
+                  vod: _items[index],
+                  siteKey: widget.siteKey,
+                ),
+                childCount: _items.length,
+              ),
+            ),
+          ),
+          if (_loading)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CommonCircleLoading()),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 分类 tab：展示当前源的全部分类（复用同一份 homeContent）。
+class CategoryHomeView extends ConsumerWidget {
+  const CategoryHomeView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final siteKey = ref.watch(selectedSiteProvider);
+    if (siteKey == null) {
+      return const Column(
+        children: [
+          ShellAppBar(title: '分类'),
+          Expanded(
+            child: NullStatus(label: '没有站点', description: '还没有可用站点'),
+          ),
+        ],
+      );
+    }
+    return Column(
+      children: [
+        const ShellAppBar(title: '分类'),
+        Expanded(
+          child: ref
+              .watch(homeContentProvider(siteKey))
+              .when(
+                loading: () => const Center(child: CommonCircleLoading()),
+                error: (error, _) =>
+                    NullStatus(label: '分类加载失败', description: '$error'),
+                data: (home) => GridView.builder(
+                  padding: const EdgeInsets.all(16),
+                  gridDelegate:
+                      const SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 168,
+                        mainAxisSpacing: 10,
+                        crossAxisSpacing: 10,
+                        childAspectRatio: 2.4,
+                      ),
+                  itemCount: home.categories.length,
+                  itemBuilder: (context, index) => CategoryCard(
+                    category: home.categories[index],
+                    siteKey: siteKey,
+                  ),
+                ),
+              ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 第一次使用：没有任何订阅源时的引导。
+class _NoSubscription extends StatelessWidget {
+  const _NoSubscription({required this.hasSubscription});
+
+  final bool hasSubscription;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Expanded(
+          child: NullStatus(
+            label: '还没有订阅源',
+            description: '这个 App 不内置任何播放源，填一个 TVBox 订阅地址就能用',
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.only(bottom: NavigationDock.insetOf(context) + 12),
+          child: Text(
+            hasSubscription ? '订阅源在「我的」里管理' : '先去「我的」→ 订阅源 添加一条',
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(color: context.colorScheme.onSurfaceVariant),
+          ),
+        ),
+      ],
+    );
+  }
+}
+/// 备注里的 `0` / 空白没有信息量，直接不显示角标。
+String _remarkLabel(String remarks) {
+  final text = remarks.trim();
+  if (text.isEmpty || text == '0' || text == '0.0') {
+    return '';
+  }
+  return text;
+}
+
+/// 抓一张当前屏幕快照放进 [backdropProvider]，再推详情页——
+/// 抽屉背后的模糊底就是这张图，不受路由合成时机影响。
+Future<void> _openDetail(
+  BuildContext context, {
+  required String siteKey,
+  required String vodId,
+  required String vodName,
+}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final object = appShellBackdropKey.currentContext?.findRenderObject();
+  final boundary = object is RenderRepaintBoundary ? object : null;
+  if (boundary != null && !boundary.debugNeedsPaint) {
+    try {
+      final image = await boundary.toImage(pixelRatio: 0.7);
+      container.read(backdropProvider.notifier).state = image;
+    } on Object {
+      // 抓帧失败就退回收缩态，不影响进详情
+    }
+  }
+  if (!context.mounted) {
+    return;
+  }
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => DetailView(siteKey: siteKey, vodId: vodId, vodName: vodName),
+    ),
+  );
+}
+/// 有些源的站点名带 HTML 标记（例：豆豆｜片单<修复所有>），显示前剥掉。
+String _plainName(String raw) {
+  final stripped = raw
+      .replaceAll(RegExp(r'<[^>]*>'), '')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  return stripped.isEmpty ? raw.trim() : stripped;
+}

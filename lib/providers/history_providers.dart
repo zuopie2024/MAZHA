@@ -1,0 +1,145 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// 一条观看记录：够用来「继续看 + 回到那一集」。
+class WatchRecord {
+  const WatchRecord({
+    required this.siteKey,
+    required this.vodId,
+    required this.vodName,
+    required this.vodPic,
+    required this.flag,
+    required this.episodeName,
+    required this.episodeUrl,
+    required this.positionMs,
+    required this.durationMs,
+    required this.updatedAt,
+  });
+
+  final String siteKey;
+  final String vodId;
+  final String vodName;
+  final String vodPic;
+  final String flag;
+  final String episodeName;
+  final String episodeUrl;
+  final int positionMs;
+  final int durationMs;
+  final int updatedAt;
+
+  /// 同一部剧的同一集才算同一条
+  String get key => '$siteKey|$vodId|$flag|$episodeUrl';
+
+  double get progress =>
+      durationMs <= 0 ? 0 : (positionMs / durationMs).clamp(0.0, 1.0);
+
+  Map<String, Object?> toJson() => {
+    'siteKey': siteKey,
+    'vodId': vodId,
+    'vodName': vodName,
+    'vodPic': vodPic,
+    'flag': flag,
+    'episodeName': episodeName,
+    'episodeUrl': episodeUrl,
+    'positionMs': positionMs,
+    'durationMs': durationMs,
+    'updatedAt': updatedAt,
+  };
+
+  factory WatchRecord.fromJson(Map<String, Object?> json) => WatchRecord(
+    siteKey: json['siteKey'] as String? ?? '',
+    vodId: json['vodId'] as String? ?? '',
+    vodName: json['vodName'] as String? ?? '',
+    vodPic: json['vodPic'] as String? ?? '',
+    flag: json['flag'] as String? ?? '',
+    episodeName: json['episodeName'] as String? ?? '',
+    episodeUrl: json['episodeUrl'] as String? ?? '',
+    positionMs: (json['positionMs'] as num?)?.toInt() ?? 0,
+    durationMs: (json['durationMs'] as num?)?.toInt() ?? 0,
+    updatedAt: (json['updatedAt'] as num?)?.toInt() ?? 0,
+  );
+
+  WatchRecord copyWith({int? positionMs, int? durationMs, int? updatedAt}) =>
+      WatchRecord(
+        siteKey: siteKey,
+        vodId: vodId,
+        vodName: vodName,
+        vodPic: vodPic,
+        flag: flag,
+        episodeName: episodeName,
+        episodeUrl: episodeUrl,
+        positionMs: positionMs ?? this.positionMs,
+        durationMs: durationMs ?? this.durationMs,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+}
+
+/// 观看记录（本地，最近 100 条，按时间倒序）。
+class WatchHistoryNotifier extends Notifier<List<WatchRecord>> {
+  static const _key = 'watch_history';
+  static const _max = 100;
+  SharedPreferences? _prefs;
+
+  @override
+  List<WatchRecord> build() => const [];
+
+  Future<void> load() async {
+    _prefs = await SharedPreferences.getInstance();
+    final raw = _prefs?.getString(_key);
+    if (raw == null || raw.isEmpty) {
+      return;
+    }
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      state = [
+        for (final item in list)
+          if (item is Map) WatchRecord.fromJson(Map<String, Object?>.from(item)),
+      ];
+    } on Object {
+      state = const [];
+    }
+  }
+
+  Future<void> _persist(List<WatchRecord> list) async {
+    state = list;
+    final raw = jsonEncode([for (final item in list) item.toJson()]);
+    await _prefs?.setString(_key, raw);
+  }
+
+  /// 播放过程中每 5 秒调一次：同一集就更新进度，不同集就插到最前面。
+  Future<void> upsert(WatchRecord record) async {
+    final list = [...state];
+    final index = list.indexWhere((item) => item.key == record.key);
+    if (index >= 0) {
+      list.removeAt(index);
+    }
+    list.insert(0, record);
+    if (list.length > _max) {
+      list.removeRange(_max, list.length);
+    }
+    await _persist(list);
+  }
+
+  Future<void> remove(WatchRecord record) async {
+    await _persist([...state.where((item) => item.key != record.key)]);
+  }
+
+  Future<void> clear() async => _persist(const []);
+
+  /// 该剧的最近一条（详情页可以拿来「继续看」）。
+  WatchRecord? latestOf(String siteKey, String vodId) {
+    for (final item in state) {
+      if (item.siteKey == siteKey && item.vodId == vodId) {
+        return item;
+      }
+    }
+    return null;
+  }
+}
+
+final watchHistoryProvider =
+    NotifierProvider<WatchHistoryNotifier, List<WatchRecord>>(
+      WatchHistoryNotifier.new,
+    );
