@@ -188,7 +188,7 @@ public class Demo extends Spider {
         Map<String, String> headers = mediaHeaders(source.equals("backup") ? "backup_media_headers" : "media_headers");
         if (qualities == null && url.isEmpty() && source.equals("main") && !option("sniff_url").isEmpty()) return Response.create().parse().url(httpUrl(option("sniff_url"), "sniff_url")).header(headers).vod(detailVod(record)).string();
         if (qualities == null && url.isEmpty()) return Response.notify("請先設定 ext." + key + " 再測試播放");
-        Object media = qualities != null ? qualities : source.equals("proxy") ? getProxyUrl(Map.of("demo", "playlist")) : httpUrl(url, key);
+        Object media = qualities != null ? qualities : source.equals("proxy") ? proxyUrl(Map.of("demo", "playlist")) : httpUrl(url, key);
         Response result = Response.create().url(media).header(headers).vod(detailVod(record)).artwork(picture(record, "landscape")).desc(record.get("name").getAsString() + "・" + record.getAsJsonArray("episodes").get(episode - 1).getAsString());
         if (options.has("skips")) result.skips(skips(options.getAsJsonArray("skips")));
         if (options.has("timeshift")) result.put("timeshift", options.get("timeshift"));
@@ -209,7 +209,7 @@ public class Demo extends Spider {
         if (options.has("danmaku") && !options.get("danmaku").isJsonNull()) result.danmaku(Arrays.asList(GSON.fromJson(options.get("danmaku"), Danmaku[].class)));
         if (options.has("drm")) result.drm(GSON.fromJson(options.get("drm"), Drm.class));
         if (options.has("media_format") && !options.get("media_format").isJsonNull()) result.format(option("media_format"));
-        if (options.has("live_danmaku") && options.get("live_danmaku").getAsBoolean()) result.danmaku(List.of(Danmaku.create().name("即時彈幕").url(getDanmakuUrl("demo"))));
+        if (options.has("live_danmaku") && options.get("live_danmaku").getAsBoolean()) result.danmaku(List.of(Danmaku.create().name("即時彈幕").url(danmakuUrl("demo"))));
         if (options.has("start_position_ms")) result.position(milliseconds(options.get("start_position_ms")));
     }
 
@@ -284,7 +284,7 @@ public class Demo extends Spider {
                  "cache_write", "cache_read", "cache_delete":
                 return cacheAction(value);
             case "proxy":
-                return Response.notify("本機 proxy：" + JsonParser.parseString(net.json(getProxyUrl(Map.of("demo", "json")), "{}")).getAsJsonObject().get("name").getAsString());
+                return Response.notify("本機 proxy：" + JsonParser.parseString(net.json(proxyUrl(Map.of("demo", "json")), "{}")).getAsJsonObject().get("name").getAsString());
             case "download":
                 return download();
             case "runtime":
@@ -361,7 +361,7 @@ public class Demo extends Spider {
             case "stream_read":
                 return Response.notify("串流讀取完成：" + countStreamBytes(url) + " bytes");
             case "proxy_stream":
-                return Response.notify("串流讀取完成：" + countStreamBytes(getProxyUrl(Map.of("demo", "stream"))) + " bytes");
+                return Response.notify("串流讀取完成：" + countStreamBytes(proxyUrl(Map.of("demo", "stream"))) + " bytes");
             case "text_get":
                 return Response.notify("GET 正文長度：" + net.get(url).length());
             case "text_post":
@@ -555,7 +555,7 @@ public class Demo extends Spider {
     }
 
     private String showDialog() throws Exception {
-        JSONObject result = dialog.show(new JSONObject(DemoData.DIALOG_FORM), this::onDialog);
+        JSONObject result = dialog(new JSONObject(DemoData.DIALOG_FORM), this::onDialog);
         return result == null ? "{}" : Response.notify("已確認表單；輸入內容不會記錄或保存");
     }
 
@@ -578,7 +578,7 @@ public class Demo extends Spider {
                 {"title":"QR Code 範例","copyable":true,
                 "buttons":[{"id":"refresh","label":"更新","close":false},{"id":"close","label":"關閉"}]}
                 """).put("message", initial).put("qrcode", initial);
-        dialog.show(options, event -> {
+        dialog(options, event -> {
             if (!event.getString("button").equals("refresh")) return null;
             net.sleep(250);
             String content = "https://example.com/?v=" + version.incrementAndGet();
@@ -594,10 +594,10 @@ public class Demo extends Spider {
                 "inputs":[{"name":"text","label":"內容","helperText":"確認後進入下一步","required":true}],
                 "buttons":[{"id":"next","label":"下一步"},{"id":"refresh","label":"更新圖片","close":false,"validate":[]}]}
                 """).put("image", DemoData.DIALOG_IMAGES[0]);
-        JSONObject first = dialog.show(options, event -> event.getString("button").equals("refresh")
+        JSONObject first = dialog(options, event -> event.getString("button").equals("refresh")
                 ? new JSONObject().put("image", DemoData.DIALOG_IMAGES[index.updateAndGet(value -> 1 - value)]) : null);
         if (first == null) return "{}";
-        JSONObject second = dialog.show(new JSONObject().put("title", "第二步").put("message", first.getJSONObject("values").getString("text")).put("copyable", true));
+        JSONObject second = dialog(new JSONObject().put("title", "第二步").put("message", first.getJSONObject("values").getString("text")).put("copyable", true));
         return second == null ? "{}" : Response.notify("已完成兩步對話框；輸入內容不會記錄或保存");
     }
 

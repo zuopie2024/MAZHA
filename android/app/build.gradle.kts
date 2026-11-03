@@ -77,7 +77,10 @@ flutter {
 }
 
 dependencies {
-    implementation(files("../catvod/libs/catvod-api-fixed.jar", "../catvod/libs/quickjs-api.jar"))
+    // S1：旧 catvod-api-fixed.jar（50 类）已 100% 被 :kernel 覆盖，退役。
+    //     quickjs-api.jar 属 S2 处理范围，暂留。
+    implementation(files("../catvod/libs/quickjs-api.jar"))
+    implementation(project(":kernel"))
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.window:window:1.3.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
