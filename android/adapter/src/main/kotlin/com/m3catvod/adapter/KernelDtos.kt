@@ -34,6 +34,15 @@ data class SiteSpec(
     val filterable: Boolean = true,
 )
 
+/**
+ * 分类（P2 S10 新增）：分类页要的 `tid` 只能来自内核的 `class` 数组，
+ * 旧实现靠 CatVodEngine 原样回 JSON 由 Dart 解析；适配层必须显式提供，否则 KERNEL 轨无法进分类页。
+ */
+data class SiteClass(
+    val typeId: String,
+    val typeName: String,
+)
+
 /** 首页/分类里的一个条目。 */
 data class VodItem(
     val vodId: String,

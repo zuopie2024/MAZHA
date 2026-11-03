@@ -28,6 +28,12 @@ interface KernelFacade {
 
     fun home(key: String): List<VodItem>
 
+    /**
+     * 分类列表（P2 S10 新增，默认空实现保持既有实现类可编译）。
+     * 内核轨道要进分类页必须拿到 `tid`，旧实现是让 Dart 侧解析原始 JSON 的 `class` 数组。
+     */
+    fun classes(key: String): List<SiteClass> = emptyList()
+
     fun category(key: String, tid: String, page: String, filter: Boolean, extend: Map<String, String>): List<VodItem>
 
     fun search(key: String, keyword: String, quick: Boolean, page: String): List<VodItem>

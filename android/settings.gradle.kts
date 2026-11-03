@@ -37,4 +37,5 @@ include(":app")
 // 以避免重复类；两者并存直至适配层切换完成。详见 P1_内核模块与依赖关系图.md。
 include(":kernel")
 include(":kernel-quickjs")
+include(":kernel-vod")
 include(":adapter")

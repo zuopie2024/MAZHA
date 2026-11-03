@@ -34,5 +34,7 @@ dependencies {
     // 内核只在本模块内部可见（implementation），不向 UI 泄漏。
     implementation(project(":kernel"))
     implementation(project(":kernel-quickjs"))
+    // P2 S10：FongMi VOD 业务层（SiteApi / loader 的移植）。adapter 只做 DTO 映射，不再自写业务。
+    implementation(project(":kernel-vod"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 }
