@@ -3,6 +3,18 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- C3：Android 11+ 包可见性。内核 RuntimeModule 用 getPackageInfo() 判断运行模块是否已安装，
+         未声明时一律 NameNotFoundException → isInstalled()=false（测试宿主上实测过）。
+         包名与 FongMi 上游 app/src/main/AndroidManifest.xml 的 <queries> 一致。 -->
+    <queries>
+        <package android:name="com.fongmi.runtime.bdj" />
+        <package android:name="com.fongmi.runtime.python" />
+        <package android:name="com.fongmi.runtime.nodejs" />
+        <package android:name="com.fongmi.runtime.quickjs" />
+        <package android:name="com.fongmi.runtime.thunder" />
+        <package android:name="com.fongmi.runtime.mpv" />
+    </queries>
+
     <application
         android:label="M3CatVod"
         android:name="${applicationName}"
