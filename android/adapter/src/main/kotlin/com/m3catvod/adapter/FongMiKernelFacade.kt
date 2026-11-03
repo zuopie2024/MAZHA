@@ -5,6 +5,9 @@ import android.util.Log
 import dalvik.system.DexClassLoader
 import com.github.catvod.Runtime
 import com.github.catvod.crawler.Spider
+import com.github.catvod.runtime.QuickJsRuntime
+import com.github.catvod.utils.RuntimeModule
+import com.fongmi.quickjs.host.Host
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -35,6 +38,7 @@ class FongMiKernelFacade(private val context: Context) : KernelFacade {
 
     private val sites = LinkedHashMap<String, SiteSpec>()
     private val spiders = HashMap<String, Spider>()
+    private val sessions = ArrayList<QuickJsRuntime.Session>()
     private var rootSpiderUrl: String = ""
     private var lastError: String = ""
     private var closed = false
@@ -110,27 +114,31 @@ class FongMiKernelFacade(private val context: Context) : KernelFacade {
         val loader = DexClassLoader(jar.absolutePath, dexOut().absolutePath, null, javaClass.classLoader)
         val wanted = SiteCompat.classNameOf(spec.api)
         val classNames = listOf(SPIDER_PKG + wanted, wanted, spec.api)
-        var last: Throwable? = null
+        val failures = mutableListOf<String>()
         for (name in classNames) {
             try {
-                val clazz = Class.forName(name, true, loader)
+                // false：不触发静态初始化；加固壳的静态块会调用私有 native 守卫，
+                // 在这里初始化只会把真实原因（JNI 守卫拒绝）掩盖成 ClassNotFound。
+                val clazz = Class.forName(name, false, loader)
                 val instance = clazz.getDeclaredConstructor().newInstance()
                 if (instance !is Spider) throw IllegalStateException("$name 不是 Spider 子类")
                 Log.i(TAG, "jar spider class=$name jar=${jar.name}")
                 return instance
             } catch (t: Throwable) {
-                last = t
+                failures += "$name=${t.javaClass.simpleName}(${t.message.orEmpty().take(80)})"
             }
         }
-        throw IllegalStateException(
-            "jar 里找不到 Spider 类 $wanted（试过 $classNames）: ${last?.javaClass?.simpleName}: ${last?.message}",
-        )
+        throw IllegalStateException("jar 里没有可用的 Spider 类 $wanted：${failures.joinToString("; ")}")
     }
 
     private fun jsSpider(spec: SiteSpec): Spider {
         val file = materializeJs(spec.api)
-        val loader = com.fongmi.quickjs.crawler.Loader()
-        return loader.spider(file, null)
+        // QuickJS 必须在运行模块（独立 APK）里跑：wrapper 的 native 只存在于模块，
+        // 直接 new Loader() 会拿到 UnsatisfiedLinkError: QuickJS.create()。
+        val runtime = RuntimeModule.QUICKJS.entry(QuickJsRuntime::class.java)
+        val session = runtime.session()
+        sessions += session
+        return session.spider(file, null, Host.NONE)
     }
 
     /** `api` 是 `http(s)://…/x.js` 时落盘；`assets://` / `file://` 原样返回。 */
@@ -273,6 +281,14 @@ class FongMiKernelFacade(private val context: Context) : KernelFacade {
             }
         }
         spiders.clear()
+        sessions.forEach { session ->
+            try {
+                session.clear()
+            } catch (t: Throwable) {
+                Log.w(TAG, "session.clear failed: ${t.javaClass.simpleName}: ${t.message}")
+            }
+        }
+        sessions.clear()
         Log.i(TAG, "closed")
     }
 
