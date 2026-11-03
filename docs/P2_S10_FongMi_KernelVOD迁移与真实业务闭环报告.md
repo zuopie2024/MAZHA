@@ -274,7 +274,7 @@ facade 现在只剩：订阅 JSON → `SiteDef` 组装、调 `VodApi` 五出口�
 
 | 项 | 值 |
 |---|---|
-| 代码提交 | 见 §10（本报告随代码同批提交，哈希在提交后回填本行） |
+| 代码提交 | **`bddea60`** feat(s10): port FongMi VOD business layer into :kernel-vod（15 files / +858 −238） |
 | 回滚（代码） | `git revert <S10 提交>`，或 `git reset --hard 4284578` |
 | 回滚（设备） | `adb install -r P2_backup\S9_off_arm64.apk`（16,877,280 B / `A68045AD…E1B201A`） |
 | 回滚（不动生产） | 本阶段没有生产切换动作，回滚只需还原代码与 APK，站点配置无需改动 |
@@ -297,7 +297,7 @@ facade 现在只剩：订阅 JSON → `SiteDef` 组装、调 `VodApi` 五出口�
 
 ## 10. 提交记录
 
-- 代码：`<S10 代码提交>`（提交后回填；本次提交信息：`feat(s10): port FongMi VOD business layer into :kernel-vod`）
+- 代码：**`bddea60`** `feat(s10): port FongMi VOD business layer into :kernel-vod`（15 files changed，+858 −238；含本报告与 `docs/P2_S10_代码Diff.patch`）
 - 文档：本文件 + `android/kernel/PATCHES.md` 的 kernel-vod 段
 
 ## 附录：证据文件
