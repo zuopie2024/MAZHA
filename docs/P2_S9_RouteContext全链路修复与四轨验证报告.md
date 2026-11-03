@@ -20,7 +20,7 @@ S9 把 S8 遗留的两件事真正修掉了：**播放链路不再把站点身�
 | 起始 HEAD | `f2a511e` feat(s8): unified SiteRoute wiring + probe shadow verification |
 | 阶段前置链 | `f2a511e` ← `ca984a5`(S6-2) ← `9b0d3ac`(S7) ← `735cb3e`(S5) |
 | 起始工作区 | clean |
-| 本阶段提交 | `2c0db8f` feat(s9): route context across detail/play/history + real CLOSE lifecycle（独立提交，只含 S9 改动） |
+| 本阶段提交 | `1ef8bf4` feat(s9): route context across detail/play/history + real CLOSE lifecycle（独立提交，只含 S9 改动） |
 | 生产代码以外的改动 | 无（`lib/theme/**`、`lib/ui/**` 的视觉/交互未改） |
 
 ---
