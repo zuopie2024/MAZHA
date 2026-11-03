@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 
 import 'package:m3_catvod/common/idna.dart';
 
@@ -69,7 +70,7 @@ class CatVodRepository {
   final CatVodApi _api;
   final MacCmsClient _macCms = MacCmsClient();
 
-  // ── P2 S8：统一路由（off 时完全不碰通道，行为与旧链路逐字节一致） ──
+  // ── P2 S8/S9：统一路由（off 时完全不碰通道，行为与旧链路逐字节一致） ──
   final KernelRouteClient _routeClient;
   SiteRouteStore? _routeStore;
   RouteMode _routeMode;
@@ -77,7 +78,30 @@ class CatVodRepository {
   /// 当前站点上下文：详情/播放页重建后用它恢复轨道（S7 审计 C5）。
   String? _activeSiteKey;
 
+  /// 最近一次 applyConfig 算出的路由表（页面按站点查轨道，不再自己猜）。
+  final Map<String, SiteRouteInfo> _routes = <String, SiteRouteInfo>{};
+
+  /// 会话是否打开：close 之后必须显式重开，避免「关了还在观测」。
+  bool _sessionOpen = true;
+
+  /// 正在进行的关闭动作（单飞）：并发入口共用，避免重复 ROUTECLOSE。
+  Future<void>? _closing;
+
+  /// 正在进行的重开动作（单飞）。
+  Future<bool>? _reopening;
+
+  /// 首次路由表计算：applyConfig 是异步的，首页请求可能先到；
+  /// 先等这一次算完再观测，避免首个 HOME 落成 route=missing（S9 真机发现的时序坑）。
+  Future<void>? _applying;
+
   RouteMode get routeMode => _routeMode;
+
+  /// 站点 → 路由判定。没算过/没探过一律返回 null（调用方落 UNKNOWN），绝不猜。
+  SiteRouteInfo? routeOf(String siteKey) => _routes[siteKey];
+
+  String? get activeSiteKey => _activeSiteKey;
+
+  bool get sessionOpen => _sessionOpen;
 
   /// 路由表存储器懒加载：首次真正需要落盘时才 open，off 模式一次都不碰。
   Future<SiteRouteStore?> _store() async {
@@ -163,8 +187,15 @@ class CatVodRepository {
     final String kernelJson = _toKernelJson(config);
     final int count = await _api.setConfig(kernelJson, spider: config.spider);
     if (_routeMode != RouteMode.off) {
-      // 路由是影子能力：不阻塞订阅解析，失败只打日志。
-      unawaited(_applyRoutes(kernelJson));
+      // 路由是影子能力：不阻塞订阅解析，失败只打日志；
+      // 但业务入口会等这一次算完（_applying），避免首个观测落成 missing。
+      final Future<void> pending = _applyRoutes(kernelJson);
+      _applying = pending;
+      unawaited(pending.whenComplete(() {
+        if (identical(_applying, pending)) {
+          _applying = null;
+        }
+      }));
     }
     return count;
   }
@@ -185,9 +216,13 @@ class CatVodRepository {
       }
       final String summary = await _routeClient.applyConfig(kernelJson);
       final List<SiteRouteInfo> routes = await _routeClient.routes();
+      _routes
+        ..clear()
+        ..addEntries(routes.map((route) => MapEntry(route.key, route)));
+      _sessionOpen = true;
       final SiteRouteStore? store = await _store();
       await store?.saveAll(routes);
-      final int loaded = (await store?.load())?.length ?? 0;
+      final int loaded = store?.load().length ?? 0;
       final String probe = await _routeClient.probeAll();
       debugPrint(
         'ROUTE apply $summary routes=${routes.length} '
@@ -211,6 +246,22 @@ class CatVodRepository {
     if (_routeMode == RouteMode.off) {
       return run();
     }
+    if (!await _ensureSession()) {
+      return run();
+    }
+    final Future<void>? applying = _applying;
+    if (applying != null) {
+      // 首次进入：等路由表算完再观测（只等这一次，之后 _applying 为 null）。
+      await applying;
+    }
+    final String? previous = _activeSiteKey;
+    if (siteKey.isNotEmpty && previous != null && previous != siteKey) {
+      // 换站 = 旧会话结束：先 CLOSE 再开新会话（S9 的 CLOSE 真实触发点之一）。
+      await closeSession('switch:$previous');
+      if (!await _ensureSession()) {
+        return run();
+      }
+    }
     if (siteKey.isNotEmpty) {
       _activeSiteKey = siteKey;
       unawaited(_store().then((SiteRouteStore? s) => s?.saveSelected(siteKey)));
@@ -231,20 +282,101 @@ class CatVodRepository {
     return run();
   }
 
-  /// 关停：把 CLOSE 阶段也交给同一入口，并收掉原生侧线程池。
-  Future<void> closeRouting() async {
+  /// 会话重开：close 之后下一次业务调用显式重开，绝不「关了还当开着」。
+  Future<bool> _ensureSession() async {
+    if (_routeMode == RouteMode.off) {
+      return false;
+    }
+    if (_sessionOpen) {
+      return true;
+    }
+    // 并发入口共用同一次重开，避免 6 条 ROUTEREOPEN 同时打同一件事。
+    final Future<bool>? inflight = _reopening;
+    if (inflight != null) {
+      return inflight;
+    }
+    final Future<bool> pending = _doReopen();
+    _reopening = pending;
+    try {
+      return await pending;
+    } finally {
+      _reopening = null;
+    }
+  }
+
+  Future<bool> _doReopen() async {
+    try {
+      final String applied = await _routeClient.setMode(_routeMode);
+      _sessionOpen = applied == routeModeName(_routeMode);
+      debugPrint('ROUTE reopen want=${routeModeName(_routeMode)} got=$applied ok=$_sessionOpen');
+    } catch (error) {
+      debugPrint('ROUTE reopen failed: $error');
+      _sessionOpen = false;
+    }
+    return _sessionOpen;
+  }
+
+  /// 显式关闭一次路由会话（S9 的 CLOSE 生命周期）。
+  ///
+  /// 触发点只有三种真实事件：换站（旧站会话结束）、App 退到后台/销毁、显式关停。
+  /// 页面返回不算会话关闭（页面退出 ≠ 会话关闭），所以 PlayerView 不做这个动作。
+  Future<void> closeSession(String reason) async {
     if (_routeMode == RouteMode.off) {
       return;
     }
+    if (!_sessionOpen) {
+      // 幂等：已经关过就直接返回（重复 close 不重复计数）。
+      debugPrint('ROUTE close skipped reason=$reason alreadyClosed=true');
+      return;
+    }
+    // 并发入口（首页+分类+详情同一帧触发）会同时走到这里：
+    // 单飞，只有第一个真正执行 close，其余并入同一个 future，避免多次 ROUTECLOSE。
+    final Future<void>? inflight = _closing;
+    if (inflight != null) {
+      debugPrint('ROUTE close joined reason=$reason');
+      return inflight;
+    }
+    final Future<void> pending = _doClose(reason);
+    _closing = pending;
     try {
-      final String? key = _activeSiteKey;
+      await pending;
+    } finally {
+      _closing = null;
+    }
+  }
+
+  Future<void> _doClose(String reason) async {
+    // 先置位再 await：任何后续请求都必须先重开会话，不能「关了还当开着」。
+    _sessionOpen = false;
+    final String? key = _activeSiteKey;
+    try {
       if (key != null && key.isNotEmpty) {
         await _routeClient.observe(key, 'CLOSE');
       }
-      await _routeClient.close();
+      final int epoch = await _routeClient.close(reason: reason);
+      debugPrint('ROUTE close reason=$reason key=${key ?? '-'} epoch=$epoch');
+    } on PlatformException catch (error) {
+      // 并发下桥侧可能已被另一条链路关掉：幂等处理，不当作失败。
+      if (error.code == 'session_closed') {
+        debugPrint('ROUTE close already closed reason=$reason');
+      } else {
+        debugPrint('ROUTE close failed reason=$reason: $error');
+      }
     } catch (error) {
-      debugPrint('ROUTE close failed: $error');
+      debugPrint('ROUTE close failed reason=$reason: $error');
     }
+  }
+
+  /// 兼容旧调用点（app 退出时的收尾）。
+  Future<void> closeRouting() => closeSession('app_exit');
+
+  /// 会话重开（App 回到前台时用）：与 [closeSession] 对称，不重开就没法观测。
+  Future<void> openSession(String reason) async {
+    if (_routeMode == RouteMode.off) {
+      return;
+    }
+    final bool ok = await _ensureSession();
+    debugPrint('ROUTE open reason=$reason ok=$ok');
   }
 
   Future<String> _getText(String url) async {

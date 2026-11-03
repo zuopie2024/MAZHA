@@ -16,6 +16,8 @@ class WatchRecord {
     required this.positionMs,
     required this.durationMs,
     required this.updatedAt,
+    this.routeTrack = '',
+    this.routeFingerprint = '',
   });
 
   final String siteKey;
@@ -28,6 +30,12 @@ class WatchRecord {
   final int positionMs;
   final int durationMs;
   final int updatedAt;
+
+  /// S9：这条历史当时走的是哪条轨、哪个站点指纹。
+  ///
+  /// 旧记录没有这两个字段，读出来是空串；key 不变、不清空、不重置，老数据原样可读。
+  final String routeTrack;
+  final String routeFingerprint;
 
   /// 同一部剧的同一集才算同一条
   String get key => '$siteKey|$vodId|$flag|$episodeUrl';
@@ -46,6 +54,8 @@ class WatchRecord {
     'positionMs': positionMs,
     'durationMs': durationMs,
     'updatedAt': updatedAt,
+    if (routeTrack.isNotEmpty) 'routeTrack': routeTrack,
+    if (routeFingerprint.isNotEmpty) 'routeFingerprint': routeFingerprint,
   };
 
   factory WatchRecord.fromJson(Map<String, Object?> json) => WatchRecord(
@@ -59,6 +69,8 @@ class WatchRecord {
     positionMs: (json['positionMs'] as num?)?.toInt() ?? 0,
     durationMs: (json['durationMs'] as num?)?.toInt() ?? 0,
     updatedAt: (json['updatedAt'] as num?)?.toInt() ?? 0,
+    routeTrack: json['routeTrack'] as String? ?? '',
+    routeFingerprint: json['routeFingerprint'] as String? ?? '',
   );
 
   WatchRecord copyWith({int? positionMs, int? durationMs, int? updatedAt}) =>
@@ -73,6 +85,8 @@ class WatchRecord {
         positionMs: positionMs ?? this.positionMs,
         durationMs: durationMs ?? this.durationMs,
         updatedAt: updatedAt ?? this.updatedAt,
+        routeTrack: routeTrack,
+        routeFingerprint: routeFingerprint,
       );
 }
 

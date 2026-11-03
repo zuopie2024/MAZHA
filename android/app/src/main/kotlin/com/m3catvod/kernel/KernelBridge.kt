@@ -57,6 +57,10 @@ class KernelBridge {
     @Volatile private var sites: List<SiteSpec> = emptyList()
     @Volatile private var routes: Map<String, RouteDecision> = emptyMap()
 
+    /** S9 会话生命周期：close 之后拒绝 observe/applyConfig/probeAll，直到 setMode 重开。 */
+    @Volatile private var closed: Boolean = false
+    @Volatile private var epoch: Int = 0
+
     fun attach(messenger: io.flutter.plugin.common.BinaryMessenger) {
         MethodChannel(messenger, CHANNEL).setMethodCallHandler(::onCall)
     }
@@ -65,7 +69,7 @@ class KernelBridge {
         when (call.method) {
             "mode" -> result.success(mode)
             "setMode" -> setMode(call.argument<String>("mode").orEmpty(), result)
-            "setConfig" -> run(result) { setConfig(call.argument<String>("configJson").orEmpty()) }
+            "setConfig" -> guarded(result) { setConfig(call.argument<String>("configJson").orEmpty()) }
             "routes" -> result.success(routesToMaps(routes.values))
             "route" -> {
                 val key = call.argument<String>("key").orEmpty()
@@ -76,15 +80,30 @@ class KernelBridge {
                 call.argument<String>("stage").orEmpty(),
                 result,
             )
-            "probeAll" -> run(result) { probeAll() }
+            "probeAll" -> guarded(result) { probeAll() }
             "state" -> result.success(stateJson())
-            "close" -> run(result) {
-                sites = emptyList()
-                routes = emptyMap()
-                "closed"
-            }
+            "close" -> close(call.argument<String>("reason").orEmpty(), result)
             else -> result.notImplemented()
         }
+    }
+
+    /** 会话已关闭时明确报错，不假装成功（业务侧会重开或跳过观测）。 */
+    private fun guarded(result: MethodChannel.Result, block: () -> String) {
+        if (closed) {
+            result.error("session_closed", "路由会话已关闭（epoch=$epoch），需先 setMode 重开", epoch)
+            return
+        }
+        run(result, block)
+    }
+
+    private fun close(reason: String, result: MethodChannel.Result) {
+        // 只关"会话"：站点表与路由表来自配置、带指纹，跨会话有效，不能随会话一起丢
+        // （丢了会让换站后的下一个站点观测成 route=missing，等于自废证据链）。
+        lastObserved.clear()
+        closed = true
+        epoch += 1
+        Log.i(TAG, "ROUTECLOSE reason=${reason.ifEmpty { "-" }} epoch=$epoch routes=${routes.size}")
+        result.success(epoch)
     }
 
     private fun setMode(next: String, result: MethodChannel.Result) {
@@ -92,6 +111,10 @@ class KernelBridge {
         when (normalized) {
             MODE_OFF, MODE_PROBE -> {
                 mode = normalized
+                if (closed) {
+                    closed = false
+                    Log.i(TAG, "ROUTEREOPEN mode=$mode epoch=$epoch routes=${routes.size}")
+                }
                 Log.i(TAG, "MODE $mode")
                 result.success(mode)
             }
@@ -165,6 +188,10 @@ class KernelBridge {
     private fun observe(key: String, stage: String, result: MethodChannel.Result) {
         if (mode == MODE_OFF) {
             result.success(null)
+            return
+        }
+        if (closed) {
+            result.error("session_closed", "路由会话已关闭（epoch=$epoch），需先 setMode 重开", epoch)
             return
         }
         val decision = routes[key]

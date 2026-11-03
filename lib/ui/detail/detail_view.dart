@@ -7,7 +7,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
+import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/catvod/quark_tv_api.dart';
+import 'package:m3_catvod/catvod/route_context.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/common/poster_palette.dart';
 import 'package:m3_catvod/providers/backdrop_provider.dart';
@@ -299,6 +301,32 @@ class _DetailBody extends StatelessWidget {
 
   Color get _ctaFg => const Color(0xFFFFFFFF);
 
+  /// 取本站点的路由判定（来自原生 RouteCore，applyConfig 时算好）。
+  ///
+  /// 取不到就是 UNKNOWN —— 不按站点名、URL 或 flag 文本猜轨道。
+  RouteContext _routeFor(
+    BuildContext context,
+    EpisodeGroup group,
+    Episode episode,
+  ) {
+    SiteRouteInfo? route;
+    try {
+      route = ProviderScope.containerOf(context, listen: false)
+          .read(siteRouteOfProvider(siteKey));
+    } on Object {
+      route = null;
+    }
+    return RouteContext.fromRoute(
+      route,
+      siteKey: siteKey,
+      flag: group.flag,
+      episodeUrl: episode.url,
+      vodId: vod.vodId,
+      vodName: vod.vodName,
+      vodPic: vod.vodPic,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
@@ -313,6 +341,8 @@ class _DetailBody extends StatelessWidget {
 
     void openEpisode(EpisodeGroup group, Episode episode) {
       Haptics.select();
+      final RouteContext route = _routeFor(context, group, episode);
+      debugPrint('ROUTECTX stage=DETAIL ${route.tag}');
       // 先锁横屏再 push，避免播放页第一帧是竖屏。
       SystemChrome.setPreferredOrientations(<DeviceOrientation>[
         DeviceOrientation.landscapeLeft,
@@ -326,6 +356,7 @@ class _DetailBody extends StatelessWidget {
             episodeId: episode.url,
             title: '${vod.vodName} · ${_decodeMaybeBase64(episode.name)}',
             vod: vod,
+            route: route,
           ),
         ),
       );
@@ -364,7 +395,13 @@ class _DetailBody extends StatelessWidget {
       final String fid = (r?['fid'] as String?) ?? '';
       if (fid.isNotEmpty && url.isNotEmpty) {
         debugPrint('PANPLAY transtek fid=$fid len=${url.length}');
-        await openOwnQuarkFile(context, fid: fid, title: vod.vodName);
+        // S9：云盘直取也要带上真实站点身份，不能把 siteKey 改写成 quark。
+        await openOwnQuarkFile(
+          context,
+          fid: fid,
+          title: vod.vodName,
+          route: _routeFor(context, group, episode),
+        );
         return;
       }
       final String msg = (r?['message'] as String?) ?? '云盘转存失败';

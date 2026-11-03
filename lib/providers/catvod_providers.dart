@@ -1,18 +1,36 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_api.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart';
+import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
 
 final catVodRepositoryProvider = Provider<CatVodRepository>((ref) {
   final repository = CatVodRepository(api: CatVodApi.instance);
-  // P2 S8：关停时把 CLOSE 阶段交给同一路由入口；off 模式下是空操作。
-  ref.onDispose(() => unawaited(repository.closeRouting()));
+  // P2 S8/S9：真会话生命周期。页面退出不算关闭；只有 App 退后台/销毁与换站才关。
+  final listener = AppLifecycleListener(
+    onDetach: () => unawaited(repository.closeSession('detach')),
+    onHide: () => unawaited(repository.closeSession('hide')),
+    onShow: () => unawaited(repository.openSession('show')),
+    onResume: () => unawaited(repository.openSession('resume')),
+  );
+  ref.onDispose(() {
+    listener.dispose();
+    unawaited(repository.closeRouting());
+  });
   return repository;
+});
+
+/// 站点 → 路由判定（来自原生 RouteCore，applyConfig 时算好并缓存）。
+///
+/// 页面只读这里，**不猜轨道**：没探过的站点返回 null，调用方落 UNKNOWN。
+final siteRouteOfProvider = Provider.family<SiteRouteInfo?, String>((ref, key) {
+  final repository = ref.watch(catVodRepositoryProvider);
+  return repository.routeOf(key);
 });
 
 /// 当前选中订阅源的解析结果。没填源时是 null（界面走“去添加订阅”引导）。

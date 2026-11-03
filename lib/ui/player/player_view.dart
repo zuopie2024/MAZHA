@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
+import 'package:m3_catvod/catvod/route_context.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
@@ -36,6 +37,7 @@ class PlayerView extends ConsumerStatefulWidget {
     required this.episodeId,
     required this.title,
     this.vod,
+    this.route,
   });
 
   final String siteKey;
@@ -44,12 +46,20 @@ class PlayerView extends ConsumerStatefulWidget {
   final String title;
   final Vod? vod;
 
+  /// S9：这次播放的路由身份（站点/轨道/指纹/线路）。没有就是 null，不做推断。
+  final RouteContext? route;
+
   @override
   ConsumerState<PlayerView> createState() => _PlayerViewState();
 }
 
 class _PlayerViewState extends ConsumerState<PlayerView> with WidgetsBindingObserver {
   VideoPlayerController? _routeController;
+  bool _loggedContext = false;
+
+  /// 当前播放上下文：切线路/选集后仍保留站点与指纹，只换 flag 与 episode。
+  RouteContext? get _context =>
+      widget.route?.copyWith(flag: _flag, episodeUrl: _episodeId);
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -74,6 +84,10 @@ class _PlayerViewState extends ConsumerState<PlayerView> with WidgetsBindingObse
       _episodeId = episode.url;
       _title = episode.name;
     });
+    final RouteContext? ctx = _context;
+    if (ctx != null) {
+      debugPrint('ROUTECTX stage=LINE_SWITCH ${ctx.tag}');
+    }
   }
 
   @override
@@ -94,6 +108,18 @@ class _PlayerViewState extends ConsumerState<PlayerView> with WidgetsBindingObse
               final url = content.url.isNotEmpty
                   ? content.url
                   : content.playUrl;
+              if (!_loggedContext) {
+                _loggedContext = true;
+                final RouteContext? ctx = _context;
+                if (ctx != null) {
+                  debugPrint(
+                    'ROUTECTX stage=PLAY ${ctx.tag} '
+                    'url.len=${url.length} parse=${content.parse}',
+                  );
+                } else {
+                  debugPrint('ROUTECTX stage=PLAY missing site=${widget.siteKey}');
+                }
+              }
               if (url.isEmpty) {
                 return _ErrorLayer(
                   message: content.jx.isEmpty
@@ -134,6 +160,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> with WidgetsBindingObse
                           positionMs: position,
                           durationMs: duration,
                           updatedAt: DateTime.now().millisecondsSinceEpoch,
+                          routeTrack: widget.route?.track ?? '',
+                          routeFingerprint: widget.route?.fingerprint ?? '',
                         ),
                       );
                 },

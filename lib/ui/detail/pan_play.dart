@@ -1,7 +1,7 @@
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/quark_tv_api.dart';
+import 'package:m3_catvod/catvod/route_context.dart';
 import 'package:m3_catvod/ui/pan/pan_web_login_view.dart';
 import 'package:m3_catvod/ui/player/player_view.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,7 +17,7 @@ String shareIdOf(String url) {
   return '';
 }
 
-/// 分享 → 转存当前集 → 自有 fid。需要一次 PC 会话授权时回 needLogin=true。
+/// 分享 → 转存当前库 → 自有 fid。需要一次 PC 会话授权时回 needLogin=true。
 Future<Map<dynamic, dynamic>?> trySaveShare(
   String shareId,
   String keyword,
@@ -40,25 +40,61 @@ Future<bool?> showPcLogin(BuildContext context) {
 }
 
 /// 用自有网盘 fid 起播（downloadUrl → ExoPlayer，这条链路已验收）。
+///
+/// S9：不再把 `siteKey` 写成 `'quark'`。云盘只是 **QUARK resolver**，
+/// 站点身份、轨道、指纹一律由调用方通过 [route] 带进来，播放页与历史记录
+/// 因此保留的是「这一集属于哪个站点」，而不是被改写成云盘。
 Future<void> openOwnQuarkFile(
   BuildContext context, {
   required String fid,
   required String title,
+  required RouteContext route,
 }) async {
   await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
   if (!context.mounted) return;
+  final RouteContext ctx = route.copyWith(
+    flag: 'own',
+    episodeUrl: 'quarkown://$fid',
+    vodName: title,
+    resolver: 'QUARK',
+  );
+  debugPrint('ROUTECTX stage=PAN_PLAY ${ctx.tag}');
   await Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => PlayerView(
-        siteKey: 'quark',
-        flag: 'own',
-        episodeId: 'quarkown://$fid',
+        siteKey: ctx.siteKey,
+        flag: ctx.flag,
+        episodeId: ctx.episodeUrl,
         title: title,
+        route: ctx,
       ),
     ),
   );
 }
 
+/// 纯夸克（无站点上下文）播放：只有极少数「从网盘页直接点播」的入口会用到。
+///
+/// 这类播放的 `siteKey` 明确是 `quark`，属于 QUARK resolver 自身，不是业务轨道。
+Future<void> openQuarkStandalone(
+  BuildContext context, {
+  required String fid,
+  required String title,
+}) {
+  return openOwnQuarkFile(
+    context,
+    fid: fid,
+    title: title,
+    route: RouteContext(
+      siteKey: 'quark',
+      track: 'UNKNOWN',
+      fingerprint: '',
+      flag: 'own',
+      episodeUrl: 'quarkown://$fid',
+      vodName: title,
+      resolver: 'QUARK',
+    ),
+  );
+}

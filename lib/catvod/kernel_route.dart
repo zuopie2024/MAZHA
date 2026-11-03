@@ -167,11 +167,18 @@ class KernelRouteClient {
     return s ?? '';
   }
 
-  Future<void> close() async {
+  /// 显式关闭一次路由会话：返回原生侧会话 epoch（每次 close 自增）。
+  ///
+  /// 关闭后原生拒绝 observe/applyConfig/probeAll，直到再次 setMode 重开。
+  /// 关不掉也不影响业务，调用方只记日志。
+  Future<int> close({String reason = ''}) async {
     try {
-      await _channel.invokeMethod<String>('close');
+      final int? epoch = await _channel.invokeMethod<int>('close', {
+        'reason': reason,
+      });
+      return epoch ?? 0;
     } on PlatformException {
-      // 关闭失败不影响退出
+      return 0;
     }
   }
 }
