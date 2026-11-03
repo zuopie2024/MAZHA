@@ -16,6 +16,12 @@ enum class Track {
 
     /** 过渡兼容轨道：M3 现有 Legacy 加载器（含 gao/fallback jar 与别名机制）。 */
     LEGACY,
+
+    /** 直连轨道：Guard 站点 + 可解析的 MacCMS 根，由 Dart 侧 HTTP 直接取数据（P2 S8 新增）。 */
+    DIRECT,
+
+    /** 无判定证据：不允许当可用，调用必须失败并说明原因（P2 S8 新增）。 */
+    UNKNOWN,
 }
 
 data class SiteRoute(
@@ -23,6 +29,14 @@ data class SiteRoute(
     val api: String,
     val track: Track,
     val reason: String,
+    /** 站点展示名，probe 日志用。 */
+    val name: String = "",
+    /** `sha256(key|api|extHash|type)` 前 16 位，配置变更即失效。 */
+    val fingerprint: String = "",
+    /** 播放解析器（QUARK 为资源解析器，不是轨道）。 */
+    val resolver: ResolverKind = ResolverKind.NONE,
+    /** 已被真机证实的出口集合。 */
+    val verified: Set<SiteCapability> = emptySet(),
 )
 
 /**
@@ -141,30 +155,44 @@ class DualTrackKernelFacade(
     override fun home(key: String): List<VodItem> = when (routeOf(key).track) {
         Track.KERNEL -> kernel.home(key)
         Track.LEGACY -> if (legacy.supports(sites.getValue(key))) legacy.home(key) else legacyUnavailable(key)
+        else -> unsupportedTrack(key)
     }
 
     override fun category(key: String, tid: String, page: String, filter: Boolean, extend: Map<String, String>): List<VodItem> =
         when (routeOf(key).track) {
             Track.KERNEL -> kernel.category(key, tid, page, filter, extend)
             Track.LEGACY -> if (legacy.supports(sites.getValue(key))) legacy.category(key, tid, page, filter, extend) else legacyUnavailable(key)
+            else -> unsupportedTrack(key)
         }
 
     override fun search(key: String, keyword: String, quick: Boolean, page: String): List<VodItem> =
         when (routeOf(key).track) {
             Track.KERNEL -> kernel.search(key, keyword, quick, page)
             Track.LEGACY -> if (legacy.supports(sites.getValue(key))) legacy.search(key, keyword, quick, page) else legacyUnavailable(key)
+            else -> unsupportedTrack(key)
         }
 
     override fun detail(key: String, vodId: String): VodDetail? = when (routeOf(key).track) {
         Track.KERNEL -> kernel.detail(key, vodId)
         Track.LEGACY -> if (legacy.supports(sites.getValue(key))) legacy.detail(key, vodId) else legacyUnavailable(key)
+        else -> unsupportedTrack(key)
     }
 
     override fun play(key: String, flag: String, episodeUrl: String, vipFlags: List<String>): PlaySpec? =
         when (routeOf(key).track) {
             Track.KERNEL -> kernel.play(key, flag, episodeUrl, vipFlags)
             Track.LEGACY -> if (legacy.supports(sites.getValue(key))) legacy.play(key, flag, episodeUrl, vipFlags) else legacyUnavailable(key)
+            else -> unsupportedTrack(key)
         }
+
+    /** DIRECT（MacCMS 直连，由 Dart 侧处理）与 UNKNOWN（无证据）都不允许经过内核 facade。 */
+    private fun unsupportedTrack(key: String): Nothing {
+        val spec = sites.getValue(key)
+        val route = routeOf(key)
+        throw UnsupportedOperationException(
+            "站点「${spec.name}」轨道=${route.track}，不经过内核 facade：${route.reason}",
+        )
+    }
 
     override fun close() {
         kernel.close()

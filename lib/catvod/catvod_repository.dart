@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -11,6 +12,7 @@ import 'package:m3_catvod/catvod/quark_pan.dart';
 import 'package:m3_catvod/catvod/quark_tv_api.dart';
 import 'package:m3_catvod/catvod/quark_web_api.dart';
 import 'package:m3_catvod/catvod/maccms.dart';
+import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/config/subscription.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 
@@ -37,18 +39,27 @@ class ParsedConfig {
 ///   2. 直接粘一段 TVBox 配置 JSON
 ///   3. 一篇列着若干配置链接的网页（自动抽第一个能解析的链接）
 class CatVodRepository {
-  CatVodRepository({Dio? dio, CatVodApi? api})
-    : _dio =
-          dio ??
-          Dio(
-            BaseOptions(
-              connectTimeout: const Duration(seconds: 10),
-              receiveTimeout: const Duration(seconds: 15),
-              followRedirects: true,
-              headers: const {'User-Agent': _ua},
-            ),
-          ),
-      _api = api ?? CatVodApi.instance;
+  CatVodRepository({
+    Dio? dio,
+    CatVodApi? api,
+    KernelRouteClient? routeClient,
+    SiteRouteStore? routeStore,
+    RouteMode? routeMode,
+  }) : _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               connectTimeout: const Duration(seconds: 10),
+               receiveTimeout: const Duration(seconds: 15),
+               followRedirects: true,
+               headers: const {'User-Agent': _ua},
+             ),
+           ),
+       _api = api ?? CatVodApi.instance,
+       _routeClient = routeClient ?? KernelRouteClient.instance,
+       _routeMode = routeMode ?? routeModeFromEnv() {
+    _routeStore = routeStore;
+  }
 
   static const _ua =
       'Mozilla/5.0 (Linux; Android 15; M3CatVod) AppleWebKit/537.36 '
@@ -57,6 +68,32 @@ class CatVodRepository {
   final Dio _dio;
   final CatVodApi _api;
   final MacCmsClient _macCms = MacCmsClient();
+
+  // ── P2 S8：统一路由（off 时完全不碰通道，行为与旧链路逐字节一致） ──
+  final KernelRouteClient _routeClient;
+  SiteRouteStore? _routeStore;
+  RouteMode _routeMode;
+
+  /// 当前站点上下文：详情/播放页重建后用它恢复轨道（S7 审计 C5）。
+  String? _activeSiteKey;
+
+  RouteMode get routeMode => _routeMode;
+
+  /// 路由表存储器懒加载：首次真正需要落盘时才 open，off 模式一次都不碰。
+  Future<SiteRouteStore?> _store() async {
+    final SiteRouteStore? existing = _routeStore;
+    if (existing != null) {
+      return existing;
+    }
+    try {
+      final SiteRouteStore opened = await SiteRouteStore.open();
+      _routeStore = opened;
+      return opened;
+    } catch (error) {
+      debugPrint('ROUTE store open failed: $error');
+      return null;
+    }
+  }
 
   /// 上一次 applyConfig 的站点表：内核加载失败时用它查 ext 里的站点域名。
   final Map<String, TvBoxSite> _sites = <String, TvBoxSite>{};
@@ -123,7 +160,91 @@ class CatVodRepository {
     _sites
       ..clear()
       ..addEntries(config.sites.map((site) => MapEntry(site.key, site)));
-    return _api.setConfig(_toKernelJson(config), spider: config.spider);
+    final String kernelJson = _toKernelJson(config);
+    final int count = await _api.setConfig(kernelJson, spider: config.spider);
+    if (_routeMode != RouteMode.off) {
+      // 路由是影子能力：不阻塞订阅解析，失败只打日志。
+      unawaited(_applyRoutes(kernelJson));
+    }
+    return count;
+  }
+
+  /// 把同一份配置交给路由核心，拿回站点轨道判定并落盘。
+  ///
+  /// **只解析 JSON、不请求任何真实站点**，所以不会给源站增加请求或触发限流。
+  Future<void> _applyRoutes(String kernelJson) async {
+    try {
+      final String applied = await _routeClient.setMode(_routeMode);
+      if (applied != routeModeName(_routeMode)) {
+        // 原生拒绝（例如 on 未获授权）→ 显式降级为 off，不静默假装成功。
+        debugPrint(
+          'ROUTE mode rejected want=${routeModeName(_routeMode)} got=$applied',
+        );
+        _routeMode = RouteMode.off;
+        return;
+      }
+      final String summary = await _routeClient.applyConfig(kernelJson);
+      final List<SiteRouteInfo> routes = await _routeClient.routes();
+      final SiteRouteStore? store = await _store();
+      await store?.saveAll(routes);
+      final int loaded = (await store?.load())?.length ?? 0;
+      final String probe = await _routeClient.probeAll();
+      debugPrint(
+        'ROUTE apply $summary routes=${routes.length} '
+        'storeSaved=${routes.length} storeLoaded=$loaded probe=$probe',
+      );
+    } catch (error) {
+      debugPrint('ROUTE apply failed: $error');
+    }
+  }
+
+  /// 统一业务入口：Home / Category / Search / Detail / Play / Close 全部经过这里。
+  ///
+  /// S8 阶段 `probe` 的语义是**只观测不改道**：记录「本应走哪条轨」，
+  /// 然后把请求原样交给现有链路；`on` 未获授权，原生桥会拒绝并把模式退回 off。
+  /// 永远不会因为观测失败而吞掉业务异常（[run] 的异常原样向上抛）。
+  Future<T> _dispatch<T>(
+    String siteKey,
+    String stage,
+    Future<T> Function() run,
+  ) async {
+    if (_routeMode == RouteMode.off) {
+      return run();
+    }
+    if (siteKey.isNotEmpty) {
+      _activeSiteKey = siteKey;
+      unawaited(_store().then((SiteRouteStore? s) => s?.saveSelected(siteKey)));
+    }
+    try {
+      final SiteRouteInfo? route = await _routeClient.observe(siteKey, stage);
+      if (route != null) {
+        if (route.track == 'UNKNOWN') {
+          debugPrint('ROUTEOBS warn key=$siteKey stage=$stage track=UNKNOWN');
+        }
+        final SiteRouteStore? store = await _store();
+        await store?.remember(route);
+      }
+    } catch (error) {
+      // 观测失败不影响业务：旧链路照常执行。
+      debugPrint('ROUTE observe failed key=$siteKey stage=$stage: $error');
+    }
+    return run();
+  }
+
+  /// 关停：把 CLOSE 阶段也交给同一入口，并收掉原生侧线程池。
+  Future<void> closeRouting() async {
+    if (_routeMode == RouteMode.off) {
+      return;
+    }
+    try {
+      final String? key = _activeSiteKey;
+      if (key != null && key.isNotEmpty) {
+        await _routeClient.observe(key, 'CLOSE');
+      }
+      await _routeClient.close();
+    } catch (error) {
+      debugPrint('ROUTE close failed: $error');
+    }
   }
 
   Future<String> _getText(String url) async {
@@ -360,26 +481,27 @@ class CatVodRepository {
     });
   }
 
-  Future<HomeContent> home(String siteKey) async {
-    final root = _macCmsRoot(siteKey);
-    if (root != null && _guardBroken(siteKey)) {
-      final viaMac = await _tryMacCms(() => _macCms.home(root));
-      if (viaMac != null) {
-        return viaMac;
-      }
-    }
-    final raw = await _api.home(siteKey);
-    final map = decodeKernelJson(raw);
-    // 诊断：class 是缺键，还是类型不对（列表 / 字符串）
-    final classValue = map['class'];
-    debugPrint(
-      'HOME[$siteKey] rawLen=${raw.length} '
-      'keys=${map.keys.toList()} '
-      'classType=${classValue.runtimeType} '
-      'classLen=${classValue is List ? classValue.length : -1}',
-    );
-    return HomeContent.fromJson(map);
-  }
+  Future<HomeContent> home(String siteKey) =>
+      _dispatch(siteKey, 'HOME', () async {
+        final root = _macCmsRoot(siteKey);
+        if (root != null && _guardBroken(siteKey)) {
+          final viaMac = await _tryMacCms(() => _macCms.home(root));
+          if (viaMac != null) {
+            return viaMac;
+          }
+        }
+        final raw = await _api.home(siteKey);
+        final map = decodeKernelJson(raw);
+        // 诊断：class 是缺键，还是类型不对（列表 / 字符串）
+        final classValue = map['class'];
+        debugPrint(
+          'HOME[$siteKey] rawLen=${raw.length} '
+          'keys=${map.keys.toList()} '
+          'classType=${classValue.runtimeType} '
+          'classLen=${classValue is List ? classValue.length : -1}',
+        );
+        return HomeContent.fromJson(map);
+      });
 
   Future<CategoryContent> category({
     required String siteKey,
@@ -387,41 +509,46 @@ class CatVodRepository {
     required int page,
     bool quick = false,
     Map<String, String> filters = const {},
-  }) async => CategoryContent.fromJson(
-    decodeKernelJson(
-      await _api.category(
-        siteKey: siteKey,
-        tid: tid,
-        page: page,
-        quick: quick,
-        filters: filters,
+  }) => _dispatch(
+    siteKey,
+    'CATEGORY',
+    () async => CategoryContent.fromJson(
+      decodeKernelJson(
+        await _api.category(
+          siteKey: siteKey,
+          tid: tid,
+          page: page,
+          quick: quick,
+          filters: filters,
+        ),
       ),
     ),
   );
 
-  Future<Vod?> detail(String siteKey, String vodId) async {
-    final root = _macCmsRoot(siteKey);
-    if (root != null && _guardBroken(siteKey)) {
-      final viaMac = await _tryMacCms(() async {
-        final result = await _macCms.detail(root, vodId);
-        return result.vod;
+  Future<Vod?> detail(String siteKey, String vodId) =>
+      _dispatch(siteKey, 'DETAIL', () async {
+        final root = _macCmsRoot(siteKey);
+        if (root != null && _guardBroken(siteKey)) {
+          final viaMac = await _tryMacCms(() async {
+            final result = await _macCms.detail(root, vodId);
+            return result.vod;
+          });
+          if (viaMac != null) {
+            return viaMac;
+          }
+        }
+        final json = decodeKernelJson(await _api.detail(siteKey, [vodId]));
+        final list = json['list'];
+        if (list is! List || list.isEmpty) {
+          return null;
+        }
+        final first = list.first;
+        if (first is! Map) {
+          return null;
+        }
+        final Vod vod = Vod.fromJson(first.cast<String, dynamic>());
+        return _expandPanShare(vod);
       });
-      if (viaMac != null) {
-        return viaMac;
-      }
-    }
-    final json = decodeKernelJson(await _api.detail(siteKey, [vodId]));
-    final list = json['list'];
-    if (list is! List || list.isEmpty) {
-      return null;
-    }
-    final first = list.first;
-    if (first is! Map) {
-      return null;
-    }
-    final Vod vod = Vod.fromJson(first.cast<String, dynamic>());
-    return _expandPanShare(vod);
-  }
 
   /// 云盘源：详情里的选集其实是「一条分享链接」占位，这里换成分享里的真实文件。
   /// 公开分享列目录不需要登录态，所以没登录也能看到 `[771.4MB] 中字EP1.mp4`。
@@ -482,25 +609,25 @@ class CatVodRepository {
     required String siteKey,
     required String keyword,
     bool quick = false,
-  }) async {
+  }) => _dispatch(siteKey, 'SEARCH', () async {
     final json = decodeKernelJson(
       await _api.search(siteKey: siteKey, keyword: keyword, quick: quick),
     );
     final list = json['list'];
     if (list is! List) {
-      return const [];
+      return const <Vod>[];
     }
-    return [
+    return <Vod>[
       for (final item in list)
         if (item is Map) Vod.fromJson(item.cast<String, dynamic>()),
     ];
-  }
+  });
 
   Future<PlayerContent> player({
     required String siteKey,
     required String flag,
     required String id,
-  }) async {
+  }) => _dispatch(siteKey, 'PLAY', () async {
     if (id.startsWith('quark://')) {
       return _playQuark(id);
     }
@@ -525,7 +652,7 @@ class CatVodRepository {
       return content;
     }
     return content.withResolvedUrl(media);
-  }
+  });
 
   /// `quark://<pwdId>/<fid>`：转存到自己的盘 → 取直链 → 交给播放器。
   /// 转存失败时把网盘原话透传（典型是「夸克盘容量不足,请购买会员扩容或清理空间」）。

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_api.dart';
@@ -6,9 +8,12 @@ import 'package:m3_catvod/catvod/catvod_repository.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
 
-final catVodRepositoryProvider = Provider<CatVodRepository>(
-  (ref) => CatVodRepository(api: CatVodApi.instance),
-);
+final catVodRepositoryProvider = Provider<CatVodRepository>((ref) {
+  final repository = CatVodRepository(api: CatVodApi.instance);
+  // P2 S8：关停时把 CLOSE 阶段交给同一路由入口；off 模式下是空操作。
+  ref.onDispose(() => unawaited(repository.closeRouting()));
+  return repository;
+});
 
 /// 当前选中订阅源的解析结果。没填源时是 null（界面走“去添加订阅”引导）。
 ///

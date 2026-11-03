@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.os.Bundle
 import androidx.core.view.WindowCompat
 import com.m3catvod.legacy.LegacyProbeBridge
+import com.m3catvod.kernel.KernelBridge
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
@@ -16,6 +17,8 @@ class MainActivity : FlutterActivity() {
         SensorBridge(this).attach(flutterEngine.dartExecutor.binaryMessenger)
         // S6-2 诊断通道（只在 --dart-define=M3_LEGACY_PROBE=true 时被调用，正式包不触发）
         LegacyProbeBridge().attach(flutterEngine.dartExecutor.binaryMessenger)
+        // P2 S8：统一路由通道（只读；off/probe，on 未授权时桥内直接拒绝）
+        KernelBridge().attach(flutterEngine.dartExecutor.binaryMessenger)
         CookieBridge.attach(flutterEngine.dartExecutor.binaryMessenger)
         // 夸克 TV 设备码授权（原生二维码 + 轮询 + Keystore 加密存 token）
         QuarkTvAuth.attach(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
