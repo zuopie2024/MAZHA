@@ -81,6 +81,8 @@ dependencies {
     // S2：旧 quickjs-api.jar（54 类）已 100% 被 :kernel-quickjs 的 wrapper-java.jar 覆盖，退役。
     implementation(project(":kernel"))
     implementation(project(":kernel-quickjs"))
+    // S6-2：LegacyBridge 走适配层的 DTO/接口，App 层只做实现与注入
+    implementation(project(":adapter"))
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.window:window:1.3.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")

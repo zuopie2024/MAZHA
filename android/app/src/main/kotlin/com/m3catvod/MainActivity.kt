@@ -3,6 +3,7 @@ package com.m3catvod
 import android.graphics.Color
 import android.os.Bundle
 import androidx.core.view.WindowCompat
+import com.m3catvod.legacy.LegacyProbeBridge
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
@@ -13,6 +14,8 @@ class MainActivity : FlutterActivity() {
         // CatVodSpider 内核的 MethodChannel 在这里挂上，页面首帧之前就能用。
         CatVodBridge(this).attach(flutterEngine.dartExecutor.binaryMessenger)
         SensorBridge(this).attach(flutterEngine.dartExecutor.binaryMessenger)
+        // S6-2 诊断通道（只在 --dart-define=M3_LEGACY_PROBE=true 时被调用，正式包不触发）
+        LegacyProbeBridge().attach(flutterEngine.dartExecutor.binaryMessenger)
         CookieBridge.attach(flutterEngine.dartExecutor.binaryMessenger)
         // 夸克 TV 设备码授权（原生二维码 + 轮询 + Keystore 加密存 token）
         QuarkTvAuth.attach(flutterEngine.dartExecutor.binaryMessenger, applicationContext)

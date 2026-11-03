@@ -109,6 +109,42 @@ public final class CatVodEngine {
     private CatVodEngine() {
     }
 
+    // ── P2/S6-2：给适配层（com.m3catvod.adapter.LegacyBridge）用的只读访问器 ──
+    // 只暴露「有没有这个站点 / 它的 api 是什么 / 实际实例挂在哪个 ClassLoader」，
+    // 不暴露 Spider 实例本身，避免适配层把它当旧内核对象传来传去。
+
+    /** 该站点是否已在当前配置里注册。 */
+    public boolean hasSite(String key) {
+        return key != null && sites.containsKey(key);
+    }
+
+    /** 当前配置里的全部站点 key（快照，调用方随便改）。 */
+    public java.util.List<String> siteKeys() {
+        return new java.util.ArrayList<>(sites.keySet());
+    }
+
+    /** 站点的 api 字段（`csp_*` / `.js` / 其它），站点不存在时返回空串。 */
+    public String apiOf(String key) {
+        Site site = sites.get(key);
+        return site == null || site.api == null ? "" : site.api;
+    }
+
+    /** 站点的展示名，站点不存在时返回空串。 */
+    public String nameOf(String key) {
+        Site site = sites.get(key);
+        return site == null || site.name == null ? "" : site.name;
+    }
+
+    /**
+     * 诊断用：该站点 spider 实例的真实类名与 ClassLoader（未实例化时返回 `none`）。
+     * 双轨隔离的验证靠它——内核轨与 Legacy 轨的类加载边界必须能说清。
+     */
+    public String spiderLoaderOf(String key) {
+        Spider spider = key == null ? null : spiders.get(key);
+        if (spider == null) return "none";
+        return spider.getClass().getName() + " loader=" + spider.getClass().getClassLoader();
+    }
+
     public static final class Site {
         public final String key;
         public final String name;
