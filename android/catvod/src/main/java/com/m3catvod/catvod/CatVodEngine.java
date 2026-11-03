@@ -194,6 +194,8 @@ public final class CatVodEngine {
             }
         }
         com.github.catvod.net.HostMap.putAll(hostList);
+        // 内核 OkHttp 由 :kernel 提供，域名改写通过 NetHooks 扩展点注入（S3）
+        com.github.catvod.net.NetHooks.setHostRewriter(com.github.catvod.net.HostMap::rewrite);
         Log.i(TAG, "config hosts=" + com.github.catvod.net.HostMap.size());
         JSONArray array = root.optJSONArray("sites");
         if (array == null) {
