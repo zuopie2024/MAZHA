@@ -132,13 +132,27 @@ class FongMiKernelFacade(private val context: Context) : KernelFacade {
     }
 
     private fun jsSpider(spec: SiteSpec): Spider {
-        val file = materializeJs(spec.api)
+        // 远程 .js 必须原样把 URL 交给内核，不能先落盘：
+        // drpy2 是多文件模块（./node-rsa.js、./pako.min.js、./模板.js、./gbk.js、./json5.js、./jinja.js），
+        // Module.normalize 用 UriUtil.resolve(base, name) 以 api 为基准解析相对路径；
+        // 一旦落成本地文件，相对 import 会变成 "/data/…/node-rsa.js"，
+        // 而 Module.read 只认 http(s) 与 assets://，必然抛 Unsupported module URL。
+        val target = if (spec.api.startsWith("http", true)) spec.api else materializeJs(spec.api)
+        Log.i(TAG, "js spider module=${safeModule(target)}")
         // QuickJS 必须在运行模块（独立 APK）里跑：wrapper 的 native 只存在于模块，
         // 直接 new Loader() 会拿到 UnsatisfiedLinkError: QuickJS.create()。
         val runtime = RuntimeModule.QUICKJS.entry(QuickJsRuntime::class.java)
         val session = runtime.session()
         sessions += session
-        return session.spider(file, null, Host.NONE)
+        return session.spider(target, null, Host.NONE)
+    }
+
+    /** 日志里只留 scheme://host/文件名，避免把带 token 的模块地址整条打出去。 */
+    private fun safeModule(url: String): String = try {
+        val u = java.net.URI(url)
+        "${u.scheme}://${u.host}${u.path.substringAfterLast('/').let { "/$it" }}"
+    } catch (t: Throwable) {
+        url.substringAfterLast('/')
     }
 
     /** `api` 是 `http(s)://…/x.js` 时落盘；`assets://` / `file://` 原样返回。 */
