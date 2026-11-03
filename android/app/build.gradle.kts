@@ -22,6 +22,9 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
+        // C6：内核 AAR 声明必须至少 desugar_jdk_libs_nio（NIO 脱糖）。
+        // minSdk=24，java.nio 部分 API 需要脱糖，否则内核 net/* 在 API 24–25 上会崩。
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -90,4 +93,16 @@ dependencies {
     implementation("com.github.thegrizzlylabs:sardine-android:0.9")
     // js 源宿主：自带 libquickjs.so（arm64/armv7/x86/x86_64），JsSpider 架在它的 API 上
     implementation("io.github.taoweiji.quickjs:quickjs-android:1.4.6")
+
+    // C5：FongMi 内核运行期依赖（版本取自上游 gradle/libs.versions.toml@8626650e，不擅自升级）
+    //  - net/OkHttp.java:214 直接 new HttpLoggingInterceptor()
+    //  - net/OkDns.java 使用 okhttp3.dnsoverhttps.DnsOverHttps
+    //  - crawler/SpiderDebug.java:21 使用 com.orhanobut.logger.Logger
+    // 注意：logger 不再引外部包——android/catvod/src/main/java 已自带同包名的最小兼容实现
+    //       （Logger.t()/d()/i()/e() 全覆盖），引入 com.orhanobut:logger:2.2.0 会与其重复类。
+    implementation("com.squareup.okhttp3:logging-interceptor:5.5.0")
+    implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:5.5.0")
+
+    // C6：NIO 脱糖运行时（与上游同版本）
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
 }
