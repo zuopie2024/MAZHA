@@ -75,31 +75,80 @@ extension ProtoWindowLabels on ProtoWindowState {
     ProtoWindowState.foldedPortrait => 'w<1000 · 竖屏 · 单手可达',
     ProtoWindowState.foldedLandscape => '纵横比≥2.0 · 通栏沉浸',
     ProtoWindowState.unfoldedPortrait => 'w≥1000 · 竖屏 · 视频+信息分区',
-    ProtoWindowState.unfoldedLandscape => '纵横比<2.0 · 视频主区+侧栏',
+    ProtoWindowState.unfoldedLandscape => '纵横比<2.0 · 视频主区+自适应侧栏',
   };
 }
 
 @immutable
 class ProtoWindow {
-  const ProtoWindow({required this.state, required this.size, this.hinge});
+  const ProtoWindow({
+    required this.state,
+    required this.size,
+    this.hinge,
+    this.railWidth = 0,
+    this.railOnRight = true,
+  });
 
   final ProtoWindowState state;
   final Size size;
+
+  /// 真实铰链（`MediaQuery.displayFeaturesOf` 里竖直带状的那条），用于避让。
   final Rect? hinge;
 
-  static ProtoWindow of(Size size) {
+  /// 侧栏宽度：0 表示不常驻。宽度按窗口宽度分档（UI-1 定稿 §四）。
+  final double railWidth;
+
+  /// 侧栏放在右侧还是左侧（铰链偏置时自动换边）。
+  final bool railOnRight;
+
+  /// 侧栏分档：<800 不常驻 / 800–999 → 360 / 1000–1199 → 380 / ≥1200 → 400。
+  static double railWidthFor(double width) {
+    if (width < 800) return 0;
+    if (width < 1000) return 360;
+    if (width < 1200) return 380;
+    return 400;
+  }
+
+  static ProtoWindow of(Size size, {List<Rect>? folds}) {
     final landscape = size.width >= size.height;
-    if (!landscape) {
-      return ProtoWindow(
-        state: size.width >= 1000 ? ProtoWindowState.unfoldedPortrait : ProtoWindowState.foldedPortrait,
-        size: size,
-      );
+    final state = !landscape
+        ? (size.width >= 1000 ? ProtoWindowState.unfoldedPortrait : ProtoWindowState.foldedPortrait)
+        : (size.width / size.height >= 2.0
+              ? ProtoWindowState.foldedLandscape
+              : ProtoWindowState.unfoldedLandscape);
+
+    // 竖直铰链：窄（<40% 窗宽）且高（>60% 窗高）
+    Rect? hinge;
+    if (folds != null) {
+      for (final Rect f in folds) {
+        if (f.width > 0 && f.width < size.width * 0.4 && f.height > size.height * 0.6) {
+          hinge = f;
+          break;
+        }
+      }
     }
-    final ratio = size.width / size.height;
-    return ProtoWindow(
-      state: ratio >= 2.0 ? ProtoWindowState.foldedLandscape : ProtoWindowState.unfoldedLandscape,
-      size: size,
-    );
+
+    // 侧栏只在「展开横屏」常驻，且必须放得下：视频区至少留 320 宽，且不跨铰链
+    double rail = 0;
+    bool onRight = true;
+    if (state == ProtoWindowState.unfoldedLandscape) {
+      final double want = railWidthFor(size.width);
+      if (want > 0) {
+        final double hingeL = hinge?.left ?? 0;
+        final double hingeR = hinge?.right ?? 0;
+        final double rightSpan = size.width - hingeR;
+        final double leftSpan = hingeL;
+        if (rightSpan - want >= 320) {
+          rail = want;
+          onRight = true;
+        } else if (leftSpan - want >= 320) {
+          rail = want;
+          onRight = false;
+        }
+      }
+    }
+
+    return ProtoWindow(state: state, size: size, hinge: hinge, railWidth: rail, railOnRight: onRight);
   }
 
   bool get isExpanded =>
@@ -107,18 +156,25 @@ class ProtoWindow {
 
   bool get isLandscape => state == ProtoWindowState.foldedLandscape || state == ProtoWindowState.unfoldedLandscape;
 
-  /// 展开横屏才启用右侧资料栏（任务书 §三.2-D）。
-  bool get usesSideRail => state == ProtoWindowState.unfoldedLandscape;
+  bool get usesSideRail => railWidth > 0;
 
   /// 面板出现方向：紧凑窗口底部弹出，展开窗口右侧滑入。
   bool get sheetFromSide => isExpanded;
 
-  double get sheetWidth => isExpanded ? 420 : size.width;
+  double get sheetWidth => isExpanded ? (railWidth > 0 ? railWidth : 420) : size.width;
 
-  /// 铰链避让：展开态在屏幕中线附近留出安全沟槽。
+  /// 铰链安全沟槽：铰链宽度 + 24，最少 24、最多 96。
   double get hingeGutter => hinge == null ? 0 : (hinge!.width + 24).clamp(24, 96);
 
-  double get videoMaxWidth => usesSideRail ? size.width - sheetWidth : size.width;
+  /// 视频（或面板）可用宽度：扣掉侧栏。
+  double get contentWidth => size.width - railWidth;
+
+  /// 视频区域：侧栏一侧被占用，另一侧顶到边。
+  double get videoLeft => usesSideRail && !railOnRight ? railWidth : 0;
+  double get videoRight => usesSideRail && railOnRight ? railWidth : 0;
+
+  /// 视频高度（折叠竖屏/展开竖屏都按 16:9 贴顶）。
+  double get videoHeight => contentWidth * 9 / 16;
 }
 
 enum ProtoStatus { initializing, buffering, playing, paused, ended, failed }
