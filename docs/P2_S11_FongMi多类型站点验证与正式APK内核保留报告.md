@@ -214,6 +214,16 @@ dumpsys : versionCode=2001 / versionName=0.1.0 / primaryCpuAbi=arm64-v8a
 5. 许可证：根目录补 `LICENSE` + `NOTICE` + 依赖清单（未宣称全面合规）。
 6. **未改动**：`lib/ui/**`、`lib/theme/**`、`quark/**`、`QuarkTvAuth.kt`、站点配置、路由开关默认值（仍 `off`）。
 
+## 6.1 提交与产物
+
+| 项 | 值 |
+|---|---|
+| 本阶段提交 | `f756965` feat(s11)：11 files / +1,332 −9 |
+| 完整 Diff | `docs/P2_S11_代码Diff.patch`（153,312 B） |
+| 自检包（带 define） | 16,898,635 B / sha256 `A0182F53C64B059DAC18944647C11A6AAAB719187F27343FCBC0648D76D8C1EB` |
+| 生产包（无 define，已装机） | 16,894,475 B / sha256 `E7BECADBFBE9109767230B88791CDAD0DF2F428A6293F23D4BE296E31271B70C` |
+| 真机日志 | `S11_selftest_run.log`（12,931 行） |
+| 首屏截图 | `S11_prod_home.png` |
 ## 7. 未解决 / 影响
 
 1. **KERNEL 轨仍是 0 个生产站点**：饭太硬配置取不到（S5 结论不变），生产 48 站仍是 Guard 走 Legacy。
