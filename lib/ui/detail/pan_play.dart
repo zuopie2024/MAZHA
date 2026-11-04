@@ -48,6 +48,7 @@ Future<void> openOwnQuarkFile(
   BuildContext context, {
   required String fid,
   required String title,
+  required String episodeName,
   required RouteContext route,
 }) async {
   await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
@@ -68,7 +69,9 @@ Future<void> openOwnQuarkFile(
         siteKey: ctx.siteKey,
         flag: ctx.flag,
         episodeId: ctx.episodeUrl,
-        title: title,
+        episodeUrl: ctx.episodeUrl,
+        vodName: title,
+        episodeName: episodeName,
         route: ctx,
       ),
     ),
@@ -87,6 +90,8 @@ Future<void> openQuarkStandalone(
     context,
     fid: fid,
     title: title,
+    // 网盘页直接点播：这一「集」就是网盘里的那个文件本身，文件名即真实集名。
+    episodeName: title,
     route: RouteContext(
       siteKey: 'quark',
       track: 'UNKNOWN',

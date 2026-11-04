@@ -95,6 +95,7 @@ class WatchHistoryNotifier extends Notifier<List<WatchRecord>> {
   static const _key = 'watch_history';
   static const _max = 100;
   SharedPreferences? _prefs;
+  bool _loaded = false;
 
   @override
   List<WatchRecord> build() => const [];
@@ -102,6 +103,7 @@ class WatchHistoryNotifier extends Notifier<List<WatchRecord>> {
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
     final raw = _prefs?.getString(_key);
+    _loaded = true;
     if (raw == null || raw.isEmpty) {
       return;
     }
@@ -114,6 +116,46 @@ class WatchHistoryNotifier extends Notifier<List<WatchRecord>> {
     } on Object {
       state = const [];
     }
+  }
+
+  /// 只读查询前的幂等加载：已经加载过就不再碰磁盘。
+  ///
+  /// UI-2C-1 新增：播放器要判断「这一集看过没有」，必须确保历史真的读过了，
+  /// 否则「空列表」会被误判成「没看过」。写入逻辑（upsert/remove/clear）不变。
+  Future<void> ensureLoaded() async {
+    if (_loaded) {
+      return;
+    }
+    await load();
+  }
+
+  /// 只读：按历史自己的 key 口径找某一集。
+  ///
+  /// 不新增存储、不改写入路径；找不到就是 null。
+  WatchRecord? findEpisode({
+    required String siteKey,
+    required String vodId,
+    required String flag,
+    required String episodeUrl,
+  }) {
+    final String wanted = WatchRecord(
+      siteKey: siteKey,
+      vodId: vodId,
+      vodName: '',
+      vodPic: '',
+      flag: flag,
+      episodeName: '',
+      episodeUrl: episodeUrl,
+      positionMs: 0,
+      durationMs: 0,
+      updatedAt: 0,
+    ).key;
+    for (final item in state) {
+      if (item.key == wanted) {
+        return item;
+      }
+    }
+    return null;
   }
 
   Future<void> _persist(List<WatchRecord> list) async {

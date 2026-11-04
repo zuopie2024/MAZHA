@@ -16,6 +16,7 @@ import 'package:m3_catvod/ui/player/controller/player_facade.dart';
 import 'package:m3_catvod/ui/player/controller/player_snapshot.dart';
 import 'package:m3_catvod/ui/player/controller/player_state_mapper.dart';
 import 'package:m3_catvod/ui/player/player_theme.dart';
+import 'package:m3_catvod/ui/player/player_watch_status.dart';
 import 'package:m3_catvod/ui/liquid_glass.dart';
 import 'package:m3_catvod/ui/loading.dart';
 import 'package:m3_catvod/ui/shape.dart';
@@ -53,15 +54,25 @@ class PlayerView extends ConsumerStatefulWidget {
     required this.siteKey,
     required this.flag,
     required this.episodeId,
-    required this.title,
+    required this.vodName,
+    required this.episodeName,
+    this.episodeUrl,
     this.vod,
     this.route,
   });
 
   final String siteKey;
   final String flag;
+
+  /// 当前集的身份（与内核/历史同一口径）。选集高亮与观看记录都用它。
   final String episodeId;
-  final String title;
+
+  /// 真正下发给播放器的地址；当前站点的身份与地址一致，留空表示同 [episodeId]。
+  final String? episodeUrl;
+
+  /// 影视名（真实 `Vod.vodName`）与当前集名（真实 `Episode.name`），分开传，不再拼字符串。
+  final String vodName;
+  final String episodeName;
   final Vod? vod;
 
   /// S9：这次播放的路由身份（站点/轨道/指纹/线路）。没有就是 null，不做推断。
@@ -78,7 +89,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
 
   late String _flag = widget.flag;
   late String _episodeId = widget.episodeId;
-  late String _title = widget.title;
+  late String _episodeUrl = widget.episodeUrl ?? widget.episodeId;
+  late String _episodeName = widget.episodeName;
 
   bool _loggedContext = false;
 
@@ -99,13 +111,12 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     });
   }
 
-  String get _positionKey => '${widget.siteKey}|$_flag|$_episodeId';
-
   @override
   void initState() {
     super.initState();
     debugPrint(
       'PLAYER page create site=${widget.siteKey} flag=$_flag '
+      'vod.len=${widget.vodName.length} ep.len=${_episodeName.length} '
       'id.len=${_episodeId.length}',
     );
   }
@@ -124,7 +135,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     setState(() {
       _flag = flag;
       _episodeId = episode.url;
-      _title = episode.name;
+      _episodeUrl = episode.url;
+      _episodeName = episode.name;
     });
     final RouteContext? ctx = _context;
     if (ctx != null) {
@@ -137,6 +149,14 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     final query = (siteKey: widget.siteKey, flag: _flag, id: _episodeId);
     final settings = ref.watch(playbackSettingsProvider);
     final tokens = PlayerTokens.of(context);
+    // 身份快照：闭包捕获的是「这一帧的线路/集」，不是可变的 _flag/_episodeId。
+    // 否则切线路时，旧 stage 被 dispose 时的最后一次保存会写到新线路的记录上。
+    final saveFlag = _flag;
+    final saveEpisodeId = _episodeId;
+    final saveEpisodeName = _episodeName;
+    final saveVodId = widget.vod?.vodId ?? _episodeId;
+    final saveVodName = widget.vod?.vodName ?? widget.vodName;
+    final savePositionKey = '${widget.siteKey}|$saveFlag|$saveEpisodeId';
     return Scaffold(
       backgroundColor: tokens.canvas,
       body: ref
@@ -176,21 +196,28 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                 );
               }
               return PlayerStage(
-                key: ValueKey('$_flag|$_episodeId'),
+                key: ValueKey('$saveFlag|$saveEpisodeId'),
+                siteKey: widget.siteKey,
                 url: url,
                 headers: content.header,
-                title: _title,
-                flag: _flag,
-                episodeId: _episodeId,
+                vodName: widget.vodName,
+                episodeName: saveEpisodeName,
+                flag: saveFlag,
+                episodeId: saveEpisodeId,
+                episodeUrl: _episodeUrl,
                 autoPlay: settings.autoPlay,
                 initialPosition: ref
                     .read(playbackSettingsProvider.notifier)
-                    .positionOf(_positionKey),
+                    .positionOf(savePositionKey),
                 vod: widget.vod,
+                route: widget.route?.copyWith(
+                  flag: saveFlag,
+                  episodeUrl: saveEpisodeId,
+                ),
                 onPositionChanged: (position, duration) {
                   ref
                       .read(playbackSettingsProvider.notifier)
-                      .savePosition(_positionKey, position);
+                      .savePosition(savePositionKey, position);
                   // 观看记录：同一集更新进度，不同集插到最前面
                   final vod = widget.vod;
                   ref
@@ -198,12 +225,12 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                       .upsert(
                         WatchRecord(
                           siteKey: widget.siteKey,
-                          vodId: vod?.vodId ?? _episodeId,
-                          vodName: vod?.vodName ?? widget.title,
+                          vodId: saveVodId,
+                          vodName: saveVodName,
                           vodPic: vod?.vodPic ?? '',
-                          flag: _flag,
-                          episodeName: _title,
-                          episodeUrl: _episodeId,
+                          flag: saveFlag,
+                          episodeName: saveEpisodeName,
+                          episodeUrl: saveEpisodeId,
                           positionMs: position,
                           durationMs: duration,
                           updatedAt: DateTime.now().millisecondsSinceEpoch,

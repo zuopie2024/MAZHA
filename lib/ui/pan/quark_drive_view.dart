@@ -91,7 +91,9 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
           siteKey: 'quark',
           flag: 'own',
           episodeId: 'quarkown://${f['fid']}',
-          title: '${f['name'] ?? ''}',
+          // 网盘文件即「集」：影视名与集名都是这个文件本身的真实名称。
+          vodName: '${f['name'] ?? ''}',
+          episodeName: '${f['name'] ?? ''}',
         ),
       ),
     );

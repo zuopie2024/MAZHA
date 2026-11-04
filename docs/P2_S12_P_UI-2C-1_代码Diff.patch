@@ -1,0 +1,855 @@
+diff --git a/lib/providers/history_providers.dart b/lib/providers/history_providers.dart
+index d0bdf28..db97b50 100644
+--- a/lib/providers/history_providers.dart
++++ b/lib/providers/history_providers.dart
+@@ -95,6 +95,7 @@ class WatchHistoryNotifier extends Notifier<List<WatchRecord>> {
+   static const _key = 'watch_history';
+   static const _max = 100;
+   SharedPreferences? _prefs;
++  bool _loaded = false;
+ 
+   @override
+   List<WatchRecord> build() => const [];
+@@ -102,6 +103,7 @@ class WatchHistoryNotifier extends Notifier<List<WatchRecord>> {
+   Future<void> load() async {
+     _prefs = await SharedPreferences.getInstance();
+     final raw = _prefs?.getString(_key);
++    _loaded = true;
+     if (raw == null || raw.isEmpty) {
+       return;
+     }
+@@ -116,6 +118,46 @@ class WatchHistoryNotifier extends Notifier<List<WatchRecord>> {
+     }
+   }
+ 
++  /// 只读查询前的幂等加载：已经加载过就不再碰磁盘。
++  ///
++  /// UI-2C-1 新增：播放器要判断「这一集看过没有」，必须确保历史真的读过了，
++  /// 否则「空列表」会被误判成「没看过」。写入逻辑（upsert/remove/clear）不变。
++  Future<void> ensureLoaded() async {
++    if (_loaded) {
++      return;
++    }
++    await load();
++  }
++
++  /// 只读：按历史自己的 key 口径找某一集。
++  ///
++  /// 不新增存储、不改写入路径；找不到就是 null。
++  WatchRecord? findEpisode({
++    required String siteKey,
++    required String vodId,
++    required String flag,
++    required String episodeUrl,
++  }) {
++    final String wanted = WatchRecord(
++      siteKey: siteKey,
++      vodId: vodId,
++      vodName: '',
++      vodPic: '',
++      flag: flag,
++      episodeName: '',
++      episodeUrl: episodeUrl,
++      positionMs: 0,
++      durationMs: 0,
++      updatedAt: 0,
++    ).key;
++    for (final item in state) {
++      if (item.key == wanted) {
++        return item;
++      }
++    }
++    return null;
++  }
++
+   Future<void> _persist(List<WatchRecord> list) async {
+     state = list;
+     final raw = jsonEncode([for (final item in list) item.toJson()]);
+diff --git a/lib/ui/detail/detail_view.dart b/lib/ui/detail/detail_view.dart
+index 42d97d3..b584416 100644
+--- a/lib/ui/detail/detail_view.dart
++++ b/lib/ui/detail/detail_view.dart
+@@ -354,7 +354,9 @@ class _DetailBody extends StatelessWidget {
+             siteKey: siteKey,
+             flag: group.flag,
+             episodeId: episode.url,
+-            title: '${vod.vodName} · ${_decodeMaybeBase64(episode.name)}',
++            episodeUrl: episode.url,
++            vodName: vod.vodName,
++            episodeName: _decodeMaybeBase64(episode.name),
+             vod: vod,
+             route: route,
+           ),
+@@ -400,6 +402,7 @@ class _DetailBody extends StatelessWidget {
+           context,
+           fid: fid,
+           title: vod.vodName,
++          episodeName: _decodeMaybeBase64(episode.name),
+           route: _routeFor(context, group, episode),
+         );
+         return;
+diff --git a/lib/ui/detail/pan_play.dart b/lib/ui/detail/pan_play.dart
+index 0680353..b31a54c 100644
+--- a/lib/ui/detail/pan_play.dart
++++ b/lib/ui/detail/pan_play.dart
+@@ -48,6 +48,7 @@ Future<void> openOwnQuarkFile(
+   BuildContext context, {
+   required String fid,
+   required String title,
++  required String episodeName,
+   required RouteContext route,
+ }) async {
+   await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
+@@ -68,7 +69,9 @@ Future<void> openOwnQuarkFile(
+         siteKey: ctx.siteKey,
+         flag: ctx.flag,
+         episodeId: ctx.episodeUrl,
+-        title: title,
++        episodeUrl: ctx.episodeUrl,
++        vodName: title,
++        episodeName: episodeName,
+         route: ctx,
+       ),
+     ),
+@@ -87,6 +90,8 @@ Future<void> openQuarkStandalone(
+     context,
+     fid: fid,
+     title: title,
++    // 网盘页直接点播：这一「集」就是网盘里的那个文件本身，文件名即真实集名。
++    episodeName: title,
+     route: RouteContext(
+       siteKey: 'quark',
+       track: 'UNKNOWN',
+diff --git a/lib/ui/history/history_view.dart b/lib/ui/history/history_view.dart
+index c11d59e..278f60d 100644
+--- a/lib/ui/history/history_view.dart
++++ b/lib/ui/history/history_view.dart
+@@ -59,8 +59,9 @@ class HistoryView extends ConsumerWidget {
+                               siteKey: record.siteKey,
+                               flag: record.flag,
+                               episodeId: record.episodeUrl,
+-                              title:
+-                                  '${record.vodName} · ${record.episodeName}',
++                              episodeUrl: record.episodeUrl,
++                              vodName: record.vodName,
++                              episodeName: record.episodeName,
+                             ),
+                           ),
+                         );
+diff --git a/lib/ui/pan/quark_drive_view.dart b/lib/ui/pan/quark_drive_view.dart
+index 51490b4..1130bbd 100644
+--- a/lib/ui/pan/quark_drive_view.dart
++++ b/lib/ui/pan/quark_drive_view.dart
+@@ -91,7 +91,9 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
+           siteKey: 'quark',
+           flag: 'own',
+           episodeId: 'quarkown://${f['fid']}',
+-          title: '${f['name'] ?? ''}',
++          // 网盘文件即「集」：影视名与集名都是这个文件本身的真实名称。
++          vodName: '${f['name'] ?? ''}',
++          episodeName: '${f['name'] ?? ''}',
+         ),
+       ),
+     );
+diff --git a/lib/ui/player/controller/player_facade.dart b/lib/ui/player/controller/player_facade.dart
+index c77726d..c11c791 100644
+--- a/lib/ui/player/controller/player_facade.dart
++++ b/lib/ui/player/controller/player_facade.dart
+@@ -5,10 +5,18 @@ import 'package:video_player/video_player.dart';
+ 
+ import 'player_snapshot.dart';
+ 
++/// 画面比例档位（UI-2C-1：从 stage 本地状态收敛到 facade 的唯一入口）。
++///
++/// 四档都与真实渲染一致：
++/// - [auto]：跟随视频自身宽高比（默认，行为与重构前一致）；
++/// - [ratio16x9] / [ratio4x3]：按固定宽高比做 letterbox；
++/// - [fill]：铺满容器（cover 裁切），不是「假装自适应」的空档位。
++enum PlayerAspectMode { auto, ratio16x9, ratio4x3, fill }
++
+ /// 播放能力的最小门面。
+ ///
+ /// 只暴露当前 `video_player` **已经具备**的能力：
+-/// initialize / play / pause / seekTo / setPlaybackSpeed / setVolume / dispose / 状态监听。
++/// initialize / play / pause / seekTo / setPlaybackSpeed / setVolume / 画面比例 / dispose / 状态监听。
+ /// 字幕、音轨、弹幕、解码档位等底层不存在的能力**不在这里伪造**。
+ abstract class PlayerFacade {
+   /// 真实播放状态的只读快照（由 controller 的 listener 驱动）。
+@@ -17,6 +25,9 @@ abstract class PlayerFacade {
+   /// 画面渲染需要 controller 本体（`VideoPlayer` widget 的入参）。
+   VideoPlayerController? get controller;
+ 
++  /// 当前画面比例档位（只读，UI 只订阅不自己存）。
++  ValueListenable<PlayerAspectMode> get aspectMode;
++
+   Future<void> initialize();
+ 
+   Future<void> play();
+@@ -29,6 +40,9 @@ abstract class PlayerFacade {
+ 
+   Future<void> setVolume(double volume);
+ 
++  /// 切换画面比例：只改渲染档位，不重建 controller、不影响播放进度。
++  Future<void> setAspectMode(PlayerAspectMode mode);
++
+   Future<void> dispose();
+ }
+ 
+@@ -40,6 +54,7 @@ class VideoPlayerFacade implements PlayerFacade {
+   final Map<String, String> headers;
+ 
+   final ValueNotifier<PlayerSnapshot> _snapshot = ValueNotifier<PlayerSnapshot>(const PlayerSnapshot());
++  final ValueNotifier<PlayerAspectMode> _aspectMode = ValueNotifier<PlayerAspectMode>(PlayerAspectMode.auto);
+   VideoPlayerController? _controller;
+   bool _disposed = false;
+   Duration _lastEmittedPosition = Duration.zero;
+@@ -47,6 +62,9 @@ class VideoPlayerFacade implements PlayerFacade {
+   @override
+   ValueListenable<PlayerSnapshot> get snapshot => _snapshot;
+ 
++  @override
++  ValueListenable<PlayerAspectMode> get aspectMode => _aspectMode;
++
+   @override
+   VideoPlayerController? get controller => _controller;
+ 
+@@ -108,6 +126,15 @@ class VideoPlayerFacade implements PlayerFacade {
+   @override
+   Future<void> setVolume(double volume) async => _controller?.setVolume(volume);
+ 
++  @override
++  Future<void> setAspectMode(PlayerAspectMode mode) async {
++    if (_disposed) {
++      return;
++    }
++    // 只改渲染档位：controller 生命周期与播放进度都不动。
++    _aspectMode.value = mode;
++  }
++
+   @override
+   Future<void> dispose() async {
+     _disposed = true;
+@@ -124,6 +151,7 @@ class VideoPlayerFacade implements PlayerFacade {
+       }
+       await c.dispose();
+     }
++    _aspectMode.dispose();
+     _snapshot.dispose();
+   }
+ }
+diff --git a/lib/ui/player/player_view.dart b/lib/ui/player/player_view.dart
+index cc3d160..fa30f0e 100644
+--- a/lib/ui/player/player_view.dart
++++ b/lib/ui/player/player_view.dart
+@@ -16,6 +16,7 @@ import 'package:m3_catvod/ui/player/controller/player_facade.dart';
+ import 'package:m3_catvod/ui/player/controller/player_snapshot.dart';
+ import 'package:m3_catvod/ui/player/controller/player_state_mapper.dart';
+ import 'package:m3_catvod/ui/player/player_theme.dart';
++import 'package:m3_catvod/ui/player/player_watch_status.dart';
+ import 'package:m3_catvod/ui/liquid_glass.dart';
+ import 'package:m3_catvod/ui/loading.dart';
+ import 'package:m3_catvod/ui/shape.dart';
+@@ -53,15 +54,25 @@ class PlayerView extends ConsumerStatefulWidget {
+     required this.siteKey,
+     required this.flag,
+     required this.episodeId,
+-    required this.title,
++    required this.vodName,
++    required this.episodeName,
++    this.episodeUrl,
+     this.vod,
+     this.route,
+   });
+ 
+   final String siteKey;
+   final String flag;
++
++  /// 当前集的身份（与内核/历史同一口径）。选集高亮与观看记录都用它。
+   final String episodeId;
+-  final String title;
++
++  /// 真正下发给播放器的地址；当前站点的身份与地址一致，留空表示同 [episodeId]。
++  final String? episodeUrl;
++
++  /// 影视名（真实 `Vod.vodName`）与当前集名（真实 `Episode.name`），分开传，不再拼字符串。
++  final String vodName;
++  final String episodeName;
+   final Vod? vod;
+ 
+   /// S9：这次播放的路由身份（站点/轨道/指纹/线路）。没有就是 null，不做推断。
+@@ -78,7 +89,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
+ 
+   late String _flag = widget.flag;
+   late String _episodeId = widget.episodeId;
+-  late String _title = widget.title;
++  late String _episodeUrl = widget.episodeUrl ?? widget.episodeId;
++  late String _episodeName = widget.episodeName;
+ 
+   bool _loggedContext = false;
+ 
+@@ -99,13 +111,12 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
+     });
+   }
+ 
+-  String get _positionKey => '${widget.siteKey}|$_flag|$_episodeId';
+-
+   @override
+   void initState() {
+     super.initState();
+     debugPrint(
+       'PLAYER page create site=${widget.siteKey} flag=$_flag '
++      'vod.len=${widget.vodName.length} ep.len=${_episodeName.length} '
+       'id.len=${_episodeId.length}',
+     );
+   }
+@@ -124,7 +135,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
+     setState(() {
+       _flag = flag;
+       _episodeId = episode.url;
+-      _title = episode.name;
++      _episodeUrl = episode.url;
++      _episodeName = episode.name;
+     });
+     final RouteContext? ctx = _context;
+     if (ctx != null) {
+@@ -137,6 +149,14 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
+     final query = (siteKey: widget.siteKey, flag: _flag, id: _episodeId);
+     final settings = ref.watch(playbackSettingsProvider);
+     final tokens = PlayerTokens.of(context);
++    // 身份快照：闭包捕获的是「这一帧的线路/集」，不是可变的 _flag/_episodeId。
++    // 否则切线路时，旧 stage 被 dispose 时的最后一次保存会写到新线路的记录上。
++    final saveFlag = _flag;
++    final saveEpisodeId = _episodeId;
++    final saveEpisodeName = _episodeName;
++    final saveVodId = widget.vod?.vodId ?? _episodeId;
++    final saveVodName = widget.vod?.vodName ?? widget.vodName;
++    final savePositionKey = '${widget.siteKey}|$saveFlag|$saveEpisodeId';
+     return Scaffold(
+       backgroundColor: tokens.canvas,
+       body: ref
+@@ -176,21 +196,28 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
+                 );
+               }
+               return PlayerStage(
+-                key: ValueKey('$_flag|$_episodeId'),
++                key: ValueKey('$saveFlag|$saveEpisodeId'),
++                siteKey: widget.siteKey,
+                 url: url,
+                 headers: content.header,
+-                title: _title,
+-                flag: _flag,
+-                episodeId: _episodeId,
++                vodName: widget.vodName,
++                episodeName: saveEpisodeName,
++                flag: saveFlag,
++                episodeId: saveEpisodeId,
++                episodeUrl: _episodeUrl,
+                 autoPlay: settings.autoPlay,
+                 initialPosition: ref
+                     .read(playbackSettingsProvider.notifier)
+-                    .positionOf(_positionKey),
++                    .positionOf(savePositionKey),
+                 vod: widget.vod,
++                route: widget.route?.copyWith(
++                  flag: saveFlag,
++                  episodeUrl: saveEpisodeId,
++                ),
+                 onPositionChanged: (position, duration) {
+                   ref
+                       .read(playbackSettingsProvider.notifier)
+-                      .savePosition(_positionKey, position);
++                      .savePosition(savePositionKey, position);
+                   // 观看记录：同一集更新进度，不同集插到最前面
+                   final vod = widget.vod;
+                   ref
+@@ -198,12 +225,12 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
+                       .upsert(
+                         WatchRecord(
+                           siteKey: widget.siteKey,
+-                          vodId: vod?.vodId ?? _episodeId,
+-                          vodName: vod?.vodName ?? widget.title,
++                          vodId: saveVodId,
++                          vodName: saveVodName,
+                           vodPic: vod?.vodPic ?? '',
+-                          flag: _flag,
+-                          episodeName: _title,
+-                          episodeUrl: _episodeId,
++                          flag: saveFlag,
++                          episodeName: saveEpisodeName,
++                          episodeUrl: saveEpisodeId,
+                           positionMs: position,
+                           durationMs: duration,
+                           updatedAt: DateTime.now().millisecondsSinceEpoch,
+diff --git a/lib/ui/player/player_watch_status.dart b/lib/ui/player/player_watch_status.dart
+new file mode 100644
+index 0000000..e7823ba
+--- /dev/null
++++ b/lib/ui/player/player_watch_status.dart
+@@ -0,0 +1,113 @@
++import 'package:flutter/foundation.dart';
++import 'package:m3_catvod/providers/history_providers.dart';
++
++/// 当前这一集的观看状态（只读）。
++///
++/// 数据全部来自既有 `watchHistoryProvider` 的 `WatchRecord`，
++/// 不新增第二套存储、不在 UI 里读 SharedPreferences。
++enum EpisodeWatchState {
++  /// 有记录且已看完（进度 ≥ 95% 或距结尾 10s 内）。
++  watched,
++
++  /// 有记录但没看完。
++  inProgress,
++
++  /// 查到了、确实没有这条记录。
++  unwatched,
++
++  /// 读取失败（历史还没加载成功、JSON 损坏等）——不是「没看过」。
++  unknown,
++}
++
++@immutable
++class EpisodeWatchInfo {
++  const EpisodeWatchInfo({
++    required this.state,
++    this.positionMs = 0,
++    this.durationMs = 0,
++    this.updatedAt = 0,
++  });
++
++  const EpisodeWatchInfo.unwatched()
++    : state = EpisodeWatchState.unwatched,
++      positionMs = 0,
++      durationMs = 0,
++      updatedAt = 0;
++
++  const EpisodeWatchInfo.unknown()
++    : state = EpisodeWatchState.unknown,
++      positionMs = 0,
++      durationMs = 0,
++      updatedAt = 0;
++
++  final EpisodeWatchState state;
++  final int positionMs;
++  final int durationMs;
++  final int updatedAt;
++
++  double get progress {
++    if (durationMs <= 0) {
++      return 0;
++    }
++    return (positionMs / durationMs).clamp(0.0, 1.0);
++  }
++
++  String get tag =>
++      'state=${state.name} pos=$positionMs dur=$durationMs';
++}
++
++/// 只读查询：这一集是否看过、看到哪。
++///
++/// - 只用 [WatchRecord] 的三个真实字段（flag / episodeUrl / positionMs）；
++/// - 记录 key 仍是历史自己的 `site|vodId|flag|episodeUrl`，不另立口径；
++/// - 任何异常都收敛成 [EpisodeWatchState.unknown]，绝不冒充「已看/未看」。
++Future<EpisodeWatchInfo> queryEpisodeWatch(
++  WatchHistoryNotifier history, {
++  required String siteKey,
++  required String vodId,
++  required String flag,
++  required String episodeUrl,
++}) async {
++  if (episodeUrl.isEmpty) {
++    return const EpisodeWatchInfo.unknown();
++  }
++  try {
++    await history.ensureLoaded();
++    final WatchRecord? record = history.findEpisode(
++      siteKey: siteKey,
++      vodId: vodId,
++      flag: flag,
++      episodeUrl: episodeUrl,
++    );
++    if (record == null) {
++      debugPrint(
++        'PLAYER watch miss site=$siteKey flag=$flag url.len=${episodeUrl.length}',
++      );
++      return const EpisodeWatchInfo.unwatched();
++    }
++    debugPrint(
++      'PLAYER watch hit site=$siteKey flag=$flag -> '
++      'hitFlag=${record.flag} sameUrl=${record.episodeUrl == episodeUrl} '
++      'pos=${record.positionMs} dur=${record.durationMs}',
++    );
++    final int duration = record.durationMs;
++    final int position = record.positionMs;
++    final bool finished =
++        duration > 0 &&
++        (position >= duration - 10000 || position / duration >= 0.95);
++    return EpisodeWatchInfo(
++      // 记录存在但位置还是 0：这一集实际上没看过，不当成「看了一半」。
++      state: finished
++          ? EpisodeWatchState.watched
++          : (position <= 0
++                ? EpisodeWatchState.unwatched
++                : EpisodeWatchState.inProgress),
++      positionMs: position,
++      durationMs: duration,
++      updatedAt: record.updatedAt,
++    );
++  } on Object catch (error) {
++    debugPrint('PLAYER watch query failed: $error');
++    return const EpisodeWatchInfo.unknown();
++  }
++}
+diff --git a/lib/ui/player/widgets/player_stage.dart b/lib/ui/player/widgets/player_stage.dart
+index 430d56e..93823e6 100644
+--- a/lib/ui/player/widgets/player_stage.dart
++++ b/lib/ui/player/widgets/player_stage.dart
+@@ -6,12 +6,17 @@ part of '../player_view.dart';
+ /// - 不再在每次 `_onTick` 里 `setState()`；进度相关的局部用
+ ///   `ValueListenableBuilder` 订阅 `PlayerFacade.snapshot`，只重建底栏；
+ /// - controller 的创建/监听/释放收敛到 facade，页面只持有 facade。
+-class PlayerStage extends StatefulWidget {
++///
++/// UI-2C-1：影视名/集名/路由上下文/画面比例都从页面按真实数据传进来，
++/// 舞台**不再自己推断**站点、轨道或指纹。
++class PlayerStage extends ConsumerStatefulWidget {
+   const PlayerStage({
+     super.key,
++    required this.siteKey,
+     required this.url,
+     required this.headers,
+-    required this.title,
++    required this.vodName,
++    required this.episodeName,
+     required this.flag,
+     required this.episodeId,
+     required this.autoPlay,
+@@ -20,30 +25,45 @@ class PlayerStage extends StatefulWidget {
+     required this.onPositionChanged,
+     required this.onSwitchEpisode,
+     required this.onBack,
++    this.episodeUrl,
++    this.route,
+     this.onFacadeReady,
+   });
+ 
++  final String siteKey;
+   final String url;
+   final Map<String, String> headers;
+-  final String title;
++
++  /// 影视名（真实 `Vod.vodName`）。
++  final String vodName;
++
++  /// 当前集名（真实 `Episode.name`，不是从标题里切出来的）。
++  final String episodeName;
+   final String flag;
+ 
+   /// 当前集的身份（详情页/内核给出的真实 episode url）。
+   /// 选集面板靠它高亮「当前集」，不允许用固定字符串或猜测替代。
+   final String episodeId;
++
++  /// 真正下发给播放器的地址；为空时与 [episodeId] 相同（当前站点两者一致）。
++  final String? episodeUrl;
+   final bool autoPlay;
+   final int initialPosition;
+   final Vod? vod;
++
++  /// 这次播放的路由身份（站点/轨道/指纹/线路），由页面对齐后传入，舞台只读。
++  final RouteContext? route;
+   final void Function(int positionMs, int durationMs) onPositionChanged;
+   final void Function(String flag, Episode episode) onSwitchEpisode;
+   final VoidCallback onBack;
+   final ValueChanged<PlayerFacade>? onFacadeReady;
+ 
+   @override
+-  State<PlayerStage> createState() => PlayerStageState();
++  ConsumerState<PlayerStage> createState() => PlayerStageState();
+ }
+ 
+-class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
++class PlayerStageState extends ConsumerState<PlayerStage>
++    with WidgetsBindingObserver {
+   late final PlayerFacade _facade;
+ 
+   bool _ready = false;
+@@ -55,9 +75,8 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
+   double _brightness = 1; // 1 = 正常，0.2 = 最暗（遮罩）
+   double _volume = 1;
+   bool _wasPlayingBeforeBackground = false;
+-  double? _aspectRatio;
+   double _mediaAspect = 16 / 9;
+-  int _aspectIndex = 0;
++  Size? _videoSize;
+   PlayerPhase _phase = PlayerPhase.initializing;
+   String _errorText = '';
+   DateTime? _lastSavedAt;
+@@ -71,14 +90,43 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
+   Timer? _wait;
+   int _diagTicks = 0;
+ 
++  /// 只读的「这一集看过没有」；查询失败时保持 unknown，不冒充结果。
++  EpisodeWatchInfo _watch = const EpisodeWatchInfo.unknown();
++
++  /// 历史查询的取消令牌：页面退出或切集后，旧结果不再写回。
++  int _watchToken = 0;
++
+   static const List<String> _aspectLabels = <String>['自适应', '16:9', '4:3', '充满'];
+ 
++  static int _indexOfAspect(PlayerAspectMode mode) => switch (mode) {
++    PlayerAspectMode.auto => 0,
++    PlayerAspectMode.ratio16x9 => 1,
++    PlayerAspectMode.ratio4x3 => 2,
++    PlayerAspectMode.fill => 3,
++  };
++
++  static PlayerAspectMode _aspectOfIndex(int index) => switch (index) {
++    1 => PlayerAspectMode.ratio16x9,
++    2 => PlayerAspectMode.ratio4x3,
++    3 => PlayerAspectMode.fill,
++    _ => PlayerAspectMode.auto,
++  };
++
++  String get _layoutTitle =>
++      widget.vodName.isEmpty ? widget.episodeName : '${widget.vodName} · ${widget.episodeName}';
++
+   @override
+   void initState() {
+     super.initState();
+     WidgetsBinding.instance.addObserver(this);
++    final RouteContext? route = widget.route;
+     debugPrint(
+-      'PLAYER stage create id.len=${widget.episodeId.length} '
++      'PLAYER stage create site=${widget.siteKey} '
++      'track=${route?.track ?? 'UNKNOWN'} '
++      'fp=${(route?.fingerprint ?? '').isEmpty ? '-' : route!.fingerprint} '
++      'flag=${widget.flag} '
++      'ep.len=${widget.episodeName.length} '
++      'id.len=${widget.episodeId.length} '
+       'url.len=${widget.url.length}',
+     );
+     _enterLandscape();
+@@ -86,6 +134,9 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
+     widget.onFacadeReady?.call(_facade);
+     _facade.snapshot.addListener(_onSnapshot);
+ 
++    // 只读历史：这一集看过没有。带取消令牌，页面退出后结果不再回写。
++    unawaited(_queryWatch());
++
+     // 起播前留痕：init 迟迟不返回时，区分「一直在等首包」还是「已经 ready 但画面卡」。
+     final startedAt = DateTime.now();
+     _wait = Timer.periodic(const Duration(seconds: 3), (t) {
+@@ -108,6 +159,7 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
+       setState(() {
+         _ready = true;
+         _mediaAspect = v.aspectRatio;
++        _videoSize = v.size;
+         _mediaDuration = v.duration;
+       });
+       if (widget.initialPosition > 0) {
+@@ -173,6 +225,30 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
+     }
+   }
+ 
++  /// 只读查询「这一集看过没有」。
++  ///
++  /// 失败 → [EpisodeWatchState.unknown]（不冒充已看/未看）；
++  /// 查询期间页面已销毁或已切集 → 丢弃结果（token 不匹配）。
++  Future<void> _queryWatch() async {
++    final int token = ++_watchToken;
++    final String vodId = widget.vod?.vodId ?? widget.episodeId;
++    final EpisodeWatchInfo info = await queryEpisodeWatch(
++      ref.read(watchHistoryProvider.notifier),
++      siteKey: widget.siteKey,
++      vodId: vodId,
++      flag: widget.flag,
++      episodeUrl: widget.episodeId,
++    );
++    if (!mounted || token != _watchToken) {
++      debugPrint('PLAYER watch dropped token=$token now=$_watchToken mounted=$mounted');
++      return;
++    }
++    _watch = info;
++    debugPrint(
++      'PLAYER watch site=${widget.siteKey} flag=${widget.flag} ${info.tag}',
++    );
++  }
++
+   void _logState(String tag) {
+     final PlayerSnapshot v = _facade.snapshot.value;
+     final uri = Uri.tryParse(widget.url);
+@@ -182,7 +258,8 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
+       'init=${v.isInitialized} playing=${v.isPlaying} '
+       'buffering=${v.isBuffering} speed=${v.playbackSpeed} vol=${v.volume} '
+       'err=${v.errorDescription} '
+-      'aspect=${v.aspectRatio} '
++      'aspect=${v.aspectRatio} aspectMode=${_facade.aspectMode.value.name} '
++      'watch=${_watch.state.name} '
+       'host=${uri?.host} qlen=${uri?.query.length ?? 0}',
+     );
+   }
+@@ -222,16 +299,14 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
+     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+   }
+ 
+-  void _setAspect(int index) {
+-    Haptics.select();
+-    setState(() {
+-      _aspectIndex = index;
+-      _aspectRatio = switch (index) {
+-        1 => 16 / 9,
+-        2 => 4 / 3,
+-        _ => null,
+-      };
+-    });
++  Future<void> _setAspect(int index) async {
++    unawaited(Haptics.select());
++    final PlayerAspectMode mode = _aspectOfIndex(index);
++    await _facade.setAspectMode(mode);
++    debugPrint(
++      'PLAYER aspect want=${mode.name} got=${_facade.aspectMode.value.name}',
++    );
++    _scheduleHide();
+   }
+ 
+   /// 倍速：下发到真实 controller，再回读 `playbackSpeed` 校验是否真的生效。
+@@ -357,6 +432,8 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
+ 
+   @override
+   void dispose() {
++    // 取消在途历史查询：页面已销毁，结果不再回写。
++    _watchToken++;
+     debugPrint(
+       'PLAYER stage dispose id.len=${widget.episodeId.length} '
+       'phase=${_phase.name}',
+@@ -433,16 +510,20 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
+         children: [
+           PlayerVideoSurface(
+             controller: _facade.controller,
+-            aspectRatio: _aspectRatio ?? _mediaAspect,
++            aspectMode: _facade.aspectMode.value,
++            mediaAspect: _mediaAspect,
++            videoSize: _videoSize,
+             ready: _ready,
+             brightness: _brightness,
+           ),
+           if (_showControls)
+-            PlayerTopControls(
+-              title: widget.title,
++            ValueListenableBuilder<PlayerAspectMode>(
++              valueListenable: _facade.aspectMode,
++              builder: (context, mode, _) => PlayerTopControls(
++                title: _layoutTitle,
+                 flag: widget.flag,
+                 aspectLabels: _aspectLabels,
+-              aspectIndex: _aspectIndex,
++                aspectIndex: _indexOfAspect(mode),
+                 locked: _locked,
+                 hasVod: widget.vod != null,
+                 onBack: widget.onBack,
+@@ -456,6 +537,7 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
+                 },
+                 onOpenEpisodes: _openEpisodes,
+               ),
++            ),
+           // 拖动预览
+           if (_seekPreview != null)
+             Center(
+@@ -476,7 +558,7 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
+           // 播放结束：只提供「重播」，不实现自动下一集（本阶段禁止）。
+           if (_phase == PlayerPhase.ended)
+             PlayerEndedView(
+-              title: widget.title,
++              title: _layoutTitle,
+               onReplay: () {
+                 unawaited(Haptics.tap());
+                 _facade.seekTo(Duration.zero);
+diff --git a/lib/ui/player/widgets/player_video_surface.dart b/lib/ui/player/widgets/player_video_surface.dart
+index b9b66e1..b699ab2 100644
+--- a/lib/ui/player/widgets/player_video_surface.dart
++++ b/lib/ui/player/widgets/player_video_surface.dart
+@@ -2,19 +2,27 @@ part of '../player_view.dart';
+ 
+ /// 画面区：真实 `VideoPlayer` + 画面比例 + 亮度遮罩。
+ ///
+-/// 比例来源：`PlayerSnapshot.aspectRatio`（真实 `VideoPlayerValue.aspectRatio`）
+-/// 或用户选择的固定档（16:9 / 4:3）。
++/// 比例来源（UI-2C-1）：
++/// - 档位来自 `PlayerFacade.aspectMode`（唯一状态入口）；
++/// - `auto` 用真实 `PlayerSnapshot.aspectRatio`，`16:9` / `4:3` 固定 letterbox，
++///   `fill` 用真实视频尺寸做 cover 裁切（不是空档位）。
+ class PlayerVideoSurface extends StatelessWidget {
+   const PlayerVideoSurface({
+     super.key,
+     required this.controller,
+-    required this.aspectRatio,
++    required this.aspectMode,
++    required this.mediaAspect,
++    required this.videoSize,
+     required this.ready,
+     required this.brightness,
+   });
+ 
+   final VideoPlayerController? controller;
+-  final double aspectRatio;
++  final PlayerAspectMode aspectMode;
++  final double mediaAspect;
++
++  /// 真实视频像素尺寸（`PlayerSnapshot.size`）；未知时为 null。
++  final Size? videoSize;
+   final bool ready;
+   final double brightness;
+ 
+@@ -23,14 +31,7 @@ class PlayerVideoSurface extends StatelessWidget {
+     return Stack(
+       fit: StackFit.expand,
+       children: [
+-        Center(
+-          child: ready && controller != null
+-              ? AspectRatio(
+-                  aspectRatio: aspectRatio,
+-                  child: VideoPlayer(controller!),
+-                )
+-              : const PlayerLoadingView(),
+-        ),
++        Center(child: _buildVideo()),
+         // 亮度遮罩（真实播放器没有系统亮度写入，这里沿用遮罩方案）
+         IgnorePointer(
+           child: ColoredBox(color: Color.fromRGBO(0, 0, 0, 1 - brightness)),
+@@ -38,4 +39,37 @@ class PlayerVideoSurface extends StatelessWidget {
+       ],
+     );
+   }
++
++  Widget _buildVideo() {
++    final VideoPlayerController? c = controller;
++    if (!ready || c == null) {
++      return const PlayerLoadingView();
++    }
++    switch (aspectMode) {
++      case PlayerAspectMode.auto:
++        return AspectRatio(aspectRatio: mediaAspect, child: VideoPlayer(c));
++      case PlayerAspectMode.ratio16x9:
++        return AspectRatio(aspectRatio: 16 / 9, child: VideoPlayer(c));
++      case PlayerAspectMode.ratio4x3:
++        return AspectRatio(aspectRatio: 4 / 3, child: VideoPlayer(c));
++      case PlayerAspectMode.fill:
++        final Size? size = videoSize;
++        if (size == null || size.width <= 0 || size.height <= 0) {
++          // 尺寸未知时不能假装「铺满」，退回真实比例。
++          return AspectRatio(aspectRatio: mediaAspect, child: VideoPlayer(c));
++        }
++        return ClipRect(
++          child: SizedBox.expand(
++            child: FittedBox(
++              fit: BoxFit.cover,
++              child: SizedBox(
++                width: size.width,
++                height: size.height,
++                child: VideoPlayer(c),
++              ),
++            ),
++          ),
++        );
++    }
++  }
+ }

@@ -354,7 +354,9 @@ class _DetailBody extends StatelessWidget {
             siteKey: siteKey,
             flag: group.flag,
             episodeId: episode.url,
-            title: '${vod.vodName} · ${_decodeMaybeBase64(episode.name)}',
+            episodeUrl: episode.url,
+            vodName: vod.vodName,
+            episodeName: _decodeMaybeBase64(episode.name),
             vod: vod,
             route: route,
           ),
@@ -400,6 +402,7 @@ class _DetailBody extends StatelessWidget {
           context,
           fid: fid,
           title: vod.vodName,
+          episodeName: _decodeMaybeBase64(episode.name),
           route: _routeFor(context, group, episode),
         );
         return;

@@ -5,10 +5,18 @@ import 'package:video_player/video_player.dart';
 
 import 'player_snapshot.dart';
 
+/// 画面比例档位（UI-2C-1：从 stage 本地状态收敛到 facade 的唯一入口）。
+///
+/// 四档都与真实渲染一致：
+/// - [auto]：跟随视频自身宽高比（默认，行为与重构前一致）；
+/// - [ratio16x9] / [ratio4x3]：按固定宽高比做 letterbox；
+/// - [fill]：铺满容器（cover 裁切），不是「假装自适应」的空档位。
+enum PlayerAspectMode { auto, ratio16x9, ratio4x3, fill }
+
 /// 播放能力的最小门面。
 ///
 /// 只暴露当前 `video_player` **已经具备**的能力：
-/// initialize / play / pause / seekTo / setPlaybackSpeed / setVolume / dispose / 状态监听。
+/// initialize / play / pause / seekTo / setPlaybackSpeed / setVolume / 画面比例 / dispose / 状态监听。
 /// 字幕、音轨、弹幕、解码档位等底层不存在的能力**不在这里伪造**。
 abstract class PlayerFacade {
   /// 真实播放状态的只读快照（由 controller 的 listener 驱动）。
@@ -16,6 +24,9 @@ abstract class PlayerFacade {
 
   /// 画面渲染需要 controller 本体（`VideoPlayer` widget 的入参）。
   VideoPlayerController? get controller;
+
+  /// 当前画面比例档位（只读，UI 只订阅不自己存）。
+  ValueListenable<PlayerAspectMode> get aspectMode;
 
   Future<void> initialize();
 
@@ -29,6 +40,9 @@ abstract class PlayerFacade {
 
   Future<void> setVolume(double volume);
 
+  /// 切换画面比例：只改渲染档位，不重建 controller、不影响播放进度。
+  Future<void> setAspectMode(PlayerAspectMode mode);
+
   Future<void> dispose();
 }
 
@@ -40,12 +54,16 @@ class VideoPlayerFacade implements PlayerFacade {
   final Map<String, String> headers;
 
   final ValueNotifier<PlayerSnapshot> _snapshot = ValueNotifier<PlayerSnapshot>(const PlayerSnapshot());
+  final ValueNotifier<PlayerAspectMode> _aspectMode = ValueNotifier<PlayerAspectMode>(PlayerAspectMode.auto);
   VideoPlayerController? _controller;
   bool _disposed = false;
   Duration _lastEmittedPosition = Duration.zero;
 
   @override
   ValueListenable<PlayerSnapshot> get snapshot => _snapshot;
+
+  @override
+  ValueListenable<PlayerAspectMode> get aspectMode => _aspectMode;
 
   @override
   VideoPlayerController? get controller => _controller;
@@ -109,6 +127,15 @@ class VideoPlayerFacade implements PlayerFacade {
   Future<void> setVolume(double volume) async => _controller?.setVolume(volume);
 
   @override
+  Future<void> setAspectMode(PlayerAspectMode mode) async {
+    if (_disposed) {
+      return;
+    }
+    // 只改渲染档位：controller 生命周期与播放进度都不动。
+    _aspectMode.value = mode;
+  }
+
+  @override
   Future<void> dispose() async {
     _disposed = true;
     final VideoPlayerController? c = _controller;
@@ -124,6 +151,7 @@ class VideoPlayerFacade implements PlayerFacade {
       }
       await c.dispose();
     }
+    _aspectMode.dispose();
     _snapshot.dispose();
   }
 }

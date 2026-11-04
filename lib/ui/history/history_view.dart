@@ -59,8 +59,9 @@ class HistoryView extends ConsumerWidget {
                               siteKey: record.siteKey,
                               flag: record.flag,
                               episodeId: record.episodeUrl,
-                              title:
-                                  '${record.vodName} · ${record.episodeName}',
+                              episodeUrl: record.episodeUrl,
+                              vodName: record.vodName,
+                              episodeName: record.episodeName,
                             ),
                           ),
                         );
