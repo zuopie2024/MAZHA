@@ -31,16 +31,17 @@ class PlayerTopControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = PlayerTokens.of(context);
     return PositionedDirectional(
       top: 0,
       start: 0,
       end: 0,
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xCC000000), Color(0x00000000)],
+            colors: [tokens.scrimTop, tokens.scrimTop.withValues(alpha: 0)],
           ),
         ),
         child: SafeArea(
@@ -52,10 +53,7 @@ class PlayerTopControls extends StatelessWidget {
                   Haptics.tap();
                   onBack();
                 },
-                icon: const GlyphIcon(
-                  AppGlyphs.arrowBack,
-                  color: Color(0xFFFFFFFF),
-                ),
+                icon: GlyphIcon(AppGlyphs.arrowBack, color: tokens.onMedia),
               ),
               Expanded(
                 child: Column(
@@ -67,12 +65,12 @@ class PlayerTopControls extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyle.callout
                           .of(context, emphasized: true)
-                          .copyWith(color: const Color(0xFFFFFFFF)),
+                          .copyWith(color: tokens.onMedia),
                     ),
                     Text(
                       '线路：$flag',
                       style: AppTextStyle.caption2.of(context).copyWith(
-                        color: const Color(0xCCFFFFFF),
+                        color: tokens.onMediaMuted,
                       ),
                     ),
                   ],
@@ -88,10 +86,10 @@ class PlayerTopControls extends StatelessWidget {
                   icon: Center(
                     child: Text(
                       aspectLabels[aspectIndex],
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFFFFFFFF),
+                        color: tokens.onMedia,
                       ),
                     ),
                   ),
@@ -115,16 +113,13 @@ class PlayerTopControls extends StatelessWidget {
                 onPressed: onToggleLock,
                 icon: Icon(
                   locked ? Icons.lock_rounded : Icons.lock_open_rounded,
-                  color: const Color(0xFFFFFFFF),
+                  color: tokens.onMedia,
                 ),
               ),
               if (hasVod)
                 IconButton(
                   onPressed: onOpenEpisodes,
-                  icon: const GlyphIcon(
-                    CatGlyphs.episodes,
-                    color: Color(0xFFFFFFFF),
-                  ),
+                  icon: GlyphIcon(CatGlyphs.episodes, color: tokens.onMedia),
                 ),
             ],
           ),

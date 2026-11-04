@@ -21,6 +21,7 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final tokens = PlayerTokens.of(context);
     final groups = widget.vod.episodeGroups;
     final group = groups.firstWhere(
       (item) => item.flag == _flag,
@@ -109,7 +110,7 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
                   final selected = episode.url == widget.currentEpisodeUrl;
                   return Material(
                     color: selected
-                        ? colorScheme.secondaryContainer
+                        ? tokens.accentContainer
                         : SurfaceLevel.card.colorOf(colorScheme),
                     borderRadius: AppRadius.all(12),
                     child: InkWell(
@@ -125,10 +126,13 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
                             episode.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTextStyle.footnote.of(
-                              context,
-                              emphasized: selected,
-                            ),
+                            style: AppTextStyle.footnote
+                                .of(context, emphasized: selected)
+                                .copyWith(
+                                  color: selected
+                                      ? tokens.onAccentContainer
+                                      : null,
+                                ),
                           ),
                         ),
                       ),

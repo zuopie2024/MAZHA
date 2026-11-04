@@ -21,11 +21,12 @@ class PlayerEndedView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = PlayerTokens.of(context);
     return Center(
       child: Container(
         padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
         decoration: ShapeDecoration(
-          color: const Color(0xCC000000),
+          color: tokens.panelSurfaceStrong,
           shape: AppShape.all(20),
         ),
         child: Column(
@@ -35,14 +36,14 @@ class PlayerEndedView extends StatelessWidget {
               '播放结束',
               style: AppTextStyle.title3
                   .of(context, emphasized: true)
-                  .copyWith(color: const Color(0xFFFFFFFF)),
+                  .copyWith(color: tokens.onPanel),
             ),
             const SizedBox(height: 6),
             Text(
               title,
               style: AppTextStyle.caption2
                   .of(context)
-                  .copyWith(color: const Color(0xCCFFFFFF)),
+                  .copyWith(color: tokens.onPanelMuted),
             ),
             const SizedBox(height: 14),
             Row(

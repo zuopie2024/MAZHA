@@ -24,6 +24,10 @@ class PlayerErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = PlayerTokens.of(context);
     final String text = message.trim();
+    // 舞台级卡片落在面板层上（浅色主题会是浅色面板），所以用 onPanel；
+    // 页面级错误直接把整屏压在视频画布上，仍用中性白。
+    final Color titleColor = dense ? tokens.onPanel : tokens.onMedia;
+    final Color bodyColor = dense ? tokens.onPanelMuted : tokens.onMediaMuted;
 
     final Widget content = Column(
       mainAxisSize: MainAxisSize.min,
@@ -32,14 +36,14 @@ class PlayerErrorView extends StatelessWidget {
           '播放失败',
           style: AppTextStyle.title3
               .of(context, emphasized: true)
-              .copyWith(color: tokens.onMedia),
+              .copyWith(color: titleColor),
         ),
         if (text.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(
             text,
             textAlign: TextAlign.center,
-            style: AppTextStyle.caption1.of(context).copyWith(color: tokens.onMediaMuted),
+            style: AppTextStyle.caption1.of(context).copyWith(color: bodyColor),
           ),
         ],
       ],
@@ -52,7 +56,7 @@ class PlayerErrorView extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
             decoration: ShapeDecoration(
-              color: tokens.overlayScrim,
+              color: tokens.panelSurfaceStrong,
               shape: AppShape.all(20),
             ),
             child: content,

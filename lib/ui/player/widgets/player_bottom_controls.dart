@@ -32,6 +32,7 @@ class PlayerBottomControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = PlayerTokens.of(context);
     final bar = Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: Column(
@@ -45,11 +46,16 @@ class PlayerBottomControls extends StatelessWidget {
           ),
           Row(
             children: [
-              IconButton.filledTonal(
+              // 主操作：跟随主题强调色（动态取色时这里最先变）。
+              IconButton.filled(
                 onPressed: onTogglePlay,
+                style: IconButton.styleFrom(
+                  backgroundColor: tokens.accent,
+                  foregroundColor: tokens.onAccent,
+                ),
                 icon: GlyphIcon(
                   isPlaying ? CatGlyphs.pause : CatGlyphs.play,
-                  color: const Color(0xFFFFFFFF),
+                  color: tokens.onAccent,
                 ),
               ),
               const SizedBox(width: 10),
@@ -57,7 +63,7 @@ class PlayerBottomControls extends StatelessWidget {
                 '${_formatDuration(position)} / ${_formatDuration(duration)}',
                 style: AppTextStyle.caption1
                     .of(context)
-                    .copyWith(color: const Color(0xFFFFFFFF)),
+                    .copyWith(color: tokens.onPanel),
               ),
               const Spacer(),
               // 倍速（M3 菜单，FongMi 的 1.0x 位）
@@ -69,7 +75,9 @@ class PlayerBottomControls extends StatelessWidget {
                   },
                   child: Text(
                     '${speed == speed.roundToDouble() ? speed.toInt() : speed}x',
-                    style: AppTextStyle.caption1.of(context, emphasized: true),
+                    style: AppTextStyle.caption1
+                        .of(context, emphasized: true)
+                        .copyWith(color: tokens.onPanel),
                   ),
                 ),
                 menuChildren: <Widget>[
@@ -93,9 +101,9 @@ class PlayerBottomControls extends StatelessWidget {
               const SizedBox(width: 8),
               IconButton.filledTonal(
                 onPressed: onToggleFullscreen,
-                icon: const GlyphIcon(
+                icon: GlyphIcon(
                   CatGlyphs.fullscreen,
-                  color: Color(0xFFFFFFFF),
+                  color: tokens.onAccentContainer,
                 ),
               ),
             ],
@@ -111,7 +119,7 @@ class PlayerBottomControls extends StatelessWidget {
           )
         : Container(
             decoration: ShapeDecoration(
-              color: const Color(0x66000000),
+              color: tokens.panelSurface,
               shape: AppShape.all(20),
             ),
             child: bar,

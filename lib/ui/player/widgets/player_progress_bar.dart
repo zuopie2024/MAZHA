@@ -33,16 +33,16 @@ class _M3ProgressBarState extends State<_M3ProgressBar> {
     // secondary 会落在 thumb 左侧，Slider 会反向绘制一段假缓冲。
     final double buffered = hasDuration ? widget.buffer.clamp(0.0, 1.0) : 0.0;
     final double? secondary = buffered > value ? buffered : null;
-    final scheme = Theme.of(context).colorScheme;
     final tokens = PlayerTokens.of(context);
     return SliderTheme(
       data: SliderThemeData(
         trackHeight: 3,
-        activeTrackColor: tokens.onMedia,
+        // 已播放：主题强调色；已缓冲：中性半透明白；未播放：中性弱轨道。
+        activeTrackColor: tokens.trackActive,
         inactiveTrackColor: tokens.track,
         secondaryActiveTrackColor: tokens.trackBuffered,
         thumbColor: tokens.onMedia,
-        overlayColor: const Color(0x33FFFFFF),
+        overlayColor: tokens.trackActive.withValues(alpha: 0.24),
         thumbShape: RoundSliderThumbShape(
           enabledThumbRadius: _drag == null ? 5 : 8,
         ),
@@ -64,7 +64,7 @@ class _M3ProgressBarState extends State<_M3ProgressBar> {
           }
           widget.onSeek(Duration(milliseconds: (v * total).round()));
         },
-        activeColor: scheme.onPrimary,
+        activeColor: tokens.trackActive,
         inactiveColor: tokens.track,
       ),
     );

@@ -82,7 +82,42 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
 
   bool _loggedContext = false;
 
+  /// 页面级错误（取数失败 / 地址为空）时没有 `PlayerStage`，
+  /// 也就没人负责把方向从横屏恢复回来 —— 这里补一次，且只做一次。
+  bool _orientationRestored = false;
+
+  void _restoreOrientation() {
+    if (_orientationRestored) {
+      return;
+    }
+    _orientationRestored = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // 空列表 = 交回系统（尊重旋转锁）；不要用 DeviceOrientation.values。
+      SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      debugPrint('PLAYER page restore orientation (error path)');
+    });
+  }
+
   String get _positionKey => '${widget.siteKey}|$_flag|$_episodeId';
+
+  @override
+  void initState() {
+    super.initState();
+    debugPrint(
+      'PLAYER page create site=${widget.siteKey} flag=$_flag '
+      'id.len=${_episodeId.length}',
+    );
+  }
+
+  @override
+  void dispose() {
+    debugPrint(
+      'PLAYER page dispose site=${widget.siteKey} flag=$_flag '
+      'id.len=${_episodeId.length}',
+    );
+    super.dispose();
+  }
 
   void _switchTo(String flag, Episode episode) {
     Haptics.select();
@@ -101,16 +136,20 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   Widget build(BuildContext context) {
     final query = (siteKey: widget.siteKey, flag: _flag, id: _episodeId);
     final settings = ref.watch(playbackSettingsProvider);
+    final tokens = PlayerTokens.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
+      backgroundColor: tokens.canvas,
       body: ref
           .watch(playerProvider(query))
           .when(
             loading: () => const Center(child: CommonCircleLoading.page()),
-            error: (error, _) => PlayerErrorView(
-              message: '$error',
-              onBack: () => Navigator.of(context).maybePop(),
-            ),
+            error: (error, _) {
+              _restoreOrientation();
+              return PlayerErrorView(
+                message: '$error',
+                onBack: () => Navigator.of(context).maybePop(),
+              );
+            },
             data: (content) {
               final url = content.url.isNotEmpty
                   ? content.url
@@ -128,6 +167,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                 }
               }
               if (url.isEmpty) {
+                _restoreOrientation();
                 return PlayerErrorView(
                   message: content.jx.isEmpty
                       ? '这条线路没有直链，换一条线路再试'

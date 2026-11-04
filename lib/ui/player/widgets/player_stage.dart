@@ -61,6 +61,9 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
   PlayerPhase _phase = PlayerPhase.initializing;
   String _errorText = '';
   DateTime? _lastSavedAt;
+  int _savedPositionMs = -1;
+  int _savedDurationMs = -1;
+  bool _dupLogged = false;
   Duration? _seekPreview;
   Duration _mediaDuration = Duration.zero;
   Timer? _hideTimer;
@@ -74,6 +77,10 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    debugPrint(
+      'PLAYER stage create id.len=${widget.episodeId.length} '
+      'url.len=${widget.url.length}',
+    );
     _enterLandscape();
     _facade = VideoPlayerFacade(url: widget.url, headers: widget.headers);
     widget.onFacadeReady?.call(_facade);
@@ -145,12 +152,24 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
     final DateTime now = DateTime.now();
     final DateTime? last = _lastSavedAt;
     if (last == null || now.difference(last) >= const Duration(seconds: 5)) {
+      final int posMs = s.position.inMilliseconds;
+      final int durMs = s.duration.inMilliseconds;
+      final bool changed = posMs != _savedPositionMs || durMs != _savedDurationMs;
+      // 暂停/缓冲时位置不动：同一位置只留一次 dup 痕迹，之后不再重复落库。
+      if (!changed && _dupLogged) {
+        return;
+      }
       _lastSavedAt = now;
+      _dupLogged = !changed;
       debugPrint(
-        'PLAYER save pos=${s.position.inMilliseconds} '
-        'dur=${s.duration.inMilliseconds}',
+        'PLAYER save pos=$posMs dur=$durMs${changed ? '' : ' dup=true'}',
       );
-      widget.onPositionChanged(s.position.inMilliseconds, s.duration.inMilliseconds);
+      if (!changed) {
+        return;
+      }
+      _savedPositionMs = posMs;
+      _savedDurationMs = durMs;
+      widget.onPositionChanged(posMs, durMs);
     }
   }
 
@@ -272,7 +291,10 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
       ]);
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     } else {
-      await SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+      // 退出全屏同样交还系统方向控制（尊重旋转锁）。
+      await SystemChrome.setPreferredOrientations(
+        const <DeviceOrientation>[],
+      );
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
   }
@@ -335,19 +357,21 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    debugPrint(
+      'PLAYER stage dispose id.len=${widget.episodeId.length} '
+      'phase=${_phase.name}',
+    );
     _hideTimer?.cancel();
     _diag?.cancel();
     _wait?.cancel();
-    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    // 交还方向控制权：传空列表 = 由系统决定（尊重用户旋转锁），
+    // 传 DeviceOrientation.values 会变成 FULL_SENSOR，忽略旋转锁导致退出后仍横屏。
+    SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     final PlayerSnapshot s = _facade.snapshot.value;
     widget.onPositionChanged(s.position.inMilliseconds, s.duration.inMilliseconds);
     _facade.snapshot.removeListener(_onSnapshot);
     _facade.dispose();
-    if (_fullscreen) {
-      SystemChrome.setPreferredOrientations(DeviceOrientation.values);
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    }
     super.dispose();
   }
 
@@ -438,14 +462,14 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                 decoration: ShapeDecoration(
-                  color: const Color(0xCC000000),
+                  color: PlayerTokens.of(context).panelSurfaceStrong,
                   shape: AppShape.all(14),
                 ),
                 child: Text(
                   '${_formatDuration(_seekPreview!)} / ${_formatDuration(_mediaDuration)}',
-                  style: AppTextStyle.title3
-                      .of(context, emphasized: true)
-                      .copyWith(color: const Color(0xFFFFFFFF)),
+                  style: AppTextStyle.title3.of(context, emphasized: true).copyWith(
+                    color: PlayerTokens.of(context).onPanel,
+                  ),
                 ),
               ),
             ),
