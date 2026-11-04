@@ -1,6 +1,7 @@
 # P2 / S12-P / UI-2B-2：播放器主题系统与遗留生命周期修复报告
 
 - 基线提交：`e6b2110`（`feat(ui-2b-1): wire real playback state and episode identity`）
+- 本阶段提交：`8a20bae`（`feat(ui-2b-2): player theme tokens and legacy lifecycle fixes`，9 files / +215 −77）
 - 本阶段范围：**仅**主题系统（PlayerTokens ↔ 全局 ColorScheme）与 U1/U2 两个遗留生命周期问题
 - 明确未做：UI-2C、UI-1 布局替换、播放源/解析/HTTP/Quark/Kernel/站点路由、字幕/音轨/弹幕、独立 ThemeData
 - 设备：SM-W9025（W25 / Fold6 中国版），Android 15 / API 35，arm64-v8a，1856×2160 @420dpi
