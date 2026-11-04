@@ -86,13 +86,10 @@ class PlayerBottomControls extends StatelessWidget {
                     ),
                 ],
               ),
-              IconButton.filledTonal(
-                onPressed: onTogglePlay,
-                icon: GlyphIcon(
-                  isPlaying ? CatGlyphs.pause : CatGlyphs.play,
-                  color: const Color(0xFFFFFFFF),
-                ),
-              ),
+              // UI-2B-1：此处原有一枚与左侧完全同义的播放/暂停键（同一个
+              // onTogglePlay 回调），已合并为左侧唯一入口；保留同宽占位，
+              // 使倍速与全屏等其它控件的位置、尺寸不变。
+              const SizedBox(width: 48, height: 48),
               const SizedBox(width: 8),
               IconButton.filledTonal(
                 onPressed: onToggleFullscreen,

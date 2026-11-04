@@ -28,6 +28,16 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
           ? const EpisodeGroup(flag: '', episodes: [])
           : groups.first,
     );
+    // UI-2B-1：把「当前集身份」打到日志里，方便核对高亮不是猜出来的。
+    final int selectedIndex = group.episodes.indexWhere(
+      (item) => item.url == widget.currentEpisodeUrl,
+    );
+    debugPrint(
+      'PLAYER episodes sheet flag=$_flag '
+      'current=${widget.currentEpisodeUrl} '
+      'matched=${selectedIndex >= 0} '
+      'index=$selectedIndex total=${group.episodes.length}',
+    );
     return DraggableScrollableSheet(
       initialChildSize: 0.62,
       minChildSize: 0.4,

@@ -1,42 +1,88 @@
 part of '../player_view.dart';
 
-/// 播放地址缺失 / 取流失败时的错误页（原 `_ErrorLayer`，样式未改）。
+/// 播放地址缺失 / 取流失败时的错误视图。
+///
+/// 两种用法：
+/// - 页面级（`dense: false`，默认）：整屏 scrim + 返回箭头，用于取数失败、
+///   地址为空这类「这一页没东西可播」的情况；
+/// - 舞台级（`dense: true`）：居中的一张错误卡，**不遮挡顶栏**，
+///   让用户还能换线路/选集再试。`message` 来自真实 `errorDescription`，
+///   为空时只显示标题，不编造原因。
 class PlayerErrorView extends StatelessWidget {
-  const PlayerErrorView({super.key, required this.message, required this.onBack});
+  const PlayerErrorView({
+    super.key,
+    required this.message,
+    required this.onBack,
+    this.dense = false,
+  });
 
   final String message;
   final VoidCallback onBack;
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
+    final tokens = PlayerTokens.of(context);
+    final String text = message.trim();
+
+    final Widget content = Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              message,
-              textAlign: TextAlign.center,
-              style: AppTextStyle.subheadline
-                  .of(context)
-                  .copyWith(color: const Color(0xFFFFFFFF)),
+        Text(
+          '播放失败',
+          style: AppTextStyle.title3
+              .of(context, emphasized: true)
+              .copyWith(color: tokens.onMedia),
+        ),
+        if (text.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: AppTextStyle.caption1.of(context).copyWith(color: tokens.onMediaMuted),
+          ),
+        ],
+      ],
+    );
+
+    if (dense) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            decoration: ShapeDecoration(
+              color: tokens.overlayScrim,
+              shape: AppShape.all(20),
             ),
+            child: content,
           ),
         ),
-        PositionedDirectional(
-          top: 0,
-          start: 0,
-          child: SafeArea(
-            child: IconButton(
-              onPressed: onBack,
-              icon: const GlyphIcon(
-                AppGlyphs.arrowBack,
-                color: Color(0xFFFFFFFF),
+      );
+    }
+
+    return ColoredBox(
+      color: tokens.overlayScrim,
+      child: Stack(
+        children: [
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: SingleChildScrollView(child: content),
+            ),
+          ),
+          PositionedDirectional(
+            top: 0,
+            start: 0,
+            child: SafeArea(
+              child: IconButton(
+                onPressed: onBack,
+                icon: GlyphIcon(AppGlyphs.arrowBack, color: tokens.onMedia),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

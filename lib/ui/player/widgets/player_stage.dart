@@ -13,6 +13,7 @@ class PlayerStage extends StatefulWidget {
     required this.headers,
     required this.title,
     required this.flag,
+    required this.episodeId,
     required this.autoPlay,
     required this.initialPosition,
     required this.vod,
@@ -26,6 +27,10 @@ class PlayerStage extends StatefulWidget {
   final Map<String, String> headers;
   final String title;
   final String flag;
+
+  /// 当前集的身份（详情页/内核给出的真实 episode url）。
+  /// 选集面板靠它高亮「当前集」，不允许用固定字符串或猜测替代。
+  final String episodeId;
   final bool autoPlay;
   final int initialPosition;
   final Vod? vod;
@@ -47,14 +52,15 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
   bool _boosting = false;
   bool _fullscreen = false;
   double _speedBeforeBoost = 1;
-  double _speed = 1;
   double _brightness = 1; // 1 = 正常，0.2 = 最暗（遮罩）
   double _volume = 1;
   bool _wasPlayingBeforeBackground = false;
   double? _aspectRatio;
   double _mediaAspect = 16 / 9;
   int _aspectIndex = 0;
-  int _lastSaved = 0;
+  PlayerPhase _phase = PlayerPhase.initializing;
+  String _errorText = '';
+  DateTime? _lastSavedAt;
   Duration? _seekPreview;
   Duration _mediaDuration = Duration.zero;
   Timer? _hideTimer;
@@ -115,16 +121,36 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
   }
 
   /// 唯一的「节流保存」入口：读快照，不额外监听 controller。
+  ///
+  /// UI-2B-1：节流口径从「位置差 ≥5s」改成「距上次保存 ≥5s」——
+  /// 向后 seek 后位置差会变负，旧口径会长时间不落盘；时间戳口径不区分方向。
+  /// 同时在这里把真实 `PlayerSnapshot` 收敛成 [PlayerPhase]（只有变化时才 setState）。
   void _onSnapshot() {
     if (!mounted) {
       return;
     }
     final PlayerSnapshot s = _facade.snapshot.value;
     _mediaDuration = s.duration;
-    final int position = s.position.inMilliseconds;
-    if (position - _lastSaved >= 5000) {
-      _lastSaved = position;
-      widget.onPositionChanged(position, s.duration.inMilliseconds);
+
+    final PlayerPhase phase = PlayerStateMapper.phaseOf(s);
+    final String errorText = s.errorDescription;
+    if (phase != _phase || errorText != _errorText) {
+      debugPrint('PLAYER phase ${_phase.name} -> ${phase.name} err=${errorText.isEmpty ? '-' : errorText}');
+      setState(() {
+        _phase = phase;
+        _errorText = errorText;
+      });
+    }
+
+    final DateTime now = DateTime.now();
+    final DateTime? last = _lastSavedAt;
+    if (last == null || now.difference(last) >= const Duration(seconds: 5)) {
+      _lastSavedAt = now;
+      debugPrint(
+        'PLAYER save pos=${s.position.inMilliseconds} '
+        'dur=${s.duration.inMilliseconds}',
+      );
+      widget.onPositionChanged(s.position.inMilliseconds, s.duration.inMilliseconds);
     }
   }
 
@@ -189,10 +215,17 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
     });
   }
 
-  void _setSpeed(double speed) {
-    Haptics.select();
-    setState(() => _speed = speed);
-    _facade.setPlaybackSpeed(speed);
+  /// 倍速：下发到真实 controller，再回读 `playbackSpeed` 校验是否真的生效。
+  ///
+  /// UI-2B-1：不再用本地 `_speed` 冒充显示值——界面只读 `PlayerSnapshot.playbackSpeed`。
+  Future<void> _setSpeed(double speed) async {
+    unawaited(Haptics.select());
+    await _facade.setPlaybackSpeed(speed);
+    // 平台通道回包与该值进入 `VideoPlayerValue` 之间有极小延迟，等一拍再回读。
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    final double got = _facade.snapshot.value.playbackSpeed;
+    final bool ok = (got - speed).abs() < 0.01;
+    debugPrint('PLAYER speed want=$speed got=$got ok=$ok');
     _scheduleHide();
   }
 
@@ -250,6 +283,10 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
       return;
     }
     unawaited(Haptics.tap());
+    debugPrint(
+      'PLAYER episodes open current=${widget.episodeId} '
+      'flag=${widget.flag} groups=${vod.episodeGroups.length}',
+    );
     final result = await showModalBottomSheet<(String, Episode)>(
       context: context,
       isScrollControlled: true,
@@ -257,7 +294,7 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
       builder: (_) => _EpisodeSheet(
         vod: vod,
         currentFlag: widget.flag,
-        currentEpisodeUrl: null,
+        currentEpisodeUrl: widget.episodeId,
       ),
     );
     if (result != null) {
@@ -412,6 +449,16 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
                 ),
               ),
             ),
+          // 播放结束：只提供「重播」，不实现自动下一集（本阶段禁止）。
+          if (_phase == PlayerPhase.ended)
+            PlayerEndedView(
+              title: widget.title,
+              onReplay: () {
+                unawaited(Haptics.tap());
+                _facade.seekTo(Duration.zero);
+                _facade.play();
+              },
+            ),
           // 底部控制条：只有这里随播放进度重建
           if (_showControls && _ready)
             PositionedDirectional(
@@ -425,7 +472,7 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
                   duration: snapshot.duration,
                   buffer: snapshot.bufferFraction,
                   isPlaying: snapshot.isPlaying,
-                  speed: _speed,
+                  speed: snapshot.playbackSpeed,
                   glass: glass,
                   onSeek: (value) {
                     unawaited(Haptics.tap());
@@ -436,6 +483,21 @@ class PlayerStageState extends State<PlayerStage> with WidgetsBindingObserver {
                   onToggleFullscreen: _toggleFullscreen,
                 ),
               ),
+            ),
+          // 持续缓冲：来自真实 isBuffering，位置避开顶部控制条
+          if (_phase == PlayerPhase.buffering && _ready)
+            const PositionedDirectional(
+              top: 76,
+              end: 16,
+              child: PlayerBufferingPill(),
+            ),
+          // 运行时错误：真实 errorDescription；为空时不显示任何伪造文案。
+          // 用卡片形态，保留顶栏——失败了还能换线路/选集再试。
+          if (_phase == PlayerPhase.failed)
+            PlayerErrorView(
+              message: _errorText,
+              onBack: widget.onBack,
+              dense: true,
             ),
         ],
       ),

@@ -1,10 +1,13 @@
 import 'player_snapshot.dart';
 
-/// 播放器阶段：把「数据快照」收敛成 UI 只需要区分的四种画面状态。
+/// 播放器阶段：把「数据快照」收敛成 UI 只需要区分的六种画面状态。
 ///
-/// 注意：`buffering` / `ended` 目前**只做映射，不改变现有 UI 行为**
-/// （生产播放器当前没有缓冲提示与结束页，UI-2A 不新增行为）。
-enum PlayerPhase { initializing, ready, buffering, ended, failed }
+/// 全部判定都来自 [PlayerSnapshot]（即真实 `VideoPlayerValue`），
+/// 不使用计时器、不推断、不用初始化动画冒充缓冲。
+///
+/// UI-2B-1 起由 `PlayerStage` 真正消费：`buffering` / `failed` / `ended`
+/// 各自有独立画面，`playing` / `paused` 由控制层的播放键反映。
+enum PlayerPhase { initializing, playing, paused, buffering, ended, failed }
 
 class PlayerStateMapper {
   const PlayerStateMapper._();
@@ -22,6 +25,6 @@ class PlayerStateMapper {
     if (s.isBuffering) {
       return PlayerPhase.buffering;
     }
-    return PlayerPhase.ready;
+    return s.isPlaying ? PlayerPhase.playing : PlayerPhase.paused;
   }
 }

@@ -2,9 +2,9 @@ part of '../player_view.dart';
 
 /// 播放结束视图。
 ///
-/// 说明：生产播放器当前**没有**结束态 UI（UI-2A 审计 §1.6 已记录）。
-/// 本组件按 UI-1 设计先落地，但**不接线**，避免在结构重构阶段改变播放行为。
-/// UI-2B 获得授权后，由 `PlayerStage` 在 `PlayerPhase.ended` 时挂载。
+/// UI-2A 先落地但未接线；UI-2B-1 起由 `PlayerStage` 在
+/// `PlayerPhase.ended`（真实 `position >= duration - 300ms`）时挂载，
+/// 只提供「重播」，**不实现自动下一集**。
 class PlayerEndedView extends StatelessWidget {
   const PlayerEndedView({
     super.key,

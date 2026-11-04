@@ -14,6 +14,8 @@ import 'package:m3_catvod/ui/icons/cat_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/player/controller/player_facade.dart';
 import 'package:m3_catvod/ui/player/controller/player_snapshot.dart';
+import 'package:m3_catvod/ui/player/controller/player_state_mapper.dart';
+import 'package:m3_catvod/ui/player/player_theme.dart';
 import 'package:m3_catvod/ui/liquid_glass.dart';
 import 'package:m3_catvod/ui/loading.dart';
 import 'package:m3_catvod/ui/shape.dart';
@@ -24,6 +26,7 @@ import 'package:video_player/video_player.dart';
 
 part 'panels/player_episodes_sheet.dart';
 part 'widgets/player_bottom_controls.dart';
+part 'widgets/player_buffering_pill.dart';
 part 'widgets/player_ended_view.dart';
 part 'widgets/player_error_view.dart';
 part 'widgets/player_gesture_layer.dart';
@@ -138,6 +141,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                 headers: content.header,
                 title: _title,
                 flag: _flag,
+                episodeId: _episodeId,
                 autoPlay: settings.autoPlay,
                 initialPosition: ref
                     .read(playbackSettingsProvider.notifier)

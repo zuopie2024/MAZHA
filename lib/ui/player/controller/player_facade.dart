@@ -65,7 +65,11 @@ class VideoPlayerFacade implements PlayerFacade {
     } catch (error, stack) {
       debugPrint('PLAYER init failed: $error');
       debugPrint('PLAYER init detail $stack');
-      _emit(const PlayerSnapshot(errorDescription: '初始化失败'));
+      // UI-2B-1：优先保留 controller 给出的真实原因（如 `Source error`），
+      // 只有它为空时才用兜底文案，避免把「真实错误」覆盖成泛化字符串。
+      final String? detail = c.value.errorDescription;
+      final String message = (detail == null || detail.trim().isEmpty) ? '初始化失败' : detail;
+      _emit(PlayerSnapshot(errorDescription: message));
       rethrow;
     }
   }

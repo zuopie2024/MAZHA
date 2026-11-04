@@ -22,19 +22,26 @@ class _M3ProgressBarState extends State<_M3ProgressBar> {
 
   @override
   Widget build(BuildContext context) {
-    final total = widget.duration.inMilliseconds <= 0
-        ? 1
-        : widget.duration.inMilliseconds;
-    final value = _drag ??
-        (widget.position.inMilliseconds / total).clamp(0.0, 1.0);
+    // 零时长 / 首帧未解析：进度必须是 0，不能拿 1ms 当分母把滑块顶到最右。
+    final int total = widget.duration.inMilliseconds;
+    final bool hasDuration = total > 0;
+    final double progress = hasDuration
+        ? (widget.position.inMilliseconds / total).clamp(0.0, 1.0)
+        : 0.0;
+    final double value = (_drag ?? progress).clamp(0.0, 1.0);
+    // 缓冲只在「真实超过当前进度」时才有意义：向后 seek 到未缓冲区间时
+    // secondary 会落在 thumb 左侧，Slider 会反向绘制一段假缓冲。
+    final double buffered = hasDuration ? widget.buffer.clamp(0.0, 1.0) : 0.0;
+    final double? secondary = buffered > value ? buffered : null;
     final scheme = Theme.of(context).colorScheme;
+    final tokens = PlayerTokens.of(context);
     return SliderTheme(
       data: SliderThemeData(
         trackHeight: 3,
-        activeTrackColor: const Color(0xFFFFFFFF),
-        inactiveTrackColor: const Color(0x3DFFFFFF),
-        secondaryActiveTrackColor: const Color(0x8AFFFFFF),
-        thumbColor: const Color(0xFFFFFFFF),
+        activeTrackColor: tokens.onMedia,
+        inactiveTrackColor: tokens.track,
+        secondaryActiveTrackColor: tokens.trackBuffered,
+        thumbColor: tokens.onMedia,
         overlayColor: const Color(0x33FFFFFF),
         thumbShape: RoundSliderThumbShape(
           enabledThumbRadius: _drag == null ? 5 : 8,
@@ -45,16 +52,20 @@ class _M3ProgressBarState extends State<_M3ProgressBar> {
         padding: const EdgeInsets.symmetric(horizontal: 2),
       ),
       child: Slider(
-        value: value.toDouble(),
-        secondaryTrackValue: widget.buffer.clamp(0.0, 1.0),
+        value: value,
+        secondaryTrackValue: secondary,
         onChangeStart: (v) => setState(() => _drag = v),
         onChanged: (v) => setState(() => _drag = v),
         onChangeEnd: (v) {
-          widget.onSeek(Duration(milliseconds: (v * total).round()));
           setState(() => _drag = null);
+          // 时长未知时不做 seek：没有分母就没有可信目标位置。
+          if (!hasDuration) {
+            return;
+          }
+          widget.onSeek(Duration(milliseconds: (v * total).round()));
         },
         activeColor: scheme.onPrimary,
-        inactiveColor: const Color(0x3DFFFFFF),
+        inactiveColor: tokens.track,
       ),
     );
   }

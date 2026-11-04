@@ -39,6 +39,9 @@ class PlayerSnapshot {
 
   bool get hasError => errorDescription.isNotEmpty;
 
+  /// 时长是否可用（未知时长不能参与比例计算）。
+  bool get hasDuration => duration.inMilliseconds > 0;
+
   /// 日志用尺寸串，未就绪时为 `unknown`。
   String get sizeLabel {
     final Size? s = size;
@@ -58,6 +61,9 @@ class PlayerSnapshot {
   }
 
   /// 已缓冲比例（0–1），来自真实 `buffered` 末段。
+  ///
+  /// `bufferedPosition` 在 [fromValue] 里已经按 `duration` 截断，
+  /// 这里再 clamp 一次，保证 UI 拿到的比例永远不越界。
   double get bufferFraction {
     final int total = duration.inMilliseconds;
     if (total <= 0) {
@@ -99,13 +105,19 @@ class PlayerSnapshot {
 
   /// 从 `VideoPlayerValue` 直接映射；这是唯一的构造入口，保证数据真实性。
   factory PlayerSnapshot.fromValue(VideoPlayerValue v) {
+    final Duration duration = v.duration;
+    // `VideoPlayerValue.buffered` 可能为空，末段也可能越过 duration（部分后端如此）。
+    final Duration rawBuffered = v.buffered.isEmpty ? Duration.zero : v.buffered.last.end;
+    final Duration buffered = duration > Duration.zero && rawBuffered > duration
+        ? duration
+        : rawBuffered;
     return PlayerSnapshot(
       isInitialized: v.isInitialized,
       isPlaying: v.isPlaying,
       isBuffering: v.isBuffering,
       position: v.position,
-      bufferedPosition: v.buffered.isEmpty ? Duration.zero : v.buffered.last.end,
-      duration: v.duration,
+      bufferedPosition: buffered,
+      duration: duration,
       playbackSpeed: v.playbackSpeed,
       volume: v.volume,
       errorDescription: v.errorDescription ?? '',
