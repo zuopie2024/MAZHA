@@ -10,6 +10,7 @@ import 'package:m3_catvod/catvod/catvod_api.dart';
 import 'package:m3_catvod/config/app_config.dart';
 import 'package:m3_catvod/dev/legacy_probe.dart';
 import 'package:m3_catvod/dev/kernel_selftest.dart';
+import 'package:m3_catvod/dev/player_proto/proto_entry.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/playback_providers.dart';
@@ -38,6 +39,12 @@ void main(List<String> args) {
       FlutterError.onError = (details) {
         debugPrint('flutter error: ${details.exception}');
       };
+
+      // UI-1 设计原型：只有 --dart-define=M3_UI_PROTO=true 才进，正式包恒为 false。
+      if (kPlayerProto) {
+        runApp(const M3PlayerProtoApp());
+        return;
+      }
 
       final container = ProviderContainer();
 
