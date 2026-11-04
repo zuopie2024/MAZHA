@@ -4,6 +4,7 @@
 - 基线：`898a57e`；前序功能基线：`8a20bae`；UI-1 视觉依据：`bf4f5a7`
 - 设备：SM-W9025（Galaxy Z Fold6 中国版 / W25），Android 15（SDK 35），arm64-v8a，1856×2160 @420
 - 构建变体：`flutter build apk --release --split-per-abi --target-platform android-arm64`
+- 提交：**`4f55645`** `feat(ui-2c-1): wire real player data …`（10 文件 +297 −73，另新增 1 文件 3,358 B）；工作区 clean。
 - 结论：五项接线全部落地；真机 7 项验收 4 PASS / 3 PARTIAL（原因逐条写明）；过程中发现并修复一个真实缺陷（跨线路保存归属错位）。
 
 ---
@@ -111,6 +112,8 @@
 ---
 
 ## 6. 构建与安装
+
+- 提交：`4f55645`；完整 Diff：`docs/P2_S12_P_UI-2C-1_代码Diff.patch`（32,321 B，`git diff -w` 生成）
 
 - 产物：`build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`
 - 大小：**16,923,599 B**
