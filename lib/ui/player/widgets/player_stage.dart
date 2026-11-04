@@ -88,6 +88,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   Timer? _hideTimer;
   Timer? _diag;
   Timer? _wait;
+
+  /// B 态相对跳转后收起预览用的短定时器。
+  Timer? _seekPreviewTimer;
   int _diagTicks = 0;
 
   /// 只读的「这一集看过没有」；查询失败时保持 unknown，不冒充结果。
@@ -117,6 +120,42 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
   String get _layoutTitle =>
       widget.vodName.isEmpty ? widget.episodeName : '${widget.vodName} · ${widget.episodeName}';
+
+  /// B 态次级信息：真实集名 + 真实线路 + 真实观看状态（没有就不写）。
+  String get _layoutSubtitle {
+    final List<String> parts = <String>[
+      if (widget.episodeName.isNotEmpty) widget.episodeName,
+      // 站点给的 flag 本身通常就是「线路1/线路2」，不要再加前缀凑成「线路 线路1」。
+      widget.flag,
+    ];
+    switch (_watch.state) {
+      case EpisodeWatchState.watched:
+        parts.add('已看完');
+      case EpisodeWatchState.inProgress:
+        // 进度为 0 时不写「已看 0%」，那是噪声不是信息。
+        if (_watch.progress > 0.005) {
+          parts.add('已看 ${(_watch.progress * 100).round()}%');
+        }
+      case EpisodeWatchState.unwatched:
+      case EpisodeWatchState.unknown:
+        break;
+    }
+    return parts.join(' · ');
+  }
+
+  /// 当前线路的真实集数；拿不到就是 0（B 态据此隐藏「选集」入口）。
+  int get _episodeCount {
+    final Vod? vod = widget.vod;
+    if (vod == null) {
+      return 0;
+    }
+    for (final EpisodeGroup group in vod.episodeGroups) {
+      if (group.flag == widget.flag) {
+        return group.episodes.length;
+      }
+    }
+    return 0;
+  }
 
   @override
   void initState() {
@@ -434,6 +473,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     _hideTimer?.cancel();
     _diag?.cancel();
     _wait?.cancel();
+    _seekPreviewTimer?.cancel();
     // 交还方向控制权：传空列表 = 由系统决定（尊重用户旋转锁），
     // 传 DeviceOrientation.values 会变成 FULL_SENSOR，忽略旋转锁导致退出后仍横屏。
     SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
@@ -450,15 +490,29 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     final glass = LiquidGlassScope.of(context);
     // UI-2C-2：每帧按真实窗口数据更新布局模型；只在状态变化时留痕（去重）。
     final MediaQueryData mq = MediaQuery.of(context);
+    // UI-2C-3 修 P3-3：窗口日志带来源标记。
+    // `fullscreen` = 这块绘制面就是整个渲染视图；`inset` = 分屏 / 自由窗口。
+    // 说明：Flutter 侧无法把「真机折叠」与「外部工具改了尺寸」分开，
+    // 两者都只是尺寸变化；真机铰链只能在 folds=hinge 时才成立。
+    final FlutterView view = View.of(context);
+    final Size physical = view.devicePixelRatio <= 0
+        ? mq.size
+        : view.physicalSize / view.devicePixelRatio;
+    final bool wholeView =
+        (physical.width - mq.size.width).abs() < 1.5 &&
+        (physical.height - mq.size.height).abs() < 1.5;
     final PlayerWindowInfo window = PlayerWindowInfo.of(
       size: mq.size,
       orientation: mq.orientation,
       folds: <Rect>[for (final DisplayFeature f in mq.displayFeatures) f.bounds],
+      physicalSize: physical,
+      source: wholeView ? 'fullscreen' : 'inset',
     );
     if (window.tag != _windowTag) {
       _windowTag = window.tag;
       debugPrint('PLAYER window ${window.tag}');
     }
+    final bool cinematic = window.layout == PlayerLayoutState.foldedLandscape;
     return PlayerGestureLayer(
       onTap: () {
         if (_locked) {
@@ -509,7 +563,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         });
       },
       onVerticalDragEnd: _scheduleHide,
-      child: Stack(
+      child: cinematic
+          ? _cinematicStage(window)
+          : Stack(
         fit: StackFit.expand,
         children: [
           PlayerVideoSurface(
@@ -612,5 +668,100 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         ],
       ),
     );
+  }
+
+  /// B 态（折叠横屏）：UI-1 定稿的 Cinema 布局，数据全部来自真实状态。
+  ///
+  /// 只在 `layout == foldedLandscape` 时启用；A/C/D 继续走原来的控件，
+  /// 保证「只迁移 B 态」这条边界不被悄悄越过。
+  Widget _cinematicStage(PlayerWindowInfo window) {
+    // 比例与倍速都是真实可变的：用 ValueListenable 包住布局，
+    // 只在这两者变化时重建（播放进度仍由布局内部的 ValueListenableBuilder 订阅）。
+    return ValueListenableBuilder<PlayerAspectMode>(
+      valueListenable: _facade.aspectMode,
+      builder: (context, mode, _) => PlayerLandscapeLayout(
+        window: window,
+        video: PlayerVideoSurface(
+          controller: _facade.controller,
+          aspectMode: mode,
+          mediaAspect: _mediaAspect,
+          videoSize: _videoSize,
+          ready: _ready,
+          brightness: _brightness,
+        ),
+        controlsVisible: _showControls,
+        locked: _locked,
+        ready: _ready,
+        title: widget.vodName.isEmpty ? widget.episodeName : widget.vodName,
+        subtitle: _layoutSubtitle,
+        flag: widget.flag,
+        episodeCount: _episodeCount,
+        aspectLabels: _aspectLabels,
+        aspectIndex: _indexOfAspect(mode),
+        preview: _seekPreview,
+        phase: _phase,
+        errorText: _errorText,
+        snapshot: _facade.snapshot,
+        onBack: widget.onBack,
+        onTogglePlay: _togglePlay,
+        onSeekRelative: _seekRelative,
+        onSeekPreview: (target) => setState(() => _seekPreview = target),
+        onSeekCommit: (target) {
+          unawaited(Haptics.tap());
+          _facade.seekTo(target);
+          setState(() => _seekPreview = null);
+          _scheduleHide();
+        },
+        onSpeedSelected: _setSpeed,
+        onCycleAspect: _cycleAspect,
+        onOpenEpisodes: _openEpisodes,
+        onToggleLock: () {
+          unawaited(Haptics.select());
+          setState(() => _locked = !_locked);
+          if (!_locked) {
+            _scheduleHide();
+          }
+        },
+        onToggleFullscreen: _toggleFullscreen,
+        onReplay: () {
+          unawaited(Haptics.tap());
+          _facade.seekTo(Duration.zero);
+          _facade.play();
+        },
+      ),
+    );
+  }
+
+  /// 快进/快退 N 毫秒（B 态中央键）：真实 seek，先出预览再落位。
+  void _seekRelative(int deltaMs) {
+    final PlayerSnapshot s = _facade.snapshot.value;
+    if (!s.isInitialized || !s.hasDuration) {
+      return;
+    }
+    final int targetMs = (s.position.inMilliseconds + deltaMs).clamp(
+      0,
+      s.duration.inMilliseconds,
+    );
+    final Duration target = Duration(milliseconds: targetMs);
+    setState(() => _seekPreview = target);
+    unawaited(Haptics.tap());
+    _facade.seekTo(target);
+    debugPrint(
+      'PLAYER seek relative delta=$deltaMs from=${s.position.inMilliseconds} '
+      'to=$targetMs',
+    );
+    // 预览卡短暂停留后收起，避免长期盖住画面。
+    _seekPreviewTimer?.cancel();
+    _seekPreviewTimer = Timer(const Duration(milliseconds: 650), () {
+      if (mounted) {
+        setState(() => _seekPreview = null);
+      }
+    });
+  }
+
+  /// 比例循环切换（顶栏胶囊用）：自适应 → 16:9 → 4:3 → 充满 → 自适应。
+  void _cycleAspect() {
+    final int next = (_indexOfAspect(_facade.aspectMode.value) + 1) % _aspectLabels.length;
+    _setAspect(next);
   }
 }

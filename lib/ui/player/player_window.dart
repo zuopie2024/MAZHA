@@ -55,7 +55,10 @@ class PlayerWindowInfo {
     required this.rightPaneWidth,
     this.hingeBounds,
     this.fallbackReason = '',
+    this.hingeNote = '',
     this.railOnRight = true,
+    this.source = 'mediaquery',
+    this.physicalSize,
   });
 
   /// 当前应用窗口的可用尺寸（不是屏幕分辨率，也不是由型号推断）。
@@ -78,10 +81,28 @@ class PlayerWindowInfo {
   /// 侧栏放右侧还是左侧（仅在 [railWidth] > 0 时有意义）。
   final bool railOnRight;
 
-  /// 本次分类使用的回退理由；空串表示既没有折叠特征也不涉及回退判断。
+  /// 本次分类使用的回退理由（**只记侧栏判定**）；空串表示没有触发侧栏回退。
+  ///
+  /// UI-2C-3 修 P3-1：这里曾会被「没有折叠特征」的说明覆盖，导致
+  /// `rail-not-fit` 这类真正可执行的诊断信息丢失。现在两条原因分开存放：
+  /// 侧栏问题看 [fallbackReason]，折叠特征缺失看 [hingeNote]，日志里都打印。
   final String fallbackReason;
 
-  bool get isLandscape => orientation == Orientation.landscape;
+  /// 折叠特征缺失的说明（本轮没观测到 `displayFeatures`）；空串表示有特征。
+  final String hingeNote;
+
+  /// 窗口数据来源标记：`fullscreen`（窗口 == 整个显示面）或 `inset`
+  /// （分屏 / 自由窗口 / 外部工具改过窗口尺寸）。
+  ///
+  /// 它只说明「这块窗口是不是整块屏」，**不能区分真机折叠与工具模拟**：
+  /// 两者在 Flutter 侧都只是尺寸变化。真机铰链只在 [fold] == hinge 时才算数。
+  final String source;
+
+  /// 同一个渲染视图的物理尺寸（`View.physicalSize / devicePixelRatio`），
+  /// 用来判断 [size] 是不是整块显示面。
+  final Size? physicalSize;
+
+  bool get isLandscape => size.width >= size.height;
   bool get isExpanded =>
       layout == PlayerLayoutState.unfoldedPortrait ||
       layout == PlayerLayoutState.unfoldedLandscape;
@@ -117,8 +138,13 @@ class PlayerWindowInfo {
     required Size size,
     required Orientation orientation,
     required List<Rect> folds,
+    Size? physicalSize,
+    String source = 'mediaquery',
   }) {
-    final bool landscape = orientation == Orientation.landscape;
+    // UI-2C-3 修 P3-2：方向判定与 UI-1 一致，用窗口自身的长边关系
+    // (`width >= height`)；`MediaQuery.orientation` 在正方形窗口上可能给出
+    // 与 UI-1 相反的结果，会让四态分类差一档。
+    final bool landscape = size.width >= size.height;
     final double ratio = size.height <= 0 ? 0 : size.width / size.height;
 
     final PlayerLayoutState layout;
@@ -145,7 +171,7 @@ class PlayerWindowInfo {
 
     double rail = 0;
     bool onRight = true;
-    String reason = '';
+    String railReason = '';
 
     if (layout == PlayerLayoutState.unfoldedLandscape) {
       final double want = railWidthFor(size.width);
@@ -161,10 +187,7 @@ class PlayerWindowInfo {
           rail = want;
           onRight = false;
         } else {
-          reason = 'rail-not-fit:span=${rightSpan.toInt()}/${leftSpan.toInt()}';
-        }
-        if (hinge == null) {
-          reason = 'no-display-feature:window-driven';
+          railReason = 'rail-not-fit:span=${rightSpan.toInt()}/${leftSpan.toInt()}';
         }
       }
     }
@@ -179,7 +202,11 @@ class PlayerWindowInfo {
       railOnRight: onRight,
       leftPaneWidth: hinge == null ? 0 : hinge.left,
       rightPaneWidth: hinge == null ? 0 : size.width - hinge.right,
-      fallbackReason: reason,
+      fallbackReason: railReason,
+      // P3-1：这条只描述「为什么没拿到折叠特征」，不再挤占 fallbackReason。
+      hingeNote: hinge == null ? 'no-display-feature:window-driven' : '',
+      source: source,
+      physicalSize: physicalSize,
     );
   }
 
@@ -187,9 +214,12 @@ class PlayerWindowInfo {
   String get tag =>
       'w=${size.width.toInt()} h=${size.height.toInt()} '
       'orient=${isLandscape ? 'landscape' : 'portrait'} '
+      'src=$source'
+      '${physicalSize == null ? '' : ' phys=${physicalSize!.width.toInt()}x${physicalSize!.height.toInt()}'} '
       'folds=${fold.name}'
       '${hingeBounds == null ? '' : '@${hingeBounds!.left.toInt()}+${hingeBounds!.width.toInt()}'} '
       'layout=${layout.label} rail=${railWidth.toInt()}'
       '${railWidth > 0 ? (railOnRight ? 'R' : 'L') : ''}'
-      '${fallbackReason.isEmpty ? '' : ' fallback=$fallbackReason'}';
+      '${fallbackReason.isEmpty ? '' : ' rail=$fallbackReason'}'
+      '${hingeNote.isEmpty ? '' : ' hinge=$hingeNote'}';
 }

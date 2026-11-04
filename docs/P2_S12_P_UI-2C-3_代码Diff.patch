@@ -1,0 +1,1616 @@
+diff --git a/lib/ui/player/layouts/player_landscape_layout.dart b/lib/ui/player/layouts/player_landscape_layout.dart
+new file mode 100644
+index 0000000..749e0d5
+--- /dev/null
++++ b/lib/ui/player/layouts/player_landscape_layout.dart
+@@ -0,0 +1,275 @@
++part of '../player_view.dart';
++
++/// B 态（折叠横屏）正式布局：Cinema × Expressive。
++///
++/// 视觉依据固定为 UI-1 定稿（提交 `bf4f5a7`），这里只做**迁移**，不重新设计：
++/// 全屏视频画布 + 顶栏（片名/次级信息/比例/选集/锁定）+ 中央三键 +
++/// 底部时间轴与入口条 + 状态层 + 隐藏后的极简时间提示。
++///
++/// 三条硬约束：
++/// 1. 所有内容来自真实数据：`PlayerSnapshot`（时间/缓冲/播放态）、
++///    `PlayerAspectMode`（比例）、`RouteContext`/`EpisodeGroup`（线路/集数）、
++///    `EpisodeWatchInfo`（观看状态）。没有任何演示数据。
++/// 2. 唯一的播放器仍是 [PlayerFacade]；本布局只发命令、不碰 controller。
++/// 3. 只负责摆放与呈现，不含播放逻辑——状态与回调都在 [PlayerStage]。
++class PlayerLandscapeLayout extends StatelessWidget {
++  const PlayerLandscapeLayout({
++    super.key,
++    required this.window,
++    required this.video,
++    required this.controlsVisible,
++    required this.locked,
++    required this.ready,
++    required this.title,
++    required this.subtitle,
++    required this.flag,
++    required this.episodeCount,
++    required this.aspectLabels,
++    required this.aspectIndex,
++    required this.preview,
++    required this.phase,
++    required this.errorText,
++    required this.snapshot,
++    required this.onBack,
++    required this.onTogglePlay,
++    required this.onSeekRelative,
++    required this.onSeekPreview,
++    required this.onSeekCommit,
++    required this.onSpeedSelected,
++    required this.onCycleAspect,
++    required this.onOpenEpisodes,
++    required this.onToggleLock,
++    required this.onToggleFullscreen,
++    required this.onReplay,
++  });
++
++  /// 真实窗口信息（B 态只用到铰链沟槽与是否折叠横屏）。
++  final PlayerWindowInfo window;
++
++  /// 视频画面（含亮度遮罩），由舞台传入，保持同一 controller。
++  final Widget video;
++
++  final bool controlsVisible;
++  final bool locked;
++  final bool ready;
++
++  final String title;
++  final String subtitle;
++  final String flag;
++  final int episodeCount;
++
++  final List<String> aspectLabels;
++  final int aspectIndex;
++
++  /// 拖动预览位置；非空时中央显示跳转提示。
++  final Duration? preview;
++
++  final PlayerPhase phase;
++  final String errorText;
++
++  /// 唯一随时间变化的来源；只有时间轴/中央键/状态层订阅它。
++  final ValueListenable<PlayerSnapshot> snapshot;
++
++  final VoidCallback onBack;
++  final VoidCallback onTogglePlay;
++  final ValueChanged<int> onSeekRelative;
++  final ValueChanged<Duration> onSeekPreview;
++  final ValueChanged<Duration> onSeekCommit;
++  final ValueChanged<double> onSpeedSelected;
++  final VoidCallback onCycleAspect;
++  final VoidCallback onOpenEpisodes;
++  final VoidCallback onToggleLock;
++  final VoidCallback onToggleFullscreen;
++  final VoidCallback onReplay;
++
++  /// 失败/结束时控制层必须还能出来，否则用户被卡在画面里。
++  bool get _persistent =>
++      phase == PlayerPhase.failed || phase == PlayerPhase.ended;
++
++  bool get _showChrome => controlsVisible || _persistent;
++
++  @override
++  Widget build(BuildContext context) {
++    final double gutter = window.hasHinge ? window.hingeGutter : 0;
++    final ValueListenable<PlayerSnapshot> snap = snapshot;
++
++    return Stack(
++      fit: StackFit.expand,
++      children: <Widget>[
++        video,
++
++        // 控制层隐藏时的极简提示：真实位置/时长，不抢画面。
++        if (!_showChrome)
++          ValueListenableBuilder<PlayerSnapshot>(
++            valueListenable: snap,
++            builder: (context, s, _) {
++              if (!s.isInitialized || !s.hasDuration) {
++                return const SizedBox.shrink();
++              }
++              final PlayerTokens tokens = PlayerTokens.of(context);
++              return PositionedDirectional(
++                start: 20 + gutter / 2,
++                bottom: 14,
++                child: IgnorePointer(
++                  child: Text(
++                    '${_formatDuration(s.position)} / ${_formatDuration(s.duration)}',
++                    style: AppTextStyle.caption2.of(context).copyWith(
++                      color: tokens.onMediaMuted,
++                      fontFeatures: const <FontFeature>[
++                        FontFeature.tabularFigures(),
++                      ],
++                    ),
++                  ),
++                ),
++              );
++            },
++          ),
++
++        // 顶栏
++        PositionedDirectional(
++          top: 0,
++          start: 0,
++          end: 0,
++          child: _ChromeFade(
++            visible: _showChrome,
++            fromTop: true,
++            child: PlayerTopBar(
++              title: title,
++              subtitle: subtitle,
++              aspectLabel:
++                  aspectLabels[aspectIndex.clamp(0, aspectLabels.length - 1)],
++              locked: locked,
++              episodeCount: episodeCount,
++              hingeGutter: gutter,
++              onBack: onBack,
++              onCycleAspect: onCycleAspect,
++              onOpenEpisodes: onOpenEpisodes,
++              onToggleLock: onToggleLock,
++            ),
++          ),
++        ),
++
++        // 中央控制：只在就绪且未锁定时出现
++        if (ready && !locked)
++          Center(
++            child: _ChromeFade(
++              visible: _showChrome && !_persistent,
++              child: ValueListenableBuilder<PlayerSnapshot>(
++                valueListenable: snap,
++                builder: (context, s, _) => PlayerCenterControls(
++                  isPlaying: s.isPlaying,
++                  enabled: s.isInitialized,
++                  onTogglePlay: onTogglePlay,
++                  onSeekRelative: onSeekRelative,
++                ),
++              ),
++            ),
++          ),
++
++        // 拖动预览：+30 秒 / -10 秒 这类相对跳转提示
++        if (preview != null)
++          Align(
++            alignment: const Alignment(0, -0.45),
++            child: Builder(
++              builder: (context) {
++                final PlayerTokens tokens = PlayerTokens.of(context);
++                return Container(
++                  padding: const EdgeInsets.symmetric(
++                    horizontal: 14,
++                    vertical: 8,
++                  ),
++                  decoration: ShapeDecoration(
++                    color: tokens.panelSurfaceStrong,
++                    shape: AppShape.all(12),
++                  ),
++                  child: Text(
++                    '${_formatDuration(preview!)} / ${_formatDuration(_durationOf())}',
++                    style: AppTextStyle.caption1
++                        .of(context, emphasized: true)
++                        .copyWith(color: tokens.onPanel),
++                  ),
++                );
++              },
++            ),
++          ),
++
++        // 底部时间轴与入口
++        PositionedDirectional(
++          start: 0,
++          end: 0,
++          bottom: 0,
++          child: _ChromeFade(
++            visible: _showChrome && !locked,
++            fromTop: false,
++            child: ValueListenableBuilder<PlayerSnapshot>(
++              valueListenable: snap,
++              builder: (context, s, _) => PlayerCinematicBottomBar(
++                position: s.position,
++                duration: s.duration,
++                buffered: s.bufferFraction,
++                preview: preview,
++                speed: s.playbackSpeed,
++                flag: flag,
++                episodeCount: episodeCount,
++                hingeGutter: gutter,
++                onPreview: onSeekPreview,
++                onSeek: onSeekCommit,
++                onSpeedSelected: onSpeedSelected,
++                onOpenEpisodes: onOpenEpisodes,
++                onToggleFullscreen: onToggleFullscreen,
++              ),
++            ),
++          ),
++        ),
++
++        // 状态层：缓冲 / 失败 / 结束（按真实相位切换）
++        PlayerStatusOverlay(
++          phase: phase,
++          errorText: errorText,
++          title: title,
++          onReplay: onReplay,
++          onBack: onBack,
++        ),
++      ],
++    );
++  }
++
++  Duration _durationOf() => snapshot.value.duration;
++}
++
++/// 控制层显隐：透明度 + 轻微位移，曲线与时长来自 [PlayerMotion]。
++///
++/// 隐藏时 [IgnorePointer] 让出触摸，避免「看不见但能点到」的幽灵控件。
++class _ChromeFade extends StatelessWidget {
++  const _ChromeFade({
++    required this.visible,
++    required this.child,
++    this.fromTop = false,
++  });
++
++  final bool visible;
++  final Widget child;
++  final bool fromTop;
++
++  @override
++  Widget build(BuildContext context) {
++    final Duration duration = visible ? PlayerMotion.enter : PlayerMotion.exit;
++    final Curve curve = visible ? PlayerMotion.curveEnter : PlayerMotion.curveExit;
++    return IgnorePointer(
++      ignoring: !visible,
++      child: AnimatedOpacity(
++        opacity: visible ? 1 : 0,
++        duration: duration,
++        curve: curve,
++        child: AnimatedSlide(
++          offset: visible
++              ? Offset.zero
++              : Offset(0, (fromTop ? -1 : 1) * 0.04),
++          duration: duration,
++          curve: curve,
++          child: child,
++        ),
++      ),
++    );
++  }
++}
+diff --git a/lib/ui/player/player_theme.dart b/lib/ui/player/player_theme.dart
+index 78052b6..ad450f6 100644
+--- a/lib/ui/player/player_theme.dart
++++ b/lib/ui/player/player_theme.dart
+@@ -131,3 +131,30 @@ class PlayerTokens {
+     );
+   }
+ }
++
++/// 播放器动效 Token（UI-2C-3 引入，取值与 UI-1 定稿保持一致）。
++///
++/// 只做时长与曲线，**不做视觉效果本身**：控制层显隐用它、状态层淡入也用它，
++/// 这样四态后续迁移时不用再各自写一套 magic number。
++@immutable
++class PlayerMotion {
++  const PlayerMotion._();
++
++  /// 控制层出现：略慢、带轻微弹性（expressive 的感觉来自曲线，不是放大）。
++  static const Duration enter = Duration(milliseconds: 220);
++
++  /// 控制层消失：比出现快，避免挡住画面。
++  static const Duration exit = Duration(milliseconds: 160);
++
++  /// 状态层（缓冲、错误、结束）淡入。
++  static const Duration status = Duration(milliseconds: 180);
++
++  /// 出现用的曲线。
++  static const Curve curveEnter = Curves.easeOutCubic;
++
++  /// 消失用的曲线。
++  static const Curve curveExit = Curves.easeInCubic;
++
++  /// 控制层上滑/下移距离，配合透明度一起动。
++  static const double slide = 14;
++}
+diff --git a/lib/ui/player/player_view.dart b/lib/ui/player/player_view.dart
+index 74fd151..3bd90ad 100644
+--- a/lib/ui/player/player_view.dart
++++ b/lib/ui/player/player_view.dart
+@@ -1,6 +1,7 @@
+ import 'dart:async';
+-import 'dart:ui' show DisplayFeature, Rect;
++import 'dart:ui' show DisplayFeature, FlutterView, Rect;
+ 
++import 'package:flutter/foundation.dart' show ValueListenable;
+ import 'package:flutter/services.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:m3_catvod/catvod/catvod_models.dart';
+@@ -27,15 +28,20 @@ import 'package:m3_catvod/ui/typography.dart';
+ import 'package:material_ui/material_ui.dart';
+ import 'package:video_player/video_player.dart';
+ 
++part 'layouts/player_landscape_layout.dart';
+ part 'panels/player_episodes_sheet.dart';
+ part 'widgets/player_bottom_controls.dart';
+ part 'widgets/player_buffering_pill.dart';
++part 'widgets/player_center_controls.dart';
+ part 'widgets/player_ended_view.dart';
+ part 'widgets/player_error_view.dart';
+ part 'widgets/player_gesture_layer.dart';
+ part 'widgets/player_loading_view.dart';
+ part 'widgets/player_progress_bar.dart';
+ part 'widgets/player_stage.dart';
++part 'widgets/player_status_overlay.dart';
++part 'widgets/player_timeline.dart';
++part 'widgets/player_top_bar.dart';
+ part 'widgets/player_top_controls.dart';
+ part 'widgets/player_video_surface.dart';
+ 
+diff --git a/lib/ui/player/player_window.dart b/lib/ui/player/player_window.dart
+index a4fd482..a1ff59b 100644
+--- a/lib/ui/player/player_window.dart
++++ b/lib/ui/player/player_window.dart
+@@ -55,7 +55,10 @@ class PlayerWindowInfo {
+     required this.rightPaneWidth,
+     this.hingeBounds,
+     this.fallbackReason = '',
++    this.hingeNote = '',
+     this.railOnRight = true,
++    this.source = 'mediaquery',
++    this.physicalSize,
+   });
+ 
+   /// 当前应用窗口的可用尺寸（不是屏幕分辨率，也不是由型号推断）。
+@@ -78,10 +81,28 @@ class PlayerWindowInfo {
+   /// 侧栏放右侧还是左侧（仅在 [railWidth] > 0 时有意义）。
+   final bool railOnRight;
+ 
+-  /// 本次分类使用的回退理由；空串表示既没有折叠特征也不涉及回退判断。
++  /// 本次分类使用的回退理由（**只记侧栏判定**）；空串表示没有触发侧栏回退。
++  ///
++  /// UI-2C-3 修 P3-1：这里曾会被「没有折叠特征」的说明覆盖，导致
++  /// `rail-not-fit` 这类真正可执行的诊断信息丢失。现在两条原因分开存放：
++  /// 侧栏问题看 [fallbackReason]，折叠特征缺失看 [hingeNote]，日志里都打印。
+   final String fallbackReason;
+ 
+-  bool get isLandscape => orientation == Orientation.landscape;
++  /// 折叠特征缺失的说明（本轮没观测到 `displayFeatures`）；空串表示有特征。
++  final String hingeNote;
++
++  /// 窗口数据来源标记：`fullscreen`（窗口 == 整个显示面）或 `inset`
++  /// （分屏 / 自由窗口 / 外部工具改过窗口尺寸）。
++  ///
++  /// 它只说明「这块窗口是不是整块屏」，**不能区分真机折叠与工具模拟**：
++  /// 两者在 Flutter 侧都只是尺寸变化。真机铰链只在 [fold] == hinge 时才算数。
++  final String source;
++
++  /// 同一个渲染视图的物理尺寸（`View.physicalSize / devicePixelRatio`），
++  /// 用来判断 [size] 是不是整块显示面。
++  final Size? physicalSize;
++
++  bool get isLandscape => size.width >= size.height;
+   bool get isExpanded =>
+       layout == PlayerLayoutState.unfoldedPortrait ||
+       layout == PlayerLayoutState.unfoldedLandscape;
+@@ -117,8 +138,13 @@ class PlayerWindowInfo {
+     required Size size,
+     required Orientation orientation,
+     required List<Rect> folds,
++    Size? physicalSize,
++    String source = 'mediaquery',
+   }) {
+-    final bool landscape = orientation == Orientation.landscape;
++    // UI-2C-3 修 P3-2：方向判定与 UI-1 一致，用窗口自身的长边关系
++    // (`width >= height`)；`MediaQuery.orientation` 在正方形窗口上可能给出
++    // 与 UI-1 相反的结果，会让四态分类差一档。
++    final bool landscape = size.width >= size.height;
+     final double ratio = size.height <= 0 ? 0 : size.width / size.height;
+ 
+     final PlayerLayoutState layout;
+@@ -145,7 +171,7 @@ class PlayerWindowInfo {
+ 
+     double rail = 0;
+     bool onRight = true;
+-    String reason = '';
++    String railReason = '';
+ 
+     if (layout == PlayerLayoutState.unfoldedLandscape) {
+       final double want = railWidthFor(size.width);
+@@ -161,10 +187,7 @@ class PlayerWindowInfo {
+           rail = want;
+           onRight = false;
+         } else {
+-          reason = 'rail-not-fit:span=${rightSpan.toInt()}/${leftSpan.toInt()}';
+-        }
+-        if (hinge == null) {
+-          reason = 'no-display-feature:window-driven';
++          railReason = 'rail-not-fit:span=${rightSpan.toInt()}/${leftSpan.toInt()}';
+         }
+       }
+     }
+@@ -179,7 +202,11 @@ class PlayerWindowInfo {
+       railOnRight: onRight,
+       leftPaneWidth: hinge == null ? 0 : hinge.left,
+       rightPaneWidth: hinge == null ? 0 : size.width - hinge.right,
+-      fallbackReason: reason,
++      fallbackReason: railReason,
++      // P3-1：这条只描述「为什么没拿到折叠特征」，不再挤占 fallbackReason。
++      hingeNote: hinge == null ? 'no-display-feature:window-driven' : '',
++      source: source,
++      physicalSize: physicalSize,
+     );
+   }
+ 
+@@ -187,9 +214,12 @@ class PlayerWindowInfo {
+   String get tag =>
+       'w=${size.width.toInt()} h=${size.height.toInt()} '
+       'orient=${isLandscape ? 'landscape' : 'portrait'} '
++      'src=$source'
++      '${physicalSize == null ? '' : ' phys=${physicalSize!.width.toInt()}x${physicalSize!.height.toInt()}'} '
+       'folds=${fold.name}'
+       '${hingeBounds == null ? '' : '@${hingeBounds!.left.toInt()}+${hingeBounds!.width.toInt()}'} '
+       'layout=${layout.label} rail=${railWidth.toInt()}'
+       '${railWidth > 0 ? (railOnRight ? 'R' : 'L') : ''}'
+-      '${fallbackReason.isEmpty ? '' : ' fallback=$fallbackReason'}';
++      '${fallbackReason.isEmpty ? '' : ' rail=$fallbackReason'}'
++      '${hingeNote.isEmpty ? '' : ' hinge=$hingeNote'}';
+ }
+diff --git a/lib/ui/player/widgets/player_bottom_controls.dart b/lib/ui/player/widgets/player_bottom_controls.dart
+index ec8281c..80d9351 100644
+--- a/lib/ui/player/widgets/player_bottom_controls.dart
++++ b/lib/ui/player/widgets/player_bottom_controls.dart
+@@ -132,3 +132,215 @@ String _formatDuration(Duration duration) {
+   final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+   return '${duration.inHours > 0 ? '${duration.inHours}:' : ''}$minutes:$seconds';
+ }
++
++/// B 态（折叠横屏）底栏：Cinema 时间轴 + 真实入口。
++///
++/// 与 [PlayerBottomControls] 的区别只在视觉与信息密度，能力完全一致：
++/// - 时间轴自绘（已播 / 已缓冲 / 拖动气泡），缓冲来自真实 `bufferedPosition`；
++/// - 倍速是真实菜单（`setPlaybackSpeed`），选项与 A/C/D 相同；
++/// - 播放/暂停不在这里重复出现（B 态放在中央控制区，避免重复键）；
++/// - 比例也不在这里重复：顶栏同一个 [PlayerAspectMode] 入口即可。
++class PlayerCinematicBottomBar extends StatelessWidget {
++  const PlayerCinematicBottomBar({
++    super.key,
++    required this.position,
++    required this.duration,
++    required this.buffered,
++    required this.preview,
++    required this.speed,
++    required this.flag,
++    required this.episodeCount,
++    required this.onPreview,
++    required this.onSeek,
++    required this.onSpeedSelected,
++    required this.onOpenEpisodes,
++    required this.onToggleFullscreen,
++    this.hingeGutter = 0,
++  });
++
++  final Duration position;
++  final Duration duration;
++
++  /// 真实缓冲比例 0..1。
++  final double buffered;
++
++  /// 拖动预览（上层 `_seekPreview`）；非空时时间轴跟随预览。
++  final Duration? preview;
++
++  final double speed;
++  final String flag;
++  final int episodeCount;
++
++  final ValueChanged<Duration> onPreview;
++  final ValueChanged<Duration> onSeek;
++  final ValueChanged<double> onSpeedSelected;
++  final VoidCallback onOpenEpisodes;
++  final VoidCallback onToggleFullscreen;
++
++  /// 有真实折叠特征时让底栏避开折痕。
++  final double hingeGutter;
++
++  static const List<double> _speeds = <double>[0.5, 0.75, 1, 1.25, 1.5, 2, 3];
++
++  @override
++  Widget build(BuildContext context) {
++    final PlayerTokens tokens = PlayerTokens.of(context);
++    final Duration shown = preview ?? position;
++
++    return Container(
++      decoration: BoxDecoration(
++        gradient: LinearGradient(
++          begin: Alignment.bottomCenter,
++          end: Alignment.topCenter,
++          colors: <Color>[
++            tokens.scrimTop,
++            tokens.scrimTop.withValues(alpha: 0.0),
++          ],
++        ),
++      ),
++      child: SafeArea(
++        top: false,
++        child: Padding(
++          padding: EdgeInsets.fromLTRB(
++            20 + hingeGutter / 2,
++            30,
++            20 + hingeGutter / 2,
++            12,
++          ),
++          child: Column(
++            mainAxisSize: MainAxisSize.min,
++            children: <Widget>[
++              Row(
++                children: <Widget>[
++                  Text(
++                    _formatDuration(shown),
++                    style: AppTextStyle.caption1.of(context).copyWith(
++                      color: tokens.onMedia,
++                      fontFeatures: const <FontFeature>[
++                        FontFeature.tabularFigures(),
++                      ],
++                    ),
++                  ),
++                  const SizedBox(width: 12),
++                  Expanded(
++                    child: PlayerTimeline(
++                      position: position,
++                      duration: duration,
++                      buffered: buffered,
++                      preview: preview,
++                      onPreview: onPreview,
++                      onCommit: onSeek,
++                    ),
++                  ),
++                  const SizedBox(width: 12),
++                  Text(
++                    _formatDuration(duration),
++                    style: AppTextStyle.caption1.of(context).copyWith(
++                      color: tokens.onMediaMuted,
++                      fontFeatures: const <FontFeature>[
++                        FontFeature.tabularFigures(),
++                      ],
++                    ),
++                  ),
++                ],
++              ),
++              const SizedBox(height: 4),
++              Row(
++                children: <Widget>[
++                  _CinemaChip(
++                    label: '线路 · $flag',
++                    tokens: tokens,
++                    onPressed: onOpenEpisodes,
++                  ),
++                  if (episodeCount > 0) ...<Widget>[
++                    const SizedBox(width: 8),
++                    _CinemaChip(
++                      label: '选集 · $episodeCount',
++                      tokens: tokens,
++                      onPressed: onOpenEpisodes,
++                    ),
++                  ],
++                  const SizedBox(width: 8),
++                  // 倍速：真实 setPlaybackSpeed
++                  MenuAnchor(
++                    builder: (context, controller, child) => _CinemaChip(
++                      label: speed == speed.roundToDouble()
++                          ? '${speed.toStringAsFixed(1)}x'
++                          : '${speed}x',
++                      tokens: tokens,
++                      onPressed: () {
++                        controller.isOpen
++                            ? controller.close()
++                            : controller.open();
++                      },
++                    ),
++                    menuChildren: <Widget>[
++                      for (final double value in _speeds)
++                        MenuItemButton(
++                          leadingIcon: Icon(
++                            (value - speed).abs() < 0.001
++                                ? Icons.check_circle_rounded
++                                : Icons.circle_outlined,
++                            size: 18,
++                          ),
++                          onPressed: () => onSpeedSelected(value),
++                          child: Text('${value}x'),
++                        ),
++                    ],
++                  ),
++                  const Spacer(),
++                  _CinemaIconAction(
++                    icon: Icons.fullscreen_rounded,
++                    tokens: tokens,
++                    tooltip: '全屏',
++                    onPressed: onToggleFullscreen,
++                  ),
++                ],
++              ),
++            ],
++          ),
++        ),
++      ),
++    );
++  }
++}
++
++/// 底栏右端的图标动作（全屏）。
++class _CinemaIconAction extends StatelessWidget {
++  const _CinemaIconAction({
++    required this.icon,
++    required this.tokens,
++    required this.onPressed,
++    this.tooltip,
++  });
++
++  final IconData icon;
++  final PlayerTokens tokens;
++  final VoidCallback onPressed;
++  final String? tooltip;
++
++  @override
++  Widget build(BuildContext context) {
++    return Semantics(
++      button: true,
++      label: tooltip,
++      child: GestureDetector(
++        behavior: HitTestBehavior.opaque,
++        onTap: () {
++          Haptics.tap();
++          onPressed();
++        },
++        child: Container(
++          width: 40,
++          height: 40,
++          alignment: Alignment.center,
++          decoration: BoxDecoration(
++            color: tokens.onMedia.withValues(alpha: 0.08),
++            shape: BoxShape.circle,
++          ),
++          child: Icon(icon, size: 20, color: tokens.onMedia),
++        ),
++      ),
++    );
++  }
++}
+diff --git a/lib/ui/player/widgets/player_center_controls.dart b/lib/ui/player/widgets/player_center_controls.dart
+new file mode 100644
+index 0000000..1230e10
+--- /dev/null
++++ b/lib/ui/player/widgets/player_center_controls.dart
+@@ -0,0 +1,139 @@
++part of '../player_view.dart';
++
++/// B 态（折叠横屏）中央控制：后退 10s / 播放暂停 / 前进 10s。
++///
++/// 三个键都是真实能力：两个 [seekRelative] 走 `PlayerFacade.seekTo`，
++/// 中间键走真实的 `play()` / `pause()`。没有任何「装饰按钮」。
++class PlayerCenterControls extends StatelessWidget {
++  const PlayerCenterControls({
++    super.key,
++    required this.isPlaying,
++    required this.enabled,
++    required this.onTogglePlay,
++    required this.onSeekRelative,
++  });
++
++  final bool isPlaying;
++  final bool enabled;
++  final VoidCallback onTogglePlay;
++
++  /// 相对跳转（毫秒，正数快进、负数快退）。
++  final ValueChanged<int> onSeekRelative;
++
++  @override
++  Widget build(BuildContext context) {
++    final PlayerTokens tokens = PlayerTokens.of(context);
++    return Row(
++      mainAxisSize: MainAxisSize.min,
++      children: <Widget>[
++        _CinemaRoundButton(
++          icon: Icons.replay_10_rounded,
++          size: 52,
++          tokens: tokens,
++          enabled: enabled,
++          onPressed: () => onSeekRelative(-10000),
++          semanticLabel: '后退 10 秒',
++        ),
++        const SizedBox(width: 28),
++        _CinemaRoundButton(
++          icon: isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
++          size: 76,
++          primary: true,
++          tokens: tokens,
++          enabled: enabled,
++          onPressed: onTogglePlay,
++          semanticLabel: isPlaying ? '暂停' : '播放',
++        ),
++        const SizedBox(width: 28),
++        _CinemaRoundButton(
++          icon: Icons.forward_10_rounded,
++          size: 52,
++          tokens: tokens,
++          enabled: enabled,
++          onPressed: () => onSeekRelative(10000),
++          semanticLabel: '前进 10 秒',
++        ),
++      ],
++    );
++  }
++}
++
++/// 中央控制键：主键用主题强调色实心，次级键用半透明中性圆底。
++class _CinemaRoundButton extends StatefulWidget {
++  const _CinemaRoundButton({
++    required this.icon,
++    required this.size,
++    required this.tokens,
++    required this.enabled,
++    required this.onPressed,
++    required this.semanticLabel,
++    this.primary = false,
++  });
++
++  final IconData icon;
++  final double size;
++  final PlayerTokens tokens;
++  final bool enabled;
++  final VoidCallback onPressed;
++  final String semanticLabel;
++  final bool primary;
++
++  @override
++  State<_CinemaRoundButton> createState() => _CinemaRoundButtonState();
++}
++
++class _CinemaRoundButtonState extends State<_CinemaRoundButton> {
++  bool _down = false;
++
++  @override
++  Widget build(BuildContext context) {
++    final PlayerTokens tokens = widget.tokens;
++    final Color background = widget.primary
++        ? (widget.enabled
++              ? tokens.accent
++              : tokens.accent.withValues(alpha: 0.3))
++        : (widget.enabled
++              ? tokens.onMedia.withValues(alpha: 0.12)
++              : tokens.onMedia.withValues(alpha: 0.06));
++    final Color foreground = widget.primary
++        ? tokens.onAccent
++        : (widget.enabled
++              ? tokens.onMedia
++              : tokens.onMedia.withValues(alpha: 0.38));
++
++    return Semantics(
++      button: true,
++      enabled: widget.enabled,
++      label: widget.semanticLabel,
++      child: GestureDetector(
++        behavior: HitTestBehavior.opaque,
++        onTapDown: widget.enabled ? (_) => setState(() => _down = true) : null,
++        onTapCancel: widget.enabled ? () => setState(() => _down = false) : null,
++        onTapUp: widget.enabled
++            ? (_) {
++                setState(() => _down = false);
++                Haptics.tap();
++                widget.onPressed();
++              }
++            : null,
++        child: AnimatedScale(
++          scale: _down ? 0.92 : 1,
++          duration: PlayerMotion.enter,
++          curve: PlayerMotion.curveEnter,
++          child: AnimatedContainer(
++            duration: PlayerMotion.enter,
++            curve: PlayerMotion.curveEnter,
++            width: widget.size,
++            height: widget.size,
++            decoration: BoxDecoration(color: background, shape: BoxShape.circle),
++            child: Icon(
++              widget.icon,
++              size: widget.primary ? widget.size * 0.46 : widget.size * 0.5,
++              color: foreground,
++            ),
++          ),
++        ),
++      ),
++    );
++  }
++}
+diff --git a/lib/ui/player/widgets/player_stage.dart b/lib/ui/player/widgets/player_stage.dart
+index 0cbcbef..0b0b081 100644
+--- a/lib/ui/player/widgets/player_stage.dart
++++ b/lib/ui/player/widgets/player_stage.dart
+@@ -88,6 +88,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
+   Timer? _hideTimer;
+   Timer? _diag;
+   Timer? _wait;
++
++  /// B 态相对跳转后收起预览用的短定时器。
++  Timer? _seekPreviewTimer;
+   int _diagTicks = 0;
+ 
+   /// 只读的「这一集看过没有」；查询失败时保持 unknown，不冒充结果。
+@@ -118,6 +121,42 @@ class PlayerStageState extends ConsumerState<PlayerStage>
+   String get _layoutTitle =>
+       widget.vodName.isEmpty ? widget.episodeName : '${widget.vodName} · ${widget.episodeName}';
+ 
++  /// B 态次级信息：真实集名 + 真实线路 + 真实观看状态（没有就不写）。
++  String get _layoutSubtitle {
++    final List<String> parts = <String>[
++      if (widget.episodeName.isNotEmpty) widget.episodeName,
++      // 站点给的 flag 本身通常就是「线路1/线路2」，不要再加前缀凑成「线路 线路1」。
++      widget.flag,
++    ];
++    switch (_watch.state) {
++      case EpisodeWatchState.watched:
++        parts.add('已看完');
++      case EpisodeWatchState.inProgress:
++        // 进度为 0 时不写「已看 0%」，那是噪声不是信息。
++        if (_watch.progress > 0.005) {
++          parts.add('已看 ${(_watch.progress * 100).round()}%');
++        }
++      case EpisodeWatchState.unwatched:
++      case EpisodeWatchState.unknown:
++        break;
++    }
++    return parts.join(' · ');
++  }
++
++  /// 当前线路的真实集数；拿不到就是 0（B 态据此隐藏「选集」入口）。
++  int get _episodeCount {
++    final Vod? vod = widget.vod;
++    if (vod == null) {
++      return 0;
++    }
++    for (final EpisodeGroup group in vod.episodeGroups) {
++      if (group.flag == widget.flag) {
++        return group.episodes.length;
++      }
++    }
++    return 0;
++  }
++
+   @override
+   void initState() {
+     super.initState();
+@@ -434,6 +473,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
+     _hideTimer?.cancel();
+     _diag?.cancel();
+     _wait?.cancel();
++    _seekPreviewTimer?.cancel();
+     // 交还方向控制权：传空列表 = 由系统决定（尊重用户旋转锁），
+     // 传 DeviceOrientation.values 会变成 FULL_SENSOR，忽略旋转锁导致退出后仍横屏。
+     SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
+@@ -450,15 +490,29 @@ class PlayerStageState extends ConsumerState<PlayerStage>
+     final glass = LiquidGlassScope.of(context);
+     // UI-2C-2：每帧按真实窗口数据更新布局模型；只在状态变化时留痕（去重）。
+     final MediaQueryData mq = MediaQuery.of(context);
++    // UI-2C-3 修 P3-3：窗口日志带来源标记。
++    // `fullscreen` = 这块绘制面就是整个渲染视图；`inset` = 分屏 / 自由窗口。
++    // 说明：Flutter 侧无法把「真机折叠」与「外部工具改了尺寸」分开，
++    // 两者都只是尺寸变化；真机铰链只能在 folds=hinge 时才成立。
++    final FlutterView view = View.of(context);
++    final Size physical = view.devicePixelRatio <= 0
++        ? mq.size
++        : view.physicalSize / view.devicePixelRatio;
++    final bool wholeView =
++        (physical.width - mq.size.width).abs() < 1.5 &&
++        (physical.height - mq.size.height).abs() < 1.5;
+     final PlayerWindowInfo window = PlayerWindowInfo.of(
+       size: mq.size,
+       orientation: mq.orientation,
+       folds: <Rect>[for (final DisplayFeature f in mq.displayFeatures) f.bounds],
++      physicalSize: physical,
++      source: wholeView ? 'fullscreen' : 'inset',
+     );
+     if (window.tag != _windowTag) {
+       _windowTag = window.tag;
+       debugPrint('PLAYER window ${window.tag}');
+     }
++    final bool cinematic = window.layout == PlayerLayoutState.foldedLandscape;
+     return PlayerGestureLayer(
+       onTap: () {
+         if (_locked) {
+@@ -509,7 +563,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
+         });
+       },
+       onVerticalDragEnd: _scheduleHide,
+-      child: Stack(
++      child: cinematic
++          ? _cinematicStage(window)
++          : Stack(
+         fit: StackFit.expand,
+         children: [
+           PlayerVideoSurface(
+@@ -613,4 +669,99 @@ class PlayerStageState extends ConsumerState<PlayerStage>
+       ),
+     );
+   }
++
++  /// B 态（折叠横屏）：UI-1 定稿的 Cinema 布局，数据全部来自真实状态。
++  ///
++  /// 只在 `layout == foldedLandscape` 时启用；A/C/D 继续走原来的控件，
++  /// 保证「只迁移 B 态」这条边界不被悄悄越过。
++  Widget _cinematicStage(PlayerWindowInfo window) {
++    // 比例与倍速都是真实可变的：用 ValueListenable 包住布局，
++    // 只在这两者变化时重建（播放进度仍由布局内部的 ValueListenableBuilder 订阅）。
++    return ValueListenableBuilder<PlayerAspectMode>(
++      valueListenable: _facade.aspectMode,
++      builder: (context, mode, _) => PlayerLandscapeLayout(
++        window: window,
++        video: PlayerVideoSurface(
++          controller: _facade.controller,
++          aspectMode: mode,
++          mediaAspect: _mediaAspect,
++          videoSize: _videoSize,
++          ready: _ready,
++          brightness: _brightness,
++        ),
++        controlsVisible: _showControls,
++        locked: _locked,
++        ready: _ready,
++        title: widget.vodName.isEmpty ? widget.episodeName : widget.vodName,
++        subtitle: _layoutSubtitle,
++        flag: widget.flag,
++        episodeCount: _episodeCount,
++        aspectLabels: _aspectLabels,
++        aspectIndex: _indexOfAspect(mode),
++        preview: _seekPreview,
++        phase: _phase,
++        errorText: _errorText,
++        snapshot: _facade.snapshot,
++        onBack: widget.onBack,
++        onTogglePlay: _togglePlay,
++        onSeekRelative: _seekRelative,
++        onSeekPreview: (target) => setState(() => _seekPreview = target),
++        onSeekCommit: (target) {
++          unawaited(Haptics.tap());
++          _facade.seekTo(target);
++          setState(() => _seekPreview = null);
++          _scheduleHide();
++        },
++        onSpeedSelected: _setSpeed,
++        onCycleAspect: _cycleAspect,
++        onOpenEpisodes: _openEpisodes,
++        onToggleLock: () {
++          unawaited(Haptics.select());
++          setState(() => _locked = !_locked);
++          if (!_locked) {
++            _scheduleHide();
++          }
++        },
++        onToggleFullscreen: _toggleFullscreen,
++        onReplay: () {
++          unawaited(Haptics.tap());
++          _facade.seekTo(Duration.zero);
++          _facade.play();
++        },
++      ),
++    );
++  }
++
++  /// 快进/快退 N 毫秒（B 态中央键）：真实 seek，先出预览再落位。
++  void _seekRelative(int deltaMs) {
++    final PlayerSnapshot s = _facade.snapshot.value;
++    if (!s.isInitialized || !s.hasDuration) {
++      return;
++    }
++    final int targetMs = (s.position.inMilliseconds + deltaMs).clamp(
++      0,
++      s.duration.inMilliseconds,
++    );
++    final Duration target = Duration(milliseconds: targetMs);
++    setState(() => _seekPreview = target);
++    unawaited(Haptics.tap());
++    _facade.seekTo(target);
++    debugPrint(
++      'PLAYER seek relative delta=$deltaMs from=${s.position.inMilliseconds} '
++      'to=$targetMs',
++    );
++    // 预览卡短暂停留后收起，避免长期盖住画面。
++    _seekPreviewTimer?.cancel();
++    _seekPreviewTimer = Timer(const Duration(milliseconds: 650), () {
++      if (mounted) {
++        setState(() => _seekPreview = null);
++      }
++    });
++  }
++
++  /// 比例循环切换（顶栏胶囊用）：自适应 → 16:9 → 4:3 → 充满 → 自适应。
++  void _cycleAspect() {
++    final int next = (_indexOfAspect(_facade.aspectMode.value) + 1) % _aspectLabels.length;
++    _setAspect(next);
++  }
+ }
+diff --git a/lib/ui/player/widgets/player_status_overlay.dart b/lib/ui/player/widgets/player_status_overlay.dart
+new file mode 100644
+index 0000000..73bbe6c
+--- /dev/null
++++ b/lib/ui/player/widgets/player_status_overlay.dart
+@@ -0,0 +1,46 @@
++part of '../player_view.dart';
++
++/// B 态（折叠横屏）状态层：缓冲 / 失败 / 结束，全部由真实相位驱动。
++///
++/// 数据来源只有 [PlayerPhase] 与真实 `errorDescription`：
++/// - [PlayerPhase.buffering] → 中央缓冲胶囊（来自 `isBuffering`）
++/// - [PlayerPhase.failed] → 真实错误文案卡片，**保留顶栏**，可以换线路再来
++/// - [PlayerPhase.ended] → 结束卡（来自 `position >= duration - 300ms`），只提供重播
++/// 没有任何一处写死「加载中…」「网络异常」之类的假文案。
++class PlayerStatusOverlay extends StatelessWidget {
++  const PlayerStatusOverlay({
++    super.key,
++    required this.phase,
++    required this.errorText,
++    required this.title,
++    required this.onReplay,
++    required this.onBack,
++  });
++
++  final PlayerPhase phase;
++  final String errorText;
++  final String title;
++  final VoidCallback onReplay;
++  final VoidCallback onBack;
++
++  @override
++  Widget build(BuildContext context) {
++    final Widget? child = switch (phase) {
++      PlayerPhase.buffering => const Center(child: PlayerBufferingPill()),
++      PlayerPhase.failed => PlayerErrorView(
++        message: errorText,
++        onBack: onBack,
++        dense: true,
++      ),
++      PlayerPhase.ended => PlayerEndedView(title: title, onReplay: onReplay),
++      PlayerPhase.initializing || PlayerPhase.playing || PlayerPhase.paused => null,
++    };
++
++    return AnimatedSwitcher(
++      duration: PlayerMotion.status,
++      switchInCurve: PlayerMotion.curveEnter,
++      switchOutCurve: PlayerMotion.curveExit,
++      child: child ?? const SizedBox.shrink(key: ValueKey<String>('status-none')),
++    );
++  }
++}
+diff --git a/lib/ui/player/widgets/player_timeline.dart b/lib/ui/player/widgets/player_timeline.dart
+new file mode 100644
+index 0000000..2dc8fe7
+--- /dev/null
++++ b/lib/ui/player/widgets/player_timeline.dart
+@@ -0,0 +1,268 @@
++part of '../player_view.dart';
++
++/// B 态（折叠横屏）时间轴：已播 / 已缓冲 / 拖动预览，全部来自真实快照。
++///
++/// 与旧的 `_M3ProgressBar`（Material Slider 换皮）的区别：
++/// - 轨道自绘，能同时画「已缓冲」和「拖动头部」两种量，不会出现
++///   `secondaryTrackValue` 在 buffer < progress 时的反向绘制问题；
++/// - 拖动时**不直接 seek**，先回调 [onPreview] 让上层出预览，松手才 [onCommit]；
++/// - 零时长/缓冲越界在这里再做一次 clamp（快照层已经 clamp 过，这里是双保险）。
++class PlayerTimeline extends StatefulWidget {
++  const PlayerTimeline({
++    super.key,
++    required this.position,
++    required this.duration,
++    required this.buffered,
++    required this.preview,
++    required this.onPreview,
++    required this.onCommit,
++    this.enabled = true,
++  });
++
++  /// 当前播放位置（拖动中由上层用 preview 覆盖）。
++  final Duration position;
++
++  final Duration duration;
++
++  /// 已缓冲比例 0..1（真实 `bufferedPosition / duration`）。
++  final double buffered;
++
++  /// 拖动预览位置；非空表示正在拖动。
++  final Duration? preview;
++
++  /// 拖动中回调（用于上层显示预览），可为空。
++  final ValueChanged<Duration>? onPreview;
++
++  /// 松手提交（真实 seek）。
++  final ValueChanged<Duration> onCommit;
++
++  final bool enabled;
++
++  @override
++  State<PlayerTimeline> createState() => _PlayerTimelineState();
++}
++
++class _PlayerTimelineState extends State<PlayerTimeline> {
++  double? _dragFraction;
++  bool _bubbleVisible = false;
++
++  bool get _hasDuration => widget.duration.inMilliseconds > 0;
++
++  double get _playedFraction {
++    if (!_hasDuration) {
++      return 0;
++    }
++    final Duration shown = widget.preview ?? widget.position;
++    final double f = shown.inMilliseconds / widget.duration.inMilliseconds;
++    return f.clamp(0.0, 1.0);
++  }
++
++  double get _bufferedFraction {
++    if (!_hasDuration) {
++      return 0;
++    }
++    final double f = widget.buffered;
++    // buffer 不能超过 1，也不能低于已播（视觉上缓冲总是覆盖已播段）。
++    return f.clamp(_playedFraction, 1.0);
++  }
++
++  Duration _durationAt(double fraction) {
++    if (!_hasDuration) {
++      return Duration.zero;
++    }
++    final int ms =
++        (widget.duration.inMilliseconds * fraction.clamp(0.0, 1.0)).round();
++    return Duration(milliseconds: ms);
++  }
++
++  double _fractionAt(double dx, double width) {
++    if (width <= 0) {
++      return 0;
++    }
++    return (dx / width).clamp(0.0, 1.0);
++  }
++
++  void _update(double dx, double width, {required bool commit}) {
++    if (!widget.enabled || !_hasDuration) {
++      return;
++    }
++    final double f = _fractionAt(dx, width);
++    setState(() {
++      _dragFraction = f;
++      _bubbleVisible = true;
++    });
++    final Duration target = _durationAt(f);
++    if (commit) {
++      widget.onCommit(target);
++    } else {
++      widget.onPreview?.call(target);
++    }
++  }
++
++  void _end() {
++    setState(() {
++      _dragFraction = null;
++      _bubbleVisible = false;
++    });
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final PlayerTokens tokens = PlayerTokens.of(context);
++    final double shown = _dragFraction ?? _playedFraction;
++
++    return LayoutBuilder(
++      builder: (context, constraints) {
++        final double width = constraints.maxWidth;
++        return GestureDetector(
++          behavior: HitTestBehavior.opaque,
++          onTapDown: (d) => _update(d.localPosition.dx, width, commit: true),
++          onHorizontalDragStart: (d) => _update(d.localPosition.dx, width, commit: false),
++          onHorizontalDragUpdate: (d) => _update(d.localPosition.dx, width, commit: false),
++          onHorizontalDragEnd: (_) {
++            final double? f = _dragFraction;
++            if (f != null) {
++              widget.onCommit(_durationAt(f));
++            }
++            _end();
++          },
++          onHorizontalDragCancel: _end,
++          child: SizedBox(
++            height: 34,
++            child: Stack(
++              clipBehavior: Clip.none,
++              alignment: Alignment.centerLeft,
++              children: <Widget>[
++                CustomPaint(
++                  size: Size(width, 34),
++                  painter: _PlayerTimelinePainter(
++                    played: shown,
++                    buffered: _bufferedFraction,
++                    tokens: tokens,
++                    enabled: widget.enabled,
++                  ),
++                ),
++                if (_bubbleVisible)
++                  Positioned(
++                    left: (shown * width - 46).clamp(0.0, width - 92),
++                    top: -22,
++                    child: _TimelineBubble(
++                      label: _formatDuration(_durationAt(shown)),
++                      tokens: tokens,
++                    ),
++                  ),
++              ],
++            ),
++          ),
++        );
++      },
++    );
++  }
++}
++
++/// 拖动时间气泡（真实预览时间，不是装饰）。
++class _TimelineBubble extends StatelessWidget {
++  const _TimelineBubble({required this.label, required this.tokens});
++
++  final String label;
++  final PlayerTokens tokens;
++
++  @override
++  Widget build(BuildContext context) {
++    return IgnorePointer(
++      child: Container(
++        width: 92,
++        height: 30,
++        alignment: Alignment.center,
++        decoration: ShapeDecoration(
++          color: tokens.panelSurfaceStrong,
++          shape: AppShape.all(10),
++        ),
++        child: Text(
++          label,
++          style: AppTextStyle.caption1
++              .of(context, emphasized: true)
++              .copyWith(color: tokens.onPanel),
++        ),
++      ),
++    );
++  }
++}
++
++/// 自绘轨道：底色 → 缓冲 → 已播 → 头部光环。
++class _PlayerTimelinePainter extends CustomPainter {
++  _PlayerTimelinePainter({
++    required this.played,
++    required this.buffered,
++    required this.tokens,
++    required this.enabled,
++  });
++
++  final double played;
++  final double buffered;
++  final PlayerTokens tokens;
++  final bool enabled;
++
++  static const double _trackY = 17;
++  static const double _thickness = 4;
++
++  @override
++  void paint(Canvas canvas, Size size) {
++    final double w = size.width;
++    if (w <= 0) {
++      return;
++    }
++    final double head = played.clamp(0.0, 1.0) * w;
++
++    final Paint base = Paint()
++      ..color = tokens.track
++      ..strokeCap = StrokeCap.round
++      ..strokeWidth = _thickness;
++    canvas.drawLine(const Offset(0, _trackY), Offset(w, _trackY), base);
++
++    if (buffered > 0) {
++      final Paint buffer = Paint()
++        ..color = tokens.trackBuffered
++        ..strokeCap = StrokeCap.round
++        ..strokeWidth = _thickness;
++      canvas.drawLine(
++        const Offset(0, _trackY),
++        Offset(buffered.clamp(0.0, 1.0) * w, _trackY),
++        buffer,
++      );
++    }
++
++    if (head > 0) {
++      final Paint progress = Paint()
++        ..color = enabled ? tokens.trackActive : tokens.onMediaMuted
++        ..strokeCap = StrokeCap.round
++        ..strokeWidth = _thickness;
++      canvas.drawLine(const Offset(0, _trackY), Offset(head, _trackY), progress);
++    }
++
++    // 头部：光晕 + 实心点，拖动时更大（体现「抓住了」）。
++    final Color accent = enabled ? tokens.accent : tokens.onMediaMuted;
++    canvas.drawCircle(
++      Offset(head, _trackY),
++      12,
++      Paint()..color = accent.withValues(alpha: 0.22),
++    );
++    canvas.drawCircle(
++      Offset(head, _trackY),
++      6,
++      Paint()..color = tokens.canvas,
++    );
++    canvas.drawCircle(
++      Offset(head, _trackY),
++      4.2,
++      Paint()..color = accent,
++    );
++  }
++
++  @override
++  bool shouldRepaint(covariant _PlayerTimelinePainter old) =>
++      old.played != played ||
++      old.buffered != buffered ||
++      old.enabled != enabled ||
++      old.tokens.trackActive != tokens.trackActive;
++}
+diff --git a/lib/ui/player/widgets/player_top_bar.dart b/lib/ui/player/widgets/player_top_bar.dart
+new file mode 100644
+index 0000000..2b4b031
+--- /dev/null
++++ b/lib/ui/player/widgets/player_top_bar.dart
+@@ -0,0 +1,254 @@
++part of '../player_view.dart';
++
++/// B 态（折叠横屏）顶栏：Cinema 风格的片名区 + 真实入口。
++///
++/// 与 A/C/D 的 [PlayerTopControls] 相比，这里只换视觉与信息层级，
++/// **入口仍然是同一批真实能力**：返回、比例、选集（内含线路）、锁定。
++/// 设置面板在生产环境尚未存在（UI-2C-0 审计结论），所以这里不放「设置」，
++/// 不做装饰性按钮。
++class PlayerTopBar extends StatelessWidget {
++  const PlayerTopBar({
++    super.key,
++    required this.title,
++    required this.subtitle,
++    required this.aspectLabel,
++    required this.locked,
++    required this.episodeCount,
++    required this.onBack,
++    required this.onCycleAspect,
++    required this.onOpenEpisodes,
++    required this.onToggleLock,
++    this.hingeGutter = 0,
++  });
++
++  /// 影视名（真实 `vodName`）。
++  final String title;
++
++  /// 次行：`集名 · 线路` + 真实观看状态。
++  final String subtitle;
++
++  /// 当前比例档位文案（真实 `PlayerAspectMode`）。
++  final String aspectLabel;
++
++  final bool locked;
++
++  /// 真实集数（`vod.episodeGroups` 里当前线路的集数）；0 表示不显示选集入口。
++  final int episodeCount;
++
++  final VoidCallback onBack;
++  final VoidCallback onCycleAspect;
++  final VoidCallback onOpenEpisodes;
++  final VoidCallback onToggleLock;
++
++  /// 铰链沟槽：有真实折叠特征时让控制层避开折痕。
++  final double hingeGutter;
++
++  @override
++  Widget build(BuildContext context) {
++    final PlayerTokens tokens = PlayerTokens.of(context);
++
++    // 锁定态：只留解锁入口，其余控件全部收起（避免误触）。
++    if (locked) {
++      return Align(
++        alignment: Alignment.topRight,
++        child: SafeArea(
++          bottom: false,
++          child: Padding(
++            padding: EdgeInsets.only(top: 8, right: 12 + hingeGutter / 2),
++            child: _CinemaIconButton(
++              icon: Icons.lock_rounded,
++              tokens: tokens,
++              tooltip: '解锁',
++              onPressed: onToggleLock,
++            ),
++          ),
++        ),
++      );
++    }
++
++    return Container(
++      decoration: BoxDecoration(
++        gradient: LinearGradient(
++          begin: Alignment.topCenter,
++          end: Alignment.bottomCenter,
++          colors: [
++            tokens.scrimTop,
++            tokens.scrimTop.withValues(alpha: 0.0),
++          ],
++        ),
++      ),
++      child: SafeArea(
++        bottom: false,
++        child: Padding(
++          padding: EdgeInsets.fromLTRB(
++            8 + hingeGutter / 2,
++            6,
++            8 + hingeGutter / 2,
++            26,
++          ),
++          child: Row(
++            crossAxisAlignment: CrossAxisAlignment.start,
++            children: <Widget>[
++              _CinemaIconButton(
++                icon: Icons.arrow_back_rounded,
++                tokens: tokens,
++                tooltip: '返回',
++                onPressed: onBack,
++              ),
++              const SizedBox(width: 6),
++              Expanded(
++                child: Padding(
++                  padding: const EdgeInsets.only(top: 8),
++                  child: Column(
++                    crossAxisAlignment: CrossAxisAlignment.start,
++                    mainAxisSize: MainAxisSize.min,
++                    children: <Widget>[
++                      Text(
++                        title,
++                        maxLines: 1,
++                        overflow: TextOverflow.ellipsis,
++                        style: AppTextStyle.title3
++                            .of(context, emphasized: true)
++                            .copyWith(color: tokens.onMedia),
++                      ),
++                      const SizedBox(height: 2),
++                      Text(
++                        subtitle,
++                        maxLines: 1,
++                        overflow: TextOverflow.ellipsis,
++                        style: AppTextStyle.caption1
++                            .of(context)
++                            .copyWith(color: tokens.onMediaMuted),
++                      ),
++                    ],
++                  ),
++                ),
++              ),
++              const SizedBox(width: 12),
++              _CinemaChip(
++                label: aspectLabel,
++                tokens: tokens,
++                onPressed: onCycleAspect,
++              ),
++              if (episodeCount > 0) ...<Widget>[
++                const SizedBox(width: 8),
++                _CinemaChip(
++                  label: '选集 · $episodeCount',
++                  tokens: tokens,
++                  onPressed: onOpenEpisodes,
++                ),
++              ],
++              const SizedBox(width: 8),
++              _CinemaIconButton(
++                icon: Icons.lock_open_rounded,
++                tokens: tokens,
++                tooltip: '锁定',
++                onPressed: onToggleLock,
++              ),
++            ],
++          ),
++        ),
++      ),
++    );
++  }
++}
++
++/// 顶栏上的文字胶囊（比例 / 选集）。
++class _CinemaChip extends StatelessWidget {
++  const _CinemaChip({
++    required this.label,
++    required this.tokens,
++    required this.onPressed,
++  });
++
++  final String label;
++  final PlayerTokens tokens;
++  final VoidCallback onPressed;
++
++  @override
++  Widget build(BuildContext context) {
++    return Semantics(
++      button: true,
++      label: label,
++      child: GestureDetector(
++        behavior: HitTestBehavior.opaque,
++        onTap: () {
++          Haptics.tap();
++          onPressed();
++        },
++        child: Container(
++          height: 36,
++          padding: const EdgeInsets.symmetric(horizontal: 14),
++          alignment: Alignment.center,
++          decoration: ShapeDecoration(
++            color: tokens.onMedia.withValues(alpha: 0.12),
++            shape: const StadiumBorder(),
++          ),
++          child: Text(
++            label,
++            style: AppTextStyle.caption1
++                .of(context, emphasized: true)
++                .copyWith(color: tokens.onMedia),
++          ),
++        ),
++      ),
++    );
++  }
++}
++
++/// 顶栏图标按钮（带按压反馈，圆形 hover 底）。
++class _CinemaIconButton extends StatefulWidget {
++  const _CinemaIconButton({
++    required this.icon,
++    required this.tokens,
++    required this.onPressed,
++    this.tooltip,
++  });
++
++  final IconData icon;
++  final PlayerTokens tokens;
++  final VoidCallback onPressed;
++  final String? tooltip;
++
++  @override
++  State<_CinemaIconButton> createState() => _CinemaIconButtonState();
++}
++
++class _CinemaIconButtonState extends State<_CinemaIconButton> {
++  bool _down = false;
++
++  @override
++  Widget build(BuildContext context) {
++    final Widget child = AnimatedScale(
++      scale: _down ? 0.9 : 1,
++      duration: PlayerMotion.enter,
++      curve: PlayerMotion.curveEnter,
++      child: Container(
++        width: 44,
++        height: 44,
++        alignment: Alignment.center,
++        decoration: BoxDecoration(
++          color: widget.tokens.onMedia.withValues(alpha: _down ? 0.18 : 0.04),
++          shape: BoxShape.circle,
++        ),
++        child: Icon(widget.icon, size: 22, color: widget.tokens.onMedia),
++      ),
++    );
++
++    return Semantics(
++      button: true,
++      label: widget.tooltip,
++      child: GestureDetector(
++        behavior: HitTestBehavior.opaque,
++        onTapDown: (_) => setState(() => _down = true),
++        onTapCancel: () => setState(() => _down = false),
++        onTapUp: (_) {
++          setState(() => _down = false);
++          Haptics.tap();
++          widget.onPressed();
++        },
++        child: child,
++      ),
++    );
++  }
++}

@@ -1,6 +1,7 @@
 import 'dart:async';
-import 'dart:ui' show DisplayFeature, Rect;
+import 'dart:ui' show DisplayFeature, FlutterView, Rect;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
@@ -27,15 +28,20 @@ import 'package:m3_catvod/ui/typography.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
+part 'layouts/player_landscape_layout.dart';
 part 'panels/player_episodes_sheet.dart';
 part 'widgets/player_bottom_controls.dart';
 part 'widgets/player_buffering_pill.dart';
+part 'widgets/player_center_controls.dart';
 part 'widgets/player_ended_view.dart';
 part 'widgets/player_error_view.dart';
 part 'widgets/player_gesture_layer.dart';
 part 'widgets/player_loading_view.dart';
 part 'widgets/player_progress_bar.dart';
 part 'widgets/player_stage.dart';
+part 'widgets/player_status_overlay.dart';
+part 'widgets/player_timeline.dart';
+part 'widgets/player_top_bar.dart';
 part 'widgets/player_top_controls.dart';
 part 'widgets/player_video_surface.dart';
 

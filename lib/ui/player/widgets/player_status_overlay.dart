@@ -1,0 +1,46 @@
+part of '../player_view.dart';
+
+/// B 态（折叠横屏）状态层：缓冲 / 失败 / 结束，全部由真实相位驱动。
+///
+/// 数据来源只有 [PlayerPhase] 与真实 `errorDescription`：
+/// - [PlayerPhase.buffering] → 中央缓冲胶囊（来自 `isBuffering`）
+/// - [PlayerPhase.failed] → 真实错误文案卡片，**保留顶栏**，可以换线路再来
+/// - [PlayerPhase.ended] → 结束卡（来自 `position >= duration - 300ms`），只提供重播
+/// 没有任何一处写死「加载中…」「网络异常」之类的假文案。
+class PlayerStatusOverlay extends StatelessWidget {
+  const PlayerStatusOverlay({
+    super.key,
+    required this.phase,
+    required this.errorText,
+    required this.title,
+    required this.onReplay,
+    required this.onBack,
+  });
+
+  final PlayerPhase phase;
+  final String errorText;
+  final String title;
+  final VoidCallback onReplay;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget? child = switch (phase) {
+      PlayerPhase.buffering => const Center(child: PlayerBufferingPill()),
+      PlayerPhase.failed => PlayerErrorView(
+        message: errorText,
+        onBack: onBack,
+        dense: true,
+      ),
+      PlayerPhase.ended => PlayerEndedView(title: title, onReplay: onReplay),
+      PlayerPhase.initializing || PlayerPhase.playing || PlayerPhase.paused => null,
+    };
+
+    return AnimatedSwitcher(
+      duration: PlayerMotion.status,
+      switchInCurve: PlayerMotion.curveEnter,
+      switchOutCurve: PlayerMotion.curveExit,
+      child: child ?? const SizedBox.shrink(key: ValueKey<String>('status-none')),
+    );
+  }
+}

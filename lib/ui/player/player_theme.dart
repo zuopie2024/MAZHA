@@ -131,3 +131,30 @@ class PlayerTokens {
     );
   }
 }
+
+/// 播放器动效 Token（UI-2C-3 引入，取值与 UI-1 定稿保持一致）。
+///
+/// 只做时长与曲线，**不做视觉效果本身**：控制层显隐用它、状态层淡入也用它，
+/// 这样四态后续迁移时不用再各自写一套 magic number。
+@immutable
+class PlayerMotion {
+  const PlayerMotion._();
+
+  /// 控制层出现：略慢、带轻微弹性（expressive 的感觉来自曲线，不是放大）。
+  static const Duration enter = Duration(milliseconds: 220);
+
+  /// 控制层消失：比出现快，避免挡住画面。
+  static const Duration exit = Duration(milliseconds: 160);
+
+  /// 状态层（缓冲、错误、结束）淡入。
+  static const Duration status = Duration(milliseconds: 180);
+
+  /// 出现用的曲线。
+  static const Curve curveEnter = Curves.easeOutCubic;
+
+  /// 消失用的曲线。
+  static const Curve curveExit = Curves.easeInCubic;
+
+  /// 控制层上滑/下移距离，配合透明度一起动。
+  static const double slide = 14;
+}
