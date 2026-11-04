@@ -343,11 +343,7 @@ class _DetailBody extends StatelessWidget {
       Haptics.select();
       final RouteContext route = _routeFor(context, group, episode);
       debugPrint('ROUTECTX stage=DETAIL ${route.tag}');
-      // 先锁横屏再 push，避免播放页第一帧是竖屏。
-      SystemChrome.setPreferredOrientations(<DeviceOrientation>[
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
+      // UI-2C-2：不再为播放页预锁横屏，方向交给窗口与系统设置。
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => PlayerView(

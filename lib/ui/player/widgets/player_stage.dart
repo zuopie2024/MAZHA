@@ -96,6 +96,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   /// 历史查询的取消令牌：页面退出或切集后，旧结果不再写回。
   int _watchToken = 0;
 
+  /// 上一次记录过的窗口指纹：同一窗口状态不重复打日志。
+  String _windowTag = '';
+
   static const List<String> _aspectLabels = <String>['自适应', '16:9', '4:3', '充满'];
 
   static int _indexOfAspect(PlayerAspectMode mode) => switch (mode) {
@@ -129,7 +132,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       'id.len=${widget.episodeId.length} '
       'url.len=${widget.url.length}',
     );
-    _enterLandscape();
+    unawaited(_enterImmersive());
     _facade = VideoPlayerFacade(url: widget.url, headers: widget.headers);
     widget.onFacadeReady?.call(_facade);
     _facade.snapshot.addListener(_onSnapshot);
@@ -291,11 +294,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     });
   }
 
-  Future<void> _enterLandscape() async {
-    await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
+  /// UI-2C-2：播放器不再主动改方向。
+  ///
+  /// 只保留沉浸式系统栏，方向完全交给窗口与系统设置（尊重用户旋转锁）。
+  Future<void> _enterImmersive() async {
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
@@ -359,19 +361,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     unawaited(Haptics.tap());
     final next = !_fullscreen;
     setState(() => _fullscreen = next);
-    if (next) {
-      await SystemChrome.setPreferredOrientations([
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
-      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    } else {
-      // 退出全屏同样交还系统方向控制（尊重旋转锁）。
-      await SystemChrome.setPreferredOrientations(
-        const <DeviceOrientation>[],
-      );
-      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    }
+    // UI-2C-2：全屏只切系统栏，不再改方向（方向由窗口与系统设置决定）。
+    await SystemChrome.setEnabledSystemUIMode(
+      next ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+    );
   }
 
   Future<void> _openEpisodes() async {
@@ -455,6 +448,17 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   @override
   Widget build(BuildContext context) {
     final glass = LiquidGlassScope.of(context);
+    // UI-2C-2：每帧按真实窗口数据更新布局模型；只在状态变化时留痕（去重）。
+    final MediaQueryData mq = MediaQuery.of(context);
+    final PlayerWindowInfo window = PlayerWindowInfo.of(
+      size: mq.size,
+      orientation: mq.orientation,
+      folds: <Rect>[for (final DisplayFeature f in mq.displayFeatures) f.bounds],
+    );
+    if (window.tag != _windowTag) {
+      _windowTag = window.tag;
+      debugPrint('PLAYER window ${window.tag}');
+    }
     return PlayerGestureLayer(
       onTap: () {
         if (_locked) {

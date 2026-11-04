@@ -51,10 +51,7 @@ Future<void> openOwnQuarkFile(
   required String episodeName,
   required RouteContext route,
 }) async {
-  await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
-  ]);
+  // UI-2C-2：云盘播放同样不预锁方向，交给窗口与系统设置。
   if (!context.mounted) return;
   final RouteContext ctx = route.copyWith(
     flag: 'own',

@@ -78,10 +78,7 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
       return;
     }
     Haptics.select();
-    await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
+    // UI-2C-2：网盘直接播放不预锁方向。
     if (!mounted) {
       return;
     }
