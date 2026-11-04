@@ -4,6 +4,7 @@
 - 目标设备：Samsung W25 / Galaxy Z Fold6，Android 15（SDK 35），arm64-v8a，物理分辨率 1856×2160 @420dpi（= 707×822dp）
 - 构建：`flutter build apk --release --split-per-abi --target-platform android-arm64`
 - 本阶段**不做视觉替换**：顶栏/底栏/进度条/面板布局未动，UI-1 原型未改。
+- 本阶段提交：`ea0227b`（代码 6 文件 +222 −31，新增 `lib/ui/player/player_window.dart` 167 行；Diff：`docs/P2_S12_P_UI-2C-2_代码Diff.patch`，13,577 B）
 
 ---
 
