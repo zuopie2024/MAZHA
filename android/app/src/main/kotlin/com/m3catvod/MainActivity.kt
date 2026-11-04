@@ -18,7 +18,8 @@ class MainActivity : FlutterActivity() {
         // S6-2 诊断通道（只在 --dart-define=M3_LEGACY_PROBE=true 时被调用，正式包不触发）
         LegacyProbeBridge().attach(flutterEngine.dartExecutor.binaryMessenger)
         // P2 S8：统一路由通道（只读；off/probe，on 未授权时桥内直接拒绝）
-        KernelBridge().attach(flutterEngine.dartExecutor.binaryMessenger)
+        // P2 S11：附带 Context，仅用于内核自检（selfTest）在正式构建里留下真实调用链
+        KernelBridge(applicationContext).attach(flutterEngine.dartExecutor.binaryMessenger)
         CookieBridge.attach(flutterEngine.dartExecutor.binaryMessenger)
         // 夸克 TV 设备码授权（原生二维码 + 轮询 + Keystore 加密存 token）
         QuarkTvAuth.attach(flutterEngine.dartExecutor.binaryMessenger, applicationContext)

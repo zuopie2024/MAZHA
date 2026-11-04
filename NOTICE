@@ -1,0 +1,31 @@
+M3CatVod — NOTICE
+
+本文件说明本仓库与上游、第三方组件的关系。许可证正文见同目录 LICENSE（GNU GPL v3）。
+
+1. 上游来源
+   项目：FongMi / TV（Android TV 影视客户端）
+   版本：5.8.7（versionCode 587）
+   提交：8626650ebcbc0d028e16d859e826fcf439720f3a
+   许可证：GNU General Public License v3.0（见 LICENSE）
+
+2. 本仓库包含的上游衍生部分
+   android/kernel/         上游 catvod 模块，按原样引入（极少量扩展点，见 android/kernel/PATCHES.md）
+   android/kernel-quickjs/ 上游 quickjs 运行时模块，按原样引入
+   android/kernel-vod/     由上游 app 层的 api/loader/bean 最小子集重写为 Kotlin（VOD 业务语义对齐，
+                           实现语言与工程结构已改写，行为以真机验证为准）
+   android/adapter/        本项目新增的适配层（DTO / KernelFacade / SiteRouter），不含上游代码
+
+3. 明确未包含
+   - FongMi 的原生 UI（Activity / Fragment / Adapter / Dialog）与其主题资源；
+   - FongMi 的播放器实现（ExoPlayer 定制部分不可由公开源码构建，本项目未搬运其二进制）。
+
+4. 修改记录
+   android/kernel/PATCHES.md 逐条登记对上游源码的改动（新增文件、插入的扩展点、原因、上游升级时的复核方法）。
+
+5. 源码提供义务（GPL-3.0 §6）
+   分发本项目的 APK 时，必须同时向接收者提供对应的完整源码（含构建脚本与本次修改），
+   或提供有效的书面获取途径。本仓库本身就是该源码载体。
+
+6. 第三方组件
+   依赖清单与许可证核查状态见 docs/P2_S11_许可证与第三方依赖清单.md。
+   清单中的许可证以各发行方声明为准；本文件不宣称已完成全面合规审查。

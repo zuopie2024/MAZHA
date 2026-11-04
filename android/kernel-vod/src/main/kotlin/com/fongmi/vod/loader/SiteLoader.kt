@@ -82,7 +82,7 @@ class SiteLoader(private val context: Context, private val rootJar: String? = nu
     // ------------------------------------------------------------------ jar
 
     private fun jarSpider(site: SiteDef): Spider {
-        val jarUrl = site.jar?.takeIf { it.startsWith("http", true) } ?: rootJar
+        val jarUrl = site.jar?.takeIf { it.isNotBlank() } ?: rootJar
         require(!jarUrl.isNullOrBlank()) { "站点 ${site.key} 需要 jar，但配置里没有 spider/jar 字段" }
         val jar = ensureJar(jarUrl)
         val loader = DexClassLoader(jar.absolutePath, dexOut().absolutePath, null, javaClass.classLoader ?: ClassLoader.getSystemClassLoader())
@@ -104,12 +104,19 @@ class SiteLoader(private val context: Context, private val rootJar: String? = nu
         throw IllegalStateException("jar 里没有可用的 Spider 类 $name：${failures.joinToString("; ")}")
     }
 
-    private fun ensureJar(url: String): File {
+    private fun ensureJar(location: String): File {
+        // 本机已有文件的直接加载（用于内核自检内置 jar：/data/…/files/kernel-vod-jars/xxx.jar）。
+        if (!location.startsWith("http", true)) {
+            val local = File(location)
+            require(local.exists() && local.length() > 0) { "jar 不存在或为空: $location" }
+            if (local.canWrite()) local.setReadOnly()
+            return local
+        }
         val dir = File(context.filesDir, JAR_DIR).apply { mkdirs() }
-        val safe = url.substringAfterLast('/').substringBefore('?').ifBlank { "spider.jar" }
-        val out = File(dir, url.hashCode().toString(16) + "-" + safe)
+        val safe = location.substringAfterLast('/').substringBefore('?').ifBlank { "spider.jar" }
+        val out = File(dir, location.hashCode().toString(16) + "-" + safe)
         if (out.exists() && out.length() > 0) return out
-        val bytes = httpGet(url)
+        val bytes = httpGet(location)
         out.writeBytes(bytes)
         // targetSdk 34+ 起 DexClassLoader 拒绝「可写」dex，必须只读。
         out.setReadOnly()

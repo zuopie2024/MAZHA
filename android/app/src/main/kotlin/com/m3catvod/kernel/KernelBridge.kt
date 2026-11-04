@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * 业务出口（home/category/…）刻意不在本阶段暴露：等 on 获得授权后，由 Dart 侧统一入口
  * 按路由结果分派到 [com.m3catvod.adapter.DualTrackKernelFacade]，不在桥里另开一套。
  */
-class KernelBridge {
+class KernelBridge(private val context: android.content.Context? = null) {
 
     companion object {
         private const val TAG = "M3KernelRoute"
@@ -83,17 +83,46 @@ class KernelBridge {
             "probeAll" -> guarded(result) { probeAll() }
             "state" -> result.success(stateJson())
             "close" -> close(call.argument<String>("reason").orEmpty(), result)
+            "selfTest" -> selfTest(result)
             else -> result.notImplemented()
         }
     }
 
-    /** 会话已关闭时明确报错，不假装成功（业务侧会重开或跳过观测）。 */
-    private fun guarded(result: MethodChannel.Result, block: () -> String) {
+    /** 会话已关闭时明确报错，不假装成功（业务侧会重开或跳过观测）。 */    private fun guarded(result: MethodChannel.Result, block: () -> String) {
         if (closed) {
             result.error("session_closed", "路由会话已关闭（epoch=$epoch），需先 setMode 重开", epoch)
             return
         }
         run(result, block)
+    }
+
+    /**
+     * P2 S11：内核自检（真实站点五出口）。
+     *
+     * 这是 `:kernel-vod` 在 release 构建里的**唯一真实调用链锚点**：
+     * `MainActivity -> KernelBridge.selfTest -> KernelSelfTest -> FongMiKernelFacade -> :kernel-vod`。
+     * 只在 Flutter 侧显式调用时执行，平时零开销，不改生产路由、不改站点配置。
+     */
+    private fun selfTest(result: MethodChannel.Result) {
+        val ctx = context ?: run {
+            result.error("no_context", "KernelBridge 未注入 Context，无法自检", null)
+            return
+        }
+        if (!busy.compareAndSet(false, true)) {
+            result.error("busy", "上一个内核调用尚未结束", null)
+            return
+        }
+        io.execute {
+            val value: Map<String, Any?> = try {
+                KernelSelfTest.run(ctx)
+            } catch (t: Throwable) {
+                Log.e(TAG, "selfTest crashed", t)
+                mapOf("fatal" to "${t.javaClass.simpleName}: ${t.message}")
+            } finally {
+                busy.set(false)
+            }
+            main.post { result.success(value) }
+        }
     }
 
     private fun close(reason: String, result: MethodChannel.Result) {

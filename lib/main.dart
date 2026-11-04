@@ -9,6 +9,7 @@ import 'package:m3_catvod/common/poster_palette.dart';
 import 'package:m3_catvod/catvod/catvod_api.dart';
 import 'package:m3_catvod/config/app_config.dart';
 import 'package:m3_catvod/dev/legacy_probe.dart';
+import 'package:m3_catvod/dev/kernel_selftest.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/playback_providers.dart';
@@ -56,6 +57,10 @@ void main(List<String> args) {
 
       unawaited(PosterPalette.restore());
       // S6-2 诊断：只有 --dart-define=M3_LEGACY_PROBE=true 才点火，正式包恒为 false。
+      // S11 内核自检：只有 --dart-define=M3_KERNEL_SELFTEST=true 才点火，正式包恒为 false。
+      if (kKernelSelfTest) {
+        unawaited(Future<void>.delayed(const Duration(seconds: 6), runKernelSelfTest));
+      }
       if (kLegacyProbe) {
         unawaited(Future<void>.delayed(const Duration(seconds: 8), runLegacyProbe));
       }
