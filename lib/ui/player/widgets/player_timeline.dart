@@ -46,6 +46,15 @@ class _PlayerTimelineState extends State<PlayerTimeline> {
   double? _dragFraction;
   bool _bubbleVisible = false;
 
+  /// 点按提交后气泡的收尾定时器：点按没有 drag end 回调，必须自己收。
+  Timer? _bubbleTimer;
+
+  @override
+  void dispose() {
+    _bubbleTimer?.cancel();
+    super.dispose();
+  }
+
   bool get _hasDuration => widget.duration.inMilliseconds > 0;
 
   double get _playedFraction {
@@ -94,6 +103,13 @@ class _PlayerTimelineState extends State<PlayerTimeline> {
     final Duration target = _durationAt(f);
     if (commit) {
       widget.onCommit(target);
+      // 点按提交后给一次短反馈再把气泡收掉，避免气泡一直挂在画面上。
+      _bubbleTimer?.cancel();
+      _bubbleTimer = Timer(const Duration(milliseconds: 600), () {
+        if (mounted) {
+          _end();
+        }
+      });
     } else {
       widget.onPreview?.call(target);
     }

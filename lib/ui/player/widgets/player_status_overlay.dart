@@ -26,7 +26,11 @@ class PlayerStatusOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget? child = switch (phase) {
-      PlayerPhase.buffering => const Center(child: PlayerBufferingPill()),
+      // 缓冲胶囊要避开中央主键：主键在正中央，压在它上面会挡住播放/暂停。
+      PlayerPhase.buffering => const Align(
+        alignment: Alignment(0, -0.42),
+        child: PlayerBufferingPill(),
+      ),
       PlayerPhase.failed => PlayerErrorView(
         message: errorText,
         onBack: onBack,

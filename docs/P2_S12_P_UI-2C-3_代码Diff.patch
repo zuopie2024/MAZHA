@@ -1,4 +1,4 @@
-diff --git a/lib/ui/player/layouts/player_landscape_layout.dart b/lib/ui/player/layouts/player_landscape_layout.dart
+﻿diff --git a/lib/ui/player/layouts/player_landscape_layout.dart b/lib/ui/player/layouts/player_landscape_layout.dart
 new file mode 100644
 index 0000000..749e0d5
 --- /dev/null
@@ -1030,10 +1030,10 @@ index 0cbcbef..0b0b081 100644
  }
 diff --git a/lib/ui/player/widgets/player_status_overlay.dart b/lib/ui/player/widgets/player_status_overlay.dart
 new file mode 100644
-index 0000000..73bbe6c
+index 0000000..7bec84e
 --- /dev/null
 +++ b/lib/ui/player/widgets/player_status_overlay.dart
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,50 @@
 +part of '../player_view.dart';
 +
 +/// B 态（折叠横屏）状态层：缓冲 / 失败 / 结束，全部由真实相位驱动。
@@ -1062,7 +1062,11 @@ index 0000000..73bbe6c
 +  @override
 +  Widget build(BuildContext context) {
 +    final Widget? child = switch (phase) {
-+      PlayerPhase.buffering => const Center(child: PlayerBufferingPill()),
++      // 缓冲胶囊要避开中央主键：主键在正中央，压在它上面会挡住播放/暂停。
++      PlayerPhase.buffering => const Align(
++        alignment: Alignment(0, -0.42),
++        child: PlayerBufferingPill(),
++      ),
 +      PlayerPhase.failed => PlayerErrorView(
 +        message: errorText,
 +        onBack: onBack,
@@ -1082,10 +1086,10 @@ index 0000000..73bbe6c
 +}
 diff --git a/lib/ui/player/widgets/player_timeline.dart b/lib/ui/player/widgets/player_timeline.dart
 new file mode 100644
-index 0000000..2dc8fe7
+index 0000000..a409634
 --- /dev/null
 +++ b/lib/ui/player/widgets/player_timeline.dart
-@@ -0,0 +1,268 @@
+@@ -0,0 +1,284 @@
 +part of '../player_view.dart';
 +
 +/// B 态（折叠横屏）时间轴：已播 / 已缓冲 / 拖动预览，全部来自真实快照。
@@ -1133,6 +1137,15 @@ index 0000000..2dc8fe7
 +class _PlayerTimelineState extends State<PlayerTimeline> {
 +  double? _dragFraction;
 +  bool _bubbleVisible = false;
++
++  /// 点按提交后气泡的收尾定时器：点按没有 drag end 回调，必须自己收。
++  Timer? _bubbleTimer;
++
++  @override
++  void dispose() {
++    _bubbleTimer?.cancel();
++    super.dispose();
++  }
 +
 +  bool get _hasDuration => widget.duration.inMilliseconds > 0;
 +
@@ -1182,6 +1195,13 @@ index 0000000..2dc8fe7
 +    final Duration target = _durationAt(f);
 +    if (commit) {
 +      widget.onCommit(target);
++      // 点按提交后给一次短反馈再把气泡收掉，避免气泡一直挂在画面上。
++      _bubbleTimer?.cancel();
++      _bubbleTimer = Timer(const Duration(milliseconds: 600), () {
++        if (mounted) {
++          _end();
++        }
++      });
 +    } else {
 +      widget.onPreview?.call(target);
 +    }
