@@ -1,0 +1,292 @@
+# DISCOVER-SOURCE-01-A 只读审计：订阅源与点播源接入
+
+- 阶段：SOURCE-01-A（只读审计，**本轮未改任何业务代码**）
+- 基线：`9db036d`（UI-2C-6-R1）
+- 设备：Samsung W25 / SM-W9025，Android 15
+- 审计时间：2026-11-05
+- 审计方式：全仓代码通读 + 当前生效订阅的真实配置解包 + 真机运行时日志复核
+- 结论适用范围：只描述**当前代码**；历史审计基线（45 csp + 3 JS、33 home-empty）已重新核实
+
+---
+
+## 0. 结论摘要
+
+| # | 结论 | 依据 |
+| --- | --- | --- |
+| 1 | 订阅链路只支持**单条生效订阅**，多订阅「合并」函数存在但**从未被调用** | `TvBoxConfig.merge()`（`lib/config/tvbox_config.dart:48`）全仓无调用点；`subscriptionProvider` 只取 `activeUrl`（`lib/providers/catvod_providers.dart:95`） |
+| 2 | 订阅解析完整度**较高**：注释行、BOM、图片马（base64 藏配置）、导航页评分选链、相对 spider/api 解析都实现了 | `catvod_repository.dart:407` `_tryParseJson` / `:446` `_parseConfigText` / `:506` `_stripJsonComments` / `:521` `extractLinks` / `:553` `_configScore` / `:579` `resolveSpider` |
+| 3 | 站源与订阅的**归属关系没有落库**：站点只有 `TvBoxSite`，没有「来自哪条订阅」字段；切换订阅只换整份配置 | `TvBoxConfig.withSites`（`:62`）、`SubscriptionStore`（`subscription_providers.dart:9`） |
+| 4 | 站源类型**只有三类真正可用**：`csp_*`（Jar/DexClassLoader）、`.js`（QuickJS）、内置类；**Python/Node 显式抛未实现** | `SiteLoader.kt:74/76/78/80`，`:57/:58` 抛 `UnsupportedOperationException` |
+| 5 | **JS 宿主 API 是当前最大断点**：一条路径（`kernel-quickjs`）靠「spider jar 里有没有 `com.github.catvod.js.Function`」决定 pdfh 是否存在；另一条路径（`m3catvod.JsSpider`）把 pdfh/pdfa/pd 写成**硬空实现** | `kernel-quickjs/.../crawler/Spider.java:296-305`；`catvod/.../m3catvod/catvod/JsSpider.java:136-142` |
+| 6 | jsoup 解析器**已经写好**（pdfh/pdfa/pd/pdf1 全套），只是没接到真正跑 JS 的那条路径上 | `com/github/catvod/js/Function.java:21-26` → `utils/Parser.java:66/119/156` |
+| 7 | Jar 侧：`DexClassLoader` + 只读落盘 + 三级类名回退已实现；**缺 md5 校验、缺 `csp_*Guard` 加固壳的显式诊断、`flagsOf` 是空实现** | `SiteLoader.kt:84-125`（`:119-123` 无 md5），`:210` `flagsOf = emptyList()` |
+| 8 | FongMi 五个出口已接（home/category/search/detail/play），但**播放解析只到「spider 返回的字符串」**，没有 URL/Range/Referer 的可播放性校验 | `VodApi.kt:64/74/89/101/109`；`catvod_repository.dart:762-870` |
+| 9 | 聚合搜索只打**前 24 个**可搜源 | `catvod_providers.dart` `sites.take(24)` |
+| 10 | 诊断能力只有日志（`ROUTE*`、`HOME[key]`、`PLAYER`），**没有结构化的分阶段错误码/健康度** | `catvod_repository.dart:211/227/273/629` |
+
+---
+
+## 1. 当前生效订阅（真实解包）
+
+- 订阅地址（App「订阅源」页当前使用）：`http://www.xn--sss604efuw.cc/tv`（= 饭太硬导航页）
+- 导航页 → 评分选链 → **图片马**：`https://cdn09022024.gitlink.org.cn/api/v1/repos/xxooo/in/raw/in.bmp`
+  - 该 .bmp 内嵌 base64 配置，解码后 12,382 字符（与 App 内「48 个站点」一致）
+- 解包结果：`config_48_clean.json`（工作区根目录，136 行）
+  - `sites`：**48**；`lives`：6；`parses`：**0**；`spider`：`https://xiuxiu-pro-new.meitudata.com/posters/…jpg;md5;10e816e12a91e021ca809…`
+  - `type` 分布：**48 个全部 type=3**
+  - 类型分布：`csp_*` Jar **45**，`.js`（drpy2）**3**，http api **0**，python/node **0**
+
+> 注：`spider` 是 `.jpg` 伪装的 Jar；`SiteLoader.ensureJar`（`:107`）按 URL 取字节后直接交给 `DexClassLoader`，不校验 `;md5;` 段（`:119` 起只写盘 + 只读）。
+
+---
+
+## 2. 十个审计问题的逐条回答
+
+### Q1 订阅管理由哪些类负责？
+
+| 层 | 位置 | 职责 |
+| --- | --- | --- |
+| 存储 | `SubscriptionStore`（`lib/providers/subscription_providers.dart:9`） | `subscription_urls` / `subscription_active` 两个 SharedPreferences 键；`add/remove/setActive` |
+| 状态 | `SubscriptionNotifier`（`:65`）+ `subscriptionListProvider`（`:115`） | 内存态 `SubscriptionState{urls, activeUrl}` |
+| 解析 | `CatVodRepository.fetchConfig/parse`（`lib/catvod/catvod_repository.dart`） | 下载、判型、注释剥离、图片马、导航页选链 |
+| 生效 | `Repository.applyConfig`（`:183`）→ `KernelRoute.applyConfig`（`lib/catvod/kernel_route.dart:130`）→ 原生 `KernelBridge` | 把 `_toKernelJson`（`:595`）交给内核 |
+| 结果 | `parsedConfigProvider` / `subscriptionProvider`（`lib/providers/catvod_providers.dart:77/:95`） | 供 UI 取站点表 |
+
+**缺口**：无「订阅实体」（id/名称/启用状态/更新时间/站点归属），只有 URL 字符串列表。
+
+### Q2 JSON 订阅解析是否完整？
+
+已覆盖：`//` 行注释（`:506`）、BOM、顶层非对象保护（`:497`）、`sites/parses/lives/hosts`（`tvbox_config.dart:35`）、`ext` 为对象时 `jsonEncode` 保引号（`:193`）、`spider` 相对路径（`:579`）、`api` 为相对 `.js` 时的绝对化（`:470-488`）、「图片马」（`:413-429`）、导航页多链逐个试（`:521`）。
+
+未覆盖：
+- 没有 `sites[].jar` 字段（部分配置用 `jar` 覆盖全局 spider）→ `SiteDef.jar` 恒为 null，只有全局 `spider`。
+- 没有 `parses[]` 使用路径（当前配置 `parses=0`，但解析器能力未接）。
+- 不认识 `type=4`（TVBox 的「自建爬虫」）与 `api` 为 `py:`/`node:` 的声明（会在加载期抛错，见 Q5）。
+
+### Q3 多订阅合并会不会覆盖/丢失/重复？
+
+- `TvBoxConfig.merge()`（`:48`）逻辑：`sites` 按 `key` 去重、**先到者胜**；`parses/lives/hosts` 直接拼接不去重；`spider` 取左侧非空。
+- **但全仓无任何调用点**（`grep '.merge('` 只命中 Flutter 的 `Listenable.merge`）。当前实现是「切换哪条订阅，就整份替换」。
+- 结论：**当前不存在合并行为**，也就不存在合并覆盖问题；但「多订阅合并为统一站源集合」这一能力**尚未实现**（阶段 B 需补：合并 + 归属 + 冲突策略 + 单订阅失败不影响其他）。
+
+### Q4 每个站源的类型、来源与运行时？
+
+见 §3 全量清单（48 行）：`type` 全为 3；`api` 分 `csp_*`（45）/`.js`（3）；运行时按 `SiteLoader` 判定：
+- `csp_*` → Jar 轨道（`jarSpider`，DexClassLoader + `com.github.catvod.spider.<Name>`）
+- 含 `.js` → JS 轨道（`jsSpider` → `RuntimeModule.QUICKJS` → `kernel-quickjs`）
+- 其它 → 内置类（`builtinSpider`）
+
+### Q5 Jar/JS/Python/Node 实际支持程度？
+
+| 运行时 | 状态 | 证据 |
+| --- | --- | --- |
+| Jar（`csp_*`） | **可用但有缺口**：下载→只读→DexClassLoader→三级类名回退；失败信息聚合成一条异常 | `SiteLoader.kt:84-105` |
+| Jar md5 | **未校验**（配置里的 `;md5;` 被丢弃） | `resolveSpider`（repo `:579`）只取 `;` 前段；`ensureJar` 不比对 |
+| Jar 加固壳（`*Guard`） | **无专门诊断**：`Class.forName(..., false, ...)` 已避免触发 static 初始化，但 JNI/壳拒绝只会变成 `ExceptionInInitializerError/UnsatisfiedLinkError` 文本 | `SiteLoader.kt:90-104` |
+| JS（QuickJS，kernel 轨） | **部分可用**：`Global.create` + `Console` + `Network` 等已装；`pdfh/pdfa/pd/pdf1` 仅在 `dex.loadClass("com.github.catvod.js.Function")` 成功时才有 | `kernel-quickjs/.../Spider.java:289-305` |
+| JS（`m3catvod.JsSpider`） | **宿主 API 残缺**：`pdfh` 返回 `""`、`pdfa` 返回空数组、`pd` 返回空对象（drpy2 期望字符串/数组） | `catvod/.../m3catvod/catvod/JsSpider.java:136-142` |
+| Python | **未实现，显式抛错** | `SiteLoader.kt:57` |
+| Node | **未实现，显式抛错** | `SiteLoader.kt:58` |
+
+### Q6 FongMi 的站源接口有哪些已接入？
+
+| 上游接口 | 本仓实现 | 位置 |
+| --- | --- | --- |
+| `homeContent` + `homeVideoContent`（含「video 覆盖 home list」的上游怪逻辑） | 已接 | `VodApi.kt:64` |
+| `categoryContent(key,tid,page,filter,extend)` | 已接 | `:74` |
+| `searchContent(keyword,quick[,page])` | 已接 | `:89` |
+| `detailContent(id)` + `setFlags()` | 已接 | `:101` |
+| `playerContent(flag,id,vipFlags)` + header/flag/key 回填 | 已接 | `:109` |
+| `parse` / `fetch`（嗅探解析器） | **未接**（PATCHES 已登记） | `VodApi.kt:26-29` |
+| `Site.recent()` / Room 站点持久化 | **未接** | 同上 |
+| `fetchPic` / `setTypes` / `Trans`（繁简） | **未接** | 同上 |
+
+调用链：Dart `CatVodRepository` → `KernelRoute`（`lib/catvod/kernel_route.dart`）→ `KernelBridge`（`android/app/.../kernel/KernelBridge.kt`）→ `DualTrackKernelFacade` → `FongMiKernelFacade` → `:kernel-vod`（`SiteLoader` + `VodApi`）。
+
+### Q7 哪些接口存在但实现为空？
+
+| 位置 | 现象 |
+| --- | --- |
+| `m3catvod/catvod/JsSpider.java:137-142` | `pdfh` 恒 `""`（并打 `pdfh called but not implemented`）、`pdfa` 恒空 `JSArray`、`pd` 恒空 `JSObject` |
+| `SiteLoader.kt:210` | `flagsOf(site)` 恒 `emptyList()`（线路无法从内核侧枚举） |
+| `RouteCore.kt:222-226` | R4（drpy2/TVBox 契约 JS）在 S6-1 判定「pdfh 未定义 → 业务不可用」，**当前仍标记不可用** |
+| `VodApi.kt:26-29` | `parse/fetch/fetchPic/setTypes/Trans/recent` 未移植 |
+| `SiteLoader.kt:57-58` | py/node 直接抛错（这是**正确**的「不伪装」） |
+
+### Q8 哪些源能完成首页/分类/搜索/详情/剧集/播放解析？
+
+- **已实测可通过**：`Dm84`（🚌巴士┃动漫，`csp_Dm84Guard`）：首页分类、搜索、详情、剧集（154 集）、多线路（3 条线 5/3/5 集）、解析出真实 m3u8、Media3 真播（本轮 A 态 `01:28→01:36 / 03:19`，host `ltshwy.gtimg.com`）。
+- **部分通过**：`玩偶`（👽玩偶哥哥，`csp_WoGGGuard`）：首页/搜索/详情/剧集可用；**播放走到夸克**时出现 `Bad state: 夸克返回: 视频文件找不到`（另一些片目可播，如 神兽学院 05:02）。
+- 其余 46 源：**本阶段未逐项打点** → 一律 `NOT_TESTED`（见 §3）。
+
+### Q9 哪些源只显示名称却无法执行请求？
+
+当前**无法从静态代码断言**（`csp_*` 的类是否存在于远程 Jar、是否需要壳环境，只有加载时才暴露）。已知高风险组：
+- 带 `Guard` 后缀的 45 个类全部来自同一个 `.jpg` 伪装 Jar；若 Jar 内含加固壳，`Class.forName` 之后的 `newInstance()`/`init()` 才会失败（`SiteLoader.kt:93-104` 已把失败原因拼进异常）。
+- 3 个 `.js` 源（`虎牙js` / `斗鱼js` / `dr_兔小贝`）共用 `drpy2.min.js`，**必然依赖 pdfh/pdfa/pd** → 在 P0 修好前属于「名字在、跑不动」。
+
+### Q10 玩偶哥哥的搜索/详情/选集/线路/网盘授权/播放解析分别卡在哪？
+
+| 环节 | 现状 | 卡点 |
+| --- | --- | --- |
+| 初始化 | `csp_WoGGGuard` 可从同一个 Jar 加载 | 无独立证据（需 B 阶段打点） |
+| 分类/首页 | 有数据（首页「玩偶电影/玩偶剧集」多行） | — |
+| 搜索 | 可用（`searchable=1`） | — |
+| 详情 | 可用（返回 `vod_play_from/vod_play_url`） | — |
+| 剧集 | 可用（如 154 集） | — |
+| 线路 | 可用（多线路） | — |
+| 网盘识别 | 站源把地址抛成分享链接（`pan.quark.cn/s/...`） | App 侧靠正则识别，未与站源声明打通 |
+| Quark 授权 | 原生通道齐全：`startAuth/poll/exchange/status/refresh/listDir/downloadUrl/playUrl/pcReady/saveSharePlay/transcodeUrl`（`QuarkTvAuth.kt:117/140/164/196/207/255/288/308/372/438/556`） | 需真机复核当前代码是否仍能拿到 token（历史证据：Token Exchange 200、user_info OK） |
+| 播放解析 | `CatVodRepository` 走 `QUARK play ...` 分支（`catvod_repository.dart:799-836`），含 `tv-direct`、`probe`、`own play` | 失败只报「视频文件找不到」；**没有把「未授权 / 分享失效 / 转存失败 / 直链 403」分开** |
+
+---
+
+## 3. 站源能力矩阵（48 行）
+
+状态定义：`PASS` 实测通过 / `PARTIAL` 部分可用 / `BLOCKED` 明确外部阻碍 / `FAIL` 实测失败 / `NOT_TESTED` 未测 / `N.A.` 该类型不具备。
+
+**本轮（A 阶段）只实测了 2 个源**，其余保持 `NOT_TESTED`，不伪造通过率。
+
+列：`#` `key` `名称` `api(类)` `searchable` `ext` 首页/分类/搜索/详情/剧集/线路/解析/播放
+
+| # | key | 名称 | 运行时类 | 搜 | ext | 首页 | 分类 | 搜索 | 详情 | 剧集 | 线路 | 解析 | 播放 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 点我切源 | 豆豆┃片单 | csp_DouDouGuard | 0 | — | NOT_TESTED ×8 | | | | | | |
+| 2 | MDrive | 我的云盘┃配置 | csp_MyDriveGuard | 1 | Cloud-drive | NOT_TESTED ×8 | | | | | | |
+| 3 | 玩偶 | 👽玩偶哥哥┃4K弹幕 | csp_WoGGGuard | 1 | Cloud-drive | PARTIAL | NOT_TESTED | NOT_TESTED | PARTIAL | PARTIAL | PARTIAL | PARTIAL | **BLOCKED**（夸克「视频文件找不到」） |
+| 4 | YGP | 荐影┃预告片 | csp_YGPGuard | 0 | — | NOT_TESTED ×8 | | | | | | |
+| 5 | MTV1 | 易听┃音乐 | csp_MusicGuard | 0 | — | N.A.(音频) | | | | | | |
+| 6 | seed | 聚剧┃四盘 | csp_SeedhubGuard | 1 | 脱敏串 | NOT_TESTED ×8 | | | | | | |
+| 7 | 光影 | 光影┃不卡 | csp_T4Guard | 1 | 加密串 | NOT_TESTED ×8 | | | | | | |
+| 8 | 厂长 | 厂长┃不卡 | csp_NewCzGuard | 1 | — | NOT_TESTED ×8 | | | | | | |
+| 9 | 海绵 | 海绵┃不卡 | csp_HmysGuard | 1 | `{v2,deviceId}` | NOT_TESTED ×8 | | | | | | |
+| 10 | 立播 | 立播┃不卡 | csp_LibvioGuard | 1 | Cloud-drive+siteUrl | NOT_TESTED ×8 | | | | | | |
+| 11 | 瓜子 | 瓜子┃不卡 | csp_AppgzGuard | 1 | — | NOT_TESTED ×8 | | | | | | |
+| 12 | 比特 | 比特┃不卡 | csp_BttwooGuard | 1 | — | NOT_TESTED ×8 | | | | | | |
+| 13 | 糯米 | 糯米┃秒播 | csp_NmyswvGuard | 1 | — | NOT_TESTED ×8 | | | | | | |
+| 14 | 文采 | 文采┃秒播 | csp_JpysGuard | 1 | — | NOT_TESTED ×8 | | | | | | |
+| 15 | 奶酪 | 奶酪┃秒播 | csp_T4Guard | 1 | 加密串 | NOT_TESTED ×8 | | | | | | |
+| 16 | 热播 | 热播┃多线 | csp_AppTTGuard | 1 | 加密串 | NOT_TESTED ×8 | | | | | | |
+| 17 | 风云 | 风云┃多线 | csp_FyGuard | 1 | `{type,name}` | NOT_TESTED ×8 | | | | | | |
+| 18 | 视界 | 茉莉┃多线 | csp_App99Guard | 1 | 加密串 | NOT_TESTED ×8 | | | | | | |
+| 19 | 剧圈 | 剧圈┃多线 | csp_AppSxGuard | 1 | 加密串 | NOT_TESTED ×8 | | | | | | |
+| 20 | 荐片 | 荐片┃多线 | csp_JPJGuard | 1 | — | NOT_TESTED ×8 | | | | | | |
+| 21 | 奥特 | 奥特┃多线 | csp_AueteGuard | 1 | — | NOT_TESTED ×8 | | | | | | |
+| 22 | 新6V | 新6V┃磁力 | csp_SixVGuard | 1 | 站点 URL | NOT_TESTED ×8（磁力→需下载器） | | | | | | |
+| 23 | AiDj | AI┃短漫剧 | csp_AiDjGuard | 1 | `{type,name,danMu}` | NOT_TESTED ×8 | | | | | | |
+| 24 | **Dm84** | **巴士┃动漫** | **csp_Dm84Guard** | 1 | — | **PASS** | **PASS** | **PASS** | **PASS** | **PASS** | **PASS** | **PASS** | **PASS** |
+| 25 | 看球 | 八八┃看球 | csp_KanqiuGuard | 0 | — | N.A.(直播) | | | | | | |
+| 26 | 多多 | 多多┃回放 | csp_DoubaoGuard | 0 | — | N.A.(直播/回放) | | | | | | |
+| 27 | 吃瓜 | 吃瓜┃看球 | csp_LiveGzGuard | 0 | — | N.A.(直播) | | | | | | |
+| 28 | alllive | 一直播┃直播 | csp_AllliveGuard | 0 | 加密串 | N.A.(直播) | | | | | | |
+| 29 | MTV | 明星┃MV | csp_BiliGuard | 0 | `{json:…}` | NOT_TESTED ×8 | | | | | | |
+| 30 | 有声小说 | 有声┃小说 | csp_Tingshu275Guard | 1 | — | N.A.(音频) | | | | | | |
+| 31 | Aid | 急救┃教学 | csp_FirstAidGuard | 0 | — | NOT_TESTED ×8 | | | | | | |
+| 32 | 虎牙js | 虎牙┃直播 | drpy2.min.js | 1 | js 地址 | **BLOCKED**（pdfh 缺失） | | | | | | | |
+| 33 | 斗鱼js | 斗鱼┃直播 | drpy2.min.js | 1 | js 地址 | **BLOCKED**（同上） | | | | | | | |
+| 34 | ZPan | 盘搜┃四盘 | csp_S_zpsGuard | 1 | `{siteUrl}` | NOT_TESTED ×8 | | | | | | |
+| 35 | JPan | 易搜┃四盘 | csp_S_zpsGuard | 1 | `{siteUrl}` | NOT_TESTED ×8 | | | | | | |
+| 36 | YpanSo | 盘她┃夸父 | csp_YpanSoGuard | 1 | Cloud-drive | NOT_TESTED ×8 | | | | | | |
+| 37 | BpanSo | 盘他┃嘟嘟 | csp_BpanSoGuard | 1 | Cloud-drive | NOT_TESTED ×8 | | | | | | |
+| 38 | 抠搜 | 抠抠┃搜搜 | csp_KkSsGuard | 1 | Cloud-drive | NOT_TESTED ×8 | | | | | | |
+| 39 | UC | 优汐┃搜搜 | csp_UuSsGuard | 1 | Cloud-drive | NOT_TESTED ×8 | | | | | | |
+| 40 | Bili | 哔哔合集┃弹幕 | csp_BiliGuard | 1 | `{json:…}` | NOT_TESTED ×8 | | | | | | |
+| 41 | Biliych | 哔哔演唱会┃弹幕 | csp_BiliGuard | 0 | `{json:…}` | NOT_TESTED ×8 | | | | | | |
+| 42 | dr_兔小贝 | 儿童┃启蒙 | drpy2.min.js | 0 | js 地址 | **BLOCKED**（同上） | | | | | | | |
+| 43 | 少儿教育 | 少儿┃教育 | csp_BiliGuard | 0 | `{json:…}` | NOT_TESTED ×8 | | | | | | |
+| 44 | 小学课堂 | 小学┃课堂 | csp_BiliGuard | 0 | `{json:…}` | NOT_TESTED ×8 | | | | | | |
+| 45 | 初中课堂 | 初中┃课堂 | csp_BiliGuard | 0 | `{json:…}` | NOT_TESTED ×8 | | | | | | |
+| 46 | 高中教育 | 高中┃课堂 | csp_BiliGuard | 0 | `{json:…}` | NOT_TESTED ×8 | | | | | | |
+| 47 | push_agent | 手机┃推送 | csp_PushGuard | 0 | Cloud-drive | N.A.(工具) | | | | | | |
+| 48 | cc | 请勿信广告 | csp_XPathGuard | 1 | — | NOT_TESTED ×8 | | | | | | |
+
+> 工具/直播/音乐类站点的「首页」标 `N.A.`，不按故障计（任务书 §4 明确要求）。
+
+---
+
+## 4. 诊断能力现状（缺口）
+
+现有日志可用于排障，但**不是结构化诊断**：
+
+| 层 | 现有输出 | 缺 |
+| --- | --- | --- |
+| 路由 | `ROUTE open/close/reopen/close failed`、`ROUTEOBS warn key=… stage=… track=UNKNOWN`（`catvod_repository.dart:211/227/232/273/280/311/357`） | 阶段枚举、错误码、健康度落库 |
+| 首页 | `HOME[key] rawLen=… keys=… classType=… classLen=…`（`:629`） | 与「空数据」区分「解析失败」 |
+| 内核 | `M3KernelVod: HOME ok key=… ms=… rawLen=…`、`DETAIL/SEARCH/PLAY`（`VodApi.kt:140-150`） | 统一的 `Trace` 落库（现在只在内存 `traces()`，无持久化、无 UI） |
+| 夸克 | `QUARK newSession/poll/exchange/session probe/discard`（`quark_pan.dart:147/172/199/208/445/452/460`） | 「未授权/分享失效/转存失败/直链 403」分类 |
+| 播放器 | `PLAYER window/phase/save pos` | 与源侧错误混在同一层，需分列 |
+
+任务书 §8 要求的 14 类错误（订阅下载/JSON 格式/初始化/Jar 加载/JS 异常/宿主 API/网络/HTTP 状态/凭据失效/空数据/解析规则/网盘需授权/媒体地址/Media3 播放）目前**没有一类有独立枚举**。
+
+---
+
+## 5. 统一资源模型现状
+
+| 模型 | 现状 | 位置 |
+| --- | --- | --- |
+| `Subscription` | **缺**（只有 URL 字符串） | `subscription_providers.dart:9` |
+| `ContentSource` | 近似 = `TvBoxSite`（无订阅归属、无启用状态） | `tvbox_config.dart:84` |
+| `SourceCapability` | **缺** | — |
+| `SourceHealth` | **缺** | — |
+| `MediaItem` | 近似 = `Vod` | `catvod_models.dart` |
+| `MediaDetail` | 近似 = `Vod`（含 `vod_play_from/url`） | 同上 |
+| `Episode` | 有（UI-2C-6 已用 `episodeId`） | `catvod_models.dart` |
+| `PlaybackRoute` | 部分 = `KernelRoute`（只描述轨道，不描述线路） | `kernel_route.dart` |
+| `PlaybackIntent` / `ResolvedMedia` | **缺**（播放直接吃 spider 返回的 `url`） | — |
+| `CloudAccount` / `CloudAuthSession` | 部分：`QuarkCredential`（token 落盘）+ `QuarkPan` 会话 | `quark_pan.dart` |
+
+**红线现状**：`episodeId` 目前只在播放器侧保证真实；跨源同作品没有「作品身份」概念，不同源的 `vodId` 不可互换（当前也未互换，属「尚未做」而非「已做错」）。
+
+---
+
+## 6. 修复顺序（B 阶段计划，本阶段不改代码）
+
+### P0 JS 宿主 API（最高优先，3 个源直接受益）
+
+1. 把已实现的 `com.github.catvod.js.Function`（`pdfh/pdfa/pd/pdf1` → jsoup `Parser`）接到**实际运行 drpy2 的那条路径**：
+   - `kernel-quickjs/.../crawler/Spider.java:296-305` 现在只从**spider jar 的 dex** 里找 `Function`；需要改为优先用 App 自身 classloader（`:kernel`/`:catvod` 已编入），jar 里没有就回落到内置实现。
+2. `m3catvod/catvod/JsSpider.java:136-142` 三处硬空实现替换为 `Parser` 调用：
+   - `pdfh(html, rule)` → `parseDomForUrl(html, rule, "")`
+   - `pdfa(html, rule)` → `parseDomForArray(html, rule)`（返回 JS 数组）
+   - `pd(html, rule, urlKey)` → `parseDomForUrl(html, rule, urlKey)`（**必须返回字符串**，drpy2 会直接当 URL 拼接）
+   - 补 `pdfl`（列表版）与异常捕获日志（含 rule 文本，脱敏）。
+3. 回归：`虎牙js`/`斗鱼js`/`dr_兔小贝` 三源的 `home/search/detail/play` 打点；drpy2 若还缺 `jsp`/`batchFetch`/`getProxy` 等，按真实报错逐个补（以脚本实际调用为准，**不靠猜**）。
+
+### P1 Jar / Guard 运行环境
+
+- `SiteLoader.ensureJar`：解析并校验 `;md5;`（现在丢弃），失败时给「jar 下载/校验」独立错误码。
+- `jarSpider`：把 `UnsatisfiedLinkError` / `ExceptionInInitializerError` / `NoClassDefFoundError` 区分为「加固壳 JNI 拒绝」「类缺失」两类诊断。
+- `flagsOf`（`SiteLoader.kt:210`）从 `playerContent` 返回值里回填，别恒空。
+
+### P2 订阅与站源适配
+
+- 落地 `Subscription` 实体（id/名称/URL/启用/更新时间/最近解析结果）+ `ContentSource.subscriptionId`。
+- 接上 `TvBoxConfig.merge()`：多订阅合并、key 冲突策略（先到者胜/按订阅优先级）、单订阅失败回退上一份可用副本（**当前没有任何「保留旧副本」逻辑**）。
+- 站源启用/禁用（现在没有开关，只有整份替换）。
+- 聚合搜索 `take(24)` 改为可配置并发上限 + 结果流式返回。
+
+### P3 真实播放解析
+
+- 在 `CatVodRepository.play`（`:762`）之后加「可播放性校验」：URL 非空 ≠ 成功；要验证 `HEAD/GET Range` 首段 206/200、Content-Type、Referer/Cookie 透传。
+- Quark 失败分类（未授权 / 分享失效 / 转存失败 / 直链 403 / 限速）→ 对应不同 UI 与重试策略。
+
+### 阶段 D（玩偶专项）
+
+按任务书 §6 的 16 步走；Quark 授权必须原生二维码（`QuarkTvAuth.startAuth/poll/exchange`），**不得退回 WebView 登录**；扫码成功后自动恢复原播放请求（当前 `saveSharePlay` 已具备「分享→转存→直链」能力，但未与「扫码回跳」串起来）。
+
+---
+
+## 7. 本轮未做 / 需下一阶段补
+
+- 46 个站源的逐项打点（需要先有 `SourceProbe`：按站点跑 home/category/search/detail/play，记录耗时与错误类型；A 阶段为只读，不做）。
+- 复测 Quark 授权（需真机扫码，属 SOURCE-01-D）。
+- `parses[]` 解析器链路（当前配置没有，但能力缺口已登记）。
+
+---
+
+## 8. 审计产物
+
+- 本文件：`docs/DISCOVER_SOURCE_AUDIT.md`
+- 订阅原始页：`sub_raw.json`（工作区根目录）
+- 解包后的配置：`config_48.json`（原文，含 `//` 注释）/ `config_48_clean.json`（去注释、可 JSON 解析）
+- 代码未改动：`git status --short` 为空
