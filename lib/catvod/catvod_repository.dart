@@ -576,19 +576,30 @@ class CatVodRepository {
   }
 
   /// `spider` 字段可能是 `url`、`url;md5;hash`、`a.jar|b.jar`，也可能是相对路径。
+  ///
+  /// `;md5;<hash>` 必须原样带给内核：内核据此校验 jar，避免拿到旧包/被篡改包后
+  /// 以「类找不到」的形式把真实原因掩盖掉。
   String? resolveSpider(Object? raw, String baseUrl) {
     if (raw is! String || raw.trim().isEmpty) {
       return null;
     }
-    final first = raw.trim().split(';').first.split('|').first.trim();
+    final parts = raw.trim().split(';');
+    final first = parts.first.split('|').first.trim();
     if (first.isEmpty) {
       return null;
     }
-    final uri = Uri.tryParse(first);
-    if (uri != null && uri.hasScheme) {
-      return first;
+    String? md5;
+    for (var i = 1; i + 1 < parts.length; i++) {
+      if (parts[i].trim().toLowerCase() == 'md5') {
+        md5 = parts[i + 1].trim();
+        break;
+      }
     }
-    return Uri.parse(baseUrl).resolve(first).toString();
+    final uri = Uri.tryParse(first);
+    final resolved = (uri != null && uri.hasScheme)
+        ? first
+        : Uri.parse(baseUrl).resolve(first).toString();
+    return (md5 == null || md5.isEmpty) ? resolved : '$resolved;md5;$md5';
   }
 
   /// 内核只认 `sites`（spider jar 走单独参数），这里保持原样输出。

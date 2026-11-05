@@ -5,6 +5,7 @@ import android.util.Base64;
 import android.util.Log;
 
 import com.github.catvod.crawler.Spider;
+import com.github.catvod.js.utils.Parser;
 import com.github.catvod.net.Net;
 import com.quickjs.JSArray;
 import com.quickjs.JSContext;
@@ -45,6 +46,8 @@ final class JsSpider extends Spider {
     private final String ext;
     private final Map<String, String> localStore = new ConcurrentHashMap<>();
     private final Net http = new Net();
+    /** DOM 解析器（jsoup）：pdfh/pdfa/pd/pdfl 的真实现，规则语法与 TVBox 一致。 */
+    private final Parser parser = new Parser();
     /** QuickJS 只能在同一个线程上访问，所有 JS 调用都排到它上面。 */
     private final java.util.concurrent.ExecutorService worker =
             java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -98,6 +101,22 @@ final class JsSpider extends Spider {
         String v = a.getString(i);
         return v == null ? "" : v;
     }
+
+    /**
+     * pdfh / pd 的落点。drpy2 大量规则是「选择器 && 属性」，规则写错时上游会抛异常，
+     * 这里统一兜住并记一条带规则的日志——空串比崩溃更容易让脚本继续往下走。
+     */
+    private String parseDomForUrl(String html, String rule, String urlKey) {
+        if (html == null || html.isEmpty() || rule == null || rule.isEmpty()) {
+            return "";
+        }
+        try {
+            return parser.parseDomForUrl(html, rule, urlKey == null ? "" : urlKey);
+        } catch (RuntimeException error) {
+            Log.w(TAG, "pdfh failed rule=" + rule + " err=" + error.getClass().getSimpleName() + ": " + error.getMessage());
+            return "";
+        }
+    }
     private void installHost() {
         js.set("req", fn((JavaCallback) (thisObj, args) -> request(args)));
         js.set("joinUrl", fn((JavaCallback) (thisObj, args) -> joinUrl(
@@ -133,13 +152,26 @@ final class JsSpider extends Spider {
         js.set("console", console);
         // drpy2 里到处是 print(...)
         js.set("print", fn((JavaCallback) (thisObj, args) -> logArgs(args)));
-        // pdfh / pdfa / pd：drpy2 顶层就引用它们（默认解析器那一套）
-        js.set("pdfh", fn((JavaCallback) (thisObj, args) -> {
-            Log.w(TAG, "pdfh called but not implemented");
-            return "";
+        // pdfh / pdfa / pd / pdfl：drpy2 顶层就引用它们，必须是真实现。
+        // 直接用 catvod 自带的 jsoup Parser（与上游 TVBox 的 com.github.catvod.js.Function 同源），
+        // 语义：pdfh=取单个串、pdfa=取 outerHtml 数组、pd=带 urlKey 的取串、pdfl=「文本$链接」数组。
+        js.set("pdfh", fn((JavaCallback) (thisObj, args) ->
+                parseDomForUrl(arg(args, 0), arg(args, 1), "")));
+        js.set("pdfa", fn((JavaCallback) (thisObj, args) -> {
+            JSArray out = new JSArray(js);
+            for (String item : parser.parseDomForArray(arg(args, 0), arg(args, 1))) out.push(item);
+            return out;
         }));
-        js.set("pdfa", fn((JavaCallback) (thisObj, args) -> new JSArray(js)));
-        js.set("pd", fn((JavaCallback) (thisObj, args) -> new JSObject(js)));
+        js.set("pd", fn((JavaCallback) (thisObj, args) ->
+                parseDomForUrl(arg(args, 0), arg(args, 1), arg(args, 2))));
+        js.set("pdfl", fn((JavaCallback) (thisObj, args) -> {
+            JSArray out = new JSArray(js);
+            for (String item : parser.parseDomForList(
+                    arg(args, 0), arg(args, 1), arg(args, 2), arg(args, 3), arg(args, 4))) {
+                out.push(item);
+            }
+            return out;
+        }));
 
         JSObject local = new JSObject(js);
         local.set("get", fn((JavaCallback) (thisObj, args) -> localStore.getOrDefault(

@@ -290,3 +290,60 @@
 - 订阅原始页：`sub_raw.json`（工作区根目录）
 - 解包后的配置：`config_48.json`（原文，含 `//` 注释）/ `config_48_clean.json`（去注释、可 JSON 解析）
 - 代码未改动：`git status --short` 为空
+
+---
+
+## 9. B 阶段第 1 轮进展（P0 + P1 部分）
+
+> A 阶段只读；以下为进入 SOURCE-01-B 后的第一批改动，逐条附证据。
+
+### 9.1 P0：JS 宿主 API 接真（`pdfh` / `pdfa` / `pd` / `pdfl`）
+
+| 文件 | 改动 |
+| --- | --- |
+| `android/catvod/src/main/java/com/m3catvod/catvod/JsSpider.java` | 三处硬空实现换成 catvod 自带 jsoup `Parser`：`pdfh → parseDomForUrl(html, rule, "")`、`pdfa → parseDomForUrl 数组`（`JSArray.push`）、`pd → parseDomForUrl(html, rule, urlKey)`、新增 `pdfl → parseDomForList`；新增 `parseDomForUrl` 兜底（规则异常只记日志、返回空串，不炸脚本）；字段 `private final Parser parser = new Parser();` |
+| `android/kernel-quickjs/src/main/java/com/fongmi/quickjs/crawler/Spider.java` | `createFun()` 拆出 `loadFunClass()`：先试 spider jar 的 dex，**再回落到 App 自身 classloader**（`:catvod` 已编进 `:app`），解决「jar 里没有 `com.github.catvod.js.Function` 就永远没有 pdfh」的问题 |
+
+**真机证据（SM-W9025，安装包 16,987,131 B / `601659ADA263E29FF1F3822CDD04C3A41515A3F288E4F97CD50D38DA9A9F5D74`）**
+
+```
+M3CatVod/Js: asset loaded: js/lib/cheerio.min.js (356592B)
+M3CatVod/Js: esm dep loaded: ./模板.js / ./gbk.js / ./node-rsa.js / ./pako.min.js / ./json5.js / ./jinja.js
+M3CatVod/Js: init
+M3CatVod/Js: 新的jinja2库渲染失败,换回原始cheerio:not a function
+M3CatVod/Js: init_test发生错误:not a function
+M3CatVod/Js: js init(rule) done
+M3CatVod/Js: home
+M3CatVod/Js: {"class":[{"type_id":"8","type_name":"娱乐"},{"type_id":"1","type_name":"网游"},
+              {"type_id":"2","type_name":"单机"},{"type_id":"3","type_name":"手游"}],"filters":{...}}
+```
+
+结论：
+- `虎牙js` 的 drpy2 现在**能加载依赖模块、走完 init、并返回真实分类与筛选项**（此前 pdfh 不存在时脚本在初始化阶段就断）。
+- 仍有两处 drpy2 内部降级：`jinja2` 渲染不可用（回落 cheerio）、`init_test` 报 `not a function` —— 属宿主还缺个别函数，非 pdfh 链路，记入下一轮待补。
+- **UI 层逐源验证未做**：本站为直播类，`home` 只返回分类，列表依赖后续 category 页；受当前自动化输入限制（模拟器输入在部分屏幕状态下不落地），`虎牙js`/`斗鱼js`/`dr_兔小贝` 的 category/detail/play 仍标 `NOT_TESTED`。
+
+### 9.2 P1：Jar 侧 md5 与错误分型
+
+| 文件 | 改动 |
+| --- | --- |
+| `lib/catvod/catvod_repository.dart` `resolveSpider()` | 不再把 `;md5;<hash>` 截断：解析出 hash 并以 `url;md5;hash` 原样交给内核（此前 `split(';').first` 直接丢掉校验信息） |
+| `android/kernel-vod/.../loader/SiteLoader.kt` `ensureJar()` | 下载前 `splitMd5()` 拆出期望值；**下载后校验**、**缓存命中也要校验**（不匹配先删再下）；不匹配时抛 `jar md5 校验失败: <name> 期望 X 实际 Y`；新增 `splitMd5` / `md5Equals` / `md5Hex` |
+
+真机证据（配置里的 spider 串已完整到达内核，且远端 404 被明确报出）：
+
+```
+xiuxiu-pro-new.meitudata.com/posters/da71a704…c7986.jpg;md5;10e816e12a91e021ca809ca07f58762d -> java.io.IOException: HTTP 404
+DexClassLoader … zip file "/data/user/0/com.m3catvod/files/catvod/fallback-spider.jar" …
+```
+
+> 附带发现（重要）：**当前订阅里的 spider jar 已经 404**，全部 `csp_*` 站点都只能吃内置 `assets/spiders/fallback.jar`。这解释了「45 个 Guard 站大多名字在、跑不动」的一部分原因——它们要的类可能不在 fallback 包里。下一轮需要把「jar 下载失败 → 已回落到内置包」做成显式诊断，而不是静默回退。
+
+### 9.3 本轮未做（下一轮）
+
+- `jinja2` / `init_test` 缺失函数补齐；`虎牙js`/`斗鱼js`/`dr_兔小贝` 的 category/detail/play 真机打点。
+- `flagsOf()` 仍为空实现（诊断用，不影响播放路径）。
+- P2：`Subscription` 实体 + `TvBoxConfig.merge()` 接线 + 站源启停。
+- P3：播放地址可播放性校验（Range/Content-Type/Referer）。
+- 阶段 D：玩偶 + Quark 原生扫码端到端。
+

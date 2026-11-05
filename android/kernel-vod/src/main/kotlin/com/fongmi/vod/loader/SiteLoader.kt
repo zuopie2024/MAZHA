@@ -105,23 +105,56 @@ class SiteLoader(private val context: Context, private val rootJar: String? = nu
     }
 
     private fun ensureJar(location: String): File {
+        // TVBox 的写法是 `<url>;md5;<hash>`，也可能再跟 `;` 分隔的额外字段。
+        val (base, expected) = splitMd5(location)
         // 本机已有文件的直接加载（用于内核自检内置 jar：/data/…/files/kernel-vod-jars/xxx.jar）。
-        if (!location.startsWith("http", true)) {
-            val local = File(location)
-            require(local.exists() && local.length() > 0) { "jar 不存在或为空: $location" }
+        if (!base.startsWith("http", true)) {
+            val local = File(base)
+            require(local.exists() && local.length() > 0) { "jar 不存在或为空: $base" }
+            if (expected != null && !md5Equals(local.readBytes(), expected)) {
+                throw IllegalStateException("jar md5 校验失败: ${local.name} 期望 $expected 实际 ${md5Hex(local.readBytes())}")
+            }
             if (local.canWrite()) local.setReadOnly()
             return local
         }
         val dir = File(context.filesDir, JAR_DIR).apply { mkdirs() }
-        val safe = location.substringAfterLast('/').substringBefore('?').ifBlank { "spider.jar" }
-        val out = File(dir, location.hashCode().toString(16) + "-" + safe)
-        if (out.exists() && out.length() > 0) return out
-        val bytes = httpGet(location)
+        val safe = base.substringAfterLast('/').substringBefore('?').ifBlank { "spider.jar" }
+        val out = File(dir, base.hashCode().toString(16) + "-" + safe)
+        if (out.exists() && out.length() > 0) {
+            // 缓存也要校验：远端换了 jar 而本地还是旧的，会以「类找不到」的形式掩盖真实原因。
+            if (expected == null || md5Equals(out.readBytes(), expected)) return out
+            Log.w(TAG, "jar md5 mismatch, redownload ${out.name}")
+            out.setWritable(true)
+            out.delete()
+        }
+        val bytes = httpGet(base)
+        if (expected != null && !md5Equals(bytes, expected)) {
+            throw IllegalStateException("jar md5 校验失败: ${safe} 期望 $expected 实际 ${md5Hex(bytes)}")
+        }
         out.writeBytes(bytes)
         // targetSdk 34+ 起 DexClassLoader 拒绝「可写」dex，必须只读。
         out.setReadOnly()
-        Log.i(TAG, "jar downloaded ${out.name} ${bytes.size} bytes readOnly=${!out.canWrite()}")
+        Log.i(TAG, "jar downloaded ${out.name} ${bytes.size} bytes readOnly=${!out.canWrite()} md5=${expected ?: "-"}")
         return out
+    }
+
+    /** `<url>;md5;<hash>` → (url, hash)；没有 md5 段时 hash 为 null。 */
+    private fun splitMd5(location: String): Pair<String, String?> {
+        val idx = location.indexOf(";md5;", ignoreCase = true)
+        if (idx < 0) return location to null
+        val base = location.substring(0, idx)
+        val hash = location.substring(idx + 5).substringBefore(';').substringBefore('?').trim()
+        return base to hash.ifBlank { null }
+    }
+
+    private fun md5Equals(bytes: ByteArray, expected: String): Boolean =
+            md5Hex(bytes).equals(expected, ignoreCase = true)
+
+    private fun md5Hex(bytes: ByteArray): String {
+        val digest = java.security.MessageDigest.getInstance("MD5").digest(bytes)
+        val hex = StringBuilder(digest.size * 2)
+        for (b in digest) hex.append(String.format("%02x", b))
+        return hex.toString()
     }
 
     // ------------------------------------------------------------------ js

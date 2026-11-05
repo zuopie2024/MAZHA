@@ -294,13 +294,32 @@ public class Spider extends com.github.catvod.crawler.Spider {
     }
 
     private void createFun() {
-        if (dex == null) return;
+        Class<?> clz = loadFunClass();
+        if (clz == null) return;
         try {
-            Class<?> clz = dex.loadClass("com.github.catvod.js.Function");
             clz.getDeclaredConstructor(QuickJSContext.class).newInstance(new QuickJSContext(ctx));
-        } catch (ClassNotFoundException ignored) {
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot initialize JavaScript JAR functions", error);
+        }
+    }
+
+    /**
+     * drpy2 的 pdfh/pdfa/pd 由 com.github.catvod.js.Function 注入。
+     * 上游只从 spider jar 的 dex 里找，但站点配置的 jar 基本不含这个类；
+     * 因此回落到 App 自身的 classloader（:catvod 已编进 :app，运行时同一个 ClassLoader）。
+     */
+    private Class<?> loadFunClass() {
+        if (dex != null) {
+            try {
+                return dex.loadClass("com.github.catvod.js.Function");
+            } catch (ClassNotFoundException ignored) {
+                // jar 里没有，继续走 App classloader
+            }
+        }
+        try {
+            return Class.forName("com.github.catvod.js.Function", false, Spider.class.getClassLoader());
+        } catch (ClassNotFoundException ignored) {
+            return null;
         }
     }
 
