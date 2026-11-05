@@ -71,6 +71,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   bool _locked = false;
   bool _boosting = false;
   bool _fullscreen = false;
+
+  /// UI-2C-6-2：D 态侧栏展开状态；进全屏时收起，退全屏恢复。
+  bool _railOpen = true;
+  bool? _railBeforeFullscreen;
   double _speedBeforeBoost = 1;
   double _brightness = 1; // 1 = 正常，0.2 = 最暗（遮罩）
   double _volume = 1;
@@ -517,10 +521,34 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   Future<void> _toggleFullscreen() async {
     unawaited(Haptics.tap());
     final next = !_fullscreen;
-    setState(() => _fullscreen = next);
+    setState(() {
+      _fullscreen = next;
+      if (next) {
+        // 进全屏：记住侧栏当前状态，然后收起（视频优先）。
+        _railBeforeFullscreen = _railOpen;
+        _railOpen = false;
+      } else {
+        // 退全屏：恢复进入前的双区域状态。
+        _railOpen = _railBeforeFullscreen ?? _railOpen;
+      }
+    });
+    debugPrint(
+      'PLAYER fullscreen ${next ? 'on' : 'off'} '
+      'rail=${_railOpen ? 'open' : 'closed'} layout=${_lastWindow?.layout.name}',
+    );
     // UI-2C-2：全屏只切系统栏，不再改方向（方向由窗口与系统设置决定）。
     await SystemChrome.setEnabledSystemUIMode(
       next ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+    );
+  }
+
+  /// D 态侧栏收起 / 推入：只切宽度，不重建播放会话。
+  void _toggleRail() {
+    unawaited(Haptics.tap());
+    setState(() => _railOpen = !_railOpen);
+    debugPrint(
+      'PLAYER rail ${_railOpen ? 'open' : 'closed'} '
+      'width=${(_lastWindow?.railWidth ?? 0).toInt()}',
     );
   }
 
@@ -694,6 +722,11 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       maxSize: _maxWindowSize,
       hingeOverride: _hingeRect,
       hingeAxisOverride: _hingeAxis,
+      // UI-2C-6-2：D 态 50/50 要用真实可用宽度 → 扣掉左右安全区。
+      safeInsets: EdgeInsets.only(
+        left: mq.padding.left,
+        right: mq.padding.right,
+      ),
     );
     if (window.tag != _windowTag) {
       _windowTag = window.tag;
@@ -709,9 +742,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         unawaited(PlayerFoldMemory.remember(widthDp));
       }
     }
-    if (kFoldProbe) {
-      _lastWindow = window;
-    }
+    // 侧栏 / 全屏日志要打印真实档位，因此无条件缓存最近一次窗口信息。
+    _lastWindow = window;
     return PlayerGestureLayer(
       onTap: () {
         if (_locked) {
@@ -1064,6 +1096,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         ready: _ready,
         phase: _phase,
         errorText: _errorText,
+        railOpen: _railOpen && !_fullscreen,
+        onToggleRail: _toggleRail,
         onBack: widget.onBack,
         onTogglePlay: _togglePlay,
         onSeekRelative: _seekRelative,

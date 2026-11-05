@@ -1,7 +1,7 @@
 import 'dart:ui' show Rect, Size;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show Orientation;
+import 'package:flutter/widgets.dart' show EdgeInsets, Orientation;
 
 /// 设备的**物理姿态**（来自系统 WindowManager 的 FoldingFeature）。
 ///
@@ -212,18 +212,17 @@ class PlayerWindowInfo {
   /// 扣掉侧栏后真正可用的宽度。
   double get contentWidth => size.width - railWidth;
 
-  /// 侧栏宽度档位（UI-1 定稿规则，原样复用）。
-  static double railWidthFor(double width) {
-    if (width < 800) {
+  /// 侧栏宽度：默认 50/50 双区域（UI-2C-6-2 裁定）。
+  ///
+  /// `clamp(availableWidth × 0.5, 320, 560)`：
+  /// - [available] 必须是**真实可用宽度**（已扣安全区与有效铰链）；
+  /// - 可用宽度不足 640dp（320 侧栏 + 320 主区）时返回 0，调用方据此不进 D；
+  /// - 不再使用旧 360 / 380 / 400dp 固定档位。
+  static double railWidthFor(double available) {
+    if (!available.isFinite || available < 640) {
       return 0;
     }
-    if (width < 1000) {
-      return 360;
-    }
-    if (width < 1200) {
-      return 380;
-    }
-    return 400;
+    return (available * 0.5).clamp(320.0, 560.0);
   }
 
   /// 由真实窗口数据 + 物理姿态构造。
@@ -249,6 +248,7 @@ class PlayerWindowInfo {
     String postureNote = '',
     Rect? hingeOverride,
     HingeAxis hingeAxisOverride = HingeAxis.none,
+    EdgeInsets safeInsets = EdgeInsets.zero,
   }) {
     // 方向判定与 UI-1 一致：用窗口自身的长边关系；`MediaQuery.orientation`
     // 在正方形窗口上可能给出相反结果。
@@ -284,25 +284,34 @@ class PlayerWindowInfo {
     }
 
     // ---- 侧栏候选：只对展开横屏有意义 ----
+    // UI-2C-6-2：可用宽度 = 真实窗口宽 − 左右安全区；铰链区域再从对应一侧扣掉。
+    // 侧栏宽度按 50/50 取，且必须同时容得下 320dp 主区，否则不进 D。
     double railWant = 0;
     bool onRight = true;
     String railReason = '';
     if (landscape) {
-      final double want = railWidthFor(size.width);
-      if (want > 0) {
-        final double hingeL = axis == HingeAxis.vertical ? (hinge?.left ?? 0) : 0;
-        final double hingeR = axis == HingeAxis.vertical ? (hinge?.right ?? 0) : 0;
-        final double rightSpan = size.width - hingeR;
-        final double leftSpan = hingeL <= 0 ? size.width : hingeL;
-        if (rightSpan - want >= 320) {
-          railWant = want;
-          onRight = true;
-        } else if (leftSpan - want >= 320) {
-          railWant = want;
-          onRight = false;
-        } else {
-          railReason = 'rail-not-fit:span=${rightSpan.toInt()}/${leftSpan.toInt()}';
-        }
+      final double usable = (size.width - safeInsets.horizontal).clamp(
+        0.0,
+        size.width,
+      );
+      final double hingeL = axis == HingeAxis.vertical ? (hinge?.left ?? 0) : 0;
+      final double hingeR = axis == HingeAxis.vertical ? (hinge?.right ?? 0) : 0;
+      final double rightSpan = (usable - hingeR).clamp(0.0, usable);
+      final double leftSpan = hingeL <= 0
+          ? usable
+          : (hingeL - safeInsets.left).clamp(0.0, usable);
+      final double rightWant = railWidthFor(rightSpan);
+      final double leftWant = railWidthFor(leftSpan);
+      if (rightWant > 0 && rightSpan - rightWant >= 320) {
+        railWant = rightWant;
+        onRight = true;
+      } else if (leftWant > 0 && leftSpan - leftWant >= 320) {
+        railWant = leftWant;
+        onRight = false;
+      } else {
+        railReason =
+            'rail-not-fit:usable=${usable.toInt()} '
+            'span=${rightSpan.toInt()}/${leftSpan.toInt()}';
       }
     }
 

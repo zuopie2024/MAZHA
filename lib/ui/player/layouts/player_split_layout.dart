@@ -1,11 +1,13 @@
 part of '../player_view.dart';
 
-/// D 态（展开横屏）：视频主区 + 自适应信息侧栏。
+/// D 态（展开横屏）：视频主区 + 信息侧栏，默认 **50 / 50** 双区域。
 ///
 /// 侧栏宽度来自 [PlayerWindowInfo.railWidth]（由真实可用宽度算出，已扣安全区与有效铰链）：
-/// `<800dp → 0`、`800–999dp → 360dp`、`1000–1199dp → 380dp`、`≥1200dp → 400dp`。
-/// `railWidth == 0`（窗口放不下）时**收回侧栏**，退化为 B 态同款整屏叠层，
-/// 绝不把「算出来的宽度」当成已经渲染的侧栏。
+/// `clamp(可用宽 × 0.5, 320, 560)`；可用宽度不足 640dp 时 `railWidth == 0`，
+/// **收回侧栏**退化为 B 态同款整屏叠层——绝不把算出来的宽度当成已渲染的侧栏。
+///
+/// UI-2C-6-2：侧栏可收起 / 推入（宽度动画，动画期间不重建播放会话），
+/// 全屏时侧栏与非必要信息区一并收起，退出全屏按进入前状态恢复。
 ///
 /// 视频主区与侧栏各自独立滚动；两侧共用同一个播放会话（Controller 不重建）。
 class PlayerSplitLayout extends StatelessWidget {
@@ -28,6 +30,8 @@ class PlayerSplitLayout extends StatelessWidget {
     required this.ready,
     required this.phase,
     required this.errorText,
+    required this.railOpen,
+    required this.onToggleRail,
     required this.onBack,
     required this.onTogglePlay,
     required this.onSeekRelative,
@@ -63,6 +67,10 @@ class PlayerSplitLayout extends StatelessWidget {
   final PlayerPhase phase;
   final String errorText;
 
+  /// 侧栏是否展开（全屏时恒为 false）。
+  final bool railOpen;
+  final VoidCallback onToggleRail;
+
   final VoidCallback onBack;
   final VoidCallback onTogglePlay;
   final ValueChanged<int> onSeekRelative;
@@ -86,7 +94,7 @@ class PlayerSplitLayout extends StatelessWidget {
     return 0;
   }
 
-  Widget _overlay(BuildContext context) {
+  Widget _overlay(BuildContext context, {required bool railVisible}) {
     return PlayerLandscapeLayout(
       window: window,
       video: video,
@@ -110,7 +118,8 @@ class PlayerSplitLayout extends StatelessWidget {
       onSeekCommit: onSeek,
       onSpeedSelected: onSpeedSelected,
       onCycleAspect: onCycleAspect,
-      onOpenEpisodes: onOpenEpisodes,
+      // D 态：选集不弹面板，而是收起 / 推入右侧信息区（原则 3）。
+      onOpenEpisodes: railVisible ? onToggleRail : onOpenEpisodes,
       onToggleLock: onToggleLock,
       onToggleFullscreen: onToggleFullscreen,
       onReplay: onReplay,
@@ -124,37 +133,61 @@ class PlayerSplitLayout extends StatelessWidget {
 
     // 侧栏放不下 → 收回，整屏叠层（不伪造侧栏）。
     if (rail <= 0) {
-      return ColoredBox(color: tokens.canvas, child: _overlay(context));
+      return ColoredBox(
+        color: tokens.canvas,
+        child: _overlay(context, railVisible: false),
+      );
     }
 
     final Widget main = Expanded(
       // 视频主区永远是中性黑画布（Cinema 底），不能露出页面表面色。
-      child: ColoredBox(color: tokens.canvas, child: _overlay(context)),
+      child: ColoredBox(
+        color: tokens.canvas,
+        child: _overlay(context, railVisible: true),
+      ),
     );
-    final Widget railWidget = SizedBox(
-      width: rail,
-      child: _PlayerSideRail(
-        tokens: tokens,
-        railWidth: rail,
-        title: title,
-        subtitle: subtitle,
-        synopsis: synopsis,
-        groups: groups,
-        flag: flag,
-        currentEpisodeId: currentEpisodeId,
-        watches: watches,
-        onSelect: onSelectEpisode,
-        onFlagSelected: onFlagSelected,
+
+    // 侧栏高度 = 整窗；收起时宽度动画到 0，内容用 OverflowBox 固定宽度，
+    // 动画期间不重排、不重建播放器，收起后主区自然拿到剩余空间。
+    final Widget railSlot = AnimatedContainer(
+      width: railOpen ? rail : 0,
+      duration: PlayerMotion.window,
+      curve: PlayerMotion.curveEnter,
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: window.railOnRight
+              ? Alignment.centerLeft
+              : Alignment.centerRight,
+          minWidth: rail,
+          maxWidth: rail,
+          child: SizedBox(
+            width: rail,
+            child: _PlayerSideRail(
+              tokens: tokens,
+              railWidth: rail,
+              title: title,
+              subtitle: subtitle,
+              synopsis: synopsis,
+              groups: groups,
+              flag: flag,
+              currentEpisodeId: currentEpisodeId,
+              watches: watches,
+              onSelect: onSelectEpisode,
+              onFlagSelected: onFlagSelected,
+              onCollapse: onToggleRail,
+            ),
+          ),
+        ),
       ),
     );
 
     // 只在有真实、非退化的铰链时留出避让沟槽。
     final double gutterWidth = window.hasHinge ? window.hingeGutter : 0;
     final List<Widget> children = <Widget>[
-      if (!window.railOnRight) railWidget,
+      if (!window.railOnRight) railSlot,
       if (gutterWidth > 0) SizedBox(width: gutterWidth),
       main,
-      if (window.railOnRight) railWidget,
+      if (window.railOnRight) railSlot,
     ];
 
     return ColoredBox(
@@ -178,6 +211,7 @@ class _PlayerSideRail extends StatelessWidget {
     required this.watches,
     required this.onSelect,
     required this.onFlagSelected,
+    required this.onCollapse,
   });
 
   final PlayerTokens tokens;
@@ -191,6 +225,7 @@ class _PlayerSideRail extends StatelessWidget {
   final Map<String, EpisodeWatchInfo> watches;
   final void Function(String flag, Episode episode) onSelect;
   final ValueChanged<String> onFlagSelected;
+  final VoidCallback onCollapse;
 
   @override
   Widget build(BuildContext context) {
@@ -214,6 +249,48 @@ class _PlayerSideRail extends StatelessWidget {
         child: ListView(
           padding: EdgeInsets.zero,
           children: <Widget>[
+            // 收起入口：只收侧栏，视频区拿回空间（不重建会话）。
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Semantics(
+                button: true,
+                label: '收起选集',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    Haptics.tap();
+                    onCollapse();
+                  },
+                  child: Container(
+                    height: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    alignment: Alignment.center,
+                    decoration: ShapeDecoration(
+                      color: tokens.onPanel.withValues(alpha: 0.06),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(
+                          Icons.keyboard_double_arrow_right_rounded,
+                          size: 16,
+                          color: tokens.onPanelMuted,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '收起',
+                          style: AppTextStyle.caption2
+                              .of(context, emphasized: true)
+                              .copyWith(color: tokens.onPanelMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
             PlayerInfoPanel(
               title: title,
               episodeName: subtitle,
