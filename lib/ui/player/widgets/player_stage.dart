@@ -541,10 +541,17 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      sheetAnimationStyle: const AnimationStyle(
+        duration: PlayerMotion.sheetIn,
+        reverseDuration: PlayerMotion.sheetOut,
+        curve: PlayerMotion.curveSheet,
+        reverseCurve: PlayerMotion.curveExit,
+      ),
       builder: (_) => _EpisodeSheet(
         vod: vod,
         currentFlag: widget.flag,
         currentEpisodeUrl: widget.episodeId,
+        watches: _episodeWatches,
       ),
     );
     if (result != null) {
@@ -758,13 +765,30 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         });
       },
       onVerticalDragEnd: _scheduleHide,
-      child: switch (window.layout) {
-        // A（合盖唯一布局）与 B（展开横屏、侧栏放不下）共用同一套 Cinema 沉浸层。
-        PlayerLayoutState.foldedCinema => _cinematicStage(window),
-        PlayerLayoutState.expandedCinema => _cinematicStage(window),
-        PlayerLayoutState.expandedSplit => _splitStage(window),
-        PlayerLayoutState.expandedPortrait => _portraitStage(window),
-      },
+      child: AnimatedSwitcher(
+        // 窗口 A/B/C/D 切换：只做一次短淡入，不缩放整幅画面，
+        // 避免「换窗口时画面跳一下」；播放会话由 stage 持有，天然不重建。
+        duration: PlayerMotion.window,
+        switchInCurve: PlayerMotion.curveEnter,
+        switchOutCurve: PlayerMotion.curveExit,
+        layoutBuilder: (Widget? current, List<Widget> previous) => Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            ...previous,
+            ?current,
+          ],
+        ),
+        child: KeyedSubtree(
+          key: ValueKey<String>(window.layout.name),
+          child: switch (window.layout) {
+            // A（合盖唯一布局）与 B（展开横屏、侧栏放不下）共用同一套 Cinema 沉浸层。
+            PlayerLayoutState.foldedCinema => _cinematicStage(window),
+            PlayerLayoutState.expandedCinema => _cinematicStage(window),
+            PlayerLayoutState.expandedSplit => _splitStage(window),
+            PlayerLayoutState.expandedPortrait => _portraitStage(window),
+          },
+        ),
+      ),
     );
   }
 

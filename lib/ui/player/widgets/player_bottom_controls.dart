@@ -193,8 +193,8 @@ class PlayerCinematicBottomBar extends StatelessWidget {
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
           colors: <Color>[
-            tokens.scrimTop,
-            tokens.scrimTop.withValues(alpha: 0.0),
+            tokens.scrimBottom,
+            tokens.scrimBottom.withValues(alpha: 0.0),
           ],
         ),
       ),
@@ -202,10 +202,10 @@ class PlayerCinematicBottomBar extends StatelessWidget {
         top: false,
         child: Padding(
           padding: EdgeInsets.fromLTRB(
-            20 + hingeGutter / 2,
+            PlayerMetrics.gutter + hingeGutter / 2,
             30,
-            20 + hingeGutter / 2,
-            12,
+            PlayerMetrics.gutter + hingeGutter / 2,
+            PlayerMetrics.gapM,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,

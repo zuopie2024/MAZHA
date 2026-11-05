@@ -144,13 +144,13 @@ class _PlayerTimelineState extends State<PlayerTimeline> {
           },
           onHorizontalDragCancel: _end,
           child: SizedBox(
-            height: 34,
+            height: PlayerMetrics.timelineHeight,
             child: Stack(
               clipBehavior: Clip.none,
               alignment: Alignment.centerLeft,
               children: <Widget>[
                 CustomPaint(
-                  size: Size(width, 34),
+                  size: Size(width, PlayerMetrics.timelineHeight),
                   painter: _PlayerTimelinePainter(
                     played: shown,
                     buffered: _bufferedFraction,
@@ -219,7 +219,7 @@ class _PlayerTimelinePainter extends CustomPainter {
   final PlayerTokens tokens;
   final bool enabled;
 
-  static const double _trackY = 17;
+  static const double _trackY = PlayerMetrics.timelineHeight / 2;
   static const double _thickness = 4;
 
   @override

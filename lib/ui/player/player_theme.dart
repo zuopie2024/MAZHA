@@ -23,6 +23,9 @@ class PlayerTokens {
     required this.canvas,
     required this.pageSurface,
     required this.scrimTop,
+    required this.scrimBottom,
+    required this.hairline,
+    required this.railSurface,
     required this.panelSurface,
     required this.panelSurfaceStrong,
     required this.panelBorder,
@@ -54,6 +57,18 @@ class PlayerTokens {
 
   /// 顶部控制条渐变起点（向下淡出到透明）。
   final Color scrimTop;
+
+  /// 底部控制条渐变起点（向上淡出到透明）。
+  ///
+  /// UI-1 的横屏底栏用的是「下压 scrim + 时间轴」而不是一块实底面板：
+  /// 画面不被硬切，控制层自然沉到画面下缘。
+  final Color scrimBottom;
+
+  /// 分隔线：侧栏内边、卡片描边、轨道边缘。
+  final Color hairline;
+
+  /// 侧栏（D 态）底色：比画布略亮一档的中性层，浅色主题跟随表面色。
+  final Color railSurface;
 
   /// 面板底色（底栏非玻璃态、错误/结束卡片）。
   final Color panelSurface;
@@ -119,6 +134,11 @@ class PlayerTokens {
       canvas: const Color(0xFF000000),
       pageSurface: isLight ? scheme.surface : const Color(0xFF000000),
       scrimTop: mediaScrim,
+      scrimBottom: const Color(0xE6000000),
+      hairline: isLight
+          ? scheme.outlineVariant.withValues(alpha: 0.5)
+          : const Color(0x1FFFFFFF),
+      railSurface: isLight ? scheme.surfaceContainerLow : const Color(0xFF14171A),
       panelSurface: panel,
       panelSurfaceStrong: panelStrong,
       panelBorder: isLight
@@ -165,4 +185,92 @@ class PlayerMotion {
 
   /// 控制层上滑/下移距离，配合透明度一起动。
   static const double slide = 14;
+
+  // ── UI-1 定稿补齐（UI-2C-5）：面板 / 线路 / 选集 / 倍速 / 缓冲 / 窗口 ──────
+
+  /// 面板展开（SnapSheet 上浮）。
+  static const Duration sheetIn = Duration(milliseconds: 340);
+
+  /// 面板收起。
+  static const Duration sheetOut = Duration(milliseconds: 280);
+
+  /// 线路切换反馈。
+  static const Duration line = Duration(milliseconds: 220);
+
+  /// 当前集切换反馈。
+  static const Duration episode = Duration(milliseconds: 180);
+
+  /// 播放/暂停图标形变。
+  static const Duration playMorph = Duration(milliseconds: 180);
+
+  /// 倍速菜单出现。
+  static const Duration speed = Duration(milliseconds: 200);
+
+  /// 缓冲态切换。
+  static const Duration buffering = Duration(milliseconds: 240);
+
+  /// 窗口 A/B/C/D 切换过渡。
+  static const Duration window = Duration(milliseconds: 320);
+
+  /// 面板曲线：快出慢收，避免「弹一下」。
+  static const Curve curveSheet = Curves.easeOutQuint;
+
+  /// 强调反馈曲线（按压回弹、当前集落位）。
+  static const Curve curveEmphasis = Curves.easeOutBack;
+}
+
+/// 播放器度量 Token（UI-2C-5 引入，取值对齐 UI-1 `proto_tokens.dart`）。
+///
+/// 引入前这些数字散落在各个组件里（44 / 20 / 14 / 12 / 8 …），
+/// 四态各自一套，看起来像四个拼出来的页面。收敛到这里之后：
+/// 圆角只有四档、触控只有两档、间距只有三档，新增组件不再自创数字。
+@immutable
+class PlayerMetrics {
+  const PlayerMetrics._();
+
+  /// 面板圆角（SnapSheet、信息卡）。
+  static const double radiusPanel = 28;
+
+  /// 卡片圆角（面板内的次级卡片）。
+  static const double radiusCard = 20;
+
+  /// 控件圆角（剧集格、按钮方块）。
+  static const double radiusControl = 16;
+
+  /// 胶囊圆角。
+  static const double radiusChip = 999;
+
+  /// 主触控尺寸（播放键、入口键）。
+  static const double touchPrimary = 56;
+
+  /// 最小触控尺寸（图标键、胶囊）。
+  static const double touchMin = 48;
+
+  /// 时间轴命中高度（含上下留白）。
+  static const double timelineHeight = 38;
+
+  /// 页面水平留白。
+  static const double gutter = 20;
+
+  /// 小间距。
+  static const double gapS = 8;
+
+  /// 中间距。
+  static const double gapM = 12;
+
+  /// 大间距。
+  static const double gapL = 20;
+
+  /// 中央控制：次级键直径。
+  static const double centerSecondary = 48;
+
+  /// 中央控制：主键直径。
+  static const double centerPrimary = 72;
+
+  /// 中央控制：键间距。
+  static const double centerGap = 36;
+
+  /// 剧集格：常规宽度与高度。
+  static const double episodeTileWidth = 96;
+  static const double episodeTileHeight = 44;
 }

@@ -135,6 +135,7 @@ class PlayerSplitLayout extends StatelessWidget {
       width: rail,
       child: _PlayerSideRail(
         tokens: tokens,
+        railWidth: rail,
         title: title,
         subtitle: subtitle,
         synopsis: synopsis,
@@ -167,6 +168,7 @@ class PlayerSplitLayout extends StatelessWidget {
 class _PlayerSideRail extends StatelessWidget {
   const _PlayerSideRail({
     required this.tokens,
+    required this.railWidth,
     required this.title,
     required this.subtitle,
     required this.synopsis,
@@ -179,6 +181,7 @@ class _PlayerSideRail extends StatelessWidget {
   });
 
   final PlayerTokens tokens;
+  final double railWidth;
   final String title;
   final String subtitle;
   final String synopsis;
@@ -193,16 +196,21 @@ class _PlayerSideRail extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: tokens.panelSurfaceStrong,
+        color: tokens.railSurface,
         border: BorderDirectional(
-          start: BorderSide(color: tokens.panelBorder),
+          start: BorderSide(color: tokens.hairline),
         ),
       ),
       child: SafeArea(
         left: false,
         top: false,
         bottom: false,
-        minimum: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        minimum: const EdgeInsets.fromLTRB(
+          PlayerMetrics.gapL,
+          PlayerMetrics.gapM,
+          PlayerMetrics.gapL,
+          PlayerMetrics.gapM,
+        ),
         child: ListView(
           padding: EdgeInsets.zero,
           children: <Widget>[
@@ -226,6 +234,7 @@ class _PlayerSideRail extends StatelessWidget {
               onFlagSelected: onFlagSelected,
               showFlagRow: false,
               compact: true,
+              railWidth: railWidth,
             ),
           ],
         ),

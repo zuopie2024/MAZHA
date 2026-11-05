@@ -76,9 +76,13 @@ class _PlayerInfoPanelState extends State<PlayerInfoPanel> {
                     widget.title.isEmpty ? widget.episodeName : widget.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyle.title3
-                        .of(context, emphasized: true)
-                        .copyWith(color: tokens.onPanel),
+                    // UI-1：C 态信息区用 title1 立住片名权重，A/D 紧凑态降一档。
+                    style:
+                        (widget.compact
+                                ? AppTextStyle.title3
+                                : AppTextStyle.title1)
+                            .of(context, emphasized: true)
+                            .copyWith(color: tokens.onPanel),
                   ),
                   if (widget.subtitle.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 4),
@@ -144,13 +148,13 @@ class _PlayerInfoPanelState extends State<PlayerInfoPanel> {
               children: <Widget>[
                 Text(
                   widget.synopsis,
-                  maxLines: _expanded ? null : (widget.compact ? 3 : 3),
+                  maxLines: _expanded ? null : 3,
                   overflow: _expanded ? null : TextOverflow.ellipsis,
-                  style: AppTextStyle.footnote
+                  style: AppTextStyle.callout
                       .of(context)
-                      .copyWith(color: tokens.onPanelMuted, height: 1.45),
+                      .copyWith(color: tokens.onPanelMuted, height: 1.55),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () {
@@ -158,13 +162,12 @@ class _PlayerInfoPanelState extends State<PlayerInfoPanel> {
                     setState(() => _expanded = !_expanded);
                   },
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text(
                       _expanded ? '收起' : '展开全部',
-                      style: AppTextStyle.caption2.of(context).copyWith(
-                        color: tokens.accent,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: AppTextStyle.caption1
+                          .of(context, emphasized: true)
+                          .copyWith(color: tokens.accent),
                     ),
                   ),
                 ),

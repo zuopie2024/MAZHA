@@ -57,12 +57,12 @@ class PlayerTransportBar extends StatelessWidget {
     return Container(
       decoration: ShapeDecoration(
         color: tokens.panelSurface,
-        shape: AppShape.all(20),
+        shape: AppShape.all(PlayerMetrics.radiusCard),
       ),
       padding: EdgeInsets.fromLTRB(
-        12,
+        PlayerMetrics.gapM,
         compact ? 8 : 10,
-        12,
+        PlayerMetrics.gapM,
         compact ? 8 : 10,
       ),
       child: ValueListenableBuilder<PlayerSnapshot>(
@@ -76,14 +76,14 @@ class PlayerTransportBar extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     _formatDuration(shown),
-                    style: AppTextStyle.caption2.of(context).copyWith(
+                    style: AppTextStyle.caption1.of(context).copyWith(
                       color: tokens.onPanel,
                       fontFeatures: const <FontFeature>[
                         FontFeature.tabularFigures(),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: PlayerMetrics.gapM),
                   Expanded(
                     child: PlayerTimeline(
                       position: s.position,
@@ -95,10 +95,10 @@ class PlayerTransportBar extends StatelessWidget {
                       enabled: s.isInitialized && s.hasDuration,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: PlayerMetrics.gapM),
                   Text(
                     _formatDuration(s.duration),
-                    style: AppTextStyle.caption2.of(context).copyWith(
+                    style: AppTextStyle.caption1.of(context).copyWith(
                       color: tokens.onPanelMuted,
                       fontFeatures: const <FontFeature>[
                         FontFeature.tabularFigures(),

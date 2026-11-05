@@ -19,6 +19,7 @@ class PlayerEpisodeGrid extends StatelessWidget {
     required this.onFlagSelected,
     this.showFlagRow = true,
     this.compact = false,
+    this.railWidth,
   });
 
   final List<EpisodeGroup> groups;
@@ -38,6 +39,10 @@ class PlayerEpisodeGrid extends StatelessWidget {
 
   /// 侧栏内的紧凑尺寸。
   final bool compact;
+
+  /// D 态侧栏的可用宽度（dp）。给了它就按 UI-1 的列宽算法铺满，
+  /// 而不是用固定 max-extent 让格子忽大忽小。
+  final double? railWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -133,12 +138,23 @@ class PlayerEpisodeGrid extends StatelessWidget {
             shrinkWrap: true,
             padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: compact ? 92 : 108,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: compact ? 2.0 : 2.1,
-            ),
+            gridDelegate: railWidth != null
+                ? SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: ((railWidth! - 40) / 82).floor().clamp(3, 8),
+                    mainAxisSpacing: PlayerMetrics.gapS,
+                    crossAxisSpacing: PlayerMetrics.gapS,
+                    childAspectRatio:
+                        PlayerMetrics.episodeTileWidth /
+                        PlayerMetrics.episodeTileHeight,
+                  )
+                : SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: compact ? 92 : 108,
+                    mainAxisSpacing: PlayerMetrics.gapS,
+                    crossAxisSpacing: PlayerMetrics.gapS,
+                    childAspectRatio:
+                        PlayerMetrics.episodeTileWidth /
+                        PlayerMetrics.episodeTileHeight,
+                  ),
             itemCount: group.episodes.length,
             itemBuilder: (BuildContext context, int index) {
               final Episode episode = group.episodes[index];
@@ -203,7 +219,7 @@ class _EpisodeTile extends StatelessWidget {
       label: '${episode.name}${watched ? ' 已看完' : inProgress ? ' 观看中' : ''}',
       child: Material(
         color: background,
-        borderRadius: AppRadius.all(14),
+        borderRadius: AppRadius.all(PlayerMetrics.radiusControl),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,

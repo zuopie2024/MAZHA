@@ -81,9 +81,9 @@ class PlayerTopBar extends StatelessWidget {
         bottom: false,
         child: Padding(
           padding: EdgeInsets.fromLTRB(
-            8 + hingeGutter / 2,
-            6,
-            8 + hingeGutter / 2,
+            PlayerMetrics.gutter + hingeGutter / 2,
+            10,
+            PlayerMetrics.gutter + hingeGutter / 2,
             26,
           ),
           child: Row(
@@ -95,7 +95,7 @@ class PlayerTopBar extends StatelessWidget {
                 tooltip: '返回',
                 onPressed: onBack,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: PlayerMetrics.gapM),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -221,11 +221,11 @@ class _CinemaIconButtonState extends State<_CinemaIconButton> {
   Widget build(BuildContext context) {
     final Widget child = AnimatedScale(
       scale: _down ? 0.9 : 1,
-      duration: PlayerMotion.enter,
-      curve: PlayerMotion.curveEnter,
+      duration: PlayerMotion.playMorph,
+      curve: PlayerMotion.curveEmphasis,
       child: Container(
-        width: 44,
-        height: 44,
+        width: PlayerMetrics.touchMin,
+        height: PlayerMetrics.touchMin,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: widget.tokens.onMedia.withValues(alpha: _down ? 0.18 : 0.04),
