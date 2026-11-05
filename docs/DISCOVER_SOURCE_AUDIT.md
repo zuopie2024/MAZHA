@@ -355,3 +355,24 @@ ot a function**，且 jinja2 首次渲染失败后回落路径也报同样错误
 - 定位手段（下一轮）：给 JsSpider 的 js init 包一层 try/catch 打印 e.stack，并在 drpy2 侧临时把 init_test 的每个语句单独 try/catch，直接指出第一个抛错的标识符，不再靠猜。
 
 安装包：16,987,223 B / `109D927218EAE14E2E463C2ED56C29EDA6625D580F77D62E8E2DE30830D9430E`
+
+### 9.5 P2 第一步：多订阅合并接线（第 3 轮）
+
+- lib/providers/catvod_providers.dart parsedConfigProvider 改为**合并所有已保存订阅**：当前使用的那条优先，其余按保存顺序，最多 8 条；逐条 parse 后 TvBoxConfig.merge（同 key 先到者胜、spider 取左侧非空）。
+- 单条失败**只影响它自己**：SUB merge skip <url> -> <error>，并计入 ailures；只要有一条成功就照常 pplyConfig，失败条数用 SUB merge partial N/M 失败=... 报出；全部失败才抛 FormatException('所有订阅源都解析失败：…')。
+- 删掉了旧的「当前源失败就自动切 active」逻辑——合并语义下没有意义。
+- 单测：	est/subscription_test.dart 增「多订阅合并：按顺序合并、冲突先到者胜、spider 取先到的非空」，并把 esolveSpider 的 md5 期望改成原样透传；lutter test → **10/10 通过**。
+- 真机证据（16,990,307 B / `B6F62058A5FC1E3E812DE4F35B519CDBB4372BCB93BC2035AADA1A8587E2CBFB`）：在设备上再加一条**域名已失效**的订阅 https://cdn.qiaoji8.com/tvbox.json，重启后日志
+
+  `
+  [DioExceptionType.connectionError] … Failed host lookup: 'cdn.qiaoji8.com'
+  flutter : SUB merge partial 1/2 失败=https://cdn.qiaoji8.com/tvbox.json
+  `
+
+  UI 仍显示「已订阅 48 条 · 解析耗时 901 ms」，坏订阅没有拖垮整体。
+
+### 9.6 已知缺陷（下一轮 P2 收尾）
+
+- 新增订阅失败时，它仍会被写成 ctive，列表里显示「当前使用」却没有可用配置（截图 S2_03_two_subs.png）。需要 **SourceHealth**：给每条订阅记 lastOkAt / lastError，列表按状态标色，失败项不抢占 active。
+- setItem/getItem 目前只在进程内有效，重启丢——要做成 SharedPreferences/文件持久化。
+- 站源级启停（disabledSites）与 lagsOf() 诊断尚未接。

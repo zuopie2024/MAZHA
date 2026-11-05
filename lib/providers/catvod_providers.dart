@@ -35,52 +35,68 @@ final siteRouteOfProvider = Provider.family<SiteRouteInfo?, String>((ref, key) {
 
 /// 当前选中订阅源的解析结果。没填源时是 null（界面走“去添加订阅”引导）。
 ///
-/// 「秒解析」的关键：只解析**一个**源，JSON 直接给内核，站点数立刻出来；
-/// spider jar 的下载/加载在内核里异步进行，失败也只影响需要 jar 的那些站点。
+/// 多订阅：**全部已保存的订阅都参与解析并合并**（当前使用的那条优先，`key` 冲突先到者胜），
+/// 单条失败只记日志、不影响其它订阅；只有全部失败才抛错。
+/// 「秒解析」的关键没变：合并后的 JSON 直接给内核，站点数立刻出来，
+/// spider jar 的下载/加载在内核里异步进行。
 final parsedConfigProvider = FutureProvider<ParsedConfig?>((ref) async {
-  final active = ref.watch(
-    subscriptionListProvider.select((state) => state.activeUrl),
-  );
-  if (active == null || active.trim().isEmpty) {
+  final state = ref.watch(subscriptionListProvider);
+  final active = state.activeUrl?.trim();
+  final urls = <String>[
+    if (active != null && active.isNotEmpty) active,
+    ...state.urls
+        .map((url) => url.trim())
+        .where((url) => url.isNotEmpty && url != active),
+  ].take(8).toList(growable: false);
+  if (urls.isEmpty) {
     return null;
   }
   final repository = ref.watch(catVodRepositoryProvider);
   final watch = Stopwatch()..start();
-  // 当前源挂了就自动试别的已保存源（订阅级兜底），成功后把 active 切过去
-  final candidates = <String>[
-    active,
-    ...ref.read(subscriptionListProvider).urls.where((url) => url != active),
-  ].take(4).toList();
+
+  final failures = <String, String>{};
+  TvBoxConfig? merged;
+  String? firstSource;
   try {
-    ParsedConfig? parsed;
-    Object? lastError;
-    for (final url in candidates) {
+    for (final url in urls) {
       try {
-        parsed = await repository
+        final parsed = await repository
             .parse(url)
             .timeout(const Duration(seconds: 30));
-        if (parsed.siteCount > 0) {
-          if (url != active) {
-            await ref
-                .read(subscriptionListProvider.notifier)
-                .setActive(url);
-          }
-          break;
+        if (parsed.siteCount == 0) {
+          failures[url] = '解析出 0 个站点';
+          continue;
         }
+        merged = merged == null ? parsed.config : merged.merge(parsed.config);
+        firstSource ??= url;
       } on Object catch (error) {
-        lastError = error;
+        failures[url] = '$error';
+        debugPrint('SUB merge skip $url -> $error');
       }
     }
-    if (parsed == null) {
-      throw lastError ?? const FormatException('所有订阅源都解析失败');
+    if (merged == null) {
+      throw FormatException(
+        '所有订阅源都解析失败：${failures.entries.map((e) => '${e.key} → ${e.value}').join('；')}',
+      );
     }
-    final count = await repository.applyConfig(parsed.config);
+    if (failures.isNotEmpty) {
+      debugPrint(
+        'SUB merge partial ${urls.length - failures.length}/${urls.length} '
+        '失败=${failures.keys.join(',')}',
+      );
+    }
+    final result = ParsedConfig(
+      config: merged,
+      sourceUrl: firstSource ?? urls.first,
+      elapsedMs: watch.elapsedMilliseconds,
+    );
+    final count = await repository.applyConfig(result.config);
     watch.stop();
     ref.read(lastParseProvider.notifier).set(ParseTiming(
       millis: watch.elapsedMilliseconds,
       siteCount: count,
     ));
-    return parsed;
+    return result;
   } on Object catch (error) {
     watch.stop();
     ref.read(lastParseProvider.notifier).set(ParseTiming(

@@ -62,7 +62,8 @@ void main() {
           './fty.jar;md5;3d1616',
           'https://x.com/box/m.json',
         ),
-        'https://x.com/box/fty.jar',
+        'https://x.com/box/fty.jar;md5;3d1616',
+        reason: 'md5 段必须原样交给内核，否则 jar 校验形同虚设',
       );
       expect(
         repository.resolveSpider(
@@ -74,6 +75,14 @@ void main() {
       expect(
         repository.resolveSpider('a.jar|b.jar', 'https://x.com/dir/m.json'),
         'https://x.com/dir/a.jar',
+      );
+      expect(
+        repository.resolveSpider(
+          'https://cdn/a.jar;md5;ABC123;foo;bar',
+          'https://x.com/dir/m.json',
+        ),
+        'https://cdn/a.jar;md5;ABC123',
+        reason: 'md5 后面的附加字段丢弃',
       );
     });
 
@@ -116,6 +125,26 @@ void main() {
       );
       expect(merged.sites.length, 3, reason: '同 key 只保留先到的');
       expect(merged.sites.first.name, 'AList');
+    });
+
+    test('多订阅合并：按顺序合并、冲突先到者胜、spider 取先到的非空', () {
+      final a = TvBoxConfig.fromJson({
+        'spider': 'https://cdn/a.jar;md5;aaa',
+        'sites': [
+          {'key': 'Dm84', 'name': '巴士', 'type': 3, 'api': 'csp_Dm84Guard'},
+        ],
+      });
+      final b = TvBoxConfig.fromJson({
+        'spider': 'https://cdn/b.jar',
+        'sites': [
+          {'key': 'Dm84', 'name': '巴士(重复)', 'type': 3, 'api': 'csp_Dm84Guard'},
+          {'key': '玩偶', 'name': '玩偶哥哥', 'type': 3, 'api': 'csp_WoGGGuard'},
+        ],
+      });
+      final merged = a.merge(b);
+      expect(merged.sites.map((site) => site.key), ['Dm84', '玩偶']);
+      expect(merged.sites.first.name, '巴士');
+      expect(merged.spider, 'https://cdn/a.jar;md5;aaa');
     });
   });
 
