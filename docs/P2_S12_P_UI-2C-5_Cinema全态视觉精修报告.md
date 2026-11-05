@@ -139,12 +139,21 @@
 用户在本构建上完成一次真实合盖，全程未重启 App、未改 `wm size`：
 
 ```
+12:49:39.705 PLAYER window w=368 h=905 orient=portrait phys=368x905 posture=UNKNOWN(window-manager)@no-folding-feature layout=A(folded-heuristic) rail=0 hinge=no-usable-hinge
+12:49:39.970 PLAYER save pos=82618 dur=206571
+12:50:29.372 PLAYER save pos=4224 dur=206571   （点「重播」后从 0 重新推进）
+```
+
+折叠前的中间态（同一采集窗口）：
+
+```
 PLAYER window w=707 h=822 portrait phys=707x822 posture=HALF_OPEN(window-manager) layout=C(window-fallback) rail=0
 PLAYER posture UNKNOWN src=window-manager features=0 max=707x822 disp=0 onLargest=null displays=1 hinge=-
 PLAYER window w=707 h=822 portrait phys=707x822 posture=UNKNOWN(window-manager)@no-folding-feature layout=C(window-fallback)
-PLAYER window w=368 h=905 portrait phys=368x905 posture=UNKNOWN(window-manager)@no-folding-feature layout=A(folded-heuristic) rail=0 hinge=no-usable-hinge
 ```
 
+会话连续性复核（带时间戳）：`page create` / `stage create` 均发生在 **12:42:17.637**（进入播放页时），
+折叠发生在 **12:49:39.705**，其后到 12:50:29 无任何 `stage create` / `stage dispose`。
 | 字段 | 合盖后取值 | 说明 |
 |---|---|---|
 | 窗口 | 368×905dp / portrait | 外屏真实尺寸 |
