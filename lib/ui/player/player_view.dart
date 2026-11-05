@@ -36,6 +36,7 @@ part 'layouts/player_landscape_layout.dart';
 part 'layouts/player_portrait_layout.dart';
 part 'layouts/player_split_layout.dart';
 part 'panels/player_episodes_sheet.dart';
+part 'panels/player_option_sheets.dart';
 part 'widgets/player_bottom_controls.dart';
 part 'widgets/player_buffering_pill.dart';
 part 'widgets/player_center_controls.dart';

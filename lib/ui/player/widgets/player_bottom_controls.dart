@@ -154,6 +154,8 @@ class PlayerCinematicBottomBar extends StatelessWidget {
     required this.onSeek,
     required this.onSpeedSelected,
     required this.onOpenEpisodes,
+    required this.onOpenLines,
+    required this.onOpenMore,
     required this.onToggleFullscreen,
     this.hingeGutter = 0,
   });
@@ -175,6 +177,8 @@ class PlayerCinematicBottomBar extends StatelessWidget {
   final ValueChanged<Duration> onSeek;
   final ValueChanged<double> onSpeedSelected;
   final VoidCallback onOpenEpisodes;
+  final VoidCallback onOpenLines;
+  final VoidCallback onOpenMore;
   final VoidCallback onToggleFullscreen;
 
   /// 有真实折叠特征时让底栏避开折痕。
@@ -250,7 +254,7 @@ class PlayerCinematicBottomBar extends StatelessWidget {
                   _CinemaChip(
                     label: '线路 · $flag',
                     tokens: tokens,
-                    onPressed: onOpenEpisodes,
+                    onPressed: onOpenLines,
                   ),
                   if (episodeCount > 0) ...<Widget>[
                     const SizedBox(width: 8),
@@ -289,6 +293,13 @@ class PlayerCinematicBottomBar extends StatelessWidget {
                     ],
                   ),
                   const Spacer(),
+                  _CinemaIconAction(
+                    icon: Icons.more_horiz_rounded,
+                    tokens: tokens,
+                    tooltip: '更多',
+                    onPressed: onOpenMore,
+                  ),
+                  const SizedBox(width: 8),
                   _CinemaIconAction(
                     icon: Icons.fullscreen_rounded,
                     tokens: tokens,

@@ -15,6 +15,8 @@ class PlayerStatusOverlay extends StatelessWidget {
     required this.title,
     required this.onReplay,
     required this.onBack,
+    this.hasNext = false,
+    this.onNext,
   });
 
   final PlayerPhase phase;
@@ -22,6 +24,10 @@ class PlayerStatusOverlay extends StatelessWidget {
   final String title;
   final VoidCallback onReplay;
   final VoidCallback onBack;
+
+  /// 结束态：真实存在下一集时显示「下一集」，否则只有「重播」。
+  final bool hasNext;
+  final VoidCallback? onNext;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +42,12 @@ class PlayerStatusOverlay extends StatelessWidget {
         onBack: onBack,
         dense: true,
       ),
-      PlayerPhase.ended => PlayerEndedView(title: title, onReplay: onReplay),
+      PlayerPhase.ended => PlayerEndedView(
+        title: title,
+        hasNext: hasNext,
+        onNext: onNext,
+        onReplay: onReplay,
+      ),
       PlayerPhase.initializing || PlayerPhase.playing || PlayerPhase.paused => null,
     };
 

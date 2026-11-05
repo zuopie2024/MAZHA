@@ -17,7 +17,9 @@ class PlayerTopBar extends StatelessWidget {
     required this.onBack,
     required this.onCycleAspect,
     required this.onOpenEpisodes,
+    required this.onOpenLines,
     required this.onToggleLock,
+    this.lineLabel = '',
     this.hingeGutter = 0,
   });
 
@@ -38,7 +40,11 @@ class PlayerTopBar extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onCycleAspect;
   final VoidCallback onOpenEpisodes;
+  final VoidCallback onOpenLines;
   final VoidCallback onToggleLock;
+
+  /// 当前线路名（真实 `EpisodeGroup.flag`）；空串则不显示线路入口。
+  final String lineLabel;
 
   /// 铰链沟槽：有真实折叠特征时让控制层避开折痕。
   final double hingeGutter;
@@ -125,19 +131,12 @@ class PlayerTopBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
+              // 选集 / 线路 只在底部控制条出现一次，顶栏不再重复（UI-2C-6 统一裁定）。
               _CinemaChip(
                 label: aspectLabel,
                 tokens: tokens,
                 onPressed: onCycleAspect,
               ),
-              if (episodeCount > 0) ...<Widget>[
-                const SizedBox(width: 8),
-                _CinemaChip(
-                  label: '选集 · $episodeCount',
-                  tokens: tokens,
-                  onPressed: onOpenEpisodes,
-                ),
-              ],
               const SizedBox(width: 8),
               _CinemaIconButton(
                 icon: Icons.lock_open_rounded,
@@ -159,14 +158,20 @@ class _CinemaChip extends StatelessWidget {
     required this.label,
     required this.tokens,
     required this.onPressed,
+    this.onPanel = false,
   });
 
   final String label;
   final PlayerTokens tokens;
   final VoidCallback onPressed;
 
+  /// true 时按「信息面板」配色：胶囊底色与文字都取自 `onPanel`，
+  /// 浅色主题下才不会出现白底白字（UI-2C-6 深浅主题统一裁定）。
+  final bool onPanel;
+
   @override
   Widget build(BuildContext context) {
+    final Color foreground = onPanel ? tokens.onPanel : tokens.onMedia;
     return Semantics(
       button: true,
       label: label,
@@ -181,14 +186,14 @@ class _CinemaChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
           decoration: ShapeDecoration(
-            color: tokens.onMedia.withValues(alpha: 0.12),
+            color: foreground.withValues(alpha: 0.12),
             shape: const StadiumBorder(),
           ),
           child: Text(
             label,
             style: AppTextStyle.caption1
                 .of(context, emphasized: true)
-                .copyWith(color: tokens.onMedia),
+                .copyWith(color: foreground),
           ),
         ),
       ),

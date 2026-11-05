@@ -38,9 +38,13 @@ class PlayerLandscapeLayout extends StatelessWidget {
     required this.onSpeedSelected,
     required this.onCycleAspect,
     required this.onOpenEpisodes,
+    required this.onOpenLines,
+    required this.onOpenMore,
     required this.onToggleLock,
     required this.onToggleFullscreen,
     required this.onReplay,
+    required this.hasNext,
+    required this.onNext,
   });
 
   /// 真实窗口信息（B 态只用到铰链沟槽与是否折叠横屏）。
@@ -78,9 +82,15 @@ class PlayerLandscapeLayout extends StatelessWidget {
   final ValueChanged<double> onSpeedSelected;
   final VoidCallback onCycleAspect;
   final VoidCallback onOpenEpisodes;
+  final VoidCallback onOpenLines;
+  final VoidCallback onOpenMore;
   final VoidCallback onToggleLock;
   final VoidCallback onToggleFullscreen;
   final VoidCallback onReplay;
+
+  /// 播放结束态只提供「下一集（真实存在时）+ 重播」。
+  final bool hasNext;
+  final VoidCallback onNext;
 
   /// 失败/结束时控制层必须还能出来，否则用户被卡在画面里。
   bool get _persistent =>
@@ -144,6 +154,8 @@ class PlayerLandscapeLayout extends StatelessWidget {
               onBack: onBack,
               onCycleAspect: onCycleAspect,
               onOpenEpisodes: onOpenEpisodes,
+              onOpenLines: onOpenLines,
+              lineLabel: flag,
               onToggleLock: onToggleLock,
             ),
           ),
@@ -216,6 +228,8 @@ class PlayerLandscapeLayout extends StatelessWidget {
                 onSeek: onSeekCommit,
                 onSpeedSelected: onSpeedSelected,
                 onOpenEpisodes: onOpenEpisodes,
+                onOpenLines: onOpenLines,
+                onOpenMore: onOpenMore,
                 onToggleFullscreen: onToggleFullscreen,
               ),
             ),
@@ -229,6 +243,8 @@ class PlayerLandscapeLayout extends StatelessWidget {
           title: title,
           onReplay: onReplay,
           onBack: onBack,
+          hasNext: hasNext,
+          onNext: onNext,
         ),
       ],
     );

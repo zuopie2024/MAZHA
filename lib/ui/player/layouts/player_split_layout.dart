@@ -43,8 +43,12 @@ class PlayerSplitLayout extends StatelessWidget {
     required this.onSelectEpisode,
     required this.onFlagSelected,
     required this.onOpenEpisodes,
+    required this.onOpenLines,
+    required this.onOpenMore,
     required this.onToggleLock,
     required this.onReplay,
+    required this.hasNext,
+    required this.onNext,
   });
 
   final PlayerWindowInfo window;
@@ -82,8 +86,12 @@ class PlayerSplitLayout extends StatelessWidget {
   final void Function(String flag, Episode episode) onSelectEpisode;
   final ValueChanged<String> onFlagSelected;
   final VoidCallback onOpenEpisodes;
+  final VoidCallback onOpenLines;
+  final VoidCallback onOpenMore;
   final VoidCallback onToggleLock;
   final VoidCallback onReplay;
+  final bool hasNext;
+  final VoidCallback onNext;
 
   int get _episodeCount {
     for (final EpisodeGroup group in groups) {
@@ -120,9 +128,13 @@ class PlayerSplitLayout extends StatelessWidget {
       onCycleAspect: onCycleAspect,
       // D 态：选集不弹面板，而是收起 / 推入右侧信息区（原则 3）。
       onOpenEpisodes: railVisible ? onToggleRail : onOpenEpisodes,
+      onOpenLines: onOpenLines,
+      onOpenMore: onOpenMore,
       onToggleLock: onToggleLock,
       onToggleFullscreen: onToggleFullscreen,
       onReplay: onReplay,
+      hasNext: hasNext,
+      onNext: onNext,
     );
   }
 

@@ -73,7 +73,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   bool _fullscreen = false;
 
   /// UI-2C-6-2：D 态侧栏展开状态；进全屏时收起，退全屏恢复。
-  bool _railOpen = true;
+  /// D 态默认干净观影：信息区/侧栏要用户主动打开（UI-2C-6 统一裁定）。
+  bool _railOpen = false;
   bool? _railBeforeFullscreen;
   double _speedBeforeBoost = 1;
   double _brightness = 1; // 1 = 正常，0.2 = 最暗（遮罩）
@@ -744,57 +745,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     }
     // 侧栏 / 全屏日志要打印真实档位，因此无条件缓存最近一次窗口信息。
     _lastWindow = window;
-    return PlayerGestureLayer(
-      onTap: () {
-        if (_locked) {
-          setState(() => _showControls = !_showControls);
-          return;
-        }
-        setState(() => _showControls = !_showControls);
-        _scheduleHide();
-      },
-      onDoubleTap: _togglePlay,
-      onLongPressStart: _startBoost,
-      onLongPressEnd: _stopBoost,
-      onHorizontalDragUpdate: (details) {
-        if (!_ready) {
-          return;
-        }
-        final delta = details.primaryDelta ?? 0;
-        final base = _seekPreview ?? _facade.snapshot.value.position;
-        final next = base + Duration(milliseconds: (delta * 400).round());
-        final clamped = next < Duration.zero
-            ? Duration.zero
-            : (next > _mediaDuration ? _mediaDuration : next);
-        setState(() {
-          _seekPreview = clamped;
-          _showControls = true;
-        });
-      },
-      onHorizontalDragEnd: () {
-        final target = _seekPreview;
-        if (target != null) {
-          unawaited(Haptics.tap());
-          _facade.seekTo(target);
-        }
-        setState(() => _seekPreview = null);
-        _scheduleHide();
-      },
-      onVerticalDragUpdate: (details) {
-        final dy = -(details.primaryDelta ?? 0);
-        final isLeft = (details.localPosition.dx < MediaQuery.sizeOf(context).width / 2);
-        setState(() {
-          if (isLeft) {
-            _brightness = (_brightness + dy / 300).clamp(0.2, 1.0);
-          } else {
-            _volume = (_volume + dy / 300).clamp(0.0, 1.0);
-            _facade.setVolume(_volume);
-          }
-          _showControls = true;
-        });
-      },
-      onVerticalDragEnd: _scheduleHide,
-      child: AnimatedSwitcher(
+    // 手势层只包住视频画面（见 `_withGestures`）：信息区 / 面板入口的按钮
+    // 不能被页级手势吞掉，否则点「选集 / 线路 / 更多」只会切换控制层显隐。
+    return AnimatedSwitcher(
         // 窗口 A/B/C/D 切换：只做一次短淡入，不缩放整幅画面，
         // 避免「换窗口时画面跳一下」；播放会话由 stage 持有，天然不重建。
         duration: PlayerMotion.window,
@@ -817,7 +770,63 @@ class PlayerStageState extends ConsumerState<PlayerStage>
             PlayerLayoutState.expandedPortrait => _portraitStage(window),
           },
         ),
-      ),
+    );
+  }
+
+  /// 视频手势层：单击唤出/收起控制层、双击播放暂停、长按临时倍速、
+  /// 横滑预览进度、竖滑左亮度右音量。**只包视频画面**，不覆盖信息区与面板入口，
+  /// 否则那些按钮的点击会被页级手势抢走（UI-2C-6 统一收口时发现的真实缺陷）。
+  Widget _withGestures(Widget video) {
+    return PlayerGestureLayer(
+      onTap: () {
+        setState(() => _showControls = !_showControls);
+        if (!_locked) {
+          _scheduleHide();
+        }
+      },
+      onDoubleTap: _togglePlay,
+      onLongPressStart: _startBoost,
+      onLongPressEnd: _stopBoost,
+      onHorizontalDragUpdate: (DragUpdateDetails details) {
+        if (!_ready) {
+          return;
+        }
+        final double delta = details.primaryDelta ?? 0;
+        final Duration base = _seekPreview ?? _facade.snapshot.value.position;
+        final Duration next =
+            base + Duration(milliseconds: (delta * 400).round());
+        final Duration clamped = next < Duration.zero
+            ? Duration.zero
+            : (next > _mediaDuration ? _mediaDuration : next);
+        setState(() {
+          _seekPreview = clamped;
+          _showControls = true;
+        });
+      },
+      onHorizontalDragEnd: () {
+        final Duration? target = _seekPreview;
+        if (target != null) {
+          unawaited(Haptics.tap());
+          _facade.seekTo(target);
+        }
+        setState(() => _seekPreview = null);
+        _scheduleHide();
+      },
+      onVerticalDragUpdate: (DragUpdateDetails details) {
+        final double dy = -(details.primaryDelta ?? 0);
+        final bool isLeft = details.localPosition.dx < context.size!.width / 2;
+        setState(() {
+          if (isLeft) {
+            _brightness = (_brightness + dy / 300).clamp(0.2, 1.0);
+          } else {
+            _volume = (_volume + dy / 300).clamp(0.0, 1.0);
+            _facade.setVolume(_volume);
+          }
+          _showControls = true;
+        });
+      },
+      onVerticalDragEnd: _scheduleHide,
+      child: video,
     );
   }
 
@@ -941,13 +950,15 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       valueListenable: _facade.aspectMode,
       builder: (context, mode, _) => PlayerLandscapeLayout(
         window: window,
-        video: PlayerVideoSurface(
-          controller: _facade.controller,
-          aspectMode: mode,
-          mediaAspect: _mediaAspect,
-          videoSize: _videoSize,
-          ready: _ready,
-          brightness: _brightness,
+        video: _withGestures(
+          PlayerVideoSurface(
+            controller: _facade.controller,
+            aspectMode: mode,
+            mediaAspect: _mediaAspect,
+            videoSize: _videoSize,
+            ready: _ready,
+            brightness: _brightness,
+          ),
         ),
         controlsVisible: _showControls,
         locked: _locked,
@@ -975,6 +986,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         onSpeedSelected: _setSpeed,
         onCycleAspect: _cycleAspect,
         onOpenEpisodes: _openEpisodes,
+        onOpenLines: _openLines,
+        onOpenMore: _openMore,
+        hasNext: _hasNext,
+        onNext: _playNext,
         onToggleLock: () {
           unawaited(Haptics.select());
           setState(() => _locked = !_locked);
@@ -1017,13 +1032,15 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       builder: (BuildContext context, PlayerAspectMode mode, _) =>
           PlayerPortraitLayout(
         window: window,
-        video: PlayerVideoSurface(
-          controller: _facade.controller,
-          aspectMode: mode,
-          mediaAspect: _mediaAspect,
-          videoSize: _videoSize,
-          ready: _ready,
-          brightness: _brightness,
+        video: _withGestures(
+          PlayerVideoSurface(
+            controller: _facade.controller,
+            aspectMode: mode,
+            mediaAspect: _mediaAspect,
+            videoSize: _videoSize,
+            ready: _ready,
+            brightness: _brightness,
+          ),
         ),
         aspectRatio: _effectiveAspect,
         snapshot: _facade.snapshot,
@@ -1060,6 +1077,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         onSelectEpisode: _onGridSelect,
         onFlagSelected: _switchLine,
         onOpenEpisodes: _openEpisodes,
+        onOpenLines: _openLines,
+        onOpenMore: _openMore,
+        hasNext: _hasNext,
+        onNext: _playNext,
         onToggleLock: _toggleLock,
         onReplay: _replay,
       ),
@@ -1073,13 +1094,15 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       builder: (BuildContext context, PlayerAspectMode mode, _) =>
           PlayerSplitLayout(
         window: window,
-        video: PlayerVideoSurface(
-          controller: _facade.controller,
-          aspectMode: mode,
-          mediaAspect: _mediaAspect,
-          videoSize: _videoSize,
-          ready: _ready,
-          brightness: _brightness,
+        video: _withGestures(
+          PlayerVideoSurface(
+            controller: _facade.controller,
+            aspectMode: mode,
+            mediaAspect: _mediaAspect,
+            videoSize: _videoSize,
+            ready: _ready,
+            brightness: _brightness,
+          ),
         ),
         snapshot: _facade.snapshot,
         preview: _seekPreview,
@@ -1109,6 +1132,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         onSelectEpisode: _onGridSelect,
         onFlagSelected: _switchLine,
         onOpenEpisodes: _openEpisodes,
+        onOpenLines: _openLines,
+        onOpenMore: _openMore,
+        hasNext: _hasNext,
+        onNext: _playNext,
         onToggleLock: _toggleLock,
         onReplay: _replay,
       ),
@@ -1137,6 +1164,98 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     unawaited(Haptics.tap());
     _facade.seekTo(Duration.zero);
     _facade.play();
+  }
+
+  /// 线路面板：只列真实线路与当前选中，切换走既有 `_switchLine`。
+  Future<void> _openLines() async {
+    unawaited(Haptics.tap());
+    final String? flag = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      sheetAnimationStyle: const AnimationStyle(
+        duration: PlayerMotion.sheetIn,
+        reverseDuration: PlayerMotion.sheetOut,
+        curve: PlayerMotion.curveSheet,
+        reverseCurve: PlayerMotion.curveExit,
+      ),
+      builder: (BuildContext sheetContext) => PlayerLinesSheet(
+        groups: _groups,
+        currentFlag: widget.flag,
+      ),
+    );
+    if (!mounted || flag == null || flag == widget.flag) {
+      return;
+    }
+    _switchLine(flag);
+  }
+
+  /// 更多面板：比例与倍速走真实接口；音轨/字幕/解码/HDR 没有内核接口，如实标未知。
+  Future<void> _openMore() async {
+    unawaited(Haptics.tap());
+    final PlayerSnapshot snap = _facade.snapshot.value;
+    final _MoreResult? result = await showModalBottomSheet<_MoreResult>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      sheetAnimationStyle: const AnimationStyle(
+        duration: PlayerMotion.sheetIn,
+        reverseDuration: PlayerMotion.sheetOut,
+        curve: PlayerMotion.curveSheet,
+        reverseCurve: PlayerMotion.curveExit,
+      ),
+      builder: (BuildContext sheetContext) => PlayerMoreSheet(
+        aspectMode: _facade.aspectMode.value,
+        aspectLabels: _aspectLabels,
+        speed: snap.playbackSpeed,
+        host: Uri.tryParse(widget.url)?.host ?? '',
+        duration: snap.duration,
+        mediaAspect: _mediaAspect,
+        buffered: snap.bufferFraction,
+      ),
+    );
+    if (!mounted || result == null) {
+      return;
+    }
+    final PlayerAspectMode? aspect = result.aspect;
+    if (aspect != null) {
+      await _facade.setAspectMode(aspect);
+    }
+    final double? speed = result.speed;
+    if (speed != null) {
+      await _setSpeed(speed);
+    }
+  }
+
+  /// 当前线路里真实的下一集（按 episodeId 定位，不猜不拼）。
+  Episode? get _nextEpisode {
+    for (final EpisodeGroup group in _groups) {
+      if (group.flag != widget.flag) {
+        continue;
+      }
+      final List<Episode> episodes = group.episodes;
+      final int index = episodes.indexWhere(
+        (Episode episode) => episode.url == widget.episodeId,
+      );
+      if (index >= 0 && index + 1 < episodes.length) {
+        return episodes[index + 1];
+      }
+      return null;
+    }
+    return null;
+  }
+
+  bool get _hasNext => _nextEpisode != null;
+
+  /// 结束态的「下一集」：只在真实存在时被调用。
+  void _playNext() {
+    final Episode? next = _nextEpisode;
+    if (next == null) {
+      return;
+    }
+    unawaited(Haptics.tap());
+    debugPrint('PLAYER next id.len=${next.url.length} flag=${widget.flag}');
+    widget.onSwitchEpisode(widget.flag, next);
   }
 
   /// 剧集网格点选：走页面已有的切集链路（真实 episodeId）。

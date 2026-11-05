@@ -45,8 +45,12 @@ class PlayerPortraitLayout extends StatelessWidget {
     required this.onSelectEpisode,
     required this.onFlagSelected,
     required this.onOpenEpisodes,
+    required this.onOpenLines,
+    required this.onOpenMore,
     required this.onToggleLock,
     required this.onReplay,
+    required this.hasNext,
+    required this.onNext,
   });
 
   final PlayerWindowInfo window;
@@ -96,8 +100,12 @@ class PlayerPortraitLayout extends StatelessWidget {
   final void Function(String flag, Episode episode) onSelectEpisode;
   final ValueChanged<String> onFlagSelected;
   final VoidCallback onOpenEpisodes;
+  final VoidCallback onOpenLines;
+  final VoidCallback onOpenMore;
   final VoidCallback onToggleLock;
   final VoidCallback onReplay;
+  final bool hasNext;
+  final VoidCallback onNext;
 
   /// 失败/结束时控制层必须还能出来，否则用户被卡在画面里。
   bool get _persistent =>
@@ -184,6 +192,8 @@ class PlayerPortraitLayout extends StatelessWidget {
                           onBack: onBack,
                           onCycleAspect: onCycleAspect,
                           onOpenEpisodes: onOpenEpisodes,
+                          onOpenLines: onOpenLines,
+                          lineLabel: flag,
                           onToggleLock: onToggleLock,
                         ),
                       ),
@@ -252,6 +262,7 @@ class PlayerPortraitLayout extends StatelessWidget {
                             onPreview: onPreview,
                             onSeek: onSeek,
                             onSpeedSelected: onSpeedSelected,
+                            onOpenMore: onOpenMore,
                             onToggleFullscreen: onToggleFullscreen,
                           ),
                         ),
@@ -265,6 +276,8 @@ class PlayerPortraitLayout extends StatelessWidget {
                       title: title,
                       onReplay: onReplay,
                       onBack: onBack,
+                      hasNext: hasNext,
+                      onNext: onNext,
                     ),
                   ],
                 ),
@@ -272,7 +285,8 @@ class PlayerPortraitLayout extends StatelessWidget {
             ),
           ),
 
-          // ② 信息区 + 真实剧集网格：可滚动，不压在画面上、不重复播放控件。
+          // ② 信息区：片名 / 副标题 / 简介 + 选集·线路·更多 入口。
+          //    UI-2C-6 统一裁定：默认不常驻剧集网格与线路列表，一律走面板主动打开。
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 14, 24, 16),
@@ -282,18 +296,18 @@ class PlayerPortraitLayout extends StatelessWidget {
                   episodeName: subtitle,
                   subtitle: subtitle,
                   synopsis: synopsis,
-                  groups: groups,
+                  // 线路切换走「线路」面板，信息区不再常驻线路列表。
+                  groups: const <EpisodeGroup>[],
                   currentFlag: flag,
                   onFlagSelected: onFlagSelected,
                 ),
-                const SizedBox(height: 18),
-                PlayerEpisodeGrid(
-                  groups: groups,
-                  currentFlag: flag,
-                  currentEpisodeId: currentEpisodeId,
-                  watches: watches,
-                  onSelect: onSelectEpisode,
-                  onFlagSelected: onFlagSelected,
+                const SizedBox(height: 14),
+                _PortraitEntryRow(
+                  tokens: tokens,
+                  episodeCount: _episodeCount,
+                  lineLabel: flag,
+                  onOpenEpisodes: onOpenEpisodes,
+                  onOpenLines: onOpenLines,
                 ),
               ],
             ),
@@ -327,7 +341,9 @@ class _PortraitTopBar extends StatelessWidget {
     required this.onBack,
     required this.onCycleAspect,
     required this.onOpenEpisodes,
+    required this.onOpenLines,
     required this.onToggleLock,
+    this.lineLabel = '',
   });
 
   final String title;
@@ -339,7 +355,11 @@ class _PortraitTopBar extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onCycleAspect;
   final VoidCallback onOpenEpisodes;
+  final VoidCallback onOpenLines;
   final VoidCallback onToggleLock;
+
+  /// 当前线路名（真实 `EpisodeGroup.flag`），空则不出线路胶囊。
+  final String lineLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -434,6 +454,14 @@ class _PortraitTopBar extends StatelessWidget {
                 tokens: tokens,
                 onPressed: onCycleAspect,
               ),
+              if (lineLabel.isNotEmpty) ...<Widget>[
+                const SizedBox(width: 8),
+                _CinemaChip(
+                  label: '线路 · $lineLabel',
+                  tokens: tokens,
+                  onPressed: onOpenLines,
+                ),
+              ],
               if (episodeCount > 0) ...<Widget>[
                 const SizedBox(width: 8),
                 _CinemaChip(
@@ -473,6 +501,7 @@ class _PortraitBottomBar extends StatelessWidget {
     required this.onPreview,
     required this.onSeek,
     required this.onSpeedSelected,
+    required this.onOpenMore,
     required this.onToggleFullscreen,
   });
 
@@ -489,6 +518,7 @@ class _PortraitBottomBar extends StatelessWidget {
   final ValueChanged<Duration> onPreview;
   final ValueChanged<Duration> onSeek;
   final ValueChanged<double> onSpeedSelected;
+  final VoidCallback onOpenMore;
   final VoidCallback onToggleFullscreen;
 
   static const List<double> _speeds = <double>[0.5, 0.75, 1, 1.25, 1.5, 2, 3];
@@ -585,6 +615,13 @@ class _PortraitBottomBar extends StatelessWidget {
                 ),
                 const Spacer(),
                 _CinemaIconAction(
+                  icon: Icons.more_horiz_rounded,
+                  tokens: tokens,
+                  tooltip: '更多',
+                  onPressed: onOpenMore,
+                ),
+                const SizedBox(width: 8),
+                _CinemaIconAction(
                   icon: Icons.fullscreen_rounded,
                   tokens: tokens,
                   tooltip: '全屏',
@@ -595,6 +632,51 @@ class _PortraitBottomBar extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// C 态信息区的入口行：选集 / 线路，都指向真实面板。
+/// 「更多」只保留在控制层一处（UI-2C-6 去重要求），避免同一入口重复出现。
+class _PortraitEntryRow extends StatelessWidget {
+  const _PortraitEntryRow({
+    required this.tokens,
+    required this.episodeCount,
+    required this.lineLabel,
+    required this.onOpenEpisodes,
+    required this.onOpenLines,
+  });
+
+  final PlayerTokens tokens;
+  final int episodeCount;
+  final String lineLabel;
+  final VoidCallback onOpenEpisodes;
+  final VoidCallback onOpenLines;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: PlayerMetrics.gapS,
+      runSpacing: PlayerMetrics.gapS,
+      children: <Widget>[
+        IntrinsicWidth(
+          child: _CinemaChip(
+            label: episodeCount > 0 ? '选集 · $episodeCount' : '选集',
+            tokens: tokens,
+            onPanel: true,
+            onPressed: onOpenEpisodes,
+          ),
+        ),
+        if (lineLabel.isNotEmpty)
+          IntrinsicWidth(
+            child: _CinemaChip(
+              label: '线路 · $lineLabel',
+              tokens: tokens,
+              onPanel: true,
+              onPressed: onOpenLines,
+            ),
+          ),
+      ],
     );
   }
 }
