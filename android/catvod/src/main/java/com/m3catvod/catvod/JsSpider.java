@@ -183,6 +183,24 @@ final class JsSpider extends Spider {
             return null;
         }));
         js.set("local", local);
+
+        // drpy2 的 init_test() 会打这几项，缺一个就整段 `not a function`。
+        // 本机没有内置代理服务，如实返回「未启用」，而不是伪造一个地址。
+        js.set("getProxyUrl", fn((JavaCallback) (thisObj, args) -> ""));
+        js.set("getProxy", fn((JavaCallback) (thisObj, args) -> false));
+        // 跨会话存储：先兜进程内 map（同一 run 内读写一致），落盘交给 P2 的持久化层。
+        js.set("setItem", fn((JavaCallback) (thisObj, args) -> {
+            if (argc(args) > 1) {
+                localStore.put("item:" + arg(args, 0), arg(args, 1));
+            }
+            return null;
+        }));
+        js.set("getItem", fn((JavaCallback) (thisObj, args) ->
+                localStore.getOrDefault("item:" + arg(args, 0), "")));
+        js.set("ocr", fn((JavaCallback) (thisObj, args) -> {
+            Log.w(TAG, "ocr 未接入（无识别服务），返回空串");
+            return "";
+        }));
     }
 
     private JSFunction fn(JavaCallback callback) {

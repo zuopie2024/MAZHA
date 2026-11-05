@@ -347,3 +347,11 @@ DexClassLoader … zip file "/data/user/0/com.m3catvod/files/catvod/fallback-spi
 - P3：播放地址可播放性校验（Range/Content-Type/Referer）。
 - 阶段 D：玩偶 + Quark 原生扫码端到端。
 
+### 9.4 追加：drpy2 宿主函数补齐（第 2 轮）
+
+- JsSpider.installHost 新增 getProxyUrl()（返回空串：本机无内置代理）、getProxy()（false）、setItem/getItem（进程内 map，落盘留 P2）、ocr()（无识别服务，返回空并打日志）。
+- 效果：js init(rule) done 仍然通过、home 仍返回真实分类；但 **init_test 依旧报 
+ot a function**，且 jinja2 首次渲染失败后回落路径也报同样错误——说明缺的不是 getProxyUrl，而是模块作用域里的另一个符号。
+- 定位手段（下一轮）：给 JsSpider 的 js init 包一层 try/catch 打印 e.stack，并在 drpy2 侧临时把 init_test 的每个语句单独 try/catch，直接指出第一个抛错的标识符，不再靠猜。
+
+安装包：16,987,223 B / `109D927218EAE14E2E463C2ED56C29EDA6625D580F77D62E8E2DE30830D9430E`
