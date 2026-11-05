@@ -541,3 +541,18 @@ QUARK play failed: 分享文件没能转存到你的网盘（转存已提交，�
 **本轮新增能力**：站源逐站启停（301d8a0，真机 PASS）、播放失败文案去框架前缀（3d8744e）。
 
 **仍欠**：夸克分享转存（协议层签名，errno=10001 / errno=-999）、/oauth/code 轮询 400、P3 阻断态（缺好坏线路对照样本）、drpy2 jinja 渲染。
+## 9.16 夸克分享接口域名纠正（本轮）
+
+**改动**：`android/app/src/main/kotlin/com/m3catvod/QuarkTvAuth.kt` 新增 `SHARE = "https://drive.quark.cn/1/clouddrive"` 与顶层 `commonQ()`（`pr=ucpro&fr=pc&uc_param_str=&__t=<millis>&__dt=1000`），把 `share/sharepage/token|detail|save|download` 四处从 `\` 改到 `\` 并补默认参数。
+
+**依据**：夸克官方把「文件类」与「分享类」接口分在两个域名（`drive-pc.quark.cn` / `drive.quark.cn`），且所有请求默认携带 `__t`/`__dt`；此前我们四个分享接口全部发到 drive-pc，服务端判签名不通过。
+
+**真机结果（SM-W9025，夸克账号 LIANGMINGQI）**：
+
+| 阶段 | 改前 | 改后 |
+| --- | --- | --- |
+| `/share/sharepage/token` | `errno=10001 签名验证失败，禁止访问` | `http=200 code=0 errno=-999 msg=ok` |
+| `/share/sharepage/detail` | `errno=10001` | `http=200 code=0 errno=-999` |
+| `/share/sharepage/save` | `errno=-999` 且不落盘 | `errno=-999` 且不落盘（未变化） |
+
+**结论**：签名错误（10001）已消除，说明域名拆分是对的；现在四个接口统一返回 `errno=-999`（服务端不接受该请求语义/风控），转存仍不落盘、玩偶 Quark 线路仍不能播。下一步需要比对浏览器真实请求的完整头与 body（重点是 `cookie` 中 `__puus` 是否随分享域发送、`fid_token_list` 取值来源），再决定是否继续攻这条链路。

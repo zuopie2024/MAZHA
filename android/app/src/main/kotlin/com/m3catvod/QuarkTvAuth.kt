@@ -49,6 +49,13 @@ object QuarkTvAuth {
 
     /** PC 网盘接口（另一套认证：Cookie `__puus`/`__pus`，与 TV 的 access_token 无关）。 */
     private const val PC = "https://drive-pc.quark.cn/1/clouddrive"
+
+    /**
+     * 分享类接口走独立域名（官方 PC 页面也是分开的）：share/sharepage 系列发到 drive-pc 会被判
+     * 「签名验证失败，禁止访问」(errno=10001)，转存则静默回 errno=-999。
+     */
+    private const val SHARE = "https://drive.quark.cn/1/clouddrive"
+
     private const val PC_UA =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
             "Chrome/131.0.0.0 Safari/537.36"
@@ -384,7 +391,7 @@ object QuarkTvAuth {
             "Origin" to "https://pan.quark.cn",
             "Referer" to "https://pan.quark.cn/list",
         )
-        val (c1, t1) = httpCall("POST", "$PC/share/sharepage/token?pr=ucpro&fr=pc", h,
+        val (c1, t1) = httpCall("POST", "$SHARE/share/sharepage/token?${commonQ()}", h,
             """{"pwd_id":"$pwdId","passcode":""}""")
         Log.i(TAG, "SHARE token http=$c1 ${briefJson(t1)}")
         val stoken = runCatching {
@@ -393,7 +400,7 @@ object QuarkTvAuth {
         val files = ArrayList<JSONObject>()
         fun walk(pdir: String, depth: Int) {
             if (depth > 2 || stoken.isEmpty()) return
-            val u = "$PC/share/sharepage/detail?pr=ucpro&fr=pc&pwd_id=$pwdId" +
+            val u = "$SHARE/share/sharepage/detail?${commonQ()}&pwd_id=$pwdId" +
                 "&stoken=${url(stoken)}&pdir_fid=$pdir&force=0&_page=1&_size=200&ver=2"
             val (c2, t2) = httpCall("GET", u, h, null)
             Log.i(TAG, "SHARE detail pdir=$pdir http=$c2 ${briefJson(t2)}")
@@ -488,7 +495,7 @@ object QuarkTvAuth {
         val saveBody = """{"fid_list":["$fid"],"fid_token_list":["$ftoken"],""" +
             """"to_pdir_fid":"0","pwd_id":"$pwdId","stoken":"$stoken","pdir_fid":"0","scene":"link"}"""
         probeSharePlayback(pwdId, stoken, fid, h)
-        val (c3, t3) = httpCall("POST", "$PC/share/sharepage/save?pr=ucpro&fr=pc", h, saveBody)
+        val (c3, t3) = httpCall("POST", "$SHARE/share/sharepage/save?${commonQ()}", h, saveBody)
         Log.i(TAG, "SHARE save http=$c3 ${briefJson(t3)}")
         val j3 = runCatching { JSONObject(t3) }.getOrNull()
         if (j3 == null || j3.optInt("code", -1) != 0) {
@@ -562,7 +569,7 @@ object QuarkTvAuth {
             try {
                 val body = """{"fids":["$fid"],"pwd_id":"$pwdId","stoken":"$stoken"}"""
                 val (c, t) = httpCall(
-                    "POST", "$PC/share/sharepage/download?pr=ucpro&fr=pc", h, body
+                    "POST", "$SHARE/share/sharepage/download?${commonQ()}", h, body
                 )
                 Log.i(TAG, "SPD share http=$c ${briefJson(t)}")
                 val url = runCatching {
@@ -998,4 +1005,8 @@ object QuarkTvAuth {
         .digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
     private fun str(call: MethodCall, key: String): String = call.argument<String>(key) ?: ""
+
+    /** 官方默认公共参数：缺 __t/__dt 时分享域同样会拒签。 */
+    private fun commonQ(): String =
+        "pr=ucpro&fr=pc&uc_param_str=&__t=${System.currentTimeMillis()}&__dt=1000"
 }
