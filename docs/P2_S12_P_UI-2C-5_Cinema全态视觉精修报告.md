@@ -12,7 +12,7 @@
 
 | 编号 | 项 | 判定 | 依据 |
 |---|---|---|---|
-| A-1 | 合盖 A 态 Cinema（新度量 + 新动效） | **NOT TESTED（待物理合盖补拍）** | 本构建已装机；合盖需人工动作，未取到 A 态截图前不记 PASS |
+| A-1 | 合盖 A 态 Cinema（新度量 + 新动效） | **PASS** | 真实合盖：`w=368 h=905 posture=UNKNOWN layout=A(folded-heuristic)`；`UI2C5_20_A_folded_dark.png`（结束态）、`UI2C5_22_A_playing_dark.png`（重播后播放中） |
 | B-1 | B 态窗口（横屏 + 侧栏放不下） | **NOT TESTED（窗口条件不存在）** | 本机展开横屏 822×707dp，`railWidthFor(822)=360` → 走 D；按任务书不得用 `wm size` 造证据 |
 | B-2 | B 布局本身（三层结构 + 控件视觉） | **PASS** | C 态沉浸复用同一个 `PlayerLandscapeLayout`：`UI2C5_16_C_immersive_dark.png`、`UI2C5_17_C_immersive_chrome_dark.png` |
 | C-1 | C 态信息层次（title1 / callout 1.55 / caption1 展开） | **PASS** | `UI2C5_04_C_state.png`（浅色，154 集真实网格） |
@@ -134,19 +134,45 @@
 
 ---
 
-## 8. 未完成 / 未覆盖（如实标注，不当成 PASS）
+## 8. A 态合盖验收（真实物理折叠）
 
-1. **A 态（合盖）截图**：本构建尚未在物理合盖下取图 → 记 **NOT TESTED**，需合盖一次补拍。
-2. **B 态真机窗口**：本机横屏必进 D（822dp ≥ 800 且侧栏放得下）→ **NOT TESTED（窗口条件不存在）**；
+用户在本构建上完成一次真实合盖，全程未重启 App、未改 `wm size`：
+
+```
+PLAYER window w=707 h=822 portrait phys=707x822 posture=HALF_OPEN(window-manager) layout=C(window-fallback) rail=0
+PLAYER posture UNKNOWN src=window-manager features=0 max=707x822 disp=0 onLargest=null displays=1 hinge=-
+PLAYER window w=707 h=822 portrait phys=707x822 posture=UNKNOWN(window-manager)@no-folding-feature layout=C(window-fallback)
+PLAYER window w=368 h=905 portrait phys=368x905 posture=UNKNOWN(window-manager)@no-folding-feature layout=A(folded-heuristic) rail=0 hinge=no-usable-hinge
+```
+
+| 字段 | 合盖后取值 | 说明 |
+|---|---|---|
+| 窗口 | 368×905dp / portrait | 外屏真实尺寸 |
+| layout | **A** | 合盖唯一布局（UI-2C-4-CONTINUE 规则） |
+| layoutSource | `folded-heuristic` | 外屏不派发 FoldingFeature，按记忆展开宽 707×0.7=494.9 判定（368 命中） |
+| posture | `UNKNOWN` | 系统事实，未伪造 |
+| railWidth | 0 | 合盖不出侧栏 |
+| 会话 | 无 `stage create`/`init ok`/`page create` | 未重建 |
+
+- 结束态：`UI2C5_20_A_folded_dark.png`（「播放结束 / 重播」，顶栏 + 底栏全为 5B 新度量）。
+- 点击「重播」→ `PLAYER save pos=82618 → 0 → 4224 dur=206571`，位置从 0 重新推进，
+  证明 A 态下重播链路真实可用；播放中：`UI2C5_22_A_playing_dark.png`（00:05 / 03:26 被动提示）。
+- 深色主题下 A 态画面为中性黑 + 视频信箱，无浅色面板漏底。
+
+---
+
+## 9. 未完成 / 未覆盖（如实标注，不当成 PASS）
+
+1. **B 态真机窗口**：本机横屏必进 D（822dp ≥ 800 且侧栏放得下）→ **NOT TESTED（窗口条件不存在）**；
    布局本身由 C 沉浸复用验证（PASS）。
-3. **动效录屏**：本次以「时长/曲线令牌 + 实际淡入观察」记录，未产出视频文件 → **PARTIAL**。
-4. **物理铰链避让**：`bounds` 恒 0×0 → **BLOCKED**（与 UI-2C-4-R1 一致）。
-5. **动态色换色后实拍**：仅验证「令牌全部来自 ColorScheme + 换深色实拍」，
+2. **动效录屏**：本次以「时长/曲线令牌 + 实际淡入观察」记录，未产出视频文件 → **PARTIAL**。
+3. **物理铰链避让**：`bounds` 恒 0×0 → **BLOCKED**（与 UI-2C-4-R1 一致）。
+4. **动态色换色后实拍**：仅验证「令牌全部来自 ColorScheme + 换深色实拍」，
    未逐个色板截图 → **PARTIAL**。
 
 ---
 
-## 9. 回滚
+## 10. 回滚
 
 ```bash
 git checkout bb8fc55 -- lib/ui/player
