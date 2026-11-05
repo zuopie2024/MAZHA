@@ -23,6 +23,8 @@
 | E-1 | 深浅主题 | **PASS** | 浅：`UI2C5_04_C_state.png`/`UI2C5_05_D_state.png`；深：`UI2C5_13_C_dark.png`/`UI2C5_15_D_dark_chrome.png` |
 | E-2 | 动态色（主题色变更） | **PASS（沿用现有链路）** | 播放器全部取 `ColorScheme.primary/secondaryContainer`，本次未新增任何硬编码色；主题页 `UI2C5_11_theme.png` 可见色板，切成深色后即 `UI2C5_12_dark_theme.png` |
 | F-1 | 窗口切换不重建会话 | **PASS** | C↔D 往返 logcat 无 `stage create` / `init ok` / `page create` / `stage dispose`；位置 00:19 → 01:12 连续推进 |
+| F-2 | 控制层显隐动效（可核实记录） | **PASS（录屏）** | `UI2C5_30_motion_A.mp4`：A 态 10 秒实录，单击显控、再点隐控，`enter 220 / exit 160 + slide 14` |
+| F-3 | 面板收放 / 窗口切换动效 | **PARTIAL** | 只有令牌与静态前后帧（`UI2C5_06`↔`UI2C5_05`），未逐段录屏 |
 | G-1 | 物理铰链避让 | **BLOCKED** | 该机型 `FoldingFeature.bounds` 恒 0×0（UI-2C-4-R1 结论，未变） |
 
 ---
@@ -174,14 +176,27 @@ PLAYER window w=707 h=822 portrait phys=707x822 posture=UNKNOWN(window-manager)@
 
 1. **B 态真机窗口**：本机横屏必进 D（822dp ≥ 800 且侧栏放得下）→ **NOT TESTED（窗口条件不存在）**；
    布局本身由 C 沉浸复用验证（PASS）。
-2. **动效录屏**：本次以「时长/曲线令牌 + 实际淡入观察」记录，未产出视频文件 → **PARTIAL**。
+2. **面板收放 / 窗口 A↔D 切换动效**：只有令牌与静态前后帧，未逐段录屏 → **PARTIAL**。
 3. **物理铰链避让**：`bounds` 恒 0×0 → **BLOCKED**（与 UI-2C-4-R1 一致）。
 4. **动态色换色后实拍**：仅验证「令牌全部来自 ColorScheme + 换深色实拍」，
    未逐个色板截图 → **PARTIAL**。
 
 ---
 
-## 10. 回滚
+## 10. 截图新旧对照与索引
+
+| 面 | 精修前（基线 `bb8fc55`） | 精修后（本阶段） | 变化 |
+|---|---|---|---|
+| A 合盖 | `UI2C4D_10_A_folded_heuristic.png` | `UI2C5_20_A_folded_dark.png`、`UI2C5_22_A_playing_dark.png` | 顶栏留白 8→20、图标键 44→48、时间轴 34→38、底栏渐变改 `scrimBottom` |
+| C 竖屏 | `UI2C4C_40_A_folded.png`（旧 A/C 混用同套控件） | `UI2C5_04_C_state.png`、`UI2C5_13_C_dark.png` | 片名 `title3→title1`、简介 `footnote/1.45→callout/1.55`、网格 r14→r16 + 96×44 |
+| D 分栏 | `UI2C4C_21_D_split.png` | `UI2C5_05_D_state.png`、`UI2C5_15_D_dark_chrome.png` | 侧栏新增 `railSurface + hairline`、列数按 `railWidth` 计算（3 列）、留白 `gutter/gapL` |
+| B 沉浸 | `UI2C3_31_B_playing.png` | `UI2C5_16_C_immersive_dark.png`、`UI2C5_17_C_immersive_chrome_dark.png` | 中央键 52/76/28→48/72/36、按压 `easeOutBack`、状态层统一 `PlayerStatusOverlay` |
+| 动效 | — | `UI2C5_30_motion_A.mp4`（10s） | 控制层显隐 220/160 + 滑动 14dp |
+| 主题 | `UI2C5_11_theme.png`（浅） | `UI2C5_12_dark_theme.png`（深） | 同一套 Token 切换，视频区始终中性黑 |
+
+---
+
+## 11. 回滚
 
 ```bash
 git checkout bb8fc55 -- lib/ui/player
