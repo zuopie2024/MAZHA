@@ -12,8 +12,25 @@ class SubscriptionStore {
   static const _urlsKey = 'subscription_urls';
   static const _activeKey = 'subscription_active';
   static const _healthKey = 'subscription_health';
+  static const _offKey = 'site_disabled';
 
   final SharedPreferences _prefs;
+
+  /// 被用户停用的站点 key 集合（停用只影响本地可见性与可选中性，不改订阅内容）。
+  Set<String> get disabledSites =>
+      (_prefs.getStringList(_offKey) ?? const <String>[]).toSet();
+
+  bool isSiteEnabled(String key) => !disabledSites.contains(key);
+
+  Future<void> setSiteEnabled(String key, bool enabled) async {
+    final next = disabledSites;
+    if (enabled) {
+      next.remove(key);
+    } else {
+      next.add(key);
+    }
+    await _prefs.setStringList(_offKey, next.toList(growable: false));
+  }
 
   List<String> get urls => _prefs.getStringList(_urlsKey) ?? const [];
 
@@ -139,6 +156,7 @@ class SubscriptionState {
     this.urls = const [],
     this.activeUrl,
     this.health = const {},
+    this.disabledSites = const {},
   });
 
   final List<String> urls;
@@ -147,16 +165,23 @@ class SubscriptionState {
   /// url → 最近一次解析结果；界面据此给每条订阅标状态。
   final Map<String, SubscriptionHealth> health;
 
+  /// 已停用的站点 key（本地开关，不写回订阅）。
+  final Set<String> disabledSites;
+
   bool isHealthy(String url) => health[url]?.ok ?? true;
+
+  bool isSiteEnabled(String key) => !disabledSites.contains(key);
 
   SubscriptionState copyWith({
     List<String>? urls,
     String? activeUrl,
     Map<String, SubscriptionHealth>? health,
+    Set<String>? disabledSites,
   }) => SubscriptionState(
     urls: urls ?? this.urls,
     activeUrl: activeUrl ?? this.activeUrl,
     health: health ?? this.health,
+    disabledSites: disabledSites ?? this.disabledSites,
   );
 }
 
@@ -176,6 +201,7 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
       urls: _store!.urls,
       activeUrl: _store!.activeUrl,
       health: _store!.health,
+      disabledSites: _store!.disabledSites,
     );
   }
 
@@ -189,6 +215,7 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
       urls: _store!.urls,
       activeUrl: _store!.activeUrl,
       health: _store!.health,
+      disabledSites: _store!.disabledSites,
     );
   }
 
@@ -201,6 +228,7 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
       urls: _store!.urls,
       activeUrl: _store!.activeUrl,
       health: _store!.health,
+      disabledSites: _store!.disabledSites,
     );
   }
 
@@ -218,6 +246,15 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
     }
     await _store!.setActive(url);
     state = state.copyWith(activeUrl: url);
+  }
+
+  /// 逐站启停：停用只是本地隐藏 + 不可选中，重新启用立刻回来。
+  Future<void> setSiteEnabled(String key, bool enabled) async {
+    if (_store == null) {
+      return;
+    }
+    await _store!.setSiteEnabled(key, enabled);
+    state = state.copyWith(disabledSites: _store!.disabledSites);
   }
 }
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
+import 'package:m3_catvod/providers/subscription_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/home/home_view.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
@@ -36,8 +37,10 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final config = ref.watch(subscriptionProvider).value;
+    // 这里要读「未过滤」的配置：停用的站点也得列出来，否则没法再启用。
+    final config = ref.watch(parsedConfigProvider).value?.config;
     final current = ref.watch(selectedSiteProvider);
+    final disabled = ref.watch(subscriptionListProvider).disabledSites;
     final all = config?.sites ?? const [];
     final sites = all
         .where(
@@ -135,9 +138,12 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
                   itemBuilder: (context, index) {
                     final site = sites[index];
                     final selected = site.key == current;
+                    final off = disabled.contains(site.key);
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: Material(
+                      child: Opacity(
+                        opacity: off ? 0.45 : 1,
+                        child: Material(
                         color: selected
                             ? colorScheme.secondaryContainer
                             : SurfaceLevel.card.colorOf(colorScheme),
@@ -145,11 +151,23 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
                         child: InkWell(
                           borderRadius: AppRadius.all(20),
                           onTap: () {
+                            if (off) {
+                              // 停用的站点点了不切——不然「停用」形同虚设。
+                              Haptics.select();
+                              return;
+                            }
                             Haptics.select();
                             ref
                                 .read(selectedSiteProvider.notifier)
                                 .select(site.key);
                             Navigator.of(context).pop();
+                          },
+                          onLongPress: () {
+                            // 长按 = 启用/停用这一个站（本地开关，不动订阅内容）。
+                            Haptics.select();
+                            ref
+                                .read(subscriptionListProvider.notifier)
+                                .setSiteEnabled(site.key, off);
                           },
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
@@ -216,12 +234,33 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
                                           ),
                                     ),
                                   )
+                                else if (off)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: ShapeDecoration(
+                                      color: colorScheme.onSurfaceVariant
+                                          .withValues(alpha: 0.14),
+                                      shape: AppShape.full,
+                                    ),
+                                    child: Text(
+                                      '已停用',
+                                      style: AppTextStyle.caption1
+                                          .of(context)
+                                          .copyWith(
+                                            color: colorScheme.onSurfaceVariant,
+                                          ),
+                                    ),
+                                  )
                                 else
                                   const SizedBox.shrink(),
                               ],
                             ),
                           ),
                         ),
+                      ),
                       ),
                     );
                   },

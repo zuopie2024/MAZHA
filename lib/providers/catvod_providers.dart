@@ -125,10 +125,32 @@ final parsedConfigProvider = FutureProvider<ParsedConfig?>((ref) async {
   }
 });
 
-/// 兼容旧调用点：只取配置本身。
+/// 兼容旧调用点：只取配置本身。停用的站点在这里被摘掉——列表、搜索、首页
+/// 都从这份配置派生，所以只过滤一次就够，不用每个调用点各判一遍。
 final subscriptionProvider = FutureProvider<TvBoxConfig?>((ref) async {
   final parsed = await ref.watch(parsedConfigProvider.future);
-  return parsed?.config;
+  final config = parsed?.config;
+  if (config == null) {
+    return null;
+  }
+  final disabled = ref.watch(subscriptionListProvider).disabledSites;
+  if (disabled.isEmpty) {
+    return config;
+  }
+  final kept = config.sites
+      .where((site) => !disabled.contains(site.key))
+      .toList(growable: false);
+  return kept.length == config.sites.length
+      ? config
+      : TvBoxConfig(
+          spider: config.spider,
+          wallpaper: config.wallpaper,
+          logo: config.logo,
+          sites: kept,
+          parses: config.parses,
+          lives: config.lives,
+          hosts: config.hosts,
+        );
 });
 
 /// 可搜索的站点（搜索页只挑 `searchable=1` 的源）。

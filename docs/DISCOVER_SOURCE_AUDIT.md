@@ -504,3 +504,17 @@ ot a function，已加栈日志待定位 |
 | 站源启停（逐站开关） | NOT TESTED | 未实现 |
 
 **结论**：P0/P1/P2 与 JS 站源可用性已打通并有真机证据；阶段 D（玩偶 Quark）停在协议层的签名校验，玩偶 的非 Quark 线路与 巴士 全部线路不受影响。
+
+### 9.14 第 10 轮：站源逐站启停（P2 最后一块）
+
+**做了什么**
+- SubscriptionStore 新增 site_disabled（StringList），disabledSites / isSiteEnabled / setSiteEnabled——停用只是本地开关，不写回订阅 JSON。
+- SubscriptionState 带上 disabledSites；SubscriptionNotifier.setSiteEnabled(key, enabled) 落盘并刷新状态。
+- subscriptionProvider 在派生出配置时过滤停用站：列表、搜索、首页都从这份配置走，所以只过滤一次就够。为避免丢掉 spider/wallpaper/logo/hosts，重建 TvBoxConfig 时把这些字段一并带上。
+- 换源面板：**长按一行 = 停用/启用**；停用行降到 45% 不透明度 + 打「已停用」徽标，点击不再切换（否则停用形同虚设）。面板本身读**未过滤**配置，否则停用的站会消失、再也点不回来。
+
+**真机证据**
+- S7_01_disabled_row.png：长按「豆豆 | 片单」→ 行变灰 + 「已停用」。
+- S7_03_tap_off_noop.png：点击该行无反应，面板不关、当前源未变。
+- S7_04_reenabled.png：再长按一次恢复原样。
+- 安装包 17,002,199 B / `E631495024EF0D78302D651B167AAC1D52B5610915A40FFC221C6EFBE9B8B4FA`。
