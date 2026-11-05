@@ -21,10 +21,10 @@
 | D-1 | D 态侧栏（`railSurface` + hairline + `railWidth` 列数） | **PASS** | `UI2C5_05_D_state.png`、`UI2C5_06_D_chrome.png`；360dp → 3 列（`((360-40)/82).floor()`） |
 | D-2 | D 态视频主区中性黑 | **PASS** | `UI2C5_05_D_state.png` 信箱为纯黑，深浅主题都不外溢 |
 | E-1 | 深浅主题 | **PASS** | 浅：`UI2C5_04_C_state.png`/`UI2C5_05_D_state.png`；深：`UI2C5_13_C_dark.png`/`UI2C5_15_D_dark_chrome.png` |
-| E-2 | 动态色（主题色变更） | **PASS（沿用现有链路）** | 播放器全部取 `ColorScheme.primary/secondaryContainer`，本次未新增任何硬编码色；主题页 `UI2C5_11_theme.png` 可见色板，切成深色后即 `UI2C5_12_dark_theme.png` |
+| E-2 | 动态色（主题色变更） | **PASS** | 四种组合实拍：浅色+琥珀 `UI2C5_54`、深色+琥珀 `UI2C5_42/43`、深色+蓝 `UI2C5_56`、深色+蓝（已看完态）`UI2C5_57`；播放器全部取 `ColorScheme.primary/secondaryContainer`，本次未新增硬编码色 |
 | F-1 | 窗口切换不重建会话 | **PASS** | C↔D 往返 logcat 无 `stage create` / `init ok` / `page create` / `stage dispose`；位置 00:19 → 01:12 连续推进 |
 | F-2 | 控制层显隐动效（可核实记录） | **PASS（录屏）** | `UI2C5_30_motion_A.mp4`：A 态 10 秒实录，单击显控、再点隐控，`enter 220 / exit 160 + slide 14` |
-| F-3 | 面板收放 / 窗口切换动效 | **PARTIAL** | 只有令牌与静态前后帧（`UI2C5_06`↔`UI2C5_05`），未逐段录屏 |
+| F-3 | 面板收放 / 窗口切换动效 | **PASS（录屏）** | `UI2C5_46_motion_panel.mp4`（18s：选集面板展开→下滑收起→再展开→返回收起）、`UI2C5_50_motion_window.mp4`（14s：D→C→D 窗口切换）；日志两处 `PLAYER episodes sheet … total=154` 与两处 `PLAYER window … layout=C/D` 同段采集 |
 | G-1 | 物理铰链避让 | **BLOCKED** | 该机型 `FoldingFeature.bounds` 恒 0×0（UI-2C-4-R1 结论，未变） |
 
 ---
@@ -176,23 +176,45 @@ PLAYER window w=707 h=822 portrait phys=707x822 posture=UNKNOWN(window-manager)@
 
 1. **B 态真机窗口**：本机横屏必进 D（822dp ≥ 800 且侧栏放得下）→ **NOT TESTED（窗口条件不存在）**；
    布局本身由 C 沉浸复用验证（PASS）。
-2. **面板收放 / 窗口 A↔D 切换动效**：只有令牌与静态前后帧，未逐段录屏 → **PARTIAL**。
-3. **物理铰链避让**：`bounds` 恒 0×0 → **BLOCKED**（与 UI-2C-4-R1 一致）。
-4. **动态色换色后实拍**：仅验证「令牌全部来自 ColorScheme + 换深色实拍」，
-   未逐个色板截图 → **PARTIAL**。
+2. **物理铰链避让**：`bounds` 恒 0×0 → **BLOCKED**（与 UI-2C-4-R1 一致）。
+3. **动态色**：已覆盖浅色/深色 × 琥珀/蓝 四组；色板其余 8 个颜色未逐个实拍（机制同源，不额外造证据）。
+4. **动效录屏口径**：录屏为 A 态控制层 10s、面板 18s、窗口 14s 三段；`screenrecord` 采样 720×618，
+   画面比例与真机一致但分辨率降采样，不作为像素级验收依据。
 
 ---
 
-## 10. 截图新旧对照与索引
+## 10. 证据索引（本轮补充）
+
+### 10.1 F-3 交互录屏
+
+| 文件 | 时长 | 内容 | 同段日志 |
+|---|---|---|---|
+| `UI2C5_46_motion_panel.mp4` | 18s | 选集面板展开（sheet 340ms）→ 下滑收起（280ms）→ 再展开 → 返回键收起 | `12:59:56.022` / `13:00:04.029` `PLAYER episodes sheet flag=线路1 current=/p/6219-1-130.html matched=true index=24 total=154` |
+| `UI2C5_50_motion_window.mp4` | 14s | D → C → D 窗口切换（320ms `AnimatedSwitcher`） | `13:00:36.127 layout=C(posture)` / `13:00:41.276 layout=D(posture) rail=360R` |
+| `UI2C5_30_motion_A.mp4` | 10s | A 态控制层显隐（220/160 + 滑动 14dp） | — |
+
+窗口切换由系统旋转触发（`settings put system user_rotation`），**窗口尺寸仍为设备真实尺寸**，
+未改 `wm size`、未造 B 态条件。
+
+### 10.2 动态色四组
+
+| 组合 | 截图 | 检查点 |
+|---|---|---|
+| 浅色 + 琥珀 | `UI2C5_54_C_light_amber.png` | 浅底深字可读；`播放结束` 卡片用浅面板色；重播/主键/进度条同色 |
+| 深色 + 琥珀 | `UI2C5_42_C_grid_dark.png`、`UI2C5_43_C_chrome_dark.png`、`UI2C5_45_sheet_open.png` | 当前集高亮=accentContainer；已看进度条；面板 28 圆角 |
+| 深色 + 蓝 | `UI2C5_56_C_dark_blue.png` | 154 蓝底白字（对比度足够）；主键蓝底深色图标；辅助信息 `154 · 线路1 · 已看 93%` 可读 |
+| 深色 + 蓝（已看完态） | `UI2C5_57_C_dark_green.png`（文件名沿用旧名，实为蓝） | 154 带 ✓、副标题「已看 93%」，accent 换色后状态标记仍可辨 |
+
+### 10.3 组件前后对照
 
 | 面 | 精修前（基线 `bb8fc55`） | 精修后（本阶段） | 变化 |
 |---|---|---|---|
 | A 合盖 | `UI2C4D_10_A_folded_heuristic.png` | `UI2C5_20_A_folded_dark.png`、`UI2C5_22_A_playing_dark.png` | 顶栏留白 8→20、图标键 44→48、时间轴 34→38、底栏渐变改 `scrimBottom` |
-| C 竖屏 | `UI2C4C_40_A_folded.png`（旧 A/C 混用同套控件） | `UI2C5_04_C_state.png`、`UI2C5_13_C_dark.png` | 片名 `title3→title1`、简介 `footnote/1.45→callout/1.55`、网格 r14→r16 + 96×44 |
-| D 分栏 | `UI2C4C_21_D_split.png` | `UI2C5_05_D_state.png`、`UI2C5_15_D_dark_chrome.png` | 侧栏新增 `railSurface + hairline`、列数按 `railWidth` 计算（3 列）、留白 `gutter/gapL` |
+| C 竖屏 | `UI2C4C_40_A_folded.png`（旧 A/C 混用同套控件） | `UI2C5_04_C_state.png`、`UI2C5_42_C_grid_dark.png` | 片名 `title3→title1`、简介 `footnote/1.45→callout/1.55`、网格 r14→r16 + 96×44 |
+| D 分栏 | `UI2C4C_21_D_split.png` | `UI2C5_05_D_state.png`、`UI2C5_44_D_chrome_dark2.png` | 侧栏新增 `railSurface + hairline`、列数按 `railWidth` 计算（3 列）、留白 `gutter/gapL` |
 | B 沉浸 | `UI2C3_31_B_playing.png` | `UI2C5_16_C_immersive_dark.png`、`UI2C5_17_C_immersive_chrome_dark.png` | 中央键 52/76/28→48/72/36、按压 `easeOutBack`、状态层统一 `PlayerStatusOverlay` |
-| 动效 | — | `UI2C5_30_motion_A.mp4`（10s） | 控制层显隐 220/160 + 滑动 14dp |
-| 主题 | `UI2C5_11_theme.png`（浅） | `UI2C5_12_dark_theme.png`（深） | 同一套 Token 切换，视频区始终中性黑 |
+| 面板 | 旧 `player_episodes_sheet.dart`（无观看状态） | `UI2C5_45_sheet_open.png` | 抓手 + 28 圆角 + 线路胶囊统一 + 已看勾/观看中进度条 |
+| 动效 | — | `UI2C5_30/46/50_*.mp4` | 控制层 220/160、面板 340/280、窗口 320 |
 
 ---
 
