@@ -463,3 +463,44 @@ eedLogin 才抛 QuarkAuthRequired，其余透传网盘原话。
 **错误文案纠偏**：原来即使转存失败、只要 TV token 不在，也会被包装成「需要登录夸克网盘：…」并给出「去扫码授权」——把人往错方向引。现在只有**转存环节自己说 needLogin** 才走授权；转存失败时直接说清「分享文件没能转存到你的网盘（转存已提交，网盘里暂未出现该文件），这集暂时播不了」。证据 S6_05_err_text.png。
 
 **安装包**：16,999,459 B / `0EAAD8E3E5690147FF651CC5FEFCD40427AA0BBA7C3860C4F6B604B0C9113F8F`。
+
+## 10. 阶段交付（SOURCE-01-B/C 收口现状）
+
+### 10.1 提交链（自 UI-2C-6 交付 dfbc4ae 起，共 11 个提交）
+
+| 提交 | 内容 |
+| --- | --- |
+| 331b314 | 只读审计 docs/DISCOVER_SOURCE_AUDIT.md |
+| 7a84a1c | P0 pdfh/pdfa/pd/pdfl 接真 Parser + P1 jar md5 校验 |
+| d1f1140 | P0 续：getProxyUrl/getProxy/setItem/getItem/ocr 宿主函数 |
+| 3b604c | P2 多订阅合并（TvBoxConfig.merge 接线） |
+|  20807c | P2 订阅健康状态（失败可见 + 原因留痕） |
+| 6307a67 | JS setItem 落盘 + P3 播放地址探测（诊断态） |
+| 821f205 | 夸克线路缺授权 → 原生扫码入口 + 原请求重放 |
+| 9a42ae | 夸克分享按 fid 精确转存 + 自有网盘模糊确认 |
+| 5b458a8 | 转存失败不再误报为缺授权；pc.ready 诊断 |
+| 本轮 | js init(rule) 栈日志（__init_stack） |
+
+### 10.2 产物
+
+- APK：M3CatVod-SOURCE-01-arm64.apk，16,999,599 B，SHA-256 `6A42D26A0C0E994E869D51460EF6D3912D8C2AA77780442B5FB2DCB4219AE9B1`
+- Diff：SOURCE-01_discover.patch（391,930 B，dfbc4ae..HEAD 全量）
+- 工作区：clean
+
+### 10.3 能力现状（如实）
+
+| 项 | 状态 | 依据 |
+| --- | --- | --- |
+| JS 站源宿主 API（pdfh/pdfa/pd/pdfl） | PASS | js init(rule) done + home 返回真实分类 |
+| JS 站源数据持久化（setItem） | PASS | 落 SharedPreferences，重启可读 |
+| Jar 运行环境 + md5 校验 | PASS | 下载/缓存命中均校验，回落 allback.jar |
+| 多订阅合并 | PASS | SUB merge partial 1/2 后仍 48 站 |
+| 订阅健康可见性 | PASS | S4_09_pan.png 失败原因展示 |
+| 播放地址探测 | PARTIAL | 诊断态（只记日志）；因历史续播不经过该分支，真机未采到 probe 样本 |
+| 夸克原生扫码 | PARTIAL | 二维码正常出示；/oauth/code 轮询 400，未完成登录 |
+| 夸克分享转存 → 播放 | BLOCKED | errno=-999 未落盘；/share/sharepage/token|detail 报 errno=10001 签名验证失败 |
+| drpy2 init_test | PARTIAL | jinja.render/init_test 报 
+ot a function，已加栈日志待定位 |
+| 站源启停（逐站开关） | NOT TESTED | 未实现 |
+
+**结论**：P0/P1/P2 与 JS 站源可用性已打通并有真机证据；阶段 D（玩偶 Quark）停在协议层的签名校验，玩偶 的非 Quark 线路与 巴士 全部线路不受影响。

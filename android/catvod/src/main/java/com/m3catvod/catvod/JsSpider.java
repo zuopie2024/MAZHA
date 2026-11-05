@@ -349,10 +349,19 @@ final class JsSpider extends Spider {
                 js.executeVoidScript(
                         "(function(){try{globalThis.__init_error=null;"
                                 + "init(globalThis.rule);}catch(e){"
-                                + "globalThis.__init_error=String(e&&e.message||e);}})();",
+                                + "globalThis.__init_error=String(e&&e.message||e);"
+                                + "globalThis.__init_stack=String(e&&e.stack||'');"
+                                + "}})();",
                         "init-rule.js");
                 Object error = js.executeScript("globalThis.__init_error", "probe.js");
                 String message = error == null ? "" : String.valueOf(error);
+                Object stack = js.executeScript("globalThis.__init_stack", "probe.js");
+                String trace = stack == null ? "" : String.valueOf(stack);
+                if (!trace.isEmpty() && !"null".equals(trace)) {
+                    // drpy 的 init_test 只报 "not a function"，看不出是哪一行调的谁；
+                    // 把栈打到日志里，定位缺失符号才有依据。
+                    Log.i(TAG, "js init(rule) stack: " + trace.replace('\n', ' '));
+                }
                 Log.i(TAG, "js init(rule) done" + (message.isEmpty() || "null".equals(message)
                         ? "" : " (error: " + message + ")"));
             } else {
