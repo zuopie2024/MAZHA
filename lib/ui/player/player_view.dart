@@ -51,7 +51,6 @@ part 'widgets/player_status_overlay.dart';
 part 'widgets/player_timeline.dart';
 part 'widgets/player_top_bar.dart';
 part 'widgets/player_top_controls.dart';
-part 'widgets/player_transport_bar.dart';
 part 'widgets/player_video_surface.dart';
 
 /// 四态共用的一组比例档位名（顶栏胶囊、传输条、布局都读它）。

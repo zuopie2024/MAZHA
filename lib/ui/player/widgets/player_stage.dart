@@ -120,9 +120,6 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   HingeAxis _hingeAxis = HingeAxis.none;
   StreamSubscription<FoldSnapshot>? _foldSub;
 
-  /// UI-2C-4-CONTINUE：C 态沉浸开关。只切布局，不重建播放会话。
-  bool _immersive = false;
-
   /// 当前线路下每集的真实观看状态（按 episode url 索引），C/D 态剧集网格用。
   Map<String, EpisodeWatchInfo> _episodeWatches =
       const <String, EpisodeWatchInfo>{};
@@ -980,15 +977,14 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
   /// C 态（展开竖屏）：Cinema 竖屏信息布局 + 真实剧集网格。
   ///
-  /// UI-2C-4-CONTINUE：合盖不再有竖屏布局（合盖统一走 A = 电影感单画面），
-  /// 因此这里固定 `expanded: true`，紧凑档位只作为组件能力保留。
+  /// UI-2C-6-1：取消独立沉浸开关 —— C 态本身就是沉浸式观影结构
+  /// （视频贴顶、控制层按需浮现、信息与网格固定在画面下方）。
   Widget _portraitStage(PlayerWindowInfo window) {
     return ValueListenableBuilder<PlayerAspectMode>(
       valueListenable: _facade.aspectMode,
       builder: (BuildContext context, PlayerAspectMode mode, _) =>
           PlayerPortraitLayout(
         window: window,
-        expanded: true,
         video: PlayerVideoSurface(
           controller: _facade.controller,
           aspectMode: mode,
@@ -1013,7 +1009,6 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         ready: _ready,
         phase: _phase,
         errorText: _errorText,
-        immersive: _immersive,
         onBack: widget.onBack,
         onTogglePlay: _togglePlay,
         onSeekRelative: _seekRelative,
@@ -1022,7 +1017,6 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         onSpeedSelected: _setSpeed,
         onCycleAspect: _cycleAspect,
         onToggleFullscreen: _toggleFullscreen,
-        onToggleImmersive: _toggleImmersive,
         onToggleControls: () {
           if (_locked) {
             setState(() => _showControls = !_showControls);
@@ -1109,15 +1103,6 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     unawaited(Haptics.tap());
     _facade.seekTo(Duration.zero);
     _facade.play();
-  }
-
-  /// C 态沉浸：只切布局，播放会话、位置、倍速、线路全部保持。
-  void _toggleImmersive() {
-    setState(() => _immersive = !_immersive);
-    if (_immersive) {
-      _scheduleHide();
-    }
-    debugPrint('PLAYER immersive ${_immersive ? 'on' : 'off'} layout=${_lastWindow?.layout.name}');
   }
 
   /// 剧集网格点选：走页面已有的切集链路（真实 episodeId）。
