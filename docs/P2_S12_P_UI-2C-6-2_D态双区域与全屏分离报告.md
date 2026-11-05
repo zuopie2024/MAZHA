@@ -255,3 +255,87 @@ git checkout bf3a7de -- lib/ui/player
 | E-1 | 深浅主题 | **PASS**（本节为深色实拍；浅色见 §0） |
 
 **待批准事项（未实施）**：§8.3 的侧向位移修复（`AnimatedSlide` + 现有 `ClipRect`）。未获批准前不改代码、不进 6-3。
+
+---
+
+# §9 D-6 修复：侧栏真实侧向位移（已批准并实施）
+
+> 基线 `d21131c`（含 §8 全部证据），本次只改 D 态侧栏动画，不动 C 态、全屏业务、方向、能力区。
+
+## §9.1 修改内容
+
+文件：`lib/ui/player/layouts/player_split_layout.dart`（唯一改动文件，+28 −17）
+
+```
+AnimatedContainer(width: railOpen ? rail : 0)          // 只负责占位宽度
+└─ ClipRect
+   └─ OverflowBox(minWidth/maxWidth = rail)            // 保持内容固定布局宽度
+      └─ IgnorePointer(ignoring: !railOpen)            // 收起后不留不可见点击区
+         └─ AnimatedSlide(offset: railOpen ? Offset.zero : Offset(railExit, 0))
+            └─ SizedBox(width: rail) → _PlayerSideRail
+```
+
+- `railExit = window.railOnRight ? 1 : -1`：位移量为「1.0 个自身宽度」，而子节点是固定 `rail` 宽的 `SizedBox`，因此 1.0 = `rail` px，与容器收缩宽度等量。
+- 两处动画同用 `PlayerMotion.window`（320 ms）+ `PlayerMotion.curveEnter`（easeOutCubic），容器宽度与内容位移按同一条曲线同步推进，不存在双重位移或不同步。
+- 未改 `Row` 组装、`_PlayerSideRail` 内部结构、`_overlay`、窗口判定、全屏逻辑。
+
+## §9.2 约束自检（任务书 §4 的六项）
+
+| 检查项 | 结论 |
+|---|---|
+| 位移距离是否基于固定侧栏宽度 | 是：`AnimatedSlide.offset` 是子节点尺寸的比例，子节点固定 `rail` 宽 → 1.0 = 411 px（本机） |
+| 容器与内容时长/曲线是否一致 | 是：同 `PlayerMotion.window` + `curveEnter` |
+| 打开与关闭是否都完整到位 | 是：`rail open width=411` / `rail closed width=411` 双向记录，静止态截图无残影 |
+| 是否双重位移 | 否：`OverflowBox` 只做固定宽度约束，不做位移；`AnimatedContainer` 只改占位宽度 |
+| 是否动画期间点击穿透 | 收起方向由 `IgnorePointer` 兜底；展开方向内容随容器进入，命中区与可见区一致 |
+| 动画后是否布局残留 | 无：关闭后 `D6_44_collapsed.png` 视频满宽、无面板残影、无不可见可点区 |
+
+## §9.3 真机证据（SM-W9025，巴士动漫《我只想安静地打游戏 第二季》线路1 第154集，deep 主题）
+
+窗口：`w=822 h=707 landscape layout=D(posture) rail=411R`（`15:52:30.683`），50/50 默认分区未变。
+
+| 状态 | 截图 | 说明 |
+|---|---|---|
+| 侧栏展开（静止） | `D6_39_D_grid.png` / `D6_45_reopened.png` | 411 dp 侧栏完整：`收起` 胶囊、片名、`154 · 线路1 · 已看 61%`、简介、`剧集 154 集` 真实网格（154 高亮、124/130/123 ✓、152/150/147 进度条） |
+| 侧栏收起（静止） | `D6_44_collapsed.png` | 视频满宽 822 dp，底栏 `线路·线路1 / 选集·154 / 1.0x / 全屏`，无面板残影 |
+| 动画中间态 | `D6_41_frame*.png`、`frames/b_051.png`、`frames/b_052.png` | 面板从右缘逐帧进入（可见宽度递增），视频区同步变窄 |
+| 录屏 | `D6_40_rail_slide.mp4`（18 s，720×618） | 单次录制内完成 收起 → 推入 → 再收起，直观看得到内容侧向进出 |
+
+原始日志（`adb logcat -s flutter`）：
+
+```
+15:53:36.500 PLAYER save pos=24826 dur=206571
+15:53:39.000 PLAYER rail closed width=411
+15:53:41.500 PLAYER save pos=29825 dur=206571
+15:53:46.600 PLAYER save pos=34924 dur=206571
+15:53:48.527 PLAYER rail open width=411
+16:02:34.246 PLAYER rail open width=411
+16:02:37.321 PLAYER rail closed width=411
+```
+
+- 播放位置在收起/推入前后 `24,826 → 29,825 → 34,924`（每 5 s +5 s），`dur` 恒 `206,571`。
+- 全程无 `stage create` / `stage dispose` / `init ok` / `page create`；无重新请求播放地址（`host` 未变）。
+- 同一 session 内 4 次切换（`15:53` 两次、`16:02` 两次）均稳定。
+
+## §9.4 构建与校验
+
+- `flutter analyze lib/ui/player` → **No issues found!**
+- Release（`--split-per-abi --target-platform android-arm64`）：**16,984,959 B / `571A942E1710DDF7EA1DADF6C1DCCDF08DCA74F7B07FC8C84E9660E7362D1439`**；`adb install -r` Success。
+- 代码 Diff：`docs/P2_S12_P_UI-2C-6-2-D6_代码Diff.patch`（4,990 B，1 个 diff 头）。
+
+## §9.5 判定
+
+| 项 | 判定 | 依据 |
+|---|---|---|
+| D-6a 内容真实侧向位移 | **PASS** | 代码层级（`AnimatedSlide` 包裹固定宽度子节点）+ 中间帧 b_051/b_052 + 录屏 |
+| D-6b 容器与内容同步 | **PASS** | 同 duration/curve，收起/展开双向均无跳变 |
+| D-6c 视频区同步让位/回收 | **PASS** | 收起后 822 dp 满宽（`D6_44_collapsed.png`）、展开后 411 dp（`D6_39_D_grid.png`） |
+| D-6d 无不可见点击区 | **PASS** | `IgnorePointer(ignoring: !railOpen)`，收起态点原侧栏位置无响应 |
+| D-6e 无重建/无重新请求 | **PASS** | 日志无 create/init，位置单调 |
+| 动画曲线量化 | **PARTIAL** | `screenrecord` 720×618 输出帧率不足，无法逐帧量化 offset 曲线；以代码 + 中间帧 + 录屏共同佐证，未伪造逐帧数据 |
+
+## §9.6 限制与说明
+
+- 录屏为 720×618（`screenrecord --size`），且本机 ffmpeg 仅用于抽帧，未对位移曲线做数值拟合。
+- 本机 af 无法用 `uiautomator dump` 取控件 bounds（全程返回 `[4,4][4,4]` 零尺寸旧窗口），chip/全屏按钮坐标由截图裁切实测得出；此为环境限制，不影响结论。
+- 侧栏网格在本节截图为「真实 154 集 + 观看状态」，来自详情页入口（`vod` 非空）；从「记录」入口进入时 `vod == null`，侧栏显示「该线路没有返回剧集」且 `选集` chip 隐藏，属既有数据边界，未在本节修改。

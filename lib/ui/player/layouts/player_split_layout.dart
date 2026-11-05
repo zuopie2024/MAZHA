@@ -147,8 +147,10 @@ class PlayerSplitLayout extends StatelessWidget {
       ),
     );
 
-    // 侧栏高度 = 整窗；收起时宽度动画到 0，内容用 OverflowBox 固定宽度，
-    // 动画期间不重排、不重建播放器，收起后主区自然拿到剩余空间。
+    // 侧栏：AnimatedContainer 只负责占位宽度，内容由 AnimatedSlide 做**真实侧向位移**。
+    // 位移量取「1.0 个自身宽度」= 固定侧栏宽度，与占位宽度用同一 duration/curve，
+    // 两者按同一条曲线同步推进，因此不会出现双重位移或不同步。
+    final double railExit = window.railOnRight ? 1 : -1;
     final Widget railSlot = AnimatedContainer(
       width: railOpen ? rail : 0,
       duration: PlayerMotion.window,
@@ -160,21 +162,30 @@ class PlayerSplitLayout extends StatelessWidget {
               : Alignment.centerRight,
           minWidth: rail,
           maxWidth: rail,
-          child: SizedBox(
-            width: rail,
-            child: _PlayerSideRail(
-              tokens: tokens,
-              railWidth: rail,
-              title: title,
-              subtitle: subtitle,
-              synopsis: synopsis,
-              groups: groups,
-              flag: flag,
-              currentEpisodeId: currentEpisodeId,
-              watches: watches,
-              onSelect: onSelectEpisode,
-              onFlagSelected: onFlagSelected,
-              onCollapse: onToggleRail,
+          // 收起后不留不可见的点击区域：位置已移出可视区时彻底忽略输入。
+          child: IgnorePointer(
+            ignoring: !railOpen,
+            child: AnimatedSlide(
+              offset: railOpen ? Offset.zero : Offset(railExit, 0),
+              duration: PlayerMotion.window,
+              curve: PlayerMotion.curveEnter,
+              child: SizedBox(
+                width: rail,
+                child: _PlayerSideRail(
+                  tokens: tokens,
+                  railWidth: rail,
+                  title: title,
+                  subtitle: subtitle,
+                  synopsis: synopsis,
+                  groups: groups,
+                  flag: flag,
+                  currentEpisodeId: currentEpisodeId,
+                  watches: watches,
+                  onSelect: onSelectEpisode,
+                  onFlagSelected: onFlagSelected,
+                  onCollapse: onToggleRail,
+                ),
+              ),
             ),
           ),
         ),
