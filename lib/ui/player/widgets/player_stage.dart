@@ -110,6 +110,12 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   PlayerPhysicalPosture _posture = PlayerPhysicalPosture.unknown;
   PostureSource _postureSource = PostureSource.none;
   String _postureNote = '';
+
+  /// 该窗口能拿到的最大尺寸（dp）；用于日志与排查。
+  Size? _maxWindowSize;
+
+  /// 应用是否跑在设备最大的那块屏上（合盖时跑在外屏 → false）。
+  bool? _onLargestDisplay;
   Rect? _hingeRect;
   HingeAxis _hingeAxis = HingeAxis.none;
   StreamSubscription<FoldSnapshot>? _foldSub;
@@ -211,6 +217,12 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     // UI-2C-4-R1：订阅系统窗口信息，拿到**物理姿态**（折叠/展平/半开）。
     // 这是纯观测通道：不改系统设置、不重建播放器；通道不存在时保持 unknown。
     unawaited(_watchPosture());
+    // 记住展开态宽度（合盖回退判断要用）；读到后若与首帧不同就重建一次。
+    unawaited(PlayerFoldMemory.ensureLoaded().then((_) {
+      if (mounted) {
+        setState(() {});
+      }
+    }));
 
     // 起播前留痕：init 迟迟不返回时，区分「一直在等首包」还是「已经 ready 但画面卡」。
     final startedAt = DateTime.now();
@@ -366,20 +378,32 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         : (hinge.orientation.toUpperCase().contains('VERTICAL')
             ? HingeAxis.vertical
             : HingeAxis.horizontal);
+    // 最大窗口尺寸 / 屏幕归属也会影响分类（合盖回退判断），变化时同样要重建。
+    final Size? maxWindow = (snap.maxPx.width > 0 && snap.maxPx.height > 0)
+        ? Size(snap.maxPx.width / dpr, snap.maxPx.height / dpr)
+        : _maxWindowSize;
+    final bool? onLargest = snap.onLargestDisplay;
     final bool changed = posture != _posture ||
         rect != _hingeRect ||
-        axis != _hingeAxis;
+        axis != _hingeAxis ||
+        maxWindow != _maxWindowSize ||
+        onLargest != _onLargestDisplay;
     _posture = posture;
     _postureSource = PostureSource.windowManager;
     _postureNote = posture == PlayerPhysicalPosture.unknown
         ? 'no-folding-feature'
         : '';
+    _maxWindowSize = maxWindow;
+    _onLargestDisplay = onLargest;
     _hingeRect = rect;
     _hingeAxis = axis;
     if (changed) {
       debugPrint(
         'PLAYER posture ${_posture.label} src=${_postureSource.label} '
         'features=${snap.features.length} '
+        'max=${_maxWindowSize == null ? '-' : '${_maxWindowSize!.width.toInt()}x${_maxWindowSize!.height.toInt()}'} '
+        'disp=${snap.displayId} onLargest=${snap.onLargestDisplay} '
+        'displays=${snap.displays.length} '
         'hinge=${hinge == null ? '-' : '${hinge.type}/${hinge.state}/'
             '${hinge.orientation} bounds=[${hinge.left},${hinge.top},'
             '${hinge.right},${hinge.bottom}]'}',
@@ -598,12 +622,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     }
     final PlayerSnapshot s = _facade.snapshot.value;
     final VideoPlayerController? controller = _facade.controller;
-    final String layout = switch (window.layout) {
-      PlayerLayoutState.foldedPortrait => 'A',
-      PlayerLayoutState.foldedLandscape => 'B',
-      PlayerLayoutState.unfoldedPortrait => 'C',
-      PlayerLayoutState.unfoldedLandscape => 'D',
-    };
+    final String layout = window.layout.label;
     return PlayerProbeSnapshot(
       stageId: identityHashCode(this),
       facadeId: identityHashCode(_facade),
@@ -612,6 +631,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       layout: layout,
       layoutSource: switch (window.layoutSource) {
         LayoutSource.posture => 'posture',
+        LayoutSource.foldedHeuristic => 'folded-heuristic',
         LayoutSource.windowFallback => 'window-fallback',
       },
       posture: window.posture.label,
@@ -663,12 +683,27 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       posture: _posture,
       postureSource: _postureSource,
       postureNote: _postureNote,
+      // 姿态未知时（外屏不派发 DisplayFeature）用「应用是否跑在最大屏上」判断
+      // 是不是被折起来了；只作回退推断，不写进 posture。
+      onLargestDisplay: _onLargestDisplay,
+      knownUnfoldedWidth: PlayerFoldMemory.knownUnfoldedWidth,
+      maxSize: _maxWindowSize,
       hingeOverride: _hingeRect,
       hingeAxisOverride: _hingeAxis,
     );
     if (window.tag != _windowTag) {
       _windowTag = window.tag;
       debugPrint('PLAYER window ${window.tag}');
+    }
+    // 记住「展开态有多宽」：合盖时系统不给 FoldingFeature，只能靠这条回退。
+    final bool expandedNow = _posture == PlayerPhysicalPosture.flat ||
+        _onLargestDisplay == true;
+    if (expandedNow) {
+      final double widthDp = mq.size.width;
+      final double? known = PlayerFoldMemory.knownUnfoldedWidth;
+      if (known == null || widthDp > known + 0.5) {
+        unawaited(PlayerFoldMemory.remember(widthDp));
+      }
     }
     if (kFoldProbe) {
       _lastWindow = window;
@@ -724,12 +759,11 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       },
       onVerticalDragEnd: _scheduleHide,
       child: switch (window.layout) {
-        PlayerLayoutState.foldedLandscape => _cinematicStage(window),
-        PlayerLayoutState.unfoldedLandscape => _splitStage(window),
-        PlayerLayoutState.unfoldedPortrait =>
-          _portraitStage(window, expanded: true),
-        PlayerLayoutState.foldedPortrait =>
-          _portraitStage(window, expanded: false),
+        // A（合盖唯一布局）与 B（展开横屏、侧栏放不下）共用同一套 Cinema 沉浸层。
+        PlayerLayoutState.foldedCinema => _cinematicStage(window),
+        PlayerLayoutState.expandedCinema => _cinematicStage(window),
+        PlayerLayoutState.expandedSplit => _splitStage(window),
+        PlayerLayoutState.expandedPortrait => _portraitStage(window),
       },
     );
   }
@@ -920,14 +954,17 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     PlayerAspectMode.fill => _mediaAspect,
   };
 
-  /// A/C 态（竖屏）：Cinema 竖屏信息布局，C 态带真实剧集网格。
-  Widget _portraitStage(PlayerWindowInfo window, {required bool expanded}) {
+  /// C 态（展开竖屏）：Cinema 竖屏信息布局 + 真实剧集网格。
+  ///
+  /// UI-2C-4-CONTINUE：合盖不再有竖屏布局（合盖统一走 A = 电影感单画面），
+  /// 因此这里固定 `expanded: true`，紧凑档位只作为组件能力保留。
+  Widget _portraitStage(PlayerWindowInfo window) {
     return ValueListenableBuilder<PlayerAspectMode>(
       valueListenable: _facade.aspectMode,
       builder: (BuildContext context, PlayerAspectMode mode, _) =>
           PlayerPortraitLayout(
         window: window,
-        expanded: expanded,
+        expanded: true,
         video: PlayerVideoSurface(
           controller: _facade.controller,
           aspectMode: mode,

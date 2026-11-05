@@ -27,9 +27,9 @@ extension FoldTestStepText on FoldTestStep {
 
   String get title => switch (this) {
         FoldTestStep.unfoldedPortrait => '展开 · 竖屏（C）',
-        FoldTestStep.unfoldedLandscape => '展开 · 横屏（D）',
+        FoldTestStep.unfoldedLandscape => '展开 · 横屏（D/B）',
         FoldTestStep.foldedPortrait => '折叠 · 竖屏（A）',
-        FoldTestStep.foldedLandscape => '折叠 · 横屏（B）',
+        FoldTestStep.foldedLandscape => '折叠 · 横屏（A）',
         FoldTestStep.halfOpen => '半折叠 · L 形（HALF_OPEN）',
       };
 
@@ -64,14 +64,17 @@ extension FoldTestStepText on FoldTestStep {
         FoldTestStep.halfOpen => 'halfOpen/portrait',
       };
 
-  /// 期望的布局档位（由 UI-1 定稿规则推出，不是伪造）。
-  /// 半折叠没有定稿档位：只校验它被判成「展开系」（C/D），不锁死具体哪一个。
+  /// 期望的布局档位（由 UI-2C-4-CONTINUE 规则推出，不是伪造）。
+  /// - 合盖只有一套布局：竖屏/横屏都是 A；
+  /// - 展开竖屏 → C；
+  /// - 展开横屏 → 侧栏放得下 D，否则 B（本机 822×707dp 侧栏放得下 → D）；
+  /// - 半折叠没有定稿档位：只要求落在展开系（B/C/D）之一。
   String get expectedLayout => switch (this) {
         FoldTestStep.unfoldedPortrait => 'C',
-        FoldTestStep.unfoldedLandscape => 'D',
+        FoldTestStep.unfoldedLandscape => 'D/B',
         FoldTestStep.foldedPortrait => 'A',
-        FoldTestStep.foldedLandscape => 'B',
-        FoldTestStep.halfOpen => 'C/D',
+        FoldTestStep.foldedLandscape => 'A',
+        FoldTestStep.halfOpen => 'B/C/D',
       };
 }
 
@@ -250,20 +253,20 @@ class FoldTestSession extends ChangeNotifier {
     if (playerAfter == null) {
       out.add('player-detached：测试页拿不到舞台快照（舞台可能被重建或未 attach）');
     } else {
-      final bool matches = step.expectedLayout == 'C/D'
-          ? (playerAfter.layout == 'C' || playerAfter.layout == 'D')
-          : playerAfter.layout == step.expectedLayout;
+      // 期望值支持组合（如 `D/B`、`B/C/D`）：命中任意一个即算匹配。
+      final List<String> wanted = step.expectedLayout.split('/');
+      final bool matches = wanted.contains(playerAfter.layout);
       if (!matches) {
         out.add(
           'layout-mismatch：期望 ${step.expectedLayout}，实际 ${playerAfter.layout}',
         );
       }
-      // UI-2C-4-R1：分类依据必须来自物理姿态；回退到窗口尺寸时要留痕，
-      // 那是「没说清姿态」，不能当成正常结果。
+      // UI-2C-4-R1：分类依据必须来自物理姿态；回退（窗口尺寸 / 合盖启发式）
+      // 时要留痕，那是「没说清姿态」，不能当成正常结果。
       if (playerAfter.layoutSource != 'posture') {
         out.add(
-          'layout-from-window-fallback：姿态=${playerAfter.posture}，'
-          '档位由窗口尺寸回退得出',
+          'layout-from-${playerAfter.layoutSource}：姿态=${playerAfter.posture}，'
+          '档位由回退推断得出',
         );
       }
     }

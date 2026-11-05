@@ -165,7 +165,37 @@ class FoldProbeBridge(private val activity: Activity) :
             "rotationDegrees" to rotationDegrees(),
             "foldCount" to features.size,
             "features" to features,
+            // 合盖时系统不派发 FoldingFeature（外屏没有折痕），只能看「应用跑在哪块屏」：
+            // 把当前 display id 与各屏幕真实分辨率一起交出去，由上层判断是不是跑在小屏上。
+            "displayId" to currentDisplayId(),
+            "displays" to displays(),
         )
+    }
+
+    /** 当前 Activity 所在的 display id（-1 = 取不到）。 */
+    private fun currentDisplayId(): Int =
+        runCatching { activity.display?.displayId }.getOrNull() ?: -1
+
+    /** 所有屏幕的真实分辨率（像素）：id + 宽高，用于判断「跑在小屏＝合盖」。 */
+    private fun displays(): List<Map<String, Any?>> {
+        val dm = runCatching {
+            activity.getSystemService(android.content.Context.DISPLAY_SERVICE)
+                as? android.hardware.display.DisplayManager
+        }.getOrNull() ?: return emptyList()
+        val out = ArrayList<Map<String, Any?>>()
+        for (display in dm.displays) {
+            val size = android.graphics.Point()
+            @Suppress("DEPRECATION")
+            runCatching { display.getRealSize(size) }.getOrNull() ?: continue
+            out.add(
+                mapOf(
+                    "id" to display.displayId,
+                    "w" to size.x,
+                    "h" to size.y,
+                ),
+            )
+        }
+        return out
     }
 
     private fun rotationDegrees(): Int {

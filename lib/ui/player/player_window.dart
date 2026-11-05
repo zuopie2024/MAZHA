@@ -48,11 +48,16 @@ enum LayoutSource {
   /// 由物理姿态 + 窗口方向推出（唯一可信的物理分类）。
   posture,
 
+  /// 姿态未知，但窗口明显窄于该窗口的最大尺寸 → 判为合盖（折叠硬件已见过特征）。
+  /// **这是回退推断，不是系统报的物理姿态**；posture 仍如实保持 unknown。
+  foldedHeuristic,
+
   /// 姿态未知时按窗口尺寸回退推出——只用于渲染，不声称是物理分类。
   windowFallback;
 
   String get label => switch (this) {
     LayoutSource.posture => 'posture',
+    LayoutSource.foldedHeuristic => 'folded-heuristic',
     LayoutSource.windowFallback => 'window-fallback',
   };
 }
@@ -72,28 +77,32 @@ enum HingeAxis {
 
 /// 播放器窗口布局四态（A/B/C/D）。
 ///
-/// **判定来源已修正（UI-2C-4-R1）**：A/B/C/D 现在由「物理姿态 + 窗口方向」
-/// 决定，不再用窗口宽度阈值代替物理折叠状态：
-/// - FLAT + 竖屏 → C，FLAT + 横屏 → D；
-/// - FOLDED + 竖屏 → A，FOLDED + 横屏 → B；
-/// - HALF_OPEN 按方向取 C/D，并带真实铰链避让；
-/// - UNKNOWN → 只能按窗口尺寸回退（[LayoutSource.windowFallback]），
-///   并**不声称**这是物理分类。
+/// **UI-2C-4-CONTINUE 规则调整（合盖只保留一套布局）**：
+/// - 合盖（任意窗口方向）→ **A**（[foldedCinema]，电影感单画面），不再有「合盖竖屏」独立布局；
+/// - 展开 + 竖屏 → **C**（[expandedPortrait]）；
+/// - 展开 + 横屏：侧栏放得下 → **D**（[expandedSplit]），放不下 → **B**（[expandedCinema]）。
 ///
-/// 回退规则（仅姿态未知时使用，逐条沿用 UI-1 定稿阈值）：
-/// 竖屏宽度 ≥ 1000 → C 否则 A；横屏宽高比 ≥ 2.0 → B 否则 D。
+/// 判定来源优先级：物理姿态（系统 FoldingFeature）> 折叠硬件窗口窄化回退 >
+/// 纯窗口尺寸回退。后两者都**不声称**是物理分类，见 [LayoutSource]。
 enum PlayerLayoutState {
-  foldedPortrait,
-  foldedLandscape,
-  unfoldedPortrait,
-  unfoldedLandscape;
+  /// A：合盖唯一布局（横屏电影感），也用于合盖但窗口为竖屏时的同一套布局。
+  foldedCinema,
+
+  /// B：展开横屏、侧栏放不下时的沉浸式 Cinema。
+  expandedCinema,
+
+  /// C：展开竖屏，视频贴顶 + 信息区 + 真实剧集网格。
+  expandedPortrait,
+
+  /// D：展开横屏 + 自适应侧栏。
+  expandedSplit;
 
   /// 与 UI-1 的 A/B/C/D 一一对应，便于日志与截图比对。
   String get label => switch (this) {
-    PlayerLayoutState.foldedPortrait => 'A',
-    PlayerLayoutState.foldedLandscape => 'B',
-    PlayerLayoutState.unfoldedPortrait => 'C',
-    PlayerLayoutState.unfoldedLandscape => 'D',
+    PlayerLayoutState.foldedCinema => 'A',
+    PlayerLayoutState.expandedCinema => 'B',
+    PlayerLayoutState.expandedPortrait => 'C',
+    PlayerLayoutState.expandedSplit => 'D',
   };
 }
 
@@ -179,9 +188,8 @@ class PlayerWindowInfo {
 
   /// 只有姿态可信时才算「真正的展开态」。
   bool get isExpanded =>
-      layoutSource == LayoutSource.posture &&
-      (layout == PlayerLayoutState.unfoldedPortrait ||
-          layout == PlayerLayoutState.unfoldedLandscape);
+      layoutSource != LayoutSource.windowFallback &&
+      layout != PlayerLayoutState.foldedCinema;
 
   bool get usesSideRail => railWidth > 0;
   bool get hasHinge => fold == FoldPresence.hinge && hingeBounds != null;
@@ -221,12 +229,20 @@ class PlayerWindowInfo {
   /// 由真实窗口数据 + 物理姿态构造。
   ///
   /// [folds] 来自 `MediaQuery.displayFeaturesOf(context)`（补充用）；
-  /// [posture] 来自系统 WindowInfoTracker（`FoldingFeature.state`）。
+  /// [posture] 来自系统 WindowInfoTracker（`FoldingFeature.state`）；
+  /// [maxSize] 是该窗口能拿到的最大尺寸（dp，来自 WindowMetrics 的 maximum）。
+  ///
+  /// [onLargestDisplay] 表示应用当前是否跑在**设备最大的那块屏**上：合盖时系统
+  /// 不派发 FoldingFeature（外屏没有折痕），只能靠这条判断「设备已合盖」。
+  /// null = 取不到，不做任何推断。
   static PlayerWindowInfo of({
     required Size size,
     required Orientation orientation,
     required List<Rect> folds,
     Size? physicalSize,
+    Size? maxSize,
+    bool? onLargestDisplay,
+    double? knownUnfoldedWidth,
     String source = 'mediaquery',
     PlayerPhysicalPosture posture = PlayerPhysicalPosture.unknown,
     PostureSource postureSource = PostureSource.none,
@@ -237,40 +253,8 @@ class PlayerWindowInfo {
     // 方向判定与 UI-1 一致：用窗口自身的长边关系；`MediaQuery.orientation`
     // 在正方形窗口上可能给出相反结果。
     final bool landscape = size.width >= size.height;
-    final double ratio = size.height <= 0 ? 0 : size.width / size.height;
 
-    // ---- 分类：先看物理姿态，姿态未知才回退窗口尺寸 ----
-    // 长期约束（m22409 原则 4/5/6）：FOLDED / FLAT / HALF_OPEN / UNKNOWN 独立建模；
-    // HALF_OPEN **不强行映射成 A/B/C/D 的物理判定**，只按实际窗口空间安全回退，
-    // 并在 [layoutSource] 上如实标成 windowFallback。
-    final PlayerLayoutState layout;
-    final LayoutSource layoutSource;
-    switch (posture) {
-      case PlayerPhysicalPosture.flat:
-        layout = landscape
-            ? PlayerLayoutState.unfoldedLandscape
-            : PlayerLayoutState.unfoldedPortrait;
-        layoutSource = LayoutSource.posture;
-      case PlayerPhysicalPosture.folded:
-        layout = landscape
-            ? PlayerLayoutState.foldedLandscape
-            : PlayerLayoutState.foldedPortrait;
-        layoutSource = LayoutSource.posture;
-      case PlayerPhysicalPosture.halfOpen:
-      case PlayerPhysicalPosture.unknown:
-        if (!landscape) {
-          layout = size.width >= 1000
-              ? PlayerLayoutState.unfoldedPortrait
-              : PlayerLayoutState.foldedPortrait;
-        } else {
-          layout = ratio >= 2.0
-              ? PlayerLayoutState.foldedLandscape
-              : PlayerLayoutState.unfoldedLandscape;
-        }
-        layoutSource = LayoutSource.windowFallback;
-    }
-
-    // ---- 折叠特征几何：只接受非退化 bounds ----
+    // ---- 折叠特征几何：只接受非退化 bounds（先算，侧栏要用它算可用跨度）----
     HingeAxis axis = HingeAxis.none;
     Rect? hinge = hingeOverride;
     if (hinge != null && hinge.width <= 0 && hinge.height <= 0) {
@@ -299,11 +283,11 @@ class PlayerWindowInfo {
       }
     }
 
-    double rail = 0;
+    // ---- 侧栏候选：只对展开横屏有意义 ----
+    double railWant = 0;
     bool onRight = true;
     String railReason = '';
-
-    if (layout == PlayerLayoutState.unfoldedLandscape) {
+    if (landscape) {
       final double want = railWidthFor(size.width);
       if (want > 0) {
         final double hingeL = axis == HingeAxis.vertical ? (hinge?.left ?? 0) : 0;
@@ -311,16 +295,72 @@ class PlayerWindowInfo {
         final double rightSpan = size.width - hingeR;
         final double leftSpan = hingeL <= 0 ? size.width : hingeL;
         if (rightSpan - want >= 320) {
-          rail = want;
+          railWant = want;
           onRight = true;
         } else if (leftSpan - want >= 320) {
-          rail = want;
+          railWant = want;
           onRight = false;
         } else {
           railReason = 'rail-not-fit:span=${rightSpan.toInt()}/${leftSpan.toInt()}';
         }
       }
     }
+
+    // ---- 分类：合盖只有一套布局（A）----
+    final PlayerLayoutState layout;
+    final LayoutSource layoutSource;
+    bool folded = posture == PlayerPhysicalPosture.folded;
+    String note = postureNote;
+    if (!folded &&
+        (posture == PlayerPhysicalPosture.unknown ||
+            posture == PlayerPhysicalPosture.halfOpen)) {
+      // 姿态拿不到时：若应用不在设备最大那块屏上（外屏），或当前窗口明显窄于
+      // 曾经量到过的展开宽度（`PlayerFoldMemory`），判为合盖。
+      // 这是**回退推断**：只写 foldedHeuristic，posture 仍保持 unknown。
+      String? why;
+      if (onLargestDisplay == false) {
+        why = 'on-cover-display';
+      } else if (knownUnfoldedWidth != null &&
+          knownUnfoldedWidth > 0 &&
+          size.width <= knownUnfoldedWidth * 0.7) {
+        why = 'narrower-than-unfolded:'
+            '${size.width.toInt()}dp<-${knownUnfoldedWidth.toInt()}dp';
+      }
+      if (why != null) {
+        folded = true;
+        if (note.isEmpty) {
+          note = 'folded-by-window:$why';
+        }
+      }
+    }
+
+    if (folded) {
+      // 合盖：无论窗口方向，都是 A（唯一样式）。
+      layout = PlayerLayoutState.foldedCinema;
+      layoutSource = posture == PlayerPhysicalPosture.folded
+          ? LayoutSource.posture
+          : LayoutSource.foldedHeuristic;
+    } else if (posture == PlayerPhysicalPosture.flat) {
+      if (!landscape) {
+        layout = PlayerLayoutState.expandedPortrait;
+      } else {
+        layout = railWant > 0
+            ? PlayerLayoutState.expandedSplit
+            : PlayerLayoutState.expandedCinema;
+      }
+      layoutSource = LayoutSource.posture;
+    } else {
+      // HALF_OPEN / UNKNOWN：按真实窗口空间安全回退（不伪造姿态）。
+      if (!landscape) {
+        layout = PlayerLayoutState.expandedPortrait;
+      } else {
+        layout = railWant > 0
+            ? PlayerLayoutState.expandedSplit
+            : PlayerLayoutState.expandedCinema;
+      }
+      layoutSource = LayoutSource.windowFallback;
+    }
+    final double rail = layout == PlayerLayoutState.expandedSplit ? railWant : 0;
 
     String hingeNote = '';
     if (hinge == null) {
@@ -329,7 +369,6 @@ class PlayerWindowInfo {
       hingeNote = 'hinge-horizontal:unsupported-avoidance';
     }
 
-    String note = postureNote;
     if (note.isEmpty && posture == PlayerPhysicalPosture.unknown) {
       note = 'no-folding-feature:window-fallback';
     }

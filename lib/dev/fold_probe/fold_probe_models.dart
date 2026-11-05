@@ -90,6 +90,8 @@ class FoldSnapshot {
     required this.orientation,
     required this.rotationDegrees,
     required this.features,
+    this.displayId = -1,
+    this.displays = const <ProbeDisplay>[],
   });
 
   final int ts;
@@ -100,6 +102,36 @@ class FoldSnapshot {
   final String orientation;
   final int rotationDegrees;
   final List<FoldFeature> features;
+
+  /// 当前 Activity 所在的 display id（-1 = 取不到）。
+  final int displayId;
+
+  /// 设备上的所有屏幕（含真实分辨率），用于判断「跑在小屏 = 合盖」。
+  final List<ProbeDisplay> displays;
+
+  /// 应用是否跑在**最大的一块屏**上（内屏）。
+  ///
+  /// 合盖时系统不派发 FoldingFeature（外屏没有折痕），只能靠这条判断：
+  /// 当前 display 不是最大屏 ⇒ 设备处于合盖状态。取不到数据时返回 null（不猜）。
+  bool? get onLargestDisplay {
+    if (displayId < 0 || displays.length < 2) {
+      return null;
+    }
+    ProbeDisplay? current;
+    ProbeDisplay? largest;
+    for (final ProbeDisplay d in displays) {
+      if (d.id == displayId) {
+        current = d;
+      }
+      if (largest == null || d.pixels > largest.pixels) {
+        largest = d;
+      }
+    }
+    if (current == null || largest == null) {
+      return null;
+    }
+    return current.id == largest.id;
+  }
 
   bool get hasFeature => features.isNotEmpty;
 
@@ -172,6 +204,9 @@ class FoldSnapshot {
         'foldCount': features.length,
         'foldingFeature': hasFeature ? featureTag : 'unavailable',
         'features': features.map((FoldFeature f) => f.toJson()).toList(),
+        'displayId': displayId,
+        'onLargestDisplay': onLargestDisplay,
+        'displays': displays.map((ProbeDisplay d) => d.toJson()).toList(),
       };
 
   static FoldSnapshot fromMap(Map<dynamic, dynamic> map) {
@@ -181,6 +216,8 @@ class FoldSnapshot {
         (map['maxPx'] as Map<dynamic, dynamic>?) ?? const <dynamic, dynamic>{};
     final List<dynamic> raw =
         (map['features'] as List<dynamic>?) ?? const <dynamic>[];
+    final List<dynamic> rawDisplays =
+        (map['displays'] as List<dynamic>?) ?? const <dynamic>[];
     return FoldSnapshot(
       ts: FoldFeature._int(map['ts']),
       source: '${map['source'] ?? 'unknown'}',
@@ -199,6 +236,38 @@ class FoldSnapshot {
           .whereType<Map<dynamic, dynamic>>()
           .map(FoldFeature.fromMap)
           .toList(growable: false),
+      displayId: FoldFeature._int(map['displayId']) == 0 &&
+              map['displayId'] == null
+          ? -1
+          : FoldFeature._int(map['displayId']),
+      displays: rawDisplays
+          .whereType<Map<dynamic, dynamic>>()
+          .map(ProbeDisplay.fromMap)
+          .toList(growable: false),
     );
   }
+}
+
+/// 一块屏幕的真实分辨率（像素），用于判断应用是否跑在最大屏上。
+@immutable
+class ProbeDisplay {
+  const ProbeDisplay({required this.id, required this.widthPx, required this.heightPx});
+
+  final int id;
+  final int widthPx;
+  final int heightPx;
+
+  int get pixels => widthPx * heightPx;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'w': widthPx,
+        'h': heightPx,
+      };
+
+  static ProbeDisplay fromMap(Map<dynamic, dynamic> map) => ProbeDisplay(
+        id: FoldFeature._int(map['id']),
+        widthPx: FoldFeature._int(map['w']),
+        heightPx: FoldFeature._int(map['h']),
+      );
 }

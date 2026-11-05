@@ -257,3 +257,48 @@ PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=F
 | 完整 Diff | `docs/P2_S12_P_UI-2C-4-CONTINUE_代码Diff.patch`（142,778 B） |
 | 工作区状态 | clean |
 | B 态回退 | 无（`player_landscape_layout.dart` 零改动） |
+
+---
+
+## 8. 合盖布局统一（2026-11-05 追加：取消合盖竖屏 A）
+
+### 8.1 只读审计：改之前是怎么分的
+
+| 位置 | 原规则 | 问题 |
+| --- | --- | --- |
+| `lib/ui/player/player_window.dart` `enum PlayerLayoutState` | 四个成员按「折叠/展开 × 竖/横」命名：`foldedPortrait→A`、`foldedLandscape→B`、`unfoldedPortrait→C`、`unfoldedLandscape→D` | 合盖竖屏有一套独立布局（A），与「合盖只保留一套」冲突 |
+| 同文件 `of()` 姿态分支 | `flat` → 竖 C / 横 D；`folded` → 竖 A / 横 B；`halfOpen`、`unknown` → 窗口尺寸回退（竖 `w≥1000?C:A`，横 `ratio≥2.0?B:D`） | 合盖横屏落到 B；合盖竖屏落到 A；两者是两套布局 |
+| `lib/ui/player/widgets/player_stage.dart` 四态分发 | `foldedLandscape → _cinematicStage`、`unfoldedLandscape → _splitStage`、`unfoldedPortrait → _portraitStage(expanded:true)`、`foldedPortrait → _portraitStage(expanded:false)` | 竖屏组件被合盖竖屏复用为「紧凑档」 |
+| `lib/dev/fold_probe/fold_test_session.dart` | 期望档位 `折叠竖屏→A`、`折叠横屏→B` | 与新规则不一致 |
+
+### 8.2 新规则（唯一的分类真值）
+
+| 档位 | 设备形态 | 方向 | 判定 |
+| --- | --- | --- | --- |
+| **A** | 合盖 | 任意（横屏为主，竖屏同一套） | `foldedCinema`：电影感单画面，**合盖唯一布局** |
+| B | 展开 | 横屏、侧栏放不下 | `expandedCinema` |
+| C | 展开 | 竖屏 | `expandedPortrait`（信息区 + 真实剧集网格） |
+| D | 展开 | 横屏、侧栏放得下 | `expandedSplit`（视频主区 + 自适应侧栏） |
+
+### 8.3 改动
+
+1. `PlayerLayoutState` 重命名为 `foldedCinema / expandedCinema / expandedPortrait / expandedSplit`，`label` 仍输出 A/B/C/D。
+2. `of()` 分类重写：**先算侧栏可用性，再定档位**；`folded` → 一律 A；`flat + 竖` → C；`flat + 横` → 侧栏放得下 D，否则 B；`halfOpen / unknown` → 按真实窗口空间回退（不伪造姿态）。
+3. 合盖检测补两条回退证据（posture 仍写 UNKNOWN，只影响 `layoutSource`）：
+   - `onLargestDisplay == false`（应用跑在外屏上）；
+   - `knownUnfoldedWidth`：曾经量到过的展开态窗口宽度，当前窗口 ≤ 其 70% 即判合盖。
+     来源见新增 `lib/ui/player/player_fold_memory.dart`（SharedPreferences 持久化，`key=player.unfolded_width_dp`）。
+4. `player_stage.dart`：分发改为 `foldedCinema/expandedCinema → _cinematicStage`、`expandedSplit → _splitStage`、`expandedPortrait → _portraitStage`（固定 `expanded: true`，紧凑档不再使用）；新增 `_onLargestDisplay`、`_maxWindowSize` 字段；窗口变化重建条件纳入这两项。
+5. 探针 `FoldProbeBridge.kt` 补 `displayId` + `displays[]`（真实分辨率），Dart 侧 `FoldSnapshot.onLargestDisplay` 据此判断。
+6. 测试页期望值：`折叠竖屏/折叠横屏 → A`、`展开横屏 → D/B`、半折叠 → `B/C/D`，比较逻辑支持组合值。
+
+### 8.4 验证状态
+
+| 项 | 结果 | 说明 |
+| --- | --- | --- |
+| `flutter analyze lib/ui/player lib/dev/fold_probe` | **PASS** | No issues found |
+| 展开竖屏 → C | **PASS** | 本轮改动前在同一构建上实测 `layout=C(posture)` @707×823dp |
+| 展开横屏 → D | **PASS** | `layout=D(posture) rail=360R` @822×707dp（侧栏放得下） |
+| 合盖 → A | **本轮待复验** | 合盖态系统不派发 FoldingFeature；首启即在合盖态时 `knownUnfoldedWidth` 为空，回退判据不成立 → 仍显示 C。需先展开一次（写入 707dp）再合盖 |
+
+> 未用 `wm size`、未改系统方向、未重建 PlayerFacade/Controller。
