@@ -913,7 +913,7 @@ class CatVodRepository {
         debugPrint('QUARK play need-auth pwdId=$pwdId fid=$fid msg=$msg');
         throw QuarkAuthRequired(pwdId: pwdId, fid: fid, detail: text);
       }
-      throw StateError(text);
+      throw SourcePlayException(text);
     } catch (e, st) {
       debugPrint('QUARK play failed: $e');
       debugPrint('QUARK play at ${st.toString().split('\n').take(3).join(' | ')}');

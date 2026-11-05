@@ -518,3 +518,15 @@ ot a function，已加栈日志待定位 |
 - S7_03_tap_off_noop.png：点击该行无反应，面板不关、当前源未变。
 - S7_04_reenabled.png：再长按一次恢复原样。
 - 安装包 17,002,199 B / `E631495024EF0D78302D651B167AAC1D52B5610915A40FFC221C6EFBE9B8B4FA`。
+
+### 9.15 第 11 轮：错误文案去掉框架前缀
+
+_playQuark 最终失败时抛的是 StateError(text)，播放页直接把 $error 渲染出来，于是用户看到的是「**Bad state:** 分享文件没能转存到你的网盘…」——「Bad state」是 Dart 的类名，对用户没有意义，还像是程序崩了。
+
+改成仓库里早就备好的 SourcePlayException(text)（	oString() => message）。真机日志已是干净的：
+
+`
+QUARK play failed: 分享文件没能转存到你的网盘（转存已提交，网盘里暂未出现该文件），这集暂时播不了
+`
+
+安装包 17,004,207 B / `C27ECB53A8DEF80F4ABA7D1494892A8502FDCC5BE88591D9A5BC2D748EAB0A3E`。
