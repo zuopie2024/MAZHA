@@ -127,3 +127,131 @@ git checkout bf3a7de -- lib/ui/player
 ```
 
 回滚后 D 态回到「固定 360/380/400 档位 + 无收起/无全屏分离」的 6-1 行为；C 态与其余三态不受影响。
+
+---
+
+# §8 补验（设备恢复后，2026-11-05 15:0x）
+
+> 本节为**追加记录**。§0 的原始判定保留为当时状态（设备掉线时的记录），补验结论以本节 §8.8 为准；原始截图与日志未删除、未覆盖。
+
+## §8.1 环境与产物核对
+
+| 项 | 结果 |
+|---|---|
+| `adb devices -l` | `RFCX61NMQQM  device product:q6qzcx model:SM_W9025 device:q6q` |
+| 包名 / 版本 | `com.m3catvod`，versionCode 2001，versionName 0.1.0 |
+| 设备内 base.apk | `/data/app/~~mIu-Z7CU4m2SkIUuFE00jA==/com.m3catvod-I1wPX12mLu0LIPZ63LJSLw==/base.apk` |
+| 大小 | **16,984,547 B** |
+| SHA-256 | **`7282B9A7663F48055EA6534EFCFDCAE089B2532FACDAC5FB2F48ED1F7F01169D`** |
+| 与构建产物比对 | **逐字节一致**（同哈希、同字节数） |
+
+设备：SM-W9025 / Android 15 / 内屏 1856×2160 @2.63（display 0 为 ON，外屏 968×2376 为 OFF）。测试源：巴士动漫（Dm84）《我只想安静地打游戏 第二季》线路1 第 154 集。
+
+> 方向：用系统旋转设置（`user_rotation`）把窗口转成横屏以进入 D 态；**未使用 `wm size`**，未伪造折叠姿态或铰链。
+
+## §8.2 D-5 侧栏重新推入 —— PASS
+
+从收起态点击底栏「选集 · 154」：
+
+```
+15:14:45.676 PLAYER rail closed width=411      ← 收起
+15:14:51.261 PLAYER rail open  width=411       ← 重新推入（约 50/50）
+```
+
+- 侧栏内容完整：`收起` 胶囊、片名、副标题 `154 · 线路1 · 已看完`、简介、`剧集 154 集` 网格。
+- 当前集与观看状态正确：154 高亮带 ✓，130、123 带 ✓，152/150/147 带观看进度条。
+- 播放不中断：见 §8.6 位置序列 4,431 → 9,432 → 14,532。
+- 无重建：整段日志无 `stage create` / `init ok` / `page create`。
+- 截图：`UI2C62_44_step1_collapsed.png`（收起）、`UI2C62_45_step2_reopened.png`（重开）、`UI2C62_51_cont_1_collapsed.png`、`UI2C62_52_cont_2_reopened.png`。
+
+## §8.3 D-6 侧栏动画 —— **PARTIAL：实测是「宽度揭示/裁切」，不是侧向位移**
+
+录屏：`UI2C62_30_rail_motion.mp4`（20 s，720×618，单次录制内完成 收起→推入→收起 三次切换，对应日志 15:08:02.253 / 15:08:06.852 / 15:08:11.482）。
+
+实测与代码一致：
+
+- 实现是 `AnimatedContainer(width: railOpen ? rail : 0)` + `ClipRect` + `OverflowBox(alignment: centerLeft/centerRight, minWidth/maxWidth = rail)`。
+- 因此**侧栏内容不移动**：容器变窄时内容被**从右边缘逐帧裁掉**（推入时逐帧露出），视觉上是「宽度揭示 + 边缘裁切」。
+- 320 ms / `easeOutCubic` 过渡本身连续，无闪跳、无内容跳变，视频区域随容器宽度同步变化（见录屏）。
+
+**结论**：不能描述为「已验证的侧向滑入」。若要真正的侧向推入，需要把内容层做位移（例如 `AnimatedSlide` / `SlideTransition`，位移量 = 侧栏宽度，配合外层 `ClipRect`），属于**新的视觉改动，未经批准未实施**。
+
+修复建议（待批准）：在 `player_split_layout.dart` 里把 `_PlayerSideRail` 包一层 `AnimatedSlide`（`offset: railOpen ? Offset.zero : Offset(1, 0)`，时长同 `PlayerMotion.window`），外层保留 `ClipRect`，`AnimatedContainer` 只做占位宽度动画；这样内容与容器同速位移，成为真正的推入/滑出。
+
+## §8.4 D-7 进入全屏 —— PASS
+
+```
+15:14:57.405 PLAYER fullscreen on rail=closed layout=expandedSplit
+```
+
+- 视频扩展到可用窗口（侧栏让位），**侧栏收起**。
+- 非必要系统栏隐藏（截图 `UI2C62_53_cont_3_fullscreen.png`：无状态栏/导航栏，仅左下 `00:20 / 03:26`）。
+- 未修改设备方向（全程横屏，`sys.user_rotation` 保持 1，日志无 orientation 变更）。
+- 无重建：仍无 `stage create`。
+
+## §8.5 D-8 退出全屏 + 侧栏状态恢复 —— PASS
+
+按要求的顺序执行（展开侧栏 → 全屏 → 确认收起 → 退出 → 确认恢复）：
+
+```
+15:14:51.261 PLAYER rail open   width=411   ← 侧栏已展开
+15:14:57.405 PLAYER fullscreen on  rail=closed   ← 进全屏后侧栏收起
+15:15:02.972 PLAYER fullscreen off rail=open     ← 退全屏后侧栏恢复
+```
+
+- 退出后回到 D 态 50/50（视频 411dp + 侧栏 411dp），侧栏内容与当前集状态完整（截图 `UI2C62_54_cont_4_restored.png`，播放 00:26）。
+- 侧栏「收起前状态」被正确记忆并恢复（`_railBeforeFullscreen`）。
+
+## §8.6 D-9 播放连续性 —— PASS（身份四元组 PARTIAL）
+
+补验采样（`docs/P2_S12_P_UI-2C-6-2_D态补验采样.jsonl`，9 条）：
+
+| seq | 时间 | 事件 | position (ms) | duration |
+|---|---|---|---|---|
+| 1 | 15:14:44.201 | save（基线） | 4,431 | 206,571 |
+| 2 | 15:14:45.676 | rail closed | — | — |
+| 3 | 15:14:49.201 | save | 9,432 | 206,571 |
+| 4 | 15:14:51.261 | rail open | — | — |
+| 5 | 15:14:54.300 | save | 14,532 | 206,571 |
+| 6 | 15:14:57.405 | fullscreen on | — | — |
+| 7 | 15:14:59.300 | save | 19,530 | 206,571 |
+| 8 | 15:15:02.972 | fullscreen off | — | — |
+| 9 | 15:15:04.301 | save | 24,528 | 206,571 |
+
+- 位置单调递增：4,431 → 9,432 → 14,532 → 19,530 → 24,528（每 5 s 约 +5 s），跨度内**没有回退、没有归零**。
+- `duration` 恒为 206,571 ms；`episodeId` 未变（标题与副标题始终 `154 · 线路1`），播放 URL host 未变（同一次播放会话，日志无新的 `page create` / `init ok`）。
+- **无重建**：整段日志无 `stage create` / `stage dispose` / `init ok` / `page create`。
+- **身份哈希 PARTIAL**：`stageId` / `facadeId` / `controllerId` / `urlHash` 只在探针构建（`--dart-define=M3_FOLD_PROBE=true`）里输出，正式包没有这些日志；本轮以「无重建日志 + 位置单调 + 同集标题/同 host」作为替代证据，不冒充哈希级证明。
+
+## §8.7 证据清单（本轮新增）
+
+| 文件 | 内容 |
+|---|---|
+| `UI2C62_43_step0_D.png` | 补验起点（D 态 50/50） |
+| `UI2C62_44_step1_collapsed.png` / `UI2C62_51_cont_1_collapsed.png` | 侧栏收起后视频满宽 |
+| `UI2C62_45_step2_reopened.png` / `UI2C62_52_cont_2_reopened.png` | 重新推入回 50/50 |
+| `UI2C62_46_step3_fullscreen.png` / `UI2C62_53_cont_3_fullscreen.png` | 全屏（侧栏收起、系统栏隐藏） |
+| `UI2C62_47_step4_restored.png` / `UI2C62_54_cont_4_restored.png` | 退出全屏后侧栏恢复 |
+| `UI2C62_30_rail_motion.mp4` | 侧栏 收起→推入→收起 录屏（20 s） |
+| `UI2C62_39_fullscreen_motion.mp4` | 全屏退出→恢复 D 态录屏（11 s，含侧栏恢复） |
+| `docs/P2_S12_P_UI-2C-6-2_D态补验采样.jsonl` | 本轮 9 条原始日志（seq / at / line） |
+| `UI2C62_33_fs_crop.png` / `UI2C62_36_fs_open_crop.png` | 全屏按钮两种窗宽下的像素级定位（用于点击坐标校准） |
+
+> 说明：全屏**进入**有静帧（`UI2C62_46/53`）与日志（15:14:57.405），录屏覆盖的是「退出全屏 → 侧栏恢复」这一段；进入过程的录屏本轮未取得（点击命中与否受控制层自动隐藏影响）。
+
+## §8.8 补验后判定
+
+| 编号 | 验收项 | §8 判定 |
+|---|---|---|
+| D-1 | D 态默认 50/50 | **PASS**（rail=411 ≈ 822×0.5） |
+| D-2 | 真实可用宽度（扣安全区/铰链） | **PASS** |
+| D-3 | 空间不足回退 B | **NOT TESTED**（禁止用 `wm size` 造条件） |
+| D-4 | 侧栏可收起、主区变宽、无重建 | **PASS** |
+| D-5 | 侧栏可重新推入 | **PASS** |
+| D-6 | 侧栏动画 | **PARTIAL**：过渡连续无跳变，但实现为「宽度揭示/裁切」，非侧向位移；修复方案见 §8.3，待批准 |
+| D-7 | 进入全屏（扩展、收侧栏、隐系统栏、不改方向、不重建） | **PASS** |
+| D-8 | 退出全屏并恢复侧栏状态 | **PASS** |
+| D-9 | 播放连续性 | **PASS**（身份四元组 PARTIAL，正式包无该日志） |
+| E-1 | 深浅主题 | **PASS**（本节为深色实拍；浅色见 §0） |
+
+**待批准事项（未实施）**：§8.3 的侧向位移修复（`AnimatedSlide` + 现有 `ClipRect`）。未获批准前不改代码、不进 6-3。
