@@ -40,6 +40,8 @@
 
 **线路**（`PlayerLinesSheet`，新增 `lib/ui/player/panels/player_option_sheets.dart`）：按 `EpisodeGroup` 渲染真实线路名与集数，当前线路带 ✓，点行 `Navigator.pop(flag)` 后走既有 `_switchLine`（真实解析，无假数据）。
 
+实测（《侦探已死 第二季》，订阅内有 3 条真实线路）：面板列出 `线路1 · 5 集 / 线路2 · 3 集 / 线路3 · 5 集`，点「线路2」后信息区立即变为 `3 · 线路2`、选集入口变 `选集 · 3`、播放从头开始（`00:03 / 23:40`），见 `U6_67_lines_multi.png` → `U6_69_line2.png`。
+
 **更多**（`PlayerMoreSheet`）：画面比例（自适应/16:9/4:3/充满，走 `PlayerFacade.setAspectMode`）、播放速度（0.5×–3.0×，走 `_setSpeed`）、播放能力区——方向锁标注「未实现（系统方向锁在 UI-2C-6-3 接入）」，音轨/字幕/解码/HDR 标注「未知（内核未提供接口）」，**没有伪装成可用功能**。
 
 **结束态**：只保留「下一集」与「重播」；`hasNext` 由同一线路内是否存在下一条 `Episode` 决定，不存在时不渲染该按钮。实测 154→153 切集后文案与时长同步（`03:26` → `03:19`）。
@@ -59,7 +61,8 @@
 | C 态唤出/隐藏唯一控制层 | PASS | `U6_14_episodes_sheet.png`（chrome 与信息区互不重复） |
 | C 态选集面板（真实 154 集、✓、进度条、当前集高亮） | PASS | `U6_21_sheet.png` |
 | C 态切集（154 → 153，`episodeId` 真切换） | PASS | `U6_23_C_ep153.png`、`U6_22_C_switch_ep.mp4` |
-| C 态线路面板（真实线路 + 当前选中） | PASS | `U6_24_lines_sheet.png` |
+| C 态线路面板（真实线路 + 当前选中） | PASS | `U6_24_lines_sheet.png`（单线路）、`U6_67_lines_multi.png`（三线路） |
+| 线路切换走真实业务逻辑 | PASS | `U6_69_line2.png`：切换后 `3 · 线路2`、`选集 · 3`、重新起播 |
 | C 态更多面板 + 能力区如实标注 | PASS | `U6_25_more_sheet.png` |
 | 画面比例切换（自适应 → 16:9 → 4:3 → 自适应） | PASS | `U6_26_aspect169.png`、`U6_55_D_aspect43_light.png` |
 | D 态默认干净（无侧栏、无信息列） | PASS | `U6_27_D_default.png`、`U6_47_D_light.png` |
@@ -70,6 +73,12 @@
 | 播放连续性（旋转/侧栏/全屏） | PASS | 日志 `save pos` 单调，`dur` 恒 206,571，无重建 |
 | 深浅主题 | PASS | `U6_46` / `U6_47` / `U6_49` / `U6_50` / `U6_55` vs `U6_13` / `U6_27` / `U6_33` |
 | 合盖 A / 横屏空间不足 B | 未复测 | 本轮四态共用同一套控制层；A/B 的判定与布局沿用 UI-2C-4/5 结论，本轮未合盖重跑 |
+
+录屏（真机 720×838 / 720×618，screenrecord 直取）：
+
+- `U6_66_demo_flow.mp4`（40 s）：C 默认干净 → 唤出控制层 → 选集面板（内含 3 条真实线路 chips + 网格）→ 切集 → 线路面板 → 旋转到 D（默认仍是干净画面）→ 选集推入侧栏 → 收起 → 旋回 C。
+- `U6_22_C_switch_ep.mp4`（12 s）：C 态选集 → 点 153 → 播放切到第 153 集。
+- `U6_34_D_rail.mp4`（16 s）：D 态侧栏推入与收起（配合日志 `rail open/closed width=411`）。
 
 关键日志：
 
