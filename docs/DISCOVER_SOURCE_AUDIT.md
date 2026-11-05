@@ -447,3 +447,19 @@ eedLogin 才抛 QuarkAuthRequired，其余透传网盘原话。
 **结论（诚实口径）**：按 fid 的**转存调用链已经接通并跑通到「服务端受理」**，但文件没有落到自有网盘，因此拿不到直链、玩偶的 Quark 线路仍然无法播放。卡点已收窄为两条：① errno=-999 的转存实际未生效；② 分享 token/detail 接口报签名校验失败（errno=10001）。下一轮从这两条入手，不再在 UI 层绕。
 
 **安装包**：16,999,043 B / `8CF70E8757E6C97EAA6BE1994973EDE4826107B04E236BE57C76C48D80B1FC79`。
+
+### 9.13 第 8 轮：夸克卡点定性（pc.ready=true，问题在转存落地）
+
+**新增诊断**：_playQuark 在 TV 直取失败后打 QUARK play pc.ready=<bool>（QuarkTvAuth.pcReady()，判断 cookie 里有没有 __puus）。
+
+**真机结果（22:45）**
+- QUARK play pc.ready=true —— 网页会话的凭据是**完整**的，取直链的前提具备。
+- QUARK play tv-direct src=null ok=false msg=视频文件找不到 —— 文件确实不在本人网盘。
+- SHARE byFid hit=true → SHARE save code=0 errno=-999 msg=ok → ownlist total=11 found=false —— 转存请求被受理，但文件始终没落到网盘。
+- GET /share/sharepage/token / detail → errno=10001 签名验证失败 —— 分享类接口的签名校验不过。
+
+**定性**：这不是「没登录」，也不是「cookie 缺失」。是 **/share/sharepage/save 用了一个签名校验不过的 stoken**，服务端回 errno=-999 后既不落盘也不报错，于是永远等不到文件。要修它得按夸克网页版复现 sign/_t 参数签名，属于协议层工作，本轮不做。
+
+**错误文案纠偏**：原来即使转存失败、只要 TV token 不在，也会被包装成「需要登录夸克网盘：…」并给出「去扫码授权」——把人往错方向引。现在只有**转存环节自己说 needLogin** 才走授权；转存失败时直接说清「分享文件没能转存到你的网盘（转存已提交，网盘里暂未出现该文件），这集暂时播不了」。证据 S6_05_err_text.png。
+
+**安装包**：16,999,459 B / `0EAAD8E3E5690147FF651CC5FEFCD40427AA0BBA7C3860C4F6B604B0C9113F8F`。

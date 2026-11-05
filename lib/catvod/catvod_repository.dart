@@ -854,10 +854,12 @@ class CatVodRepository {
     debugPrint('QUARK play begin pwdId=$pwdId fid=$fid tv=${QuarkCredential.isLoggedIn}');
     try {
       // 1) 先用原生 TV token 直取播放地址（文件若已在本人网盘，这一步就够了）。
-      final Map<dynamic, dynamic>? direct = await quarkTvApi.playUrl(fid);
-      final String url0 = (direct?['url'] as String?) ?? '';
+      final Map<dynamic, dynamic>? direct = await quarkTvApi.playUrl(fid);      final String url0 = (direct?['url'] as String?) ?? '';
       debugPrint('QUARK play tv-direct src=${direct?['src']} ok=${direct?['ok']} '
           'url.len=${url0.length} msg=${direct?['message']}');
+      // 网页会话是否具备取直链的前提（cookie 里有 __puus）。没有的话，转存也拿不到直链。
+      final bool pcReady = await quarkTvApi.pcReady();
+      debugPrint('QUARK play pc.ready=$pcReady');
       if (url0.isNotEmpty) {
         return PlayerContent(
           parse: 0,
@@ -897,10 +899,15 @@ class CatVodRepository {
       final String probe = await quarkTvApi.probeShare(pwdId);
       debugPrint('QUARK play probe:\n$probe');
       final String msg = (direct?['message'] as String?) ?? '';
-      final String text = msg.isEmpty
-          ? '这个分享文件还没转存到你的网盘，无法取直链'
-          : '夸克返回：$msg';
-      if (!QuarkCredential.isLoggedIn) {
+      final String saveMsg = (saved?['message'] as String?) ?? '';
+      // 转存没成功时，用户的处境不是「文件找不到」，而是「这集需要先转存，但夸克没收下」。
+      // 把转存环节的原话带上，否则错误页只会误导人去重新登录。
+      final String text = saveMsg.isNotEmpty
+          ? '分享文件没能转存到你的网盘（$saveMsg），这集暂时播不了'
+          : (msg.isEmpty
+              ? '这个分享文件还没转存到你的网盘，无法取直链'
+              : '夸克返回：$msg');
+      if (!QuarkCredential.isLoggedIn && saveMsg.isEmpty) {
         // 没登录时不要只甩一句「文件找不到」——把待播放的意图带出去，
         // 播放页据此弹原生扫码，授权完成后按 pwdId/fid 原样重放。
         debugPrint('QUARK play need-auth pwdId=$pwdId fid=$fid msg=$msg');
