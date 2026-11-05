@@ -1,0 +1,9 @@
+{"line":"PLAYER save pos=4431 dur=206571","at":"15:14:44.201","seq":1}
+{"line":"PLAYER rail closed width=411","at":"15:14:45.676","seq":2}
+{"line":"PLAYER save pos=9432 dur=206571","at":"15:14:49.201","seq":3}
+{"line":"PLAYER rail open width=411","at":"15:14:51.261","seq":4}
+{"line":"PLAYER save pos=14532 dur=206571","at":"15:14:54.300","seq":5}
+{"line":"PLAYER fullscreen on rail=closed layout=expandedSplit","at":"15:14:57.405","seq":6}
+{"line":"PLAYER save pos=19530 dur=206571","at":"15:14:59.300","seq":7}
+{"line":"PLAYER fullscreen off rail=open layout=expandedSplit","at":"15:15:02.972","seq":8}
+{"line":"PLAYER save pos=24528 dur=206571","at":"15:15:04.301","seq":9}
