@@ -407,3 +407,23 @@ ot a function**，且 jinja2 首次渲染失败后回落路径也报同样错误
 - 探测切阻断 + 播放失败时把 SourcePlayException.message 显示到播放页。
 - 站源级启停（disabledSites）与 lagsOf() 诊断。
 - 阶段 D：玩偶 + Quark 原生扫码端到端（当前实测仍是 QUARK play tv-direct … msg=视频文件找不到）。
+
+### 9.11 第 6 轮：夸克线路授权端到端（错误页 → 原生扫码 → 原请求重放）
+
+**问题**：玩偶源的 Quark 线路在未登录时只抛一句「夸克返回：视频文件找不到」，用户既看不出是缺授权，也没有入口去补授权。
+
+**改动**
+- catvod_repository.dart：_playQuark 在直链为空且 !QuarkCredential.isLoggedIn 时打 QUARK play need-auth pwdId=… fid=… msg=… 并抛新增的 QuarkAuthRequired(pwdId, fid, detail)（detail 保留网盘原话——登录后仍可能失败，不能吞掉）。已登录时行为不变。
+- player_error_view.dart：PlayerErrorView 增加可选的 ctionLabel / onAction，渲染一个 FilledButton；只有这条错误真有可执行动作时才传。
+- player_view.dart：error: 分支识别 QuarkAuthRequired → 错误页显示「去扫码授权」；点击 push 已有的 QuarkTvLoginView（原生二维码 + 2 s 轮询，**不是 WebView**），回包 	rue 时 ef.invalidate(playerProvider(query)) 按原 pwdId/fid 重放，用户不必回列表重点。
+- QuarkTvAuth.kt getRaw：HTTP ≥ 400 时把响应体前 240 字打进日志（原来只打长度，排障全靠猜）。
+
+**真机证据**
+- S4_07_after40s.png：玩偶《浮夸特攻队》点「立即观看」→ 错误页「播放失败 / 需要登录夸克网盘：夸克返回：视频文件找不到 / 去扫码授权」；日志 QUARK play need-auth pwdId=2a313c90d4d4 fid=af6cb87fe8e344dea4080e589641ab40 msg=视频文件找不到。
+- S4_08_qr.png：点按钮 → 原生「夸克网盘登录」页，二维码、刷新入口、「用夸克 App 扫一扫」提示齐全；日志 startAuth ok qr.len=4828 qt.len=32。
+- S2_03_two_subs.png + S4_09_pan.png：**订阅健康状态 UI 补拍完成**——坏订阅 https://cdn.qiaoji8.com/tvbox.json 显示错误图标 + 「上次解析失败：DioException … Connection refused」，好的那条照常标记「当前使用」、站点数仍 48。
+
+**新发现的缺陷（下一轮）**
+- poll 一直 GET /oauth/code http=400 body.len=94，即扫码轮询接口本身被拒（不是 UI 问题）。已加 4xx 响应体日志，下一轮据此判断是参数名、签名还是 UA 的问题；在修好之前，扫码链路只能走到「出示二维码」。
+
+**安装包**：16,998,239 B / `784D88FF875389BC7BBC2BC3C321055E1167AB80C01EEB8EBD307C0717B973D8`。

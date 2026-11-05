@@ -882,7 +882,11 @@ object QuarkTvAuth {
             .build()
         http.newCall(req).execute().use { r ->
             val body = r.body?.string().orEmpty()
-            Log.i(TAG, "GET $path http=${r.code} body.len=${body.length}")
+            if (r.code >= 400) {
+                Log.i(TAG, "GET $path http=${r.code} body.len=${body.length} body=${body.take(240)}")
+            } else {
+                Log.i(TAG, "GET $path http=${r.code} body.len=${body.length}")
+            }
             return Pair(r.code, body)
         }
     }

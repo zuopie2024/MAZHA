@@ -14,11 +14,18 @@ class PlayerErrorView extends StatelessWidget {
     required this.message,
     required this.onBack,
     this.dense = false,
+    this.actionLabel,
+    this.onAction,
   });
 
   final String message;
   final VoidCallback onBack;
   final bool dense;
+
+  /// 可选的操作按钮（例如夸克线路缺授权时的「去扫码授权」）。
+  /// 只在这条错误真的有可执行动作时才传，不做成万能按钮。
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +51,13 @@ class PlayerErrorView extends StatelessWidget {
             text,
             textAlign: TextAlign.center,
             style: AppTextStyle.caption1.of(context).copyWith(color: bodyColor),
+          ),
+        ],
+        if (actionLabel != null && onAction != null) ...[
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: onAction,
+            child: Text(actionLabel!),
           ),
         ],
       ],

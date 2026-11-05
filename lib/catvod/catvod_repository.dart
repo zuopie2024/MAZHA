@@ -872,11 +872,16 @@ class CatVodRepository {
       final String probe = await quarkTvApi.probeShare(pwdId);
       debugPrint('QUARK play probe:\n$probe');
       final String msg = (direct?['message'] as String?) ?? '';
-      throw StateError(
-        msg.isEmpty
-            ? '这个分享文件还没转存到你的网盘，无法取直链'
-            : '夸克返回：$msg',
-      );
+      final String text = msg.isEmpty
+          ? '这个分享文件还没转存到你的网盘，无法取直链'
+          : '夸克返回：$msg';
+      if (!QuarkCredential.isLoggedIn) {
+        // 没登录时不要只甩一句「文件找不到」——把待播放的意图带出去，
+        // 播放页据此弹原生扫码，授权完成后按 pwdId/fid 原样重放。
+        debugPrint('QUARK play need-auth pwdId=$pwdId fid=$fid msg=$msg');
+        throw QuarkAuthRequired(pwdId: pwdId, fid: fid, detail: text);
+      }
+      throw StateError(text);
     } catch (e, st) {
       debugPrint('QUARK play failed: $e');
       debugPrint('QUARK play at ${st.toString().split('\n').take(3).join(' | ')}');
@@ -954,4 +959,25 @@ class SourcePlayException implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// 夸克线路需要先完成授权（TV 扫码）才能取直链。
+///
+/// 播放页拿到它以后弹原生二维码；登录成功后按 [pwdId]/[fid] 重放同一次播放请求，
+/// 不需要用户回到列表再点一遍。
+class QuarkAuthRequired implements Exception {
+  const QuarkAuthRequired({
+    required this.pwdId,
+    required this.fid,
+    required this.detail,
+  });
+
+  final String pwdId;
+  final String fid;
+
+  /// 网盘原话（例如「视频文件找不到」）——登录后仍然可能失败，所以要一起带出来。
+  final String detail;
+
+  @override
+  String toString() => '需要登录夸克网盘：$detail';
 }

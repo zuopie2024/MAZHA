@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
+import 'package:m3_catvod/catvod/catvod_repository.dart' show QuarkAuthRequired;
 import 'package:m3_catvod/catvod/route_context.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_bridge.dart';
@@ -18,6 +19,7 @@ import 'package:m3_catvod/providers/playback_providers.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/cat_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
+import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
 import 'package:m3_catvod/ui/player/controller/player_facade.dart';
 import 'package:m3_catvod/ui/player/controller/player_orientation.dart';
 import 'package:m3_catvod/ui/player/controller/player_snapshot.dart';
@@ -118,6 +120,29 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   /// 也就没人负责把方向从横屏恢复回来 —— 这里补一次，且只做一次。
   bool _orientationRestored = false;
 
+  /// 夸克线路缺授权时的动作：弹原生扫码页（不是 WebView），扫码成功回来后
+  /// invalidate 同一个 playerProvider，让它按原 pwdId/fid 原样重放 —— 用户
+  /// 不需要退回列表再点一次。
+  Future<void> _authorizeQuark(
+    QuarkAuthRequired need,
+    ({String siteKey, String flag, String id}) query,
+  ) async {
+    debugPrint('QUARK auth open pwdId=${need.pwdId} fid=${need.fid}');
+    final bool? ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (BuildContext ctx) => const QuarkTvLoginView(embedded: true),
+      ),
+    );
+    if (!mounted) {
+      return;
+    }
+    debugPrint('QUARK auth result ok=${ok == true}');
+    if (ok == true) {
+      // 换了凭据：重取同一个播放请求，成功就接着看，失败仍落在错误页上。
+      ref.invalidate(playerProvider(query));
+    }
+  }
+
   void _restoreOrientation() {
     if (_orientationRestored) {
       return;
@@ -182,6 +207,16 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
             loading: () => const Center(child: CommonCircleLoading.page()),
             error: (error, _) {
               _restoreOrientation();
+              // 夸克线路缺授权：不给一句「文件找不到」就完事，直接把扫码入口摆在
+              // 错误页上；授权成功后 invalidate 同一个 provider，按原 pwdId/fid 重放。
+              if (error is QuarkAuthRequired) {
+                return PlayerErrorView(
+                  message: '$error',
+                  actionLabel: '去扫码授权',
+                  onAction: () => unawaited(_authorizeQuark(error, query)),
+                  onBack: () => Navigator.of(context).maybePop(),
+                );
+              }
               return PlayerErrorView(
                 message: '$error',
                 onBack: () => Navigator.of(context).maybePop(),
