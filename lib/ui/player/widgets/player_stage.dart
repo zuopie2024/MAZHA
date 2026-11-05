@@ -105,6 +105,15 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   /// 最近一帧算出的真实窗口模型（折叠测试页只读，不做任何推断）。
   PlayerWindowInfo? _lastWindow;
 
+  /// UI-2C-4-R1：物理姿态来自系统 WindowInfoTracker，**不是**窗口尺寸。
+  /// 正式包也订阅（纯观测，无 UI）；通道不可用时保持 unknown。
+  PlayerPhysicalPosture _posture = PlayerPhysicalPosture.unknown;
+  PostureSource _postureSource = PostureSource.none;
+  String _postureNote = '';
+  Rect? _hingeRect;
+  HingeAxis _hingeAxis = HingeAxis.none;
+  StreamSubscription<FoldSnapshot>? _foldSub;
+
   static const List<String> _aspectLabels = <String>['自适应', '16:9', '4:3', '充满'];
 
   static int _indexOfAspect(PlayerAspectMode mode) => switch (mode) {
@@ -186,6 +195,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     if (kFoldProbe) {
       FoldProbeHub.instance.attach(identityHashCode(this), _probeSnapshot);
     }
+
+    // UI-2C-4-R1：订阅系统窗口信息，拿到**物理姿态**（折叠/展平/半开）。
+    // 这是纯观测通道：不改系统设置、不重建播放器；通道不存在时保持 unknown。
+    unawaited(_watchPosture());
 
     // 起播前留痕：init 迟迟不返回时，区分「一直在等首包」还是「已经 ready 但画面卡」。
     final startedAt = DateTime.now();
@@ -299,6 +312,70 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     );
   }
 
+  /// 订阅系统的窗口信息流，维护物理姿态。
+  ///
+  /// 只做观测：不写系统设置、不重建播放器、不影响播放。
+  /// 通道不可用（非 Android / 旧包）时保持 unknown，分类自动落到窗口回退。
+  Future<void> _watchPosture() async {
+    final FoldSnapshot? first = await FoldProbeBridge.instance.snapshot();
+    if (first != null) {
+      _applyPosture(first);
+    }
+    try {
+      _foldSub = FoldProbeBridge.instance.events().listen(
+        _applyPosture,
+        onError: (Object error) {
+          debugPrint('PLAYER posture stream error: $error');
+        },
+      );
+    } catch (error) {
+      debugPrint('PLAYER posture subscribe failed: $error');
+    }
+  }
+
+  /// 把一次系统快照映射成姿态 + 铰链几何（dp，和窗口尺寸同单位）。
+  void _applyPosture(FoldSnapshot snap) {
+    if (!mounted) {
+      return;
+    }
+    final double dpr = snap.density <= 0 ? 1 : snap.density;
+    final PlayerPhysicalPosture posture = snap.posture;
+    final FoldFeature? hinge = snap.hingeFeature;
+    final Rect? rect = hinge == null
+        ? null
+        : Rect.fromLTRB(
+            hinge.left / dpr,
+            hinge.top / dpr,
+            hinge.right / dpr,
+            hinge.bottom / dpr,
+          );
+    final HingeAxis axis = hinge == null
+        ? HingeAxis.none
+        : (hinge.orientation.toUpperCase().contains('VERTICAL')
+            ? HingeAxis.vertical
+            : HingeAxis.horizontal);
+    final bool changed = posture != _posture ||
+        rect != _hingeRect ||
+        axis != _hingeAxis;
+    _posture = posture;
+    _postureSource = PostureSource.windowManager;
+    _postureNote = posture == PlayerPhysicalPosture.unknown
+        ? 'no-folding-feature'
+        : '';
+    _hingeRect = rect;
+    _hingeAxis = axis;
+    if (changed) {
+      debugPrint(
+        'PLAYER posture ${_posture.label} src=${_postureSource.label} '
+        'features=${snap.features.length} '
+        'hinge=${hinge == null ? '-' : '${hinge.type}/${hinge.state}/'
+            '${hinge.orientation} bounds=[${hinge.left},${hinge.top},'
+            '${hinge.right},${hinge.bottom}]'}',
+      );
+      setState(() {});
+    }
+  }
+
   void _logState(String tag) {
     final PlayerSnapshot v = _facade.snapshot.value;
     final uri = Uri.tryParse(widget.url);
@@ -309,7 +386,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       'buffering=${v.isBuffering} speed=${v.playbackSpeed} vol=${v.volume} '
       'err=${v.errorDescription} '
       'aspect=${v.aspectRatio} aspectMode=${_facade.aspectMode.value.name} '
-      'watch=${_watch.state.name} '
+      'watch=${_watch.state.name} posture=${_posture.label} '
       'host=${uri?.host} qlen=${uri?.query.length ?? 0}',
     );
   }
@@ -482,6 +559,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     _diag?.cancel();
     _wait?.cancel();
     _seekPreviewTimer?.cancel();
+    _foldSub?.cancel();
     // UI-2C-4 补充：解绑折叠测试探针（只解自己，不误伤新舞台）。
     if (kFoldProbe) {
       FoldProbeHub.instance.detach(identityHashCode(this));
@@ -520,6 +598,15 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       controllerId: controller == null ? 0 : identityHashCode(controller),
       urlHash: foldUrlHash(widget.url),
       layout: layout,
+      layoutSource: switch (window.layoutSource) {
+        LayoutSource.posture => 'posture',
+        LayoutSource.windowFallback => 'window-fallback',
+      },
+      posture: window.posture.label,
+      postureSource: switch (window.postureSource) {
+        PostureSource.windowManager => 'window-manager',
+        PostureSource.none => 'none',
+      },
       windowTag: window.tag,
       windowDp: window.size,
       orientation: window.isLandscape ? 'landscape' : 'portrait',
@@ -560,6 +647,13 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       folds: <Rect>[for (final DisplayFeature f in mq.displayFeatures) f.bounds],
       physicalSize: physical,
       source: wholeView ? 'fullscreen' : 'inset',
+      // UI-2C-4-R1：四态分类只信物理姿态；MediaQuery 的 displayFeatures
+      // 在展平态（bounds=0×0）会被 Flutter 丢掉，不能当姿态来源。
+      posture: _posture,
+      postureSource: _postureSource,
+      postureNote: _postureNote,
+      hingeOverride: _hingeRect,
+      hingeAxisOverride: _hingeAxis,
     );
     if (window.tag != _windowTag) {
       _windowTag = window.tag;

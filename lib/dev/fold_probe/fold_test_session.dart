@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:m3_catvod/ui/player/player_window.dart' show PlayerPhysicalPosture;
 import 'package:path_provider/path_provider.dart';
 
 import 'fold_probe_bridge.dart';
@@ -11,12 +12,14 @@ import 'fold_probe_models.dart';
 
 /// UI-2C-4 补充：四步物理姿态。
 ///
-/// 顺序按任务书：C（展开竖屏）→ D（展开横屏）→ A（折叠竖屏）→ B（折叠横屏）。
+/// 顺序按任务书：C（展开竖屏）→ D（展开横屏）→ A（折叠竖屏）→ B（折叠横屏）
+/// → 半折叠（L 形，UI-2C-4-R1 增补，用来验证 HALF_OPEN 姿态）。
 enum FoldTestStep {
   unfoldedPortrait,
   unfoldedLandscape,
   foldedPortrait,
   foldedLandscape,
+  halfOpen,
 }
 
 extension FoldTestStepText on FoldTestStep {
@@ -27,6 +30,7 @@ extension FoldTestStepText on FoldTestStep {
         FoldTestStep.unfoldedLandscape => '展开 · 横屏（D）',
         FoldTestStep.foldedPortrait => '折叠 · 竖屏（A）',
         FoldTestStep.foldedLandscape => '折叠 · 横屏（B）',
+        FoldTestStep.halfOpen => '半折叠 · L 形（HALF_OPEN）',
       };
 
   String get instruction => switch (this) {
@@ -38,6 +42,9 @@ extension FoldTestStepText on FoldTestStep {
           '请将设备完全折叠，保持外屏竖屏状态。确认后点击『已折叠·竖屏』。',
         FoldTestStep.foldedLandscape =>
           '请保持设备折叠，将设备旋转至横屏。确认后点击『已折叠·横屏』。',
+        FoldTestStep.halfOpen =>
+          '请把设备摆成 L 形（半折叠，像笔记本那样停在中间角度），'
+              '不要掰平也不要合上。确认后点击『半折叠·L 形』。',
       };
 
   String get confirmLabel => switch (this) {
@@ -45,6 +52,7 @@ extension FoldTestStepText on FoldTestStep {
         FoldTestStep.unfoldedLandscape => '已展开·横屏',
         FoldTestStep.foldedPortrait => '已折叠·竖屏',
         FoldTestStep.foldedLandscape => '已折叠·横屏',
+        FoldTestStep.halfOpen => '半折叠·L 形',
       };
 
   /// 人工确认的姿态（只记录，不冒充系统识别）。
@@ -53,14 +61,17 @@ extension FoldTestStepText on FoldTestStep {
         FoldTestStep.unfoldedLandscape => 'unfolded/landscape',
         FoldTestStep.foldedPortrait => 'folded/portrait',
         FoldTestStep.foldedLandscape => 'folded/landscape',
+        FoldTestStep.halfOpen => 'halfOpen/portrait',
       };
 
   /// 期望的布局档位（由 UI-1 定稿规则推出，不是伪造）。
+  /// 半折叠没有定稿档位：只校验它被判成「展开系」（C/D），不锁死具体哪一个。
   String get expectedLayout => switch (this) {
         FoldTestStep.unfoldedPortrait => 'C',
         FoldTestStep.unfoldedLandscape => 'D',
         FoldTestStep.foldedPortrait => 'A',
         FoldTestStep.foldedLandscape => 'B',
+        FoldTestStep.halfOpen => 'C/D',
       };
 }
 
@@ -239,9 +250,20 @@ class FoldTestSession extends ChangeNotifier {
     if (playerAfter == null) {
       out.add('player-detached：测试页拿不到舞台快照（舞台可能被重建或未 attach）');
     } else {
-      if (playerAfter.layout != step.expectedLayout) {
+      final bool matches = step.expectedLayout == 'C/D'
+          ? (playerAfter.layout == 'C' || playerAfter.layout == 'D')
+          : playerAfter.layout == step.expectedLayout;
+      if (!matches) {
         out.add(
           'layout-mismatch：期望 ${step.expectedLayout}，实际 ${playerAfter.layout}',
+        );
+      }
+      // UI-2C-4-R1：分类依据必须来自物理姿态；回退到窗口尺寸时要留痕，
+      // 那是「没说清姿态」，不能当成正常结果。
+      if (playerAfter.layoutSource != 'posture') {
+        out.add(
+          'layout-from-window-fallback：姿态=${playerAfter.posture}，'
+          '档位由窗口尺寸回退得出',
         );
       }
     }
@@ -293,14 +315,22 @@ class FoldTestSession extends ChangeNotifier {
     return out;
   }
 
+  /// 系统姿态标签：直接用生产分类用的同一套 `FoldSnapshot.posture`，
+  /// 不再自己猜（旧实现把 HALF_OPENED 也写成 folded，导致与人工确认误报 mismatch）。
   String _systemPose(FoldSnapshot? snapshot) {
     if (snapshot == null || !snapshot.hasFeature) {
       return 'unknown(foldingFeature=unavailable)';
     }
-    final bool folded = snapshot.features.any(
-      (FoldFeature f) => f.state.toUpperCase().contains('HALF'),
-    );
-    return '${folded ? 'folded' : 'unfolded'}/${snapshot.orientation}';
+    final String pose = switch (snapshot.posture) {
+      PlayerPhysicalPosture.flat => 'unfolded',
+      PlayerPhysicalPosture.folded => 'folded',
+      PlayerPhysicalPosture.halfOpen => 'halfOpen',
+      PlayerPhysicalPosture.unknown => 'unknown',
+    };
+    if (pose == 'unknown') {
+      return 'unknown(foldingFeature=unavailable)';
+    }
+    return '$pose/${snapshot.orientation}';
   }
 
   void _log(String type, Map<String, dynamic> payload) {

@@ -5,6 +5,7 @@ import 'package:m3_catvod/dev/fold_probe/fold_probe_bridge.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_hub.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_models.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_test_session.dart';
+import 'package:m3_catvod/ui/player/player_window.dart' show PlayerPhysicalPosture;
 
 /// UI-2C-4 补充：折叠屏人工协同测试页（Debug / 内部测试专用）。
 ///
@@ -176,7 +177,7 @@ class _FoldTestPageState extends State<FoldTestPage> {
 
   Widget _progress() {
     final int done = _session.records.length;
-    const int total = 4;
+    final int total = FoldTestStep.values.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -338,6 +339,11 @@ class _FoldTestPageState extends State<FoldTestPage> {
             ' @${s.density.toStringAsFixed(2)}',
       ),
       _row('方向 ', '${s.orientation} · rotation=${s.rotationDegrees}°'),
+      _row(
+        '物理姿态 ',
+        s.posture.label,
+        warn: s.posture == PlayerPhysicalPosture.unknown,
+      ),
       _row('WindowLayoutInfo ', 'foldCount=${s.features.length}'),
       if (!s.hasFeature)
         _row('foldingFeature ', 'unavailable', warn: true)
@@ -364,6 +370,11 @@ class _FoldTestPageState extends State<FoldTestPage> {
     return <Widget>[
       _row('布局档位 ', '${p.layout} · ${p.windowDp.width.round()}×'
           '${p.windowDp.height.round()}dp · ${p.orientation}'),
+      _row(
+        '分类依据 ',
+        '${p.layoutSource} · 姿态=${p.posture}（${p.postureSource}）',
+        warn: p.layoutSource == 'window-fallback',
+      ),
       _row('侧栏 / 折叠特征 ', 'rail=${p.railWidth.round()}dp · foldCount=${p.foldCount}'),
       _row('窗口指纹 ', p.windowTag),
       _row('线路 / 集 ', '${p.flag} · ${p.episodeName} (${p.episodeId})'),

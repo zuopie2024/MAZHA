@@ -109,17 +109,21 @@ class FoldProbeBridge(private val activity: Activity) :
                 item["bottom"] = feature.bounds.bottom
                 if (feature is FoldingFeature) {
                     item["kind"] = "FoldingFeature"
-                    // 1.3.0 的 `type` 在部分 AGP/KGP 组合下解析不到，这里按铰链几何给等价信息：
-                    // 竖向铰链宽度为 0、横向铰链高度为 0。
-                    item["type"] = if (feature.bounds.width() <= feature.bounds.height()) {
-                        "HINGE_VERTICAL"
-                    } else {
-                        "HINGE_HORIZONTAL"
+                    // `type` 只表达「折线轴向」，不能从 bounds 的宽高比反推：
+                    // 展平态系统给的是 0×0，宽高都是 0，反推只会得到无意义的默认值。
+                    // 轴向以 `orientation` 为准；退化 bounds 一律记 UNKNOWN。
+                    val w = feature.bounds.width()
+                    val h = feature.bounds.height()
+                    item["type"] = when {
+                        w <= 0 && h <= 0 -> "UNKNOWN"
+                        w <= h -> "HINGE_VERTICAL"
+                        else -> "HINGE_HORIZONTAL"
                     }
                     item["state"] = feature.state.toString()
                     item["orientation"] = feature.orientation.toString()
                     item["isSeparating"] = feature.isSeparating
                     item["occlusionType"] = feature.occlusionType.toString()
+                    item["boundsEmpty"] = (w <= 0 && h <= 0)
                 } else {
                     item["kind"] = "DisplayFeature"
                     item["type"] = "UNKNOWN"
@@ -133,9 +137,23 @@ class FoldProbeBridge(private val activity: Activity) :
         }
 
         val config = activity.resources.configuration
+        // 物理姿态：只从 FoldingFeature.state 推，绝不看窗口宽高。
+        var posture = "UNKNOWN"
+        for (item in features) {
+            if (item["kind"] != "FoldingFeature") continue
+            val state = (item["state"] as? String)?.uppercase() ?: continue
+            posture = when {
+                state.contains("HALF") -> "HALF_OPEN"
+                state.contains("FOLDED") -> "FOLDED"
+                state.contains("FLAT") -> "FLAT"
+                else -> posture
+            }
+            if (posture != "UNKNOWN") break
+        }
         return mapOf(
             "ts" to System.currentTimeMillis(),
             "source" to "WindowInfoTracker",
+            "posture" to posture,
             "windowPx" to (current?.let {
                 mapOf("w" to it.width(), "h" to it.height())
             } ?: emptyMap<String, Any>()),

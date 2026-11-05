@@ -1,6 +1,7 @@
 import 'dart:ui' show Size;
 
 import 'package:flutter/foundation.dart';
+import 'package:m3_catvod/ui/player/player_window.dart' show PlayerPhysicalPosture;
 
 /// 系统折叠特征（来自 AndroidX `WindowInfoTracker` → `WindowLayoutInfo.displayFeatures`）。
 ///
@@ -102,10 +103,52 @@ class FoldSnapshot {
 
   bool get hasFeature => features.isNotEmpty;
 
+  /// 折痕/铰链是否把窗口切成两块可用区域。
+  ///
+  /// 展平态（`state=FLAT`）时系统会给 `isSeparating=false` + `bounds=0×0`：
+  /// 这是**姿态信号**，不是可用分隔区，绝不能拿它当铰链避让区域。
+  FoldFeature? get separatingFeature {
+    for (final FoldFeature f in features) {
+      if (f.isSeparating && (f.widthPx > 0 || f.heightPx > 0)) {
+        return f;
+      }
+    }
+    return null;
+  }
+
   /// 系统识别结论；没有就是 unavailable，不允许拿人工姿态代替。
   String get featureTag => hasFeature
       ? features.map((FoldFeature f) => f.tag).join(' | ')
       : 'foldingFeature=unavailable';
+
+  /// 把系统特征映射成**物理姿态**。
+  ///
+  /// 规则只用系统给的字段，不做窗口尺寸推断：
+  /// - 有 `FoldingFeature.state=FLAT` → [PlayerPhysicalPosture.flat]；
+  /// - `state=HALF_OPEN` → halfOpen；
+  /// - `state=FOLDED` → folded；
+  /// - 一个特征都没有（外屏不派发 DisplayFeature）→ **unknown**，不是 folded。
+  PlayerPhysicalPosture get posture {
+    for (final FoldFeature f in features) {
+      final String state = f.state.toUpperCase();
+      if (!state.contains('FLAT') &&
+          !state.contains('HALF') &&
+          !state.contains('FOLDED')) {
+        continue;
+      }
+      if (state.contains('HALF')) {
+        return PlayerPhysicalPosture.halfOpen;
+      }
+      if (state.contains('FOLDED')) {
+        return PlayerPhysicalPosture.folded;
+      }
+      return PlayerPhysicalPosture.flat;
+    }
+    return PlayerPhysicalPosture.unknown;
+  }
+
+  /// 可用的铰链 bounds（像素，相对窗口）；展平态返回 null。
+  FoldFeature? get hingeFeature => separatingFeature;
 
   Size get windowDp => Size(
         windowPx.width / (density == 0 ? 1 : density),

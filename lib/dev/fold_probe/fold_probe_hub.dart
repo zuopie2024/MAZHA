@@ -14,6 +14,9 @@ class PlayerProbeSnapshot {
     required this.controllerId,
     required this.urlHash,
     required this.layout,
+    required this.layoutSource,
+    required this.posture,
+    required this.postureSource,
     required this.windowTag,
     required this.windowDp,
     required this.orientation,
@@ -45,6 +48,13 @@ class PlayerProbeSnapshot {
 
   /// A / B / C / D。
   final String layout;
+
+  /// `posture`（由物理姿态推出）或 `window-fallback`（姿态未知时的回退）。
+  final String layoutSource;
+
+  /// FOLDED / FLAT / HALF_OPEN / UNKNOWN —— 系统窗口信息给的物理姿态。
+  final String posture;
+  final String postureSource;
   final String windowTag;
   final Size windowDp;
   final String orientation;
@@ -68,6 +78,9 @@ class PlayerProbeSnapshot {
         'controllerId': controllerId,
         'urlHash': urlHash,
         'layout': layout,
+        'layoutSource': layoutSource,
+        'posture': posture,
+        'postureSource': postureSource,
         'windowTag': windowTag,
         'windowDp': <String, num>{
           'w': double.parse(windowDp.width.toStringAsFixed(1)),
@@ -89,7 +102,8 @@ class PlayerProbeSnapshot {
       };
 
   String get tag =>
-      'layout=$layout ${windowDp.width.round()}x${windowDp.height.round()}dp '
+      'layout=$layout($layoutSource) posture=$posture($postureSource) '
+      '${windowDp.width.round()}x${windowDp.height.round()}dp '
       'fold=$foldCount rail=${railWidth.round()} phase=$phase '
       'pos=${(positionMs / 1000).toStringAsFixed(1)}s speed=${speed}x';
 }
