@@ -1,0 +1,1582 @@
+diff --git a/android/app/src/main/kotlin/com/m3catvod/FoldProbeBridge.kt b/android/app/src/main/kotlin/com/m3catvod/FoldProbeBridge.kt
+new file mode 100644
+index 0000000..9be52d6
+--- /dev/null
++++ b/android/app/src/main/kotlin/com/m3catvod/FoldProbeBridge.kt
+@@ -0,0 +1,163 @@
++package com.m3catvod
++
++import android.app.Activity
++import android.content.res.Configuration
++import androidx.window.layout.FoldingFeature
++import androidx.window.layout.WindowInfoTracker
++import androidx.window.layout.WindowLayoutInfo
++import androidx.window.layout.WindowMetricsCalculator
++import io.flutter.plugin.common.BinaryMessenger
++import io.flutter.plugin.common.EventChannel
++import io.flutter.plugin.common.MethodCall
++import io.flutter.plugin.common.MethodChannel
++import kotlinx.coroutines.MainScope
++import kotlinx.coroutines.flow.collect
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.launch
++
++/**
++ * 折叠屏物理观测桥（UI-2C-4 补充能力）。
++ *
++ * 只做「把系统真值读出来」，不做任何推断：
++ *  - 窗口尺寸：`WindowMetricsCalculator.computeCurrentWindowMetrics` / `computeMaximumWindowMetrics`；
++ *  - 折叠特征：`WindowInfoTracker.windowLayoutInfo` → `WindowLayoutInfo.displayFeatures`，
++ *    对 `FoldingFeature` 逐个取 type / state / orientation / bounds / isSeparating / occlusionType；
++ *  - 方向与旋转：`Configuration.orientation` + `Display.rotation`。
++ *
++ * 关键边界（写在这里，避免以后被当成"已经验证过折叠"）：
++ *  - 系统没有报 `FoldingFeature` 时，这里**只会**返回 `foldCount = 0`，
++ *    上层必须记 `foldingFeature=unavailable`，不得用人工确认的姿态冒充系统识别；
++ *  - 这里不修改任何系统设置（不写 rotation、不强制方向），也不伪造 bounds。
++ */
++class FoldProbeBridge(private val activity: Activity) :
++    MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
++
++    companion object {
++        private const val METHOD = "m3catvod/fold_probe"
++        private const val EVENTS = "m3catvod/fold_probe_events"
++    }
++
++    private val scope = MainScope()
++    private var sink: EventChannel.EventSink? = null
++    private var collecting = false
++
++    /** 最近一次流推送的 WindowLayoutInfo —— 没收到过就是 null（= 系统没报）。 */
++    private var latest: WindowLayoutInfo? = null
++
++    fun attach(messenger: BinaryMessenger) {
++        MethodChannel(messenger, METHOD).setMethodCallHandler(this)
++        EventChannel(messenger, EVENTS).setStreamHandler(this)
++    }
++
++    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
++        when (call.method) {
++            "snapshot" -> {
++                // 取一次真值：优先用流里缓存的，其次现场读一次 Flow 的第一个值。
++                scope.launch {
++                    val info = latest ?: runCatching {
++                        WindowInfoTracker.getOrCreate(activity)
++                            .windowLayoutInfo(activity)
++                            .first()
++                    }.getOrNull()
++                    if (info != null) {
++                        latest = info
++                    }
++                    result.success(snapshot(info))
++                }
++            }
++            else -> result.notImplemented()
++        }
++    }
++
++    override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
++        sink = events
++        if (collecting) {
++            return
++        }
++        collecting = true
++        scope.launch {
++            runCatching {
++                WindowInfoTracker.getOrCreate(activity)
++                    .windowLayoutInfo(activity)
++                    .collect { info ->
++                        latest = info
++                        sink?.success(snapshot(info))
++                    }
++            }.onFailure { error ->
++                sink?.error("fold_probe_failed", error.message, null)
++            }
++        }
++    }
++
++    override fun onCancel(arguments: Any?) {
++        sink = null
++    }
++
++    private fun snapshot(info: WindowLayoutInfo?): Map<String, Any?> {
++        val metrics = WindowMetricsCalculator.getOrCreate()
++        val current = runCatching { metrics.computeCurrentWindowMetrics(activity).bounds }.getOrNull()
++        val maximum = runCatching { metrics.computeMaximumWindowMetrics(activity).bounds }.getOrNull()
++        val density = activity.resources.displayMetrics.density
++
++        val features = ArrayList<Map<String, Any?>>()
++        if (info != null) {
++            for (feature in info.displayFeatures) {
++                val item = HashMap<String, Any?>()
++                item["left"] = feature.bounds.left
++                item["top"] = feature.bounds.top
++                item["right"] = feature.bounds.right
++                item["bottom"] = feature.bounds.bottom
++                if (feature is FoldingFeature) {
++                    item["kind"] = "FoldingFeature"
++                    // 1.3.0 的 `type` 在部分 AGP/KGP 组合下解析不到，这里按铰链几何给等价信息：
++                    // 竖向铰链宽度为 0、横向铰链高度为 0。
++                    item["type"] = if (feature.bounds.width() <= feature.bounds.height()) {
++                        "HINGE_VERTICAL"
++                    } else {
++                        "HINGE_HORIZONTAL"
++                    }
++                    item["state"] = feature.state.toString()
++                    item["orientation"] = feature.orientation.toString()
++                    item["isSeparating"] = feature.isSeparating
++                    item["occlusionType"] = feature.occlusionType.toString()
++                } else {
++                    item["kind"] = "DisplayFeature"
++                    item["type"] = "UNKNOWN"
++                    item["state"] = "UNAVAILABLE"
++                    item["orientation"] = "UNAVAILABLE"
++                    item["isSeparating"] = false
++                    item["occlusionType"] = "UNAVAILABLE"
++                }
++                features.add(item)
++            }
++        }
++
++        val config = activity.resources.configuration
++        return mapOf(
++            "ts" to System.currentTimeMillis(),
++            "source" to "WindowInfoTracker",
++            "windowPx" to (current?.let {
++                mapOf("w" to it.width(), "h" to it.height())
++            } ?: emptyMap<String, Any>()),
++            "maxPx" to (maximum?.let {
++                mapOf("w" to it.width(), "h" to it.height())
++            } ?: emptyMap<String, Any>()),
++            "density" to density,
++            "orientation" to if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) "landscape" else "portrait",
++            "rotationDegrees" to rotationDegrees(),
++            "foldCount" to features.size,
++            "features" to features,
++        )
++    }
++
++    private fun rotationDegrees(): Int {
++        val rotation = runCatching { activity.display?.rotation }.getOrNull() ?: return -1
++        return when (rotation) {
++            android.view.Surface.ROTATION_0 -> 0
++            android.view.Surface.ROTATION_90 -> 90
++            android.view.Surface.ROTATION_180 -> 180
++            android.view.Surface.ROTATION_270 -> 270
++            else -> -1
++        }
++    }
++}
+diff --git a/android/app/src/main/kotlin/com/m3catvod/MainActivity.kt b/android/app/src/main/kotlin/com/m3catvod/MainActivity.kt
+index 54d8aa5..cda3d08 100644
+--- a/android/app/src/main/kotlin/com/m3catvod/MainActivity.kt
++++ b/android/app/src/main/kotlin/com/m3catvod/MainActivity.kt
+@@ -25,6 +25,8 @@ class MainActivity : FlutterActivity() {
+         QuarkTvAuth.attach(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
+         // 自适应握姿引擎（公开传感器 + 指针 + 窗口尺寸，输出带置信度的交互侧）。
+         GripEngine.attach(flutterEngine.dartExecutor.binaryMessenger, this, applicationContext)
++        // UI-2C-4 补充：折叠屏物理观测（只读 WindowInfoTracker，正式包不触发）
++        FoldProbeBridge(this).attach(flutterEngine.dartExecutor.binaryMessenger)
+     }
+ 
+     override fun onResume() {
+diff --git a/lib/dev/fold_probe/fold_probe_bridge.dart b/lib/dev/fold_probe/fold_probe_bridge.dart
+new file mode 100644
+index 0000000..0665250
+--- /dev/null
++++ b/lib/dev/fold_probe/fold_probe_bridge.dart
+@@ -0,0 +1,56 @@
++import 'package:flutter/foundation.dart';
++import 'package:flutter/services.dart';
++
++import 'fold_probe_models.dart';
++
++/// 折叠屏物理观测桥的 Dart 端。
++///
++/// 与 `android/app/src/main/kotlin/com/m3catvod/FoldProbeBridge.kt` 成对：
++/// - `snapshot()` 取一次系统真值（WindowMetrics + WindowLayoutInfo）；
++/// - `events` 是 `WindowInfoTracker.windowLayoutInfo` 的持续推送。
++///
++/// 通道不存在（非 Android / 老包）时返回 `null`，调用方必须按「系统未提供」处理，
++/// 不允许回落到猜测。
++class FoldProbeBridge {
++  FoldProbeBridge._();
++
++  static final FoldProbeBridge instance = FoldProbeBridge._();
++
++  static const MethodChannel _method = MethodChannel('m3catvod/fold_probe');
++  static const EventChannel _events = EventChannel('m3catvod/fold_probe_events');
++
++  Stream<FoldSnapshot>? _stream;
++
++  bool available = true;
++
++  Future<FoldSnapshot?> snapshot() async {
++    try {
++      final Map<dynamic, dynamic>? map =
++          await _method.invokeMethod<Map<dynamic, dynamic>>('snapshot');
++      if (map == null) {
++        available = false;
++        return null;
++      }
++      return FoldSnapshot.fromMap(map);
++    } on MissingPluginException {
++      available = false;
++      debugPrint('FOLDPROBE channel missing');
++      return null;
++    } on PlatformException catch (error) {
++      available = false;
++      debugPrint('FOLDPROBE snapshot failed: ${error.code} ${error.message}');
++      return null;
++    }
++  }
++
++  Stream<FoldSnapshot> events() {
++    _stream ??= _events
++        .receiveBroadcastStream()
++        .map((Object? event) => FoldSnapshot.fromMap(event! as Map<dynamic, dynamic>))
++        .handleError((Object error) {
++      available = false;
++      debugPrint('FOLDPROBE stream error: $error');
++    });
++    return _stream!;
++  }
++}
+diff --git a/lib/dev/fold_probe/fold_probe_entry.dart b/lib/dev/fold_probe/fold_probe_entry.dart
+new file mode 100644
+index 0000000..ffbcaed
+--- /dev/null
++++ b/lib/dev/fold_probe/fold_probe_entry.dart
+@@ -0,0 +1,6 @@
++/// UI-2C-4 补充：折叠屏人工协同测试入口的开关。
++///
++/// 用 `--dart-define=M3_FOLD_PROBE=true` 构建内部测试包才会编入；
++/// **普通 Release 构建（不带 define）不会包含任何测试代码**，
++/// 因此正式包体积与行为不受影响（同一份源码，未使用的类被摇树删除）。
++const bool kFoldProbe = bool.fromEnvironment('M3_FOLD_PROBE');
+diff --git a/lib/dev/fold_probe/fold_probe_hub.dart b/lib/dev/fold_probe/fold_probe_hub.dart
+new file mode 100644
+index 0000000..94a4f2b
+--- /dev/null
++++ b/lib/dev/fold_probe/fold_probe_hub.dart
+@@ -0,0 +1,148 @@
++import 'dart:ui' show Size;
++
++import 'package:flutter/foundation.dart';
++
++/// 生产播放器对测试页暴露的「只读探针快照」。
++///
++/// 全部字段来自真实运行对象：`PlayerFacade` / `VideoPlayerController` /
++/// `PlayerSnapshot` / `PlayerWindowInfo`，没有任何模拟值。
++@immutable
++class PlayerProbeSnapshot {
++  const PlayerProbeSnapshot({
++    required this.stageId,
++    required this.facadeId,
++    required this.controllerId,
++    required this.urlHash,
++    required this.layout,
++    required this.windowTag,
++    required this.windowDp,
++    required this.orientation,
++    required this.railWidth,
++    required this.foldCount,
++    required this.flag,
++    required this.episodeId,
++    required this.episodeName,
++    required this.phase,
++    required this.isPlaying,
++    required this.positionMs,
++    required this.durationMs,
++    required this.speed,
++    required this.volume,
++    required this.watchState,
++  });
++
++  /// `identityHashCode(state)`：用来证明窗口变化没有重建舞台。
++  final int stageId;
++
++  /// `identityHashCode(facade)`：用来证明没有重建 PlayerFacade。
++  final int facadeId;
++
++  /// `identityHashCode(controller)`：用来证明没有重建 VideoPlayerController。
++  final int controllerId;
++
++  /// 下发地址的稳定短哈希：变了就说明重新请求了播放地址。
++  final String urlHash;
++
++  /// A / B / C / D。
++  final String layout;
++  final String windowTag;
++  final Size windowDp;
++  final String orientation;
++  final double railWidth;
++  final int foldCount;
++
++  final String flag;
++  final String episodeId;
++  final String episodeName;
++  final String phase;
++  final bool isPlaying;
++  final int positionMs;
++  final int durationMs;
++  final double speed;
++  final double volume;
++  final String watchState;
++
++  Map<String, dynamic> toJson() => <String, dynamic>{
++        'stageId': stageId,
++        'facadeId': facadeId,
++        'controllerId': controllerId,
++        'urlHash': urlHash,
++        'layout': layout,
++        'windowTag': windowTag,
++        'windowDp': <String, num>{
++          'w': double.parse(windowDp.width.toStringAsFixed(1)),
++          'h': double.parse(windowDp.height.toStringAsFixed(1)),
++        },
++        'orientation': orientation,
++        'railWidth': railWidth,
++        'foldCount': foldCount,
++        'flag': flag,
++        'episodeId': episodeId,
++        'episodeName': episodeName,
++        'phase': phase,
++        'isPlaying': isPlaying,
++        'positionMs': positionMs,
++        'durationMs': durationMs,
++        'speed': speed,
++        'volume': volume,
++        'watchState': watchState,
++      };
++
++  String get tag =>
++      'layout=$layout ${windowDp.width.round()}x${windowDp.height.round()}dp '
++      'fold=$foldCount rail=${railWidth.round()} phase=$phase '
++      'pos=${(positionMs / 1000).toStringAsFixed(1)}s speed=${speed}x';
++}
++
++/// 播放器 → 测试页的单向只读通道（Debug 专用）。
++class FoldProbeHub {
++  FoldProbeHub._();
++
++  static final FoldProbeHub instance = FoldProbeHub._();
++
++  PlayerProbeSnapshot? Function()? _reader;
++  int? _stageId;
++
++  bool get attached => _reader != null;
++
++  int? get stageId => _stageId;
++
++  void attach(int stageId, PlayerProbeSnapshot? Function() reader) {
++    _stageId = stageId;
++    _reader = reader;
++  }
++
++  /// 只解绑自己：避免新 stage 先 attach、旧 stage 后 dispose 时把新通道清掉。
++  void detach(int stageId) {
++    if (_stageId != stageId) {
++      return;
++    }
++    _stageId = null;
++    _reader = null;
++  }
++
++  PlayerProbeSnapshot? read() {
++    final PlayerProbeSnapshot? Function()? reader = _reader;
++    if (reader == null) {
++      return null;
++    }
++    try {
++      return reader();
++    } catch (error) {
++      debugPrint('FOLDPROBE hub read failed: $error');
++      return null;
++    }
++  }
++}
++
++/// 稳定短哈希（FNV-1a 32bit）：同一 url 每次都得到同一串，用来判断地址有没有变。
++String foldUrlHash(String url) {
++  int hash = 0x811c9dc5;
++  for (final int unit in url.codeUnits) {
++    hash ^= unit & 0xff;
++    hash = (hash * 0x01000193) & 0xffffffff;
++    hash ^= (unit >> 8) & 0xff;
++    hash = (hash * 0x01000193) & 0xffffffff;
++  }
++  return hash.toRadixString(16).padLeft(8, '0');
++}
+diff --git a/lib/dev/fold_probe/fold_probe_models.dart b/lib/dev/fold_probe/fold_probe_models.dart
+new file mode 100644
+index 0000000..1139a57
+--- /dev/null
++++ b/lib/dev/fold_probe/fold_probe_models.dart
+@@ -0,0 +1,161 @@
++import 'dart:ui' show Size;
++
++import 'package:flutter/foundation.dart';
++
++/// 系统折叠特征（来自 AndroidX `WindowInfoTracker` → `WindowLayoutInfo.displayFeatures`）。
++///
++/// 这里的每个字段都是系统给的真值，不做任何推断：没有特征就是 `FoldSnapshot.features` 为空，
++/// 上层必须写成 `foldingFeature=unavailable`。
++@immutable
++class FoldFeature {
++  const FoldFeature({
++    required this.kind,
++    required this.type,
++    required this.state,
++    required this.orientation,
++    required this.isSeparating,
++    required this.occlusionType,
++    required this.left,
++    required this.top,
++    required this.right,
++    required this.bottom,
++  });
++
++  /// `FoldingFeature` 或 `DisplayFeature`（后者拿不到 state/orientation）。
++  final String kind;
++  final String type;
++  final String state;
++  final String orientation;
++  final bool isSeparating;
++  final String occlusionType;
++
++  /// 像素坐标（相对窗口）。
++  final int left;
++  final int top;
++  final int right;
++  final int bottom;
++
++  int get widthPx => right - left;
++  int get heightPx => bottom - top;
++
++  String get tag =>
++      '$type/$state/$orientation '
++      'bounds=[$left,$top,$right,$bottom] sep=$isSeparating occ=$occlusionType';
++
++  Map<String, dynamic> toJson() => <String, dynamic>{
++        'kind': kind,
++        'type': type,
++        'state': state,
++        'orientation': orientation,
++        'isSeparating': isSeparating,
++        'occlusionType': occlusionType,
++        'bounds': <String, int>{
++          'left': left,
++          'top': top,
++          'right': right,
++          'bottom': bottom,
++        },
++      };
++
++  static FoldFeature fromMap(Map<dynamic, dynamic> map) {
++    final Map<dynamic, dynamic> bounds =
++        (map['bounds'] as Map<dynamic, dynamic>?) ?? const <dynamic, dynamic>{};
++    return FoldFeature(
++      kind: '${map['kind'] ?? 'DisplayFeature'}',
++      type: '${map['type'] ?? 'UNKNOWN'}',
++      state: '${map['state'] ?? 'UNAVAILABLE'}',
++      orientation: '${map['orientation'] ?? 'UNAVAILABLE'}',
++      isSeparating: map['isSeparating'] == true,
++      occlusionType: '${map['occlusionType'] ?? 'UNAVAILABLE'}',
++      left: _int(bounds['left']),
++      top: _int(bounds['top']),
++      right: _int(bounds['right']),
++      bottom: _int(bounds['bottom']),
++    );
++  }
++
++  static int _int(Object? value) => value is num ? value.toInt() : 0;
++}
++
++/// 一次系统窗口信息快照（含时间戳）。
++@immutable
++class FoldSnapshot {
++  const FoldSnapshot({
++    required this.ts,
++    required this.source,
++    required this.windowPx,
++    required this.maxPx,
++    required this.density,
++    required this.orientation,
++    required this.rotationDegrees,
++    required this.features,
++  });
++
++  final int ts;
++  final String source;
++  final Size windowPx;
++  final Size maxPx;
++  final double density;
++  final String orientation;
++  final int rotationDegrees;
++  final List<FoldFeature> features;
++
++  bool get hasFeature => features.isNotEmpty;
++
++  /// 系统识别结论；没有就是 unavailable，不允许拿人工姿态代替。
++  String get featureTag => hasFeature
++      ? features.map((FoldFeature f) => f.tag).join(' | ')
++      : 'foldingFeature=unavailable';
++
++  Size get windowDp => Size(
++        windowPx.width / (density == 0 ? 1 : density),
++        windowPx.height / (density == 0 ? 1 : density),
++      );
++
++  Map<String, dynamic> toJson() => <String, dynamic>{
++        'ts': ts,
++        'source': source,
++        'windowPx': <String, num>{
++          'w': windowPx.width.round(),
++          'h': windowPx.height.round(),
++        },
++        'maxPx': <String, num>{
++          'w': maxPx.width.round(),
++          'h': maxPx.height.round(),
++        },
++        'density': density,
++        'orientation': orientation,
++        'rotationDegrees': rotationDegrees,
++        'foldCount': features.length,
++        'foldingFeature': hasFeature ? featureTag : 'unavailable',
++        'features': features.map((FoldFeature f) => f.toJson()).toList(),
++      };
++
++  static FoldSnapshot fromMap(Map<dynamic, dynamic> map) {
++    final Map<dynamic, dynamic> windowPx =
++        (map['windowPx'] as Map<dynamic, dynamic>?) ?? const <dynamic, dynamic>{};
++    final Map<dynamic, dynamic> maxPx =
++        (map['maxPx'] as Map<dynamic, dynamic>?) ?? const <dynamic, dynamic>{};
++    final List<dynamic> raw =
++        (map['features'] as List<dynamic>?) ?? const <dynamic>[];
++    return FoldSnapshot(
++      ts: FoldFeature._int(map['ts']),
++      source: '${map['source'] ?? 'unknown'}',
++      windowPx: Size(
++        FoldFeature._int(windowPx['w']).toDouble(),
++        FoldFeature._int(windowPx['h']).toDouble(),
++      ),
++      maxPx: Size(
++        FoldFeature._int(maxPx['w']).toDouble(),
++        FoldFeature._int(maxPx['h']).toDouble(),
++      ),
++      density: (map['density'] as num?)?.toDouble() ?? 1,
++      orientation: '${map['orientation'] ?? 'unknown'}',
++      rotationDegrees: FoldFeature._int(map['rotationDegrees']),
++      features: raw
++          .whereType<Map<dynamic, dynamic>>()
++          .map(FoldFeature.fromMap)
++          .toList(growable: false),
++    );
++  }
++}
+diff --git a/lib/dev/fold_probe/fold_test_page.dart b/lib/dev/fold_probe/fold_test_page.dart
+new file mode 100644
+index 0000000..961de50
+--- /dev/null
++++ b/lib/dev/fold_probe/fold_test_page.dart
+@@ -0,0 +1,444 @@
++import 'dart:async';
++
++import 'package:flutter/material.dart';
++import 'package:m3_catvod/dev/fold_probe/fold_probe_bridge.dart';
++import 'package:m3_catvod/dev/fold_probe/fold_probe_hub.dart';
++import 'package:m3_catvod/dev/fold_probe/fold_probe_models.dart';
++import 'package:m3_catvod/dev/fold_probe/fold_test_session.dart';
++
++/// UI-2C-4 补充：折叠屏人工协同测试页（Debug / 内部测试专用）。
++///
++/// 只读真实系统窗口信息与真实播放器状态；人工确认与系统识别**分开记录**，
++/// 系统没给折叠特征时一律显示 `foldingFeature=unavailable`。
++class FoldTestPage extends StatefulWidget {
++  const FoldTestPage({super.key, this.session});
++
++  final FoldTestSession? session;
++
++  static Route<void> route({FoldTestSession? session}) {
++    return PageRouteBuilder<void>(
++      opaque: false,
++      barrierColor: const Color(0xCC000000),
++      transitionDuration: const Duration(milliseconds: 180),
++      pageBuilder: (BuildContext _, Animation<double> _, Animation<double> _) =>
++          FoldTestPage(session: session),
++      transitionsBuilder: (
++        BuildContext _,
++        Animation<double> a,
++        Animation<double> _,
++        Widget child,
++      ) =>
++          FadeTransition(opacity: a, child: child),
++    );
++  }
++
++  @override
++  State<FoldTestPage> createState() => _FoldTestPageState();
++}
++
++class _FoldTestPageState extends State<FoldTestPage> {
++  late final FoldTestSession _session;
++  bool _ownsSession = false;
++  Timer? _ticker;
++  FoldSnapshot? _live;
++  PlayerProbeSnapshot? _player;
++
++  @override
++  void initState() {
++    super.initState();
++    _session = widget.session ?? FoldTestSession();
++    _ownsSession = widget.session == null;
++    _session.addListener(_onSession);
++    unawaited(_session.start());
++    unawaited(_refresh());
++    _ticker = Timer.periodic(const Duration(milliseconds: 900), (_) {
++      unawaited(_refresh());
++    });
++  }
++
++  Future<void> _refresh() async {
++    final FoldSnapshot? sys = await FoldProbeBridge.instance.snapshot();
++    final PlayerProbeSnapshot? player = FoldProbeHub.instance.read();
++    if (!mounted) {
++      return;
++    }
++    setState(() {
++      _live = sys;
++      _player = player;
++    });
++  }
++
++  void _onSession() {
++    if (mounted) {
++      setState(() {});
++    }
++  }
++
++  @override
++  void dispose() {
++    _ticker?.cancel();
++    _session.removeListener(_onSession);
++    if (_ownsSession) {
++      _session.dispose();
++    }
++    super.dispose();
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final FoldTestStep? step = _session.current;
++    return Material(
++      color: const Color(0xF2000000),
++      child: SafeArea(
++        child: Column(
++          children: <Widget>[
++            _head(),
++            const Divider(height: 1, color: Color(0x22FFFFFF)),
++            Expanded(
++              child: ListView(
++                padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
++                children: <Widget>[
++                  _progress(),
++                  const SizedBox(height: 12),
++                  if (step != null) _stepCard(step),
++                  if (step == null) _resultCard(),
++                  const SizedBox(height: 14),
++                  _section('系统检测（WindowInfoTracker · 真实值）', _systemRows()),
++                  const SizedBox(height: 14),
++                  _section('播放器状态（PlayerFacade · 真实值）', _playerRows()),
++                  const SizedBox(height: 14),
++                  if (_session.allAnomalies.isNotEmpty)
++                    _section('异常（${_session.allAnomalies.length}）', <Widget>[
++                      for (final String a in _session.allAnomalies)
++                        _row('· ', a, warn: true),
++                    ]),
++                  if (_session.records.isNotEmpty) ...<Widget>[
++                    const SizedBox(height: 14),
++                    _section('已完成步骤', <Widget>[
++                      for (final FoldStepRecord r in _session.records)
++                        _row(
++                          '${r.index}. ',
++                          '${r.step.title} · 人工=${r.manualPose} · 系统=${r.systemPose} · '
++                              'layout=${r.playerAfter?.layout ?? '-'} · '
++                              '${r.ok ? 'PASS' : 'CHECK'}',
++                          warn: !r.ok,
++                        ),
++                    ]),
++                  ],
++                  if (_session.exportPath != null) ...<Widget>[
++                    const SizedBox(height: 14),
++                    _section('记录文件', <Widget>[
++                      SelectableText(
++                        _session.exportPath!,
++                        style: const TextStyle(
++                          color: Color(0xFF9BE39B),
++                          fontSize: 12,
++                          height: 1.4,
++                        ),
++                      ),
++                      _row('行数 ', '${_session.lineCount}'),
++                    ]),
++                  ],
++                ],
++              ),
++            ),
++            _footer(step),
++          ],
++        ),
++      ),
++    );
++  }
++
++  Widget _head() {
++    return Padding(
++      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
++      child: Row(
++        children: <Widget>[
++          const Expanded(
++            child: Text(
++              '折叠屏人工协同测试 · UI-2C-4',
++              style: TextStyle(
++                color: Colors.white,
++                fontSize: 16,
++                fontWeight: FontWeight.w600,
++              ),
++            ),
++          ),
++          IconButton(
++            onPressed: () => Navigator.of(context).maybePop(),
++            icon: const Icon(Icons.close, color: Colors.white70),
++            tooltip: '关闭（不影响播放）',
++          ),
++        ],
++      ),
++    );
++  }
++
++  Widget _progress() {
++    final int done = _session.records.length;
++    const int total = 4;
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.start,
++      children: <Widget>[
++        Row(
++          children: <Widget>[
++            Text(
++              '进度 $done / $total',
++              style: const TextStyle(color: Colors.white70, fontSize: 13),
++            ),
++            const SizedBox(width: 10),
++            Expanded(
++              child: ClipRRect(
++                borderRadius: BorderRadius.circular(3),
++                child: LinearProgressIndicator(
++                  value: done / total,
++                  minHeight: 5,
++                  backgroundColor: const Color(0x22FFFFFF),
++                  valueColor: const AlwaysStoppedAnimation<Color>(
++                    Color(0xFFD4AF37),
++                  ),
++                ),
++              ),
++            ),
++          ],
++        ),
++      ],
++    );
++  }
++
++  Widget _stepCard(FoldTestStep step) {
++    return Container(
++      padding: const EdgeInsets.all(14),
++      decoration: BoxDecoration(
++        color: const Color(0x1AFFFFFF),
++        borderRadius: BorderRadius.circular(14),
++        border: Border.all(color: const Color(0x33FFFFFF)),
++      ),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: <Widget>[
++          Text(
++            '第 ${step.order} 步 · ${step.title}',
++            style: const TextStyle(
++              color: Colors.white,
++              fontSize: 15,
++              fontWeight: FontWeight.w600,
++            ),
++          ),
++          const SizedBox(height: 8),
++          Text(
++            step.instruction,
++            style: const TextStyle(color: Colors.white, fontSize: 13.5, height: 1.5),
++          ),
++          const SizedBox(height: 8),
++          Text(
++            '期望布局档位：${step.expectedLayout}'
++            '（由 UI-1 定稿的窗口规则推出，系统未识别时会如实记录）',
++            style: const TextStyle(color: Colors.white54, fontSize: 12, height: 1.4),
++          ),
++          const SizedBox(height: 12),
++          SizedBox(
++            width: double.infinity,
++            child: FilledButton(
++              onPressed: _session.busy ? null : () => unawaited(_session.confirmStep()),
++              style: FilledButton.styleFrom(
++                backgroundColor: const Color(0xFFD4AF37),
++                foregroundColor: Colors.black,
++                padding: const EdgeInsets.symmetric(vertical: 14),
++              ),
++              child: Text(
++                _session.busy ? '采集中…（稳定观察 2 秒）' : step.confirmLabel,
++                style: const TextStyle(fontWeight: FontWeight.w600),
++              ),
++            ),
++          ),
++        ],
++      ),
++    );
++  }
++
++  Widget _resultCard() {
++    final bool ok = _session.allAnomalies.isEmpty;
++    return Container(
++      padding: const EdgeInsets.all(14),
++      decoration: BoxDecoration(
++        color: const Color(0x1AFFFFFF),
++        borderRadius: BorderRadius.circular(14),
++        border: Border.all(color: const Color(0x33FFFFFF)),
++      ),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: <Widget>[
++          Text(
++            '四步已完成',
++            style: TextStyle(
++              color: ok ? const Color(0xFF9BE39B) : const Color(0xFFFFC46B),
++              fontSize: 15,
++              fontWeight: FontWeight.w600,
++            ),
++          ),
++          const SizedBox(height: 6),
++          Text(
++            ok ? '未发现连续性异常。' : '共有 ${_session.allAnomalies.length} 条待核项，见下方异常列表。',
++            style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.5),
++          ),
++        ],
++      ),
++    );
++  }
++
++  Widget _section(String title, List<Widget> rows) {
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.start,
++      children: <Widget>[
++        Text(
++          title,
++          style: const TextStyle(
++            color: Color(0xFFD4AF37),
++            fontSize: 12.5,
++            fontWeight: FontWeight.w600,
++          ),
++        ),
++        const SizedBox(height: 6),
++        Container(
++          width: double.infinity,
++          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
++          decoration: BoxDecoration(
++            color: const Color(0x0FFFFFFF),
++            borderRadius: BorderRadius.circular(12),
++          ),
++          child: Column(
++            crossAxisAlignment: CrossAxisAlignment.start,
++            children: rows.isEmpty
++                ? <Widget>[
++                    const Text(
++                      '暂无数据',
++                      style: TextStyle(color: Colors.white38, fontSize: 12),
++                    ),
++                  ]
++                : rows,
++          ),
++        ),
++      ],
++    );
++  }
++
++  List<Widget> _systemRows() {
++    final FoldSnapshot? s = _live;
++    if (s == null) {
++      return <Widget>[
++        _row('foldingFeature ', 'unavailable（通道无返回或非 Android）', warn: true),
++      ];
++    }
++    return <Widget>[
++      _row('窗口像素 ', '${s.windowPx.width.round()}×${s.windowPx.height.round()}'),
++      _row(
++        '窗口 dp ',
++        '${s.windowDp.width.toStringAsFixed(0)}×${s.windowDp.height.toStringAsFixed(0)}'
++            ' @${s.density.toStringAsFixed(2)}',
++      ),
++      _row('方向 ', '${s.orientation} · rotation=${s.rotationDegrees}°'),
++      _row('WindowLayoutInfo ', 'foldCount=${s.features.length}'),
++      if (!s.hasFeature)
++        _row('foldingFeature ', 'unavailable', warn: true)
++      else
++        for (final FoldFeature f in s.features) ...<Widget>[
++          _row('type ', '${f.kind} / ${f.type}'),
++          _row('state ', f.state),
++          _row('orientation ', f.orientation),
++          _row('bounds ', '[${f.left},${f.top},${f.right},${f.bottom}] '
++              '(${f.widthPx}×${f.heightPx}px)'),
++          _row('separating ', '${f.isSeparating} · occlusion=${f.occlusionType}'),
++        ],
++      _row('采集时间 ', '${s.ts}'),
++    ];
++  }
++
++  List<Widget> _playerRows() {
++    final PlayerProbeSnapshot? p = _player;
++    if (p == null) {
++      return <Widget>[
++        _row('舞台 ', '未 attach（可能还在解析地址或已退出播放）', warn: true),
++      ];
++    }
++    return <Widget>[
++      _row('布局档位 ', '${p.layout} · ${p.windowDp.width.round()}×'
++          '${p.windowDp.height.round()}dp · ${p.orientation}'),
++      _row('侧栏 / 折叠特征 ', 'rail=${p.railWidth.round()}dp · foldCount=${p.foldCount}'),
++      _row('窗口指纹 ', p.windowTag),
++      _row('线路 / 集 ', '${p.flag} · ${p.episodeName} (${p.episodeId})'),
++      _row('相位 / 播放态 ', '${p.phase} · isPlaying=${p.isPlaying}'),
++      _row(
++        '位置 / 时长 ',
++        '${(p.positionMs / 1000).toStringAsFixed(1)}s / '
++            '${(p.durationMs / 1000).toStringAsFixed(1)}s',
++      ),
++      _row('倍速 / 音量 ', '${p.speed}× · ${p.volume}'),
++      _row('观看状态 ', p.watchState),
++      _row('身份 ', 'stage=${p.stageId} facade=${p.facadeId} '
++          'controller=${p.controllerId} url=${p.urlHash}'),
++    ];
++  }
++
++  Widget _row(String label, String value, {bool warn = false}) {
++    return Padding(
++      padding: const EdgeInsets.symmetric(vertical: 2),
++      child: Row(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: <Widget>[
++          SizedBox(
++            width: 104,
++            child: Text(
++              label,
++              style: const TextStyle(color: Colors.white54, fontSize: 12),
++            ),
++          ),
++          Expanded(
++            child: SelectableText(
++              value,
++              style: TextStyle(
++                color: warn ? const Color(0xFFFFC46B) : Colors.white,
++                fontSize: 12,
++                height: 1.4,
++              ),
++            ),
++          ),
++        ],
++      ),
++    );
++  }
++
++  Widget _footer(FoldTestStep? step) {
++    return Padding(
++      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
++      child: Row(
++        children: <Widget>[
++          Expanded(
++            child: Text(
++              _session.finished
++                  ? '测试结束：记录已落盘，可回到播放器继续观察。'
++                  : '请按提示完成真实物理开合；系统检测到窗口变化会自动刷新。',
++              style: const TextStyle(color: Colors.white54, fontSize: 11.5, height: 1.4),
++            ),
++          ),
++          if (_session.finished)
++            TextButton(
++              onPressed: () => unawaited(_session.export()),
++              child: const Text('重新导出'),
++            )
++          else if (_session.records.isNotEmpty)
++            TextButton(
++              // 允许中途落盘：真机四步未必一次做完，已确认的部分也要能取证。
++              onPressed: () => unawaited(_session.export()),
++              child: const Text('导出当前记录'),
++            ),
++          if (step != null)
++            TextButton(
++              onPressed: () => Navigator.of(context).maybePop(),
++              child: const Text('先不测了'),
++            ),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/dev/fold_probe/fold_test_session.dart b/lib/dev/fold_probe/fold_test_session.dart
+new file mode 100644
+index 0000000..b88f79c
+--- /dev/null
++++ b/lib/dev/fold_probe/fold_test_session.dart
+@@ -0,0 +1,368 @@
++import 'dart:async';
++import 'dart:convert';
++import 'dart:io';
++
++import 'package:flutter/foundation.dart';
++import 'package:path_provider/path_provider.dart';
++
++import 'fold_probe_bridge.dart';
++import 'fold_probe_hub.dart';
++import 'fold_probe_models.dart';
++
++/// UI-2C-4 补充：四步物理姿态。
++///
++/// 顺序按任务书：C（展开竖屏）→ D（展开横屏）→ A（折叠竖屏）→ B（折叠横屏）。
++enum FoldTestStep {
++  unfoldedPortrait,
++  unfoldedLandscape,
++  foldedPortrait,
++  foldedLandscape,
++}
++
++extension FoldTestStepText on FoldTestStep {
++  int get order => index + 1;
++
++  String get title => switch (this) {
++        FoldTestStep.unfoldedPortrait => '展开 · 竖屏（C）',
++        FoldTestStep.unfoldedLandscape => '展开 · 横屏（D）',
++        FoldTestStep.foldedPortrait => '折叠 · 竖屏（A）',
++        FoldTestStep.foldedLandscape => '折叠 · 横屏（B）',
++      };
++
++  String get instruction => switch (this) {
++        FoldTestStep.unfoldedPortrait =>
++          '请将设备完全展开，并保持竖屏。确认后点击『已展开·竖屏』。',
++        FoldTestStep.unfoldedLandscape =>
++          '请保持设备完全展开，将设备旋转至横屏。确认后点击『已展开·横屏』。',
++        FoldTestStep.foldedPortrait =>
++          '请将设备完全折叠，保持外屏竖屏状态。确认后点击『已折叠·竖屏』。',
++        FoldTestStep.foldedLandscape =>
++          '请保持设备折叠，将设备旋转至横屏。确认后点击『已折叠·横屏』。',
++      };
++
++  String get confirmLabel => switch (this) {
++        FoldTestStep.unfoldedPortrait => '已展开·竖屏',
++        FoldTestStep.unfoldedLandscape => '已展开·横屏',
++        FoldTestStep.foldedPortrait => '已折叠·竖屏',
++        FoldTestStep.foldedLandscape => '已折叠·横屏',
++      };
++
++  /// 人工确认的姿态（只记录，不冒充系统识别）。
++  String get manualPose => switch (this) {
++        FoldTestStep.unfoldedPortrait => 'unfolded/portrait',
++        FoldTestStep.unfoldedLandscape => 'unfolded/landscape',
++        FoldTestStep.foldedPortrait => 'folded/portrait',
++        FoldTestStep.foldedLandscape => 'folded/landscape',
++      };
++
++  /// 期望的布局档位（由 UI-1 定稿规则推出，不是伪造）。
++  String get expectedLayout => switch (this) {
++        FoldTestStep.unfoldedPortrait => 'C',
++        FoldTestStep.unfoldedLandscape => 'D',
++        FoldTestStep.foldedPortrait => 'A',
++        FoldTestStep.foldedLandscape => 'B',
++      };
++}
++
++/// 一步的完整记录：系统真值 + 播放器真值 + 人工确认，三者分开存。
++@immutable
++class FoldStepRecord {
++  const FoldStepRecord({
++    required this.index,
++    required this.step,
++    required this.at,
++    required this.manualPose,
++    required this.systemPose,
++    required this.sysBefore,
++    required this.sysAfter,
++    required this.events,
++    required this.playerBefore,
++    required this.playerAfter,
++    required this.anomalies,
++  });
++
++  final int index;
++  final FoldTestStep step;
++  final DateTime at;
++  final String manualPose;
++
++  /// 系统侧推导出的姿态；拿不到折叠特征时是 `unknown(foldingFeature=unavailable)`。
++  final String systemPose;
++
++  final FoldSnapshot? sysBefore;
++  final FoldSnapshot? sysAfter;
++
++  /// 2 秒稳定观察窗口内 `WindowInfoTracker` 推来的事件。
++  final List<FoldSnapshot> events;
++
++  final PlayerProbeSnapshot? playerBefore;
++  final PlayerProbeSnapshot? playerAfter;
++  final List<String> anomalies;
++
++  bool get ok => anomalies.isEmpty;
++
++  Map<String, dynamic> toJson() => <String, dynamic>{
++        'index': index,
++        'step': step.name,
++        'title': step.title,
++        'at': at.toIso8601String(),
++        'manualPose': manualPose,
++        'systemPose': systemPose,
++        'expectedLayout': step.expectedLayout,
++        'layoutBefore': playerBefore?.layout,
++        'layoutAfter': playerAfter?.layout,
++        'sysBefore': sysBefore?.toJson(),
++        'sysAfter': sysAfter?.toJson(),
++        'eventsInWindow': events.map((FoldSnapshot e) => e.toJson()).toList(),
++        'playerBefore': playerBefore?.toJson(),
++        'playerAfter': playerAfter?.toJson(),
++        'anomalies': anomalies,
++        'result': ok ? 'PASS' : 'CHECK',
++      };
++}
++
++/// 测试会话：负责采集、判异、写 JSONL。
++class FoldTestSession extends ChangeNotifier {
++  final List<FoldStepRecord> records = <FoldStepRecord>[];
++  final List<Map<String, dynamic>> _lines = <Map<String, dynamic>>[];
++
++  StreamSubscription<FoldSnapshot>? _sub;
++  int _seq = 0;
++  bool _busy = false;
++  bool _started = false;
++  String? _exportPath;
++  final List<FoldSnapshot> _window = <FoldSnapshot>[];
++
++  bool get busy => _busy;
++  bool get started => _started;
++  bool get finished => records.length == FoldTestStep.values.length;
++  FoldTestStep? get current =>
++      finished ? null : FoldTestStep.values[records.length];
++  String? get exportPath => _exportPath;
++  int get lineCount => _lines.length;
++
++  List<String> get allAnomalies =>
++      <String>[for (final FoldStepRecord r in records) ...r.anomalies];
++
++  Future<void> start() async {
++    if (_started) {
++      return;
++    }
++    _started = true;
++    _log('session-start', <String, dynamic>{
++      'channelAvailable': FoldProbeBridge.instance.available,
++      'hubAttached': FoldProbeHub.instance.attached,
++    });
++    _sub = FoldProbeBridge.instance.events().listen((FoldSnapshot s) {
++      _window.add(s);
++      _log('stream-window', s.toJson());
++      notifyListeners();
++    });
++    notifyListeners();
++    // 首帧系统信息：让用户一进来就能看到 current 真值。
++    final FoldSnapshot? now = await FoldProbeBridge.instance.snapshot();
++    _window.clear();
++    _log('session-snapshot', now?.toJson() ?? <String, dynamic>{
++      'foldingFeature': 'unavailable',
++    });
++    notifyListeners();
++  }
++
++  /// 确认当前步骤：采 before → 稳定观察 2s → 采 after → 判异 → 落记录。
++  Future<void> confirmStep() async {
++    if (_busy || finished) {
++      return;
++    }
++    final FoldTestStep step = current!;
++    _busy = true;
++    notifyListeners();
++
++    final PlayerProbeSnapshot? playerBefore = FoldProbeHub.instance.read();
++    final FoldSnapshot? sysBefore = await FoldProbeBridge.instance.snapshot();
++    _log('confirm-before', <String, dynamic>{
++      'index': step.order,
++      'step': step.name,
++      'sys': sysBefore?.toJson(),
++      'player': playerBefore?.toJson(),
++    });
++
++    _window.clear();
++    await Future<void>.delayed(const Duration(seconds: 2));
++
++    final PlayerProbeSnapshot? playerAfter = FoldProbeHub.instance.read();
++    final FoldSnapshot? sysAfter = await FoldProbeBridge.instance.snapshot();
++    final List<FoldSnapshot> window = List<FoldSnapshot>.of(_window);
++
++    final List<String> anomalies = _evaluate(
++      step: step,
++      playerBefore: playerBefore,
++      playerAfter: playerAfter,
++      sysAfter: sysAfter,
++    );
++
++    final FoldStepRecord record = FoldStepRecord(
++      index: step.order,
++      step: step,
++      at: DateTime.now(),
++      manualPose: step.manualPose,
++      systemPose: _systemPose(sysAfter),
++      sysBefore: sysBefore,
++      sysAfter: sysAfter,
++      events: window,
++      playerBefore: playerBefore,
++      playerAfter: playerAfter,
++      anomalies: anomalies,
++    );
++    records.add(record);
++    _log('confirm-after', record.toJson());
++    for (final String anomaly in anomalies) {
++      _log('anomaly', <String, dynamic>{
++        'index': step.order,
++        'detail': anomaly,
++      });
++    }
++
++    _busy = false;
++    notifyListeners();
++    if (finished) {
++      await export();
++    }
++  }
++
++  List<String> _evaluate({
++    required FoldTestStep step,
++    required PlayerProbeSnapshot? playerBefore,
++    required PlayerProbeSnapshot? playerAfter,
++    required FoldSnapshot? sysAfter,
++  }) {
++    final List<String> out = <String>[];
++    if (playerAfter == null) {
++      out.add('player-detached：测试页拿不到舞台快照（舞台可能被重建或未 attach）');
++    } else {
++      if (playerAfter.layout != step.expectedLayout) {
++        out.add(
++          'layout-mismatch：期望 ${step.expectedLayout}，实际 ${playerAfter.layout}',
++        );
++      }
++    }
++
++    final String sysPose = _systemPose(sysAfter);
++    final String manualFold = step.manualPose.split('/').first;
++    if (sysPose.startsWith('unknown')) {
++      // 系统没报折叠特征是**正常现象**（完全展平时 Android 也可能不派发），
++      // 只记录，不算异常，更不允许用人工姿态顶替。
++      out.add('foldingFeature=unavailable：系统未提供折叠特征，本步铰链数据记 unavailable');
++    } else {
++      final bool sysFolded = sysPose.startsWith('folded');
++      final bool manualFolded = manualFold == 'folded';
++      if (sysFolded != manualFolded) {
++        out.add('manual-system-mismatch：人工=$manualFold，系统=$sysPose');
++      }
++    }
++
++    final FoldStepRecord? prev = records.isEmpty ? null : records.last;
++    final PlayerProbeSnapshot? base = prev?.playerAfter ?? playerBefore;
++    if (base != null && playerAfter != null) {
++      if (base.controllerId != playerAfter.controllerId) {
++        out.add('controller-recreated：${base.controllerId} → ${playerAfter.controllerId}');
++      }
++      if (base.facadeId != playerAfter.facadeId) {
++        out.add('facade-recreated：${base.facadeId} → ${playerAfter.facadeId}');
++      }
++      if (base.stageId != playerAfter.stageId) {
++        out.add('stage-recreated：${base.stageId} → ${playerAfter.stageId}');
++      }
++      if (base.urlHash != playerAfter.urlHash) {
++        out.add('url-rerequested：${base.urlHash} → ${playerAfter.urlHash}');
++      }
++      if (base.episodeId != playerAfter.episodeId || base.flag != playerAfter.flag) {
++        out.add('episode-changed：${base.flag}/${base.episodeId} → '
++            '${playerAfter.flag}/${playerAfter.episodeId}');
++      }
++      if (base.speed != playerAfter.speed) {
++        out.add('speed-changed：${base.speed} → ${playerAfter.speed}');
++      }
++      if (playerAfter.phase == 'initializing') {
++        out.add('phase-reset：相位回到 initializing');
++      }
++      final int delta = playerAfter.positionMs - base.positionMs;
++      if (delta < -3000) {
++        out.add('position-regressed：${base.positionMs} → ${playerAfter.positionMs}');
++      }
++    }
++    return out;
++  }
++
++  String _systemPose(FoldSnapshot? snapshot) {
++    if (snapshot == null || !snapshot.hasFeature) {
++      return 'unknown(foldingFeature=unavailable)';
++    }
++    final bool folded = snapshot.features.any(
++      (FoldFeature f) => f.state.toUpperCase().contains('HALF'),
++    );
++    return '${folded ? 'folded' : 'unfolded'}/${snapshot.orientation}';
++  }
++
++  void _log(String type, Map<String, dynamic> payload) {
++    _seq++;
++    _lines.add(<String, dynamic>{
++      'seq': _seq,
++      'ts': DateTime.now().toIso8601String(),
++      'type': type,
++      'payload': payload,
++    });
++  }
++
++  /// 落盘 JSONL：一行一个事件，报告里可以直接引用。
++  ///
++  /// 优先写**应用外部目录**（`/sdcard/Android/data/<pkg>/files/fold_test/`）：
++  /// 这样 `adb pull` 能直接把证据取出来，不必 root、也不必 debuggable 包。
++  Future<String?> export() async {
++    try {
++      Directory base;
++      try {
++        final Directory? ext = await getExternalStorageDirectory();
++        base = ext ?? await getApplicationDocumentsDirectory();
++      } catch (_) {
++        base = await getApplicationDocumentsDirectory();
++      }
++      final Directory target = Directory('${base.path}/fold_test');
++      if (!target.existsSync()) {
++        target.createSync(recursive: true);
++      }
++      final String stamp = DateTime.now()
++          .toIso8601String()
++          .replaceAll(':', '')
++          .replaceAll('.', '')
++          .replaceAll('-', '');
++      final File file = File('${target.path}/fold_test_$stamp.jsonl');
++      final StringBuffer buffer = StringBuffer();
++      for (final Map<String, dynamic> line in _lines) {
++        buffer.writeln(jsonEncode(line));
++      }
++      buffer.writeln(jsonEncode(<String, dynamic>{
++        'seq': _seq + 1,
++        'ts': DateTime.now().toIso8601String(),
++        'type': 'summary',
++        'payload': <String, dynamic>{
++          'records': records.map((FoldStepRecord r) => r.toJson()).toList(),
++          'anomalies': allAnomalies,
++        },
++      }));
++      await file.writeAsString(buffer.toString());
++      _exportPath = file.path;
++      debugPrint('FOLDPROBE export ${file.path} lines=${_lines.length + 1}');
++      notifyListeners();
++      return file.path;
++    } catch (error) {
++      debugPrint('FOLDPROBE export failed: $error');
++      return null;
++    }
++  }
++
++  @override
++  void dispose() {
++    _sub?.cancel();
++    super.dispose();
++  }
++}
+diff --git a/lib/ui/player/player_view.dart b/lib/ui/player/player_view.dart
+index 3bd90ad..0da16a8 100644
+--- a/lib/ui/player/player_view.dart
++++ b/lib/ui/player/player_view.dart
+@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:m3_catvod/catvod/catvod_models.dart';
+ import 'package:m3_catvod/catvod/route_context.dart';
+ import 'package:m3_catvod/common/haptics.dart';
++import 'package:m3_catvod/dev/fold_probe/fold_probe_entry.dart';
++import 'package:m3_catvod/dev/fold_probe/fold_probe_hub.dart';
++import 'package:m3_catvod/dev/fold_probe/fold_test_page.dart';
+ import 'package:m3_catvod/providers/catvod_providers.dart';
+ import 'package:m3_catvod/providers/history_providers.dart';
+ import 'package:m3_catvod/providers/playback_providers.dart';
+@@ -165,11 +168,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
+     final saveVodId = widget.vod?.vodId ?? _episodeId;
+     final saveVodName = widget.vod?.vodName ?? widget.vodName;
+     final savePositionKey = '${widget.siteKey}|$saveFlag|$saveEpisodeId';
+-    return Scaffold(
+-      backgroundColor: tokens.canvas,
+-      body: ref
+-          .watch(playerProvider(query))
+-          .when(
++    // 播放页主体：正式包与 UI-2C-3 完全一致（body 直接就是 stage）。
++    final Widget stage = ref.watch(playerProvider(query)).when(
+             loading: () => const Center(child: CommonCircleLoading.page()),
+             error: (error, _) {
+               _restoreOrientation();
+@@ -251,6 +251,57 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
+                 onBack: () => Navigator.of(context).maybePop(),
+               );
+             },
++          );
++    return Scaffold(
++      backgroundColor: tokens.canvas,
++      // UI-2C-4 补充：折叠测试入口只在带 M3_FOLD_PROBE 的内部测试包里编入；
++      // 常量条件为 false 时整个 Stack 分支被编译器消除，正式包 body 仍是 stage。
++      body: kFoldProbe
++          ? Stack(
++              children: <Widget>[
++                Positioned.fill(child: stage),
++                Align(
++                  alignment: Alignment.centerRight,
++                  child: _FoldTestEntry(),
++                ),
++              ],
++            )
++          : stage,
++    );
++  }
++}
++
++/// 右侧边缘的极小入口：只进测试页，不参与播放交互。
++class _FoldTestEntry extends StatelessWidget {
++  @override
++  Widget build(BuildContext context) {
++    return Padding(
++      padding: const EdgeInsets.only(right: 2),
++      child: Opacity(
++        opacity: 0.35,
++        child: Material(
++          color: const Color(0x66000000),
++          shape: const StadiumBorder(),
++          child: InkWell(
++            customBorder: const StadiumBorder(),
++            onTap: () => Navigator.of(context).push(FoldTestPage.route()),
++            child: const SizedBox(
++              width: 30,
++              height: 74,
++              child: Center(
++                child: Text(
++                  '折\n叠',
++                  textAlign: TextAlign.center,
++                  style: TextStyle(
++                    color: Colors.white,
++                    fontSize: 11,
++                    height: 1.15,
++                  ),
++                ),
++              ),
++            ),
++          ),
++        ),
+       ),
+     );
+   }
+diff --git a/lib/ui/player/widgets/player_stage.dart b/lib/ui/player/widgets/player_stage.dart
+index 0b0b081..6b124c1 100644
+--- a/lib/ui/player/widgets/player_stage.dart
++++ b/lib/ui/player/widgets/player_stage.dart
+@@ -102,6 +102,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
+   /// 上一次记录过的窗口指纹：同一窗口状态不重复打日志。
+   String _windowTag = '';
+ 
++  /// 最近一帧算出的真实窗口模型（折叠测试页只读，不做任何推断）。
++  PlayerWindowInfo? _lastWindow;
++
+   static const List<String> _aspectLabels = <String>['自适应', '16:9', '4:3', '充满'];
+ 
+   static int _indexOfAspect(PlayerAspectMode mode) => switch (mode) {
+@@ -179,6 +182,11 @@ class PlayerStageState extends ConsumerState<PlayerStage>
+     // 只读历史：这一集看过没有。带取消令牌，页面退出后结果不再回写。
+     unawaited(_queryWatch());
+ 
++    // UI-2C-4 补充：把真实运行对象暴露给折叠测试页（仅 Debug 生效）。
++    if (kFoldProbe) {
++      FoldProbeHub.instance.attach(identityHashCode(this), _probeSnapshot);
++    }
++
+     // 起播前留痕：init 迟迟不返回时，区分「一直在等首包」还是「已经 ready 但画面卡」。
+     final startedAt = DateTime.now();
+     _wait = Timer.periodic(const Duration(seconds: 3), (t) {
+@@ -474,6 +482,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
+     _diag?.cancel();
+     _wait?.cancel();
+     _seekPreviewTimer?.cancel();
++    // UI-2C-4 补充：解绑折叠测试探针（只解自己，不误伤新舞台）。
++    if (kFoldProbe) {
++      FoldProbeHub.instance.detach(identityHashCode(this));
++    }
+     // 交还方向控制权：传空列表 = 由系统决定（尊重用户旋转锁），
+     // 传 DeviceOrientation.values 会变成 FULL_SENSOR，忽略旋转锁导致退出后仍横屏。
+     SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
+@@ -485,6 +497,47 @@ class PlayerStageState extends ConsumerState<PlayerStage>
+     super.dispose();
+   }
+ 
++  /// UI-2C-4 补充：把真实运行对象摊平成只读快照给折叠测试页。
++  ///
++  /// 只读现成对象（facade / controller / snapshot / 窗口模型），不触发任何播放操作；
++  /// 正式包不会调用（调用点在 `kFoldProbe` 里；不带 define 时整段被摇树删除）。
++  PlayerProbeSnapshot? _probeSnapshot() {
++    final PlayerWindowInfo? window = _lastWindow;
++    if (window == null) {
++      return null;
++    }
++    final PlayerSnapshot s = _facade.snapshot.value;
++    final VideoPlayerController? controller = _facade.controller;
++    final String layout = switch (window.layout) {
++      PlayerLayoutState.foldedPortrait => 'A',
++      PlayerLayoutState.foldedLandscape => 'B',
++      PlayerLayoutState.unfoldedPortrait => 'C',
++      PlayerLayoutState.unfoldedLandscape => 'D',
++    };
++    return PlayerProbeSnapshot(
++      stageId: identityHashCode(this),
++      facadeId: identityHashCode(_facade),
++      controllerId: controller == null ? 0 : identityHashCode(controller),
++      urlHash: foldUrlHash(widget.url),
++      layout: layout,
++      windowTag: window.tag,
++      windowDp: window.size,
++      orientation: window.isLandscape ? 'landscape' : 'portrait',
++      railWidth: window.railWidth,
++      foldCount: window.hasHinge ? 1 : 0,
++      flag: widget.flag,
++      episodeId: widget.episodeId,
++      episodeName: widget.episodeName,
++      phase: _phase.name,
++      isPlaying: s.isPlaying,
++      positionMs: s.position.inMilliseconds,
++      durationMs: s.duration.inMilliseconds,
++      speed: s.playbackSpeed,
++      volume: s.volume,
++      watchState: _watch.state.name,
++    );
++  }
++
+   @override
+   Widget build(BuildContext context) {
+     final glass = LiquidGlassScope.of(context);
+@@ -512,6 +565,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
+       _windowTag = window.tag;
+       debugPrint('PLAYER window ${window.tag}');
+     }
++    if (kFoldProbe) {
++      _lastWindow = window;
++    }
+     final bool cinematic = window.layout == PlayerLayoutState.foldedLandscape;
+     return PlayerGestureLayer(
+       onTap: () {

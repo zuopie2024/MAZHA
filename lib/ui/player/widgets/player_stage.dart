@@ -102,6 +102,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   /// 上一次记录过的窗口指纹：同一窗口状态不重复打日志。
   String _windowTag = '';
 
+  /// 最近一帧算出的真实窗口模型（折叠测试页只读，不做任何推断）。
+  PlayerWindowInfo? _lastWindow;
+
   static const List<String> _aspectLabels = <String>['自适应', '16:9', '4:3', '充满'];
 
   static int _indexOfAspect(PlayerAspectMode mode) => switch (mode) {
@@ -178,6 +181,11 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
     // 只读历史：这一集看过没有。带取消令牌，页面退出后结果不再回写。
     unawaited(_queryWatch());
+
+    // UI-2C-4 补充：把真实运行对象暴露给折叠测试页（仅 Debug 生效）。
+    if (kFoldProbe) {
+      FoldProbeHub.instance.attach(identityHashCode(this), _probeSnapshot);
+    }
 
     // 起播前留痕：init 迟迟不返回时，区分「一直在等首包」还是「已经 ready 但画面卡」。
     final startedAt = DateTime.now();
@@ -474,6 +482,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     _diag?.cancel();
     _wait?.cancel();
     _seekPreviewTimer?.cancel();
+    // UI-2C-4 补充：解绑折叠测试探针（只解自己，不误伤新舞台）。
+    if (kFoldProbe) {
+      FoldProbeHub.instance.detach(identityHashCode(this));
+    }
     // 交还方向控制权：传空列表 = 由系统决定（尊重用户旋转锁），
     // 传 DeviceOrientation.values 会变成 FULL_SENSOR，忽略旋转锁导致退出后仍横屏。
     SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
@@ -483,6 +495,47 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     _facade.snapshot.removeListener(_onSnapshot);
     _facade.dispose();
     super.dispose();
+  }
+
+  /// UI-2C-4 补充：把真实运行对象摊平成只读快照给折叠测试页。
+  ///
+  /// 只读现成对象（facade / controller / snapshot / 窗口模型），不触发任何播放操作；
+  /// 正式包不会调用（调用点在 `kFoldProbe` 里；不带 define 时整段被摇树删除）。
+  PlayerProbeSnapshot? _probeSnapshot() {
+    final PlayerWindowInfo? window = _lastWindow;
+    if (window == null) {
+      return null;
+    }
+    final PlayerSnapshot s = _facade.snapshot.value;
+    final VideoPlayerController? controller = _facade.controller;
+    final String layout = switch (window.layout) {
+      PlayerLayoutState.foldedPortrait => 'A',
+      PlayerLayoutState.foldedLandscape => 'B',
+      PlayerLayoutState.unfoldedPortrait => 'C',
+      PlayerLayoutState.unfoldedLandscape => 'D',
+    };
+    return PlayerProbeSnapshot(
+      stageId: identityHashCode(this),
+      facadeId: identityHashCode(_facade),
+      controllerId: controller == null ? 0 : identityHashCode(controller),
+      urlHash: foldUrlHash(widget.url),
+      layout: layout,
+      windowTag: window.tag,
+      windowDp: window.size,
+      orientation: window.isLandscape ? 'landscape' : 'portrait',
+      railWidth: window.railWidth,
+      foldCount: window.hasHinge ? 1 : 0,
+      flag: widget.flag,
+      episodeId: widget.episodeId,
+      episodeName: widget.episodeName,
+      phase: _phase.name,
+      isPlaying: s.isPlaying,
+      positionMs: s.position.inMilliseconds,
+      durationMs: s.duration.inMilliseconds,
+      speed: s.playbackSpeed,
+      volume: s.volume,
+      watchState: _watch.state.name,
+    );
   }
 
   @override
@@ -511,6 +564,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     if (window.tag != _windowTag) {
       _windowTag = window.tag;
       debugPrint('PLAYER window ${window.tag}');
+    }
+    if (kFoldProbe) {
+      _lastWindow = window;
     }
     final bool cinematic = window.layout == PlayerLayoutState.foldedLandscape;
     return PlayerGestureLayer(

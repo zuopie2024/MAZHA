@@ -25,6 +25,8 @@ class MainActivity : FlutterActivity() {
         QuarkTvAuth.attach(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
         // 自适应握姿引擎（公开传感器 + 指针 + 窗口尺寸，输出带置信度的交互侧）。
         GripEngine.attach(flutterEngine.dartExecutor.binaryMessenger, this, applicationContext)
+        // UI-2C-4 补充：折叠屏物理观测（只读 WindowInfoTracker，正式包不触发）
+        FoldProbeBridge(this).attach(flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun onResume() {

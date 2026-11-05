@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/route_context.dart';
 import 'package:m3_catvod/common/haptics.dart';
+import 'package:m3_catvod/dev/fold_probe/fold_probe_entry.dart';
+import 'package:m3_catvod/dev/fold_probe/fold_probe_hub.dart';
+import 'package:m3_catvod/dev/fold_probe/fold_test_page.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/playback_providers.dart';
@@ -165,11 +168,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     final saveVodId = widget.vod?.vodId ?? _episodeId;
     final saveVodName = widget.vod?.vodName ?? widget.vodName;
     final savePositionKey = '${widget.siteKey}|$saveFlag|$saveEpisodeId';
-    return Scaffold(
-      backgroundColor: tokens.canvas,
-      body: ref
-          .watch(playerProvider(query))
-          .when(
+    // 播放页主体：正式包与 UI-2C-3 完全一致（body 直接就是 stage）。
+    final Widget stage = ref.watch(playerProvider(query)).when(
             loading: () => const Center(child: CommonCircleLoading.page()),
             error: (error, _) {
               _restoreOrientation();
@@ -251,7 +251,58 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                 onBack: () => Navigator.of(context).maybePop(),
               );
             },
+          );
+    return Scaffold(
+      backgroundColor: tokens.canvas,
+      // UI-2C-4 补充：折叠测试入口只在带 M3_FOLD_PROBE 的内部测试包里编入；
+      // 常量条件为 false 时整个 Stack 分支被编译器消除，正式包 body 仍是 stage。
+      body: kFoldProbe
+          ? Stack(
+              children: <Widget>[
+                Positioned.fill(child: stage),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: _FoldTestEntry(),
+                ),
+              ],
+            )
+          : stage,
+    );
+  }
+}
+
+/// 右侧边缘的极小入口：只进测试页，不参与播放交互。
+class _FoldTestEntry extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 2),
+      child: Opacity(
+        opacity: 0.35,
+        child: Material(
+          color: const Color(0x66000000),
+          shape: const StadiumBorder(),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () => Navigator.of(context).push(FoldTestPage.route()),
+            child: const SizedBox(
+              width: 30,
+              height: 74,
+              child: Center(
+                child: Text(
+                  '折\n叠',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    height: 1.15,
+                  ),
+                ),
+              ),
+            ),
           ),
+        ),
+      ),
     );
   }
 }
