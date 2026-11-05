@@ -299,6 +299,35 @@ PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=F
 | `flutter analyze lib/ui/player lib/dev/fold_probe` | **PASS** | No issues found |
 | 展开竖屏 → C | **PASS** | 本轮改动前在同一构建上实测 `layout=C(posture)` @707×823dp |
 | 展开横屏 → D | **PASS** | `layout=D(posture) rail=360R` @822×707dp（侧栏放得下） |
-| 合盖 → A | **本轮待复验** | 合盖态系统不派发 FoldingFeature；首启即在合盖态时 `knownUnfoldedWidth` 为空，回退判据不成立 → 仍显示 C。需先展开一次（写入 707dp）再合盖 |
+| 合盖 → A（`folded-heuristic`） | **PASS** | 2026-11-05 12:22:46.111 真实物理合盖实测，见 §8.5 |
+
+### 8.5 真实开合验收原始记录（2026-11-05 12:22）
+
+采集方式：先 `adb logcat -c`，再用 `adb logcat -s flutter` 持续重定向到 `fold_accept_live.log`（采集在开合之前启动）。采集启动时设备已展开（`wm size` = 1856×2160，内屏），展开态的 `remember()` 发生在采集窗口之前。
+
+| 时间 | 事件 | 关键字段 |
+| --- | --- | --- |
+| 12:22:42.563 | 展开态（内屏） | `w=707 h=822 portrait phys=707x822 posture=FLAT(window-manager) layout=C(posture)` |
+| 12:22:44.908 | 开始合盖 | `PLAYER posture HALF_OPEN src=window-manager features=1 max=707x822 disp=0 onLargest=null displays=1` |
+| 12:22:44.913 | 半折叠 | `layout=C(window-fallback)`（姿态未知时按窗口回退，不伪造） |
+| 12:22:45.921 | 外屏、特征消失 | `posture=UNKNOWN(window-manager)@no-folding-feature`、`layout=C(window-fallback)` |
+| **12:22:46.111** | **合盖完成** | **`w=368 h=905 portrait phys=368x905 posture=UNKNOWN(window-manager) layout=A(folded-heuristic)`** |
+
+判据核对：当前宽 368dp ≤ 记忆展开宽 707dp × 0.7 = 494.9dp → 命中；`posture` 保持 `UNKNOWN`，未写成 FOLDED。
+
+会话连续性（同一 `PLAYER save` 序列，`dur=5334732` 恒定）：
+
+| 时间 | pos | 说明 |
+| --- | --- | --- |
+| 12:22:42.151 | 116,509 ms | 展开态 C |
+| 12:22:47.557 | 116,509 ms | 合盖后首个采样，`dup=true`（该源此刻未推进） |
+| 12:24:0x | 117,877 ms | 合盖后继续推进 |
+| 12:24:0x | 120,289 ms | 持续推进，dur 未变 |
+
+全日志 `PLAYER stage create` / `init ok` / `page create` / `stage dispose` **零命中** → 未重建 PlayerStage / PlayerFacade / Controller，未重新请求播放地址。
+
+截图：`UI2C4D_10_A_folded_heuristic.png`（合盖瞬间）、`UI2C4D_11_A_stable.png`（稳定后）。
+
+> 说明：`PLAYER fold memory remember=…` 这一行落在本次 `logcat -c` 之前（设备在采集启动时就已展开），因此日志里没有该行；合盖命中 `folded-heuristic` 即证明记忆值已成功写入并被读取——若记忆为空，`of()` 只会回退到 `window-fallback`，不可能产出该 `layoutSource`。
 
 > 未用 `wm size`、未改系统方向、未重建 PlayerFacade/Controller。
