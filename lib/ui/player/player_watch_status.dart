@@ -111,3 +111,51 @@ Future<EpisodeWatchInfo> queryEpisodeWatch(
     return const EpisodeWatchInfo.unknown();
   }
 }
+
+/// 批量只读查询：某条线路上每一集的观看状态（按 `episodeUrl` 建索引）。
+///
+/// UI-2C-4-CONTINUE：C 态剧集网格与 D 态侧栏需要一次拿到整条线路的观看状态，
+/// 逐集 `await` 会串行 N 次读盘。这里只读一遍已加载的历史列表，
+/// 判定口径与 [queryEpisodeWatch] 完全一致（同一个 finished/position 规则）。
+/// 读取失败时返回空表——调用方据此显示「未知」，不冒充「未看过」。
+Future<Map<String, EpisodeWatchInfo>> queryEpisodeWatches(
+  WatchHistoryNotifier history, {
+  required String siteKey,
+  required String vodId,
+  required String flag,
+}) async {
+  try {
+    await history.ensureLoaded();
+  } on Object catch (error) {
+    debugPrint('PLAYER watch bulk load failed: $error');
+    return const <String, EpisodeWatchInfo>{};
+  }
+  final Map<String, EpisodeWatchInfo> result = <String, EpisodeWatchInfo>{};
+  for (final WatchRecord record in history.records) {
+    if (record.siteKey != siteKey ||
+        record.vodId != vodId ||
+        record.flag != flag ||
+        record.episodeUrl.isEmpty) {
+      continue;
+    }
+    final int duration = record.durationMs;
+    final int position = record.positionMs;
+    final bool finished =
+        duration > 0 &&
+        (position >= duration - 10000 || position / duration >= 0.95);
+    result[record.episodeUrl] = EpisodeWatchInfo(
+      state: finished
+          ? EpisodeWatchState.watched
+          : (position <= 0
+                ? EpisodeWatchState.unwatched
+                : EpisodeWatchState.inProgress),
+      positionMs: position,
+      durationMs: duration,
+      updatedAt: record.updatedAt,
+    );
+  }
+  debugPrint(
+    'PLAYER watch bulk site=$siteKey flag=$flag hits=${result.length}',
+  );
+  return result;
+}

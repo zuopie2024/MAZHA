@@ -34,13 +34,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 part 'layouts/player_landscape_layout.dart';
+part 'layouts/player_portrait_layout.dart';
+part 'layouts/player_split_layout.dart';
 part 'panels/player_episodes_sheet.dart';
 part 'widgets/player_bottom_controls.dart';
 part 'widgets/player_buffering_pill.dart';
 part 'widgets/player_center_controls.dart';
 part 'widgets/player_ended_view.dart';
+part 'widgets/player_episode_grid.dart';
 part 'widgets/player_error_view.dart';
 part 'widgets/player_gesture_layer.dart';
+part 'widgets/player_info_panel.dart';
 part 'widgets/player_loading_view.dart';
 part 'widgets/player_progress_bar.dart';
 part 'widgets/player_stage.dart';
@@ -48,7 +52,11 @@ part 'widgets/player_status_overlay.dart';
 part 'widgets/player_timeline.dart';
 part 'widgets/player_top_bar.dart';
 part 'widgets/player_top_controls.dart';
+part 'widgets/player_transport_bar.dart';
 part 'widgets/player_video_surface.dart';
+
+/// 四态共用的一组比例档位名（顶栏胶囊、传输条、布局都读它）。
+const List<String> kAspectLabels = <String>['自适应', '16:9', '4:3', '充满'];
 
 /// 播放页：内核 `playerContent(flag, id)` → ExoPlayer。
 ///

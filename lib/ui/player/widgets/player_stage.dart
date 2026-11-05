@@ -114,6 +114,16 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   HingeAxis _hingeAxis = HingeAxis.none;
   StreamSubscription<FoldSnapshot>? _foldSub;
 
+  /// UI-2C-4-CONTINUE：C 态沉浸开关。只切布局，不重建播放会话。
+  bool _immersive = false;
+
+  /// 当前线路下每集的真实观看状态（按 episode url 索引），C/D 态剧集网格用。
+  Map<String, EpisodeWatchInfo> _episodeWatches =
+      const <String, EpisodeWatchInfo>{};
+
+  /// 批量历史的取消令牌：切线路后旧结果不再写回。
+  int _watchMapToken = 0;
+
   static const List<String> _aspectLabels = <String>['自适应', '16:9', '4:3', '充满'];
 
   static int _indexOfAspect(PlayerAspectMode mode) => switch (mode) {
@@ -190,6 +200,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
     // 只读历史：这一集看过没有。带取消令牌，页面退出后结果不再回写。
     unawaited(_queryWatch());
+    // C/D 态剧集网格：整条线路的真实观看状态（同一份历史，只读）。
+    unawaited(_refreshWatches());
 
     // UI-2C-4 补充：把真实运行对象暴露给折叠测试页（仅 Debug 生效）。
     if (kFoldProbe) {
@@ -627,7 +639,6 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
   @override
   Widget build(BuildContext context) {
-    final glass = LiquidGlassScope.of(context);
     // UI-2C-2：每帧按真实窗口数据更新布局模型；只在状态变化时留痕（去重）。
     final MediaQueryData mq = MediaQuery.of(context);
     // UI-2C-3 修 P3-3：窗口日志带来源标记。
@@ -662,7 +673,6 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     if (kFoldProbe) {
       _lastWindow = window;
     }
-    final bool cinematic = window.layout == PlayerLayoutState.foldedLandscape;
     return PlayerGestureLayer(
       onTap: () {
         if (_locked) {
@@ -713,9 +723,22 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         });
       },
       onVerticalDragEnd: _scheduleHide,
-      child: cinematic
-          ? _cinematicStage(window)
-          : Stack(
+      child: switch (window.layout) {
+        PlayerLayoutState.foldedLandscape => _cinematicStage(window),
+        PlayerLayoutState.unfoldedLandscape => _splitStage(window),
+        PlayerLayoutState.unfoldedPortrait =>
+          _portraitStage(window, expanded: true),
+        PlayerLayoutState.foldedPortrait =>
+          _portraitStage(window, expanded: false),
+      },
+    );
+  }
+
+  /// 旧控件组合（四态迁移完成后已无调用方，保留用于回退排查）。
+  // ignore: unused_element
+  Widget _legacyStack(BuildContext context) {
+    final bool glass = LiquidGlassScope.of(context);
+    final Widget stack = Stack(
         fit: StackFit.expand,
         children: [
           PlayerVideoSurface(
@@ -816,8 +839,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
               dense: true,
             ),
         ],
-      ),
-    );
+      );
+    return stack;
   }
 
   /// B 态（折叠横屏）：UI-1 定稿的 Cinema 布局，数据全部来自真实状态。
@@ -879,6 +902,212 @@ class PlayerStageState extends ConsumerState<PlayerStage>
           _facade.play();
         },
       ),
+    );
+  }
+
+  /// 当前线路的真实剧集组（没有就返回空表，网格自然为空）。
+  List<EpisodeGroup> get _groups =>
+      widget.vod?.episodeGroups ?? const <EpisodeGroup>[];
+
+  /// 真实简介（去 HTML），没有就空串。
+  String get _synopsis => playerPlainSynopsis(widget.vod?.vodContent ?? '');
+
+  /// 竖屏视频区要用的画面比例：跟随真实档位。
+  double get _effectiveAspect => switch (_facade.aspectMode.value) {
+    PlayerAspectMode.auto => _mediaAspect,
+    PlayerAspectMode.ratio16x9 => 16 / 9,
+    PlayerAspectMode.ratio4x3 => 4 / 3,
+    PlayerAspectMode.fill => _mediaAspect,
+  };
+
+  /// A/C 态（竖屏）：Cinema 竖屏信息布局，C 态带真实剧集网格。
+  Widget _portraitStage(PlayerWindowInfo window, {required bool expanded}) {
+    return ValueListenableBuilder<PlayerAspectMode>(
+      valueListenable: _facade.aspectMode,
+      builder: (BuildContext context, PlayerAspectMode mode, _) =>
+          PlayerPortraitLayout(
+        window: window,
+        expanded: expanded,
+        video: PlayerVideoSurface(
+          controller: _facade.controller,
+          aspectMode: mode,
+          mediaAspect: _mediaAspect,
+          videoSize: _videoSize,
+          ready: _ready,
+          brightness: _brightness,
+        ),
+        aspectRatio: _effectiveAspect,
+        snapshot: _facade.snapshot,
+        preview: _seekPreview,
+        aspectLabel: _aspectLabels[_indexOfAspect(mode)],
+        title: widget.vodName,
+        subtitle: _layoutSubtitle,
+        synopsis: _synopsis,
+        groups: _groups,
+        flag: widget.flag,
+        currentEpisodeId: widget.episodeId,
+        watches: _episodeWatches,
+        controlsVisible: _showControls,
+        locked: _locked,
+        ready: _ready,
+        phase: _phase,
+        errorText: _errorText,
+        immersive: _immersive,
+        onBack: widget.onBack,
+        onTogglePlay: _togglePlay,
+        onSeekRelative: _seekRelative,
+        onPreview: (Duration target) => setState(() => _seekPreview = target),
+        onSeek: _commitSeek,
+        onSpeedSelected: _setSpeed,
+        onCycleAspect: _cycleAspect,
+        onToggleFullscreen: _toggleFullscreen,
+        onToggleImmersive: _toggleImmersive,
+        onToggleControls: () {
+          if (_locked) {
+            setState(() => _showControls = !_showControls);
+            return;
+          }
+          setState(() => _showControls = !_showControls);
+          _scheduleHide();
+        },
+        onSelectEpisode: _onGridSelect,
+        onFlagSelected: _switchLine,
+        onOpenEpisodes: _openEpisodes,
+        onToggleLock: _toggleLock,
+        onReplay: _replay,
+      ),
+    );
+  }
+
+  /// D 态（展开横屏）：视频主区 + 自适应侧栏（放不下就收回）。
+  Widget _splitStage(PlayerWindowInfo window) {
+    return ValueListenableBuilder<PlayerAspectMode>(
+      valueListenable: _facade.aspectMode,
+      builder: (BuildContext context, PlayerAspectMode mode, _) =>
+          PlayerSplitLayout(
+        window: window,
+        video: PlayerVideoSurface(
+          controller: _facade.controller,
+          aspectMode: mode,
+          mediaAspect: _mediaAspect,
+          videoSize: _videoSize,
+          ready: _ready,
+          brightness: _brightness,
+        ),
+        snapshot: _facade.snapshot,
+        preview: _seekPreview,
+        aspectLabel: _aspectLabels[_indexOfAspect(mode)],
+        title: widget.vodName,
+        subtitle: _layoutSubtitle,
+        synopsis: _synopsis,
+        groups: _groups,
+        flag: widget.flag,
+        currentEpisodeId: widget.episodeId,
+        watches: _episodeWatches,
+        controlsVisible: _showControls,
+        locked: _locked,
+        ready: _ready,
+        phase: _phase,
+        errorText: _errorText,
+        onBack: widget.onBack,
+        onTogglePlay: _togglePlay,
+        onSeekRelative: _seekRelative,
+        onPreview: (Duration target) => setState(() => _seekPreview = target),
+        onSeek: _commitSeek,
+        onSpeedSelected: _setSpeed,
+        onCycleAspect: _cycleAspect,
+        onToggleFullscreen: _toggleFullscreen,
+        onSelectEpisode: _onGridSelect,
+        onFlagSelected: _switchLine,
+        onOpenEpisodes: _openEpisodes,
+        onToggleLock: _toggleLock,
+        onReplay: _replay,
+      ),
+    );
+  }
+
+  /// 时间轴落位（A/C/D 与 B 态共用同一套语义：先清预览再 seek）。
+  void _commitSeek(Duration target) {
+    unawaited(Haptics.tap());
+    _facade.seekTo(target);
+    setState(() => _seekPreview = null);
+    _scheduleHide();
+  }
+
+  /// 锁定/解锁（顶栏那把锁）。
+  void _toggleLock() {
+    unawaited(Haptics.select());
+    setState(() => _locked = !_locked);
+    if (!_locked) {
+      _scheduleHide();
+    }
+  }
+
+  /// 重播（结束态）。
+  void _replay() {
+    unawaited(Haptics.tap());
+    _facade.seekTo(Duration.zero);
+    _facade.play();
+  }
+
+  /// C 态沉浸：只切布局，播放会话、位置、倍速、线路全部保持。
+  void _toggleImmersive() {
+    setState(() => _immersive = !_immersive);
+    if (_immersive) {
+      _scheduleHide();
+    }
+    debugPrint('PLAYER immersive ${_immersive ? 'on' : 'off'} layout=${_lastWindow?.layout.name}');
+  }
+
+  /// 剧集网格点选：走页面已有的切集链路（真实 episodeId）。
+  void _onGridSelect(String flag, Episode episode) {
+    unawaited(Haptics.tap());
+    debugPrint(
+      'PLAYER grid select flag=$flag id.len=${episode.url.length} '
+      'current=${episode.url == widget.episodeId}',
+    );
+    widget.onSwitchEpisode(flag, episode);
+  }
+
+  /// 侧栏/信息区切线路：取该线路首集，走同一条切集链路。
+  void _switchLine(String flag) {
+    if (flag == widget.flag) {
+      return;
+    }
+    for (final EpisodeGroup group in _groups) {
+      if (group.flag != flag || group.episodes.isEmpty) {
+        continue;
+      }
+      unawaited(Haptics.select());
+      debugPrint(
+        'PLAYER line switch from=${widget.flag} to=$flag '
+        'episodes=${group.episodes.length}',
+      );
+      widget.onSwitchEpisode(flag, group.episodes.first);
+      return;
+    }
+  }
+
+  /// 整条线路的真实观看状态（批量、只读）。
+  Future<void> _refreshWatches() async {
+    final Vod? vod = widget.vod;
+    if (vod == null) {
+      return;
+    }
+    final int token = ++_watchMapToken;
+    final Map<String, EpisodeWatchInfo> result = await queryEpisodeWatches(
+      ref.read(watchHistoryProvider.notifier),
+      siteKey: widget.siteKey,
+      vodId: vod.vodId,
+      flag: widget.flag,
+    );
+    if (!mounted || token != _watchMapToken) {
+      return;
+    }
+    setState(() => _episodeWatches = result);
+    debugPrint(
+      'PLAYER watch map flag=${widget.flag} entries=${result.length} '
+      'watched=${result.values.where((EpisodeWatchInfo w) => w.state == EpisodeWatchState.watched).length}',
     );
   }
 

@@ -21,6 +21,7 @@ class PlayerTokens {
   const PlayerTokens({
     required this.isLight,
     required this.canvas,
+    required this.pageSurface,
     required this.scrimTop,
     required this.panelSurface,
     required this.panelSurfaceStrong,
@@ -44,6 +45,12 @@ class PlayerTokens {
 
   /// 播放页底色：视频未铺满时的画布，恒定中性黑（Cinema 底）。
   final Color canvas;
+
+  /// 页面（信息区/侧栏所在的那一层）底色。
+  ///
+  /// 深色主题下与 [canvas] 同色，保持沉浸；
+  /// 浅色主题下用 `ColorScheme.surface`——否则 `onPanel` 的深色文字会落在黑底上。
+  final Color pageSurface;
 
   /// 顶部控制条渐变起点（向下淡出到透明）。
   final Color scrimTop;
@@ -110,6 +117,7 @@ class PlayerTokens {
     return PlayerTokens(
       isLight: isLight,
       canvas: const Color(0xFF000000),
+      pageSurface: isLight ? scheme.surface : const Color(0xFF000000),
       scrimTop: mediaScrim,
       panelSurface: panel,
       panelSurfaceStrong: panelStrong,

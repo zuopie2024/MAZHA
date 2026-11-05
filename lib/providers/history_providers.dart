@@ -129,6 +129,11 @@ class WatchHistoryNotifier extends Notifier<List<WatchRecord>> {
     await load();
   }
 
+  /// 只读快照：批量统计（例如整条线路的观看状态）用。
+  ///
+  /// 与 `findEpisode` 同口径——只读现有 `state`，不触发写入、不改存储结构。
+  List<WatchRecord> get records => state;
+
   /// 只读：按历史自己的 key 口径找某一集。
   ///
   /// 不新增存储、不改写入路径；找不到就是 null。
