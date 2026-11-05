@@ -392,7 +392,7 @@ object QuarkTvAuth {
             "Referer" to "https://pan.quark.cn/list",
         )
         val (c1, t1) = httpCall("POST", "$SHARE/share/sharepage/token?${commonQ()}", h,
-            """{"pwd_id":"$pwdId","passcode":""}""")
+            """{"pwd_id":"$pwdId","passcode":"","support_visit_limit_private_share":true}""")
         Log.i(TAG, "SHARE token http=$c1 ${briefJson(t1)}")
         val stoken = runCatching {
             JSONObject(t1).optJSONObject("data")?.optString("stoken", "") ?: ""
@@ -493,11 +493,14 @@ object QuarkTvAuth {
             "Referer" to "https://pan.quark.cn/list",
         )
         val saveBody = """{"fid_list":["$fid"],"fid_token_list":["$ftoken"],""" +
-            """"to_pdir_fid":"0","pwd_id":"$pwdId","stoken":"$stoken","pdir_fid":"0","scene":"link"}"""
+            """"to_pdir_fid":"0","pwd_id":"$pwdId","stoken":"$stoken","pdir_fid":"0",""" +
+            """"pdir_save_all":false,"exclude_fids":[],"scene":"link"}"""
         probeSharePlayback(pwdId, stoken, fid, h)
         val (c3, t3) = httpCall("POST", "$SHARE/share/sharepage/save?${commonQ()}", h, saveBody)
         Log.i(TAG, "SHARE save http=$c3 ${briefJson(t3)}")
         val j3 = runCatching { JSONObject(t3) }.getOrNull()
+        Log.i(TAG, "SHARE save errno=${j3?.optInt("errno", 0)} code=${j3?.optInt("code", -1)} " +
+            "task=${j3?.optJSONObject("data")?.optString("task_id", "")?.length}")
         if (j3 == null || j3.optInt("code", -1) != 0) {
             return mapOf("ok" to false, "message" to (j3?.optString("message", "") ?: "save failed"))
         }
@@ -505,6 +508,7 @@ object QuarkTvAuth {
             j3.optJSONObject("data")?.optString("task_id", "") ?: ""
         }.getOrDefault("")
         var done = false
+        var taskMsg = ""
         if (taskId.isNotEmpty()) {
             for (i in 0 until 10) {
                 Thread.sleep(900)
@@ -512,7 +516,12 @@ object QuarkTvAuth {
                 val st = runCatching {
                     JSONObject(t4).optJSONObject("data")?.optInt("status", -1) ?: -1
                 }.getOrDefault(-1)
-                Log.i(TAG, "SHARE task#$i http=$c4 status=$st")
+                Log.i(TAG, "SHARE task#$i http=$c4 status=$st ${briefJson(t4)}")
+                if (st == 3 || st == 4) {
+                    taskMsg = runCatching {
+                        JSONObject(t4).optString("message", "")
+                    }.getOrDefault("")
+                }
                 if (st == 2) { done = true; break }
                 if (st == 3 || st == 4) break
             }
@@ -547,8 +556,15 @@ object QuarkTvAuth {
             Thread.sleep(1200)
         }
         if (ownFid.isEmpty()) {
-            return mapOf("ok" to false, "tasked" to done, "name" to name,
-                "message" to "转存已提交，网盘里暂未出现该文件")
+            val quota = taskMsg.contains("capacity limit", ignoreCase = true)
+            val msg = if (quota) {
+                "夸克网盘空间不足，这集转存不进去；清理网盘（或扩容）后再点一次就行"
+            } else if (taskMsg.isNotEmpty()) {
+                "转存失败：$taskMsg"
+            } else {
+                "转存已提交，网盘里暂未出现该文件"
+            }
+            return mapOf("ok" to false, "tasked" to done, "name" to name, "message" to msg)
         }
         val dl = playUrl(ownFid)
         val link = (dl["url"] as? String).orEmpty()

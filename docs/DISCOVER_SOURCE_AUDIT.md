@@ -556,3 +556,24 @@ QUARK play failed: 分享文件没能转存到你的网盘（转存已提交，�
 | `/share/sharepage/save` | `errno=-999` 且不落盘 | `errno=-999` 且不落盘（未变化） |
 
 **结论**：签名错误（10001）已消除，说明域名拆分是对的；现在四个接口统一返回 `errno=-999`（服务端不接受该请求语义/风控），转存仍不落盘、玩偶 Quark 线路仍不能播。下一步需要比对浏览器真实请求的完整头与 body（重点是 `cookie` 中 `__puus` 是否随分享域发送、`fid_token_list` 取值来源），再决定是否继续攻这条链路。
+
+## 9.17 夸克转存链路打通：真因是「网盘空间不足」
+
+**改动（本轮共三处）**
+1. `share/sharepage/token` 请求体补 `support_visit_limit_private_share: true`；
+2. `share/sharepage/save` 请求体补 `pdir_save_all:false` 与 `exclude_fids:[]`（缺这两项时服务端只回 `errno=-999`、**不给 task_id**，等于白提交）；
+3. 任务轮询失败时把 `/task` 的 `message` 带回来，并在 `_playQuark` 里对 `capacity limit` 单独给文案。
+
+**真机链路（SM-W9025 / 账号 LIANGMINGQI / 玩偶哥哥 Quark 线路）**
+
+| 环节 | 结果 |
+| --- | --- |
+| `SHARE token` | `http=200 code=0 errno=-999`（该 errno 不影响后续，详情仍返回数据） |
+| `SHARE detail` | `pdir=0` 与子目录均返回文件，`byFid hit=true files=2` |
+| `SHARE save` | `errno=0 code=0`，**返回 task_id（32 位）** ← 本轮修复生效点 |
+| `/task` 轮询 | `status=3`，`code=32003 errno=-999 msg=capacity limit[{0}]` ← **真因** |
+| `/file/sort` 自有网盘 | `total=11`，`found=false`（转存被服务端因容量拒绝，文件未落盘） |
+
+**结论**：分享转存这条链路在代码层面已经完整（域名、公共参数、请求体、任务轮询、落地校验都对），当前唯一卡点是**测试账号的夸克网盘没有剩余空间**，服务端以 `capacity limit` 拒绝转存。这不是代码缺陷，换一个有空间的账号即可验证播放。
+
+**用户可见文案**：错误页现在直接说「夸克网盘空间不足，这集转存不进去；清理网盘（或扩容）后再点一次就行，这集暂时播不了」，不再误导为「需要登录」。

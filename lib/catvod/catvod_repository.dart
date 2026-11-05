@@ -903,7 +903,9 @@ class CatVodRepository {
       // 转存没成功时，用户的处境不是「文件找不到」，而是「这集需要先转存，但夸克没收下」。
       // 把转存环节的原话带上，否则错误页只会误导人去重新登录。
       final String text = saveMsg.isNotEmpty
-          ? '分享文件没能转存到你的网盘（$saveMsg），这集暂时播不了'
+          ? (saveMsg.startsWith('夸克网盘空间不足')
+              ? '$saveMsg，这集暂时播不了'
+              : '分享文件没能转存到你的网盘（$saveMsg），这集暂时播不了')
           : (msg.isEmpty
               ? '这个分享文件还没转存到你的网盘，无法取直链'
               : '夸克返回：$msg');
