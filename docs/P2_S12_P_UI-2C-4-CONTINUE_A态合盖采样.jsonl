@@ -1,0 +1,120 @@
+{"seq":1,"ts":"11-05 11:34:33.168","line":"PLAYER save pos=4970331 dur=5525160"}
+{"seq":2,"ts":"11-05 11:34:38.169","line":"PLAYER save pos=4975336 dur=5525160"}
+{"seq":3,"ts":"11-05 11:34:43.271","line":"PLAYER save pos=4980442 dur=5525160"}
+{"seq":4,"ts":"11-05 11:34:48.371","line":"PLAYER save pos=4985537 dur=5525160"}
+{"seq":5,"ts":"11-05 11:34:53.468","line":"PLAYER save pos=4990639 dur=5525160"}
+{"seq":6,"ts":"11-05 11:34:58.468","line":"PLAYER save pos=4995632 dur=5525160"}
+{"seq":7,"ts":"11-05 11:35:03.469","line":"PLAYER save pos=5000632 dur=5525160"}
+{"seq":8,"ts":"11-05 11:35:08.568","line":"PLAYER save pos=5005733 dur=5525160"}
+{"seq":9,"ts":"11-05 11:35:13.669","line":"PLAYER save pos=5010837 dur=5525160"}
+{"seq":10,"ts":"11-05 11:35:18.768","line":"PLAYER save pos=5015940 dur=5525160"}
+{"seq":11,"ts":"11-05 11:35:23.768","line":"PLAYER save pos=5020935 dur=5525160"}
+{"seq":12,"ts":"11-05 11:35:28.768","line":"PLAYER save pos=5025928 dur=5525160"}
+{"seq":13,"ts":"11-05 11:35:33.769","line":"PLAYER save pos=5030929 dur=5525160"}
+{"seq":14,"ts":"11-05 11:35:38.869","line":"PLAYER save pos=5036034 dur=5525160"}
+{"seq":15,"ts":"11-05 11:35:43.969","line":"PLAYER save pos=5041141 dur=5525160"}
+{"seq":16,"ts":"11-05 11:35:49.068","line":"PLAYER save pos=5046241 dur=5525160"}
+{"seq":17,"ts":"11-05 11:35:54.072","line":"PLAYER save pos=5051233 dur=5525160"}
+{"seq":18,"ts":"11-05 11:35:59.169","line":"PLAYER save pos=5056340 dur=5525160"}
+{"seq":19,"ts":"11-05 11:36:04.268","line":"PLAYER save pos=5061440 dur=5525160"}
+{"seq":20,"ts":"11-05 11:36:09.269","line":"PLAYER save pos=5066435 dur=5525160"}
+{"seq":21,"ts":"11-05 11:36:14.269","line":"PLAYER save pos=5071429 dur=5525160"}
+{"seq":22,"ts":"11-05 11:36:19.269","line":"PLAYER save pos=5076432 dur=5525160"}
+{"seq":23,"ts":"11-05 11:36:24.368","line":"PLAYER save pos=5081535 dur=5525160"}
+{"seq":24,"ts":"11-05 11:36:29.468","line":"PLAYER save pos=5086632 dur=5525160"}
+{"seq":25,"ts":"11-05 11:36:34.470","line":"PLAYER save pos=5091638 dur=5525160"}
+{"seq":26,"ts":"11-05 11:36:39.569","line":"PLAYER save pos=5096733 dur=5525160"}
+{"seq":27,"ts":"11-05 11:36:44.570","line":"PLAYER save pos=5101737 dur=5525160"}
+{"seq":28,"ts":"11-05 11:36:49.669","line":"PLAYER save pos=5106839 dur=5525160"}
+{"seq":29,"ts":"11-05 11:36:54.671","line":"PLAYER save pos=5111834 dur=5525160"}
+{"seq":30,"ts":"11-05 11:36:59.769","line":"PLAYER save pos=5116939 dur=5525160"}
+{"seq":31,"ts":"11-05 11:37:04.870","line":"PLAYER save pos=5122033 dur=5525160"}
+{"seq":32,"ts":"11-05 11:37:09.871","line":"PLAYER save pos=5127042 dur=5525160"}
+{"seq":33,"ts":"11-05 11:37:14.969","line":"PLAYER save pos=5132140 dur=5525160"}
+{"seq":34,"ts":"11-05 11:37:20.069","line":"PLAYER save pos=5137234 dur=5525160"}
+{"seq":35,"ts":"11-05 11:37:25.168","line":"PLAYER save pos=5142337 dur=5525160"}
+{"seq":36,"ts":"11-05 11:37:30.170","line":"PLAYER save pos=5147336 dur=5525160"}
+{"seq":37,"ts":"11-05 11:37:35.268","line":"PLAYER save pos=5152433 dur=5525160"}
+{"seq":38,"ts":"11-05 11:37:39.338","line":"PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=FLAT(window-manager) layout=C(posture) folds=unknown rail=0 hinge=no-usable-hinge"}
+{"seq":39,"ts":"11-05 11:37:40.269","line":"PLAYER save pos=5157434 dur=5525160"}
+{"seq":40,"ts":"11-05 11:37:45.269","line":"PLAYER save pos=5162436 dur=5525160"}
+{"seq":41,"ts":"11-05 11:37:50.370","line":"PLAYER save pos=5167532 dur=5525160"}
+{"seq":42,"ts":"11-05 11:37:54.393","line":"PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=FLAT(window-manager) layout=D(posture) folds=unknown rail=360R hinge=no-usable-hinge"}
+{"seq":43,"ts":"11-05 11:37:55.428","line":"PLAYER posture HALF_OPEN src=window-manager features=1 hinge=-"}
+{"seq":44,"ts":"11-05 11:37:55.432","line":"PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=HALF_OPEN(window-manager) layout=D(window-fallback) folds=unknown rail=360R hinge=no-usable-hinge"}
+{"seq":45,"ts":"11-05 11:37:55.468","line":"PLAYER save pos=5172638 dur=5525160"}
+{"seq":46,"ts":"11-05 11:37:59.090","line":"PLAYER posture FLAT src=window-manager features=1 hinge=-"}
+{"seq":47,"ts":"11-05 11:37:59.093","line":"PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=FLAT(window-manager) layout=D(posture) folds=unknown rail=360R hinge=no-usable-hinge"}
+{"seq":48,"ts":"11-05 11:38:00.468","line":"PLAYER save pos=5177632 dur=5525160"}
+{"seq":49,"ts":"11-05 11:38:01.496","line":"PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=FLAT(window-manager) layout=C(posture) folds=unknown rail=0 hinge=no-usable-hinge"}
+{"seq":50,"ts":"11-05 11:38:05.468","line":"PLAYER save pos=5182639 dur=5525160"}
+{"seq":51,"ts":"11-05 11:38:10.468","line":"PLAYER save pos=5187638 dur=5525160"}
+{"seq":52,"ts":"11-05 11:38:15.568","line":"PLAYER save pos=5192736 dur=5525160"}
+{"seq":53,"ts":"11-05 11:38:19.872","line":"PLAYER posture HALF_OPEN src=window-manager features=1 hinge=-"}
+{"seq":54,"ts":"11-05 11:38:19.878","line":"PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=HALF_OPEN(window-manager) layout=A(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge"}
+{"seq":55,"ts":"11-05 11:38:20.391","line":"PLAYER posture UNKNOWN src=window-manager features=0 hinge=-"}
+{"seq":56,"ts":"11-05 11:38:20.394","line":"PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=UNKNOWN(window-manager)@no-folding-feature layout=A(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge"}
+{"seq":57,"ts":"11-05 11:38:20.571","line":"PLAYER window w=368 h=905 orient=portrait src=fullscreen phys=368x905 posture=UNKNOWN(window-manager)@no-folding-feature layout=A(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge"}
+{"seq":58,"ts":"11-05 11:38:20.579","line":"PLAYER save pos=5197749 dur=5525160"}
+{"seq":59,"ts":"11-05 11:38:25.668","line":"PLAYER save pos=5202837 dur=5525160"}
+{"seq":60,"ts":"11-05 11:38:30.767","line":"PLAYER save pos=5207837 dur=5525160"}
+{"seq":61,"ts":"11-05 11:38:35.768","line":"PLAYER save pos=5212932 dur=5525160"}
+{"seq":62,"ts":"11-05 11:38:40.769","line":"PLAYER save pos=5217939 dur=5525160"}
+{"seq":63,"ts":"11-05 11:38:45.868","line":"PLAYER save pos=5223037 dur=5525160"}
+{"seq":64,"ts":"11-05 11:38:50.969","line":"PLAYER save pos=5228133 dur=5525160"}
+{"seq":65,"ts":"11-05 11:38:55.969","line":"PLAYER save pos=5233139 dur=5525160"}
+{"seq":66,"ts":"11-05 11:39:01.069","line":"PLAYER save pos=5238229 dur=5525160"}
+{"seq":67,"ts":"11-05 11:39:06.169","line":"PLAYER save pos=5243334 dur=5525160"}
+{"seq":68,"ts":"11-05 11:39:11.269","line":"PLAYER save pos=5248432 dur=5525160"}
+{"seq":69,"ts":"11-05 11:39:16.369","line":"PLAYER save pos=5253537 dur=5525160"}
+{"seq":70,"ts":"11-05 11:39:21.371","line":"PLAYER save pos=5258534 dur=5525160"}
+{"seq":71,"ts":"11-05 11:39:26.469","line":"PLAYER save pos=5263632 dur=5525160"}
+{"seq":72,"ts":"11-05 11:39:31.568","line":"PLAYER save pos=5268734 dur=5525160"}
+{"seq":73,"ts":"11-05 11:39:36.569","line":"PLAYER save pos=5273738 dur=5525160"}
+{"seq":74,"ts":"11-05 11:39:41.570","line":"PLAYER save pos=5278741 dur=5525160"}
+{"seq":75,"ts":"11-05 11:39:46.669","line":"PLAYER save pos=5283840 dur=5525160"}
+{"seq":76,"ts":"11-05 11:39:51.769","line":"PLAYER save pos=5288933 dur=5525160"}
+{"seq":77,"ts":"11-05 11:39:56.770","line":"PLAYER save pos=5293940 dur=5525160"}
+{"seq":78,"ts":"11-05 11:40:01.868","line":"PLAYER save pos=5299032 dur=5525160"}
+{"seq":79,"ts":"11-05 11:40:06.968","line":"PLAYER save pos=5304136 dur=5525160"}
+{"seq":80,"ts":"11-05 11:40:11.969","line":"PLAYER save pos=5309140 dur=5525160"}
+{"seq":81,"ts":"11-05 11:40:16.969","line":"PLAYER save pos=5314141 dur=5525160"}
+{"seq":82,"ts":"11-05 11:40:22.073","line":"PLAYER save pos=5319244 dur=5525160"}
+{"seq":83,"ts":"11-05 11:40:27.169","line":"PLAYER save pos=5324336 dur=5525160"}
+{"seq":84,"ts":"11-05 11:40:32.268","line":"PLAYER save pos=5329432 dur=5525160"}
+{"seq":85,"ts":"11-05 11:40:37.269","line":"PLAYER save pos=5334429 dur=5525160"}
+{"seq":86,"ts":"11-05 11:40:42.269","line":"PLAYER save pos=5339433 dur=5525160"}
+{"seq":87,"ts":"11-05 11:40:47.368","line":"PLAYER save pos=5344533 dur=5525160"}
+{"seq":88,"ts":"11-05 11:40:52.369","line":"PLAYER save pos=5349539 dur=5525160"}
+{"seq":89,"ts":"11-05 11:40:57.468","line":"PLAYER save pos=5354635 dur=5525160"}
+{"seq":90,"ts":"11-05 11:41:02.568","line":"PLAYER save pos=5359735 dur=5525160"}
+{"seq":91,"ts":"11-05 11:41:07.569","line":"PLAYER save pos=5364735 dur=5525160"}
+{"seq":92,"ts":"11-05 11:41:12.569","line":"PLAYER save pos=5369738 dur=5525160"}
+{"seq":93,"ts":"11-05 11:41:17.668","line":"PLAYER save pos=5374837 dur=5525160"}
+{"seq":94,"ts":"11-05 11:41:22.669","line":"PLAYER save pos=5379835 dur=5525160"}
+{"seq":95,"ts":"11-05 11:41:27.769","line":"PLAYER save pos=5384934 dur=5525160"}
+{"seq":96,"ts":"11-05 11:41:32.769","line":"PLAYER save pos=5389838 dur=5525160"}
+{"seq":97,"ts":"11-05 11:41:37.868","line":"PLAYER save pos=5395040 dur=5525160"}
+{"seq":98,"ts":"11-05 11:41:42.869","line":"PLAYER save pos=5400040 dur=5525160"}
+{"seq":99,"ts":"11-05 11:41:47.969","line":"PLAYER save pos=5405132 dur=5525160"}
+{"seq":100,"ts":"11-05 11:41:53.068","line":"PLAYER save pos=5410237 dur=5525160"}
+{"seq":101,"ts":"11-05 11:41:58.069","line":"PLAYER save pos=5415238 dur=5525160"}
+{"seq":102,"ts":"11-05 11:42:03.069","line":"PLAYER save pos=5420240 dur=5525160"}
+{"seq":103,"ts":"11-05 11:42:08.168","line":"PLAYER save pos=5425339 dur=5525160"}
+{"seq":104,"ts":"11-05 11:42:13.169","line":"PLAYER save pos=5430336 dur=5525160"}
+{"seq":105,"ts":"11-05 11:42:18.268","line":"PLAYER save pos=5435439 dur=5525160"}
+{"seq":106,"ts":"11-05 11:42:23.268","line":"PLAYER save pos=5440438 dur=5525160"}
+{"seq":107,"ts":"11-05 11:42:28.269","line":"PLAYER save pos=5445435 dur=5525160"}
+{"seq":108,"ts":"11-05 11:42:33.369","line":"PLAYER save pos=5450539 dur=5525160"}
+{"seq":109,"ts":"11-05 11:42:38.369","line":"PLAYER save pos=5455540 dur=5525160"}
+{"seq":110,"ts":"11-05 11:42:43.468","line":"PLAYER save pos=5460632 dur=5525160"}
+{"seq":111,"ts":"11-05 11:42:48.469","line":"PLAYER save pos=5465634 dur=5525160"}
+{"seq":112,"ts":"11-05 11:42:53.469","line":"PLAYER save pos=5470641 dur=5525160"}
+{"seq":113,"ts":"11-05 11:42:58.568","line":"PLAYER save pos=5475733 dur=5525160"}
+{"seq":114,"ts":"11-05 11:43:03.568","line":"PLAYER save pos=5480736 dur=5525160"}
+{"seq":115,"ts":"11-05 11:43:08.570","line":"PLAYER save pos=5485739 dur=5525160"}
+{"seq":116,"ts":"11-05 11:43:13.668","line":"PLAYER save pos=5490838 dur=5525160"}
+{"seq":117,"ts":"11-05 11:43:18.669","line":"PLAYER save pos=5495832 dur=5525160"}
+{"seq":118,"ts":"11-05 11:43:23.671","line":"PLAYER save pos=5500841 dur=5525160"}
+{"seq":119,"ts":"11-05 11:43:28.768","line":"PLAYER save pos=5505934 dur=5525160"}
+{"seq":120,"ts":"11-05 11:43:33.769","line":"PLAYER save pos=5510941 dur=5525160"}
