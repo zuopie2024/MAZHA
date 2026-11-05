@@ -868,6 +868,31 @@ class CatVodRepository {
           },
         );
       }
+      // 1.5) 直取不到但网页会话可用：按分享内 fid 精确转存那一集，再取直链。
+      //      站点给的 fid 就是真实 episodeId，比「关键字 + 序号」稳。
+      final Map<dynamic, dynamic>? saved =
+          await quarkTvApi.saveSharePlayByFid(pwdId, fid);
+      final String url1 = (saved?['url'] as String?) ?? '';
+      debugPrint('QUARK play fid-save ok=${saved?['ok']} '
+          'needLogin=${saved?['needLogin']} url.len=${url1.length} '
+          'name=${saved?['name']} msg=${saved?['message']}');
+      if (url1.isNotEmpty) {
+        return PlayerContent(
+          parse: 0,
+          url: url1,
+          header: <String, String>{
+            'User-Agent': (saved?['ua'] as String?) ?? _quarkUa,
+            'Referer': 'https://pan.quark.cn/',
+          },
+        );
+      }
+      if (saved?['needLogin'] == true) {
+        throw QuarkAuthRequired(
+          pwdId: pwdId,
+          fid: fid,
+          detail: (saved?['message'] as String?) ?? '需要一次夸克网盘授权',
+        );
+      }
       // 2) 直取不到：把 TV 接口上的分享能力探测结果写进日志（只读），并原样透传网盘原话。
       final String probe = await quarkTvApi.probeShare(pwdId);
       debugPrint('QUARK play probe:\n$probe');

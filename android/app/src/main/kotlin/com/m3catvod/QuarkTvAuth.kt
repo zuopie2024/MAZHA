@@ -87,6 +87,7 @@ object QuarkTvAuth {
                         "probeShare" -> probeShare(str(call, "pwdId"))
                         "pcReady" -> pcReady()
                         "saveSharePlay" -> saveSharePlay(str(call, "pwdId"), str(call, "keyword"), call.argument<Int>("index") ?: 0)
+                        "saveSharePlayByFid" -> saveSharePlayByFid(str(call, "pwdId"), str(call, "fid"))
                         else -> null
                     }
                     main.post {
@@ -107,7 +108,7 @@ object QuarkTvAuth {
     private val HANDLED = setOf(
         "startAuth", "poll", "exchange", "status", "refresh", "logout", "listDir", "downloadUrl",
         "playUrl",
-        "probeShare", "pcReady", "saveSharePlay",
+        "probeShare", "pcReady", "saveSharePlay", "saveSharePlayByFid",
     )
     private val pool: java.util.concurrent.ExecutorService =
         java.util.concurrent.Executors.newSingleThreadExecutor()
@@ -435,7 +436,24 @@ object QuarkTvAuth {
      * 一次授权直达播放：分享 → 转存当前集 → 等任务 → 自有网盘确认 → 取直链。
      * 没有 PC 会话时返回 needLogin=true，由 UI 弹一次官方授权页。
      */
-    fun saveSharePlay(pwdId: String, keyword: String, index: Int): Map<String, Any?> {
+    fun saveSharePlay(pwdId: String, keyword: String, index: Int): Map<String, Any?> =
+        saveSharePlayInternal(pwdId, null, keyword, index)
+
+    /**
+     * 按分享内的 fid 精确转存并播放。
+     *
+     * 站点给的是 `quark://<pwdId>/<fid>`，fid 就是真实 episodeId；用它定位比
+     * 「关键字 + 序号」稳——选集顺序一变，序号就指到别的集上去了。
+     */
+    fun saveSharePlayByFid(pwdId: String, fid: String): Map<String, Any?> =
+        saveSharePlayInternal(pwdId, fid, "", 0)
+
+    private fun saveSharePlayInternal(
+        pwdId: String,
+        fidWanted: String?,
+        keyword: String,
+        index: Int
+    ): Map<String, Any?> {
         val cookie = webCookie()
         if (!cookie.contains("__puus")) {
             return mapOf("ok" to false, "needLogin" to true, "message" to "需要一次夸克网页授权")
@@ -443,8 +461,19 @@ object QuarkTvAuth {
         requireAccess()
         val (stoken, files, _) = shareFiles(pwdId)
         if (stoken.isEmpty()) return mapOf("ok" to false, "message" to "分享链接不可用")
-        val target = pickFile(files, keyword, index)
-            ?: return mapOf("ok" to false, "message" to "分享里没有视频文件")
+        val target = if (fidWanted != null) {
+            var hit: JSONObject? = null
+            for (f in files) {
+                if (f.optString("fid", "") == fidWanted) {
+                    hit = f
+                    break
+                }
+            }
+            Log.i(TAG, "SHARE byFid fid.len=${fidWanted.length} hit=${hit != null} files=${files.size}")
+            hit
+        } else {
+            pickFile(files, keyword, index)
+        } ?: return mapOf("ok" to false, "message" to "分享里没有视频文件")
         val fid = target.optString("fid", "")
         val ftoken = target.optString("share_fid_token", "")
         val name = target.optString("file_name", "")
@@ -483,6 +512,7 @@ object QuarkTvAuth {
         }
         var ownFid = ""
         var ownName = ""
+        val base = name.substringBeforeLast('.').trim()
         for (i in 0 until 6) {
             val (c5, t5) = httpCall("GET",
                 "$PC/file/sort?pr=ucpro&fr=pc&pdir_fid=0&_page=1&_size=200&_fetch_total=1" +
@@ -490,15 +520,22 @@ object QuarkTvAuth {
             val arr = runCatching {
                 JSONObject(t5).optJSONObject("data")?.optJSONArray("list")
             }.getOrNull()
+            val seen = ArrayList<String>()
             if (arr != null) {
                 for (k in 0 until arr.length()) {
                     val o = arr.optJSONObject(k) ?: continue
-                    if (o.optString("file_name", "") == name) {
-                        ownFid = o.optString("fid", ""); ownName = o.optString("file_name", ""); break
+                    val n = o.optString("file_name", "")
+                    if (seen.size < 6) seen.add(n)
+                    // 转存可能被重命名成「名字(1).mkv」，所以既比全名也比去扩展名的主干。
+                    val matched = n == name ||
+                        (base.isNotEmpty() && (n == base || n.startsWith("$base.") || n.startsWith("$base(")))
+                    if (matched) {
+                        ownFid = o.optString("fid", ""); ownName = n; break
                     }
                 }
             }
-            Log.i(TAG, "SHARE ownlist#$i http=$c5 found=${ownFid.isNotEmpty()}")
+            Log.i(TAG, "SHARE ownlist#$i http=$c5 total=${arr?.length() ?: -1} " +
+                "found=${ownFid.isNotEmpty()} head=${seen.joinToString("|").take(120)}")
             if (ownFid.isNotEmpty()) break
             Thread.sleep(1200)
         }

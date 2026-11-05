@@ -427,3 +427,23 @@ ot a function**，且 jinja2 首次渲染失败后回落路径也报同样错误
 - poll 一直 GET /oauth/code http=400 body.len=94，即扫码轮询接口本身被拒（不是 UI 问题）。已加 4xx 响应体日志，下一轮据此判断是参数名、签名还是 UA 的问题；在修好之前，扫码链路只能走到「出示二维码」。
 
 **安装包**：16,998,239 B / `784D88FF875389BC7BBC2BC3C321055E1167AB80C01EEB8EBD307C0717B973D8`。
+
+### 9.12 第 7 轮：按 fid 精确转存（接线完成，转存落地仍未成功）
+
+**为什么按 fid**：站点给的是 quark://<pwdId>/<fid>，fid 就是真实 episodeId。原来的 saveSharePlay(pwdId, keyword, index) 靠「关键字 + 序号」挑文件，选集顺序一变就会转存错集。
+
+**改动**
+- QuarkTvAuth.kt：saveSharePlay 改为薄壳调用新增的 saveSharePlayInternal(pwdId, fidWanted, keyword, index)；新增 saveSharePlayByFid(pwdId, fid)；idWanted != null 时在分享清单里按 id 精确命中，否则回退 pickFile。自有网盘确认环节改为**模糊匹配**（全名相等 / 主干相等 / 主干. 前缀 / 主干( 前缀，覆盖被重命名成 xxx(1).mkv 的情况），并把每轮清单前 6 个文件名打进日志。
+- MethodChannel m3catvod/quark 的 when 与 HANDLED 集合补上 saveSharePlayByFid（第一版漏注册，真机直接报 MissingPluginException）。
+- quark_tv_api.dart 加 saveSharePlayByFid(pwdId, fid)；catvod_repository.dart 的 _playQuark 在 TV 直取失败后调用它——拿到直链就返回 PlayerContent（带 ua），
+eedLogin 才抛 QuarkAuthRequired，其余透传网盘原话。
+
+**真机证据（22:40）**
+- SHARE byFid fid.len=32 hit=true files=2 —— 按 fid 在分享里精确定位成功。
+- SHARE save http=200 status=200 code=0 errno=-999 msg=ok —— 转存请求被受理。
+- SHARE ownlist#0..#5 http=200 total=11 found=false head=0000temp|来自：分享|…|03.mp4 —— 自有网盘始终只有 11 个原有文件，没有出现该集。
+- GET /share/sharepage/token http=400 {"status":-1,"errno":10001,"error_info":"签名验证失败，禁止访问"}，/share/sharepage/detail 同样 —— 分享类接口的签名校验失败。
+
+**结论（诚实口径）**：按 fid 的**转存调用链已经接通并跑通到「服务端受理」**，但文件没有落到自有网盘，因此拿不到直链、玩偶的 Quark 线路仍然无法播放。卡点已收窄为两条：① errno=-999 的转存实际未生效；② 分享 token/detail 接口报签名校验失败（errno=10001）。下一轮从这两条入手，不再在 UI 层绕。
+
+**安装包**：16,999,043 B / `8CF70E8757E6C97EAA6BE1994973EDE4826107B04E236BE57C76C48D80B1FC79`。

@@ -51,6 +51,11 @@ class QuarkTvApi {
       _ch.invokeMapMethod<dynamic, dynamic>('saveSharePlay',
           <String, dynamic>{'pwdId': pwdId, 'keyword': keyword, 'index': index});
 
+  /// 同 [saveSharePlay]，但按分享内的 fid 精确定位要转存的那一集。
+  Future<Map<dynamic, dynamic>?> saveSharePlayByFid(String pwdId, String fid) =>
+      _ch.invokeMapMethod<dynamic, dynamic>('saveSharePlayByFid',
+          <String, dynamic>{'pwdId': pwdId, 'fid': fid});
+
   Future<void> logout() => _ch.invokeMethod<void>('logout');
 }
 
