@@ -376,3 +376,20 @@ ot a function**，且 jinja2 首次渲染失败后回落路径也报同样错误
 - 新增订阅失败时，它仍会被写成 ctive，列表里显示「当前使用」却没有可用配置（截图 S2_03_two_subs.png）。需要 **SourceHealth**：给每条订阅记 lastOkAt / lastError，列表按状态标色，失败项不抢占 active。
 - setItem/getItem 目前只在进程内有效，重启丢——要做成 SharedPreferences/文件持久化。
 - 站源级启停（disabledSites）与 lagsOf() 诊断尚未接。
+
+### 9.7 P2 收尾：订阅健康状态（第 4 轮）
+
+- SubscriptionStore 新增 subscription_health（JSON：url → {ok, error, at}）与 markHealth/forgetHealth；删除订阅时一并清掉。
+- SubscriptionState 带上 health，parsedConfigProvider 在每次合并后**逐条写回**成功/失败；界面 _SubscriptionTile 对失败项显示红色错误行与警示图标。
+- 修掉 9.6 的问题：**当前使用的那条挂了、别的能解析时，ctive 自动挪到可用的那条**（setActive(firstSource)），失败项不再占着「当前使用」。
+- 为避免「写健康 → 触发重建 → 再解析」死循环，parsedConfigProvider 只 select (urls, activeUrl)，不监听 health。
+- 单测：新增 markHealth 写入失败原因、删除订阅时一并清掉；lutter test → **11/11 通过**。
+- 安装包：16,993,091 B / `13D59210C362ED0D086AAA529D9635D49E102D908B89CF703CB7D161DF983817`。
+
+### 9.8 仍未做（下一轮）
+
+- setItem/getItem 只在进程内有效，需要换成 Android SharedPreferences 落盘。
+- 站源级启停（disabledSites）与 lagsOf() 诊断未接。
+- P3：播放地址可播放性校验（Range / Content-Type / Referer）。
+- 阶段 D：玩偶 + Quark 原生扫码端到端。
+- 设备侧 UI 复核受当前自动化输入不稳影响（面板/详情页点了不响应），失败项标红这张图**尚未拿到**，下一轮在设备聚焦正常时补拍。

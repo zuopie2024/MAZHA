@@ -5,8 +5,31 @@ import 'package:m3_catvod/catvod/catvod_repository.dart';
 import 'package:m3_catvod/config/subscription.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  group('订阅健康状态落盘', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('markHealth 写入失败原因，删除订阅时一并清掉', () async {
+      final prefs = await SharedPreferences.getInstance();
+      final store = SubscriptionStore(prefs);
+      await store.add('https://a/tvbox.json');
+      await store.markHealth('https://a/tvbox.json', error: 'Failed host lookup');
+
+      final health = store.health['https://a/tvbox.json'];
+      expect(health, isNotNull);
+      expect(health!.ok, isFalse);
+      expect(health.error, contains('Failed host lookup'));
+
+      await store.markHealth('https://a/tvbox.json');
+      expect(store.health['https://a/tvbox.json']!.ok, isTrue);
+
+      await store.remove('https://a/tvbox.json');
+      expect(store.health, isEmpty);
+    });
+  });
+
   group('壳模式：不内置任何源', () {
     test('订阅工具里只有抽取规则，没有内置地址', () {
       expect(subscriptionLinkPattern.pattern, contains('https?://'));

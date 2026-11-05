@@ -245,6 +245,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
               _SubscriptionTile(
                 url: url,
                 active: url == state.activeUrl,
+                health: state.health[url],
                 onUse: () => _useUrl(url),
                 onDelete: () => _removeUrl(url),
               ),
@@ -264,16 +265,19 @@ class _SubscriptionTile extends StatelessWidget {
     required this.active,
     required this.onUse,
     required this.onDelete,
+    this.health,
   });
 
   final String url;
   final bool active;
   final VoidCallback onUse;
   final VoidCallback onDelete;
+  final SubscriptionHealth? health;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final broken = health?.ok == false;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -289,11 +293,15 @@ class _SubscriptionTile extends StatelessWidget {
             child: Row(
               children: [
                 GlyphIcon(
-                  active ? AppGlyphs.checkCircle : AppGlyphs.link,
+                  broken
+                      ? AppGlyphs.error
+                      : (active ? AppGlyphs.checkCircle : AppGlyphs.link),
                   size: 18,
                   color: active
                       ? colorScheme.onSecondaryContainer
-                      : colorScheme.onSurfaceVariant,
+                      : (broken
+                            ? colorScheme.error
+                            : colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -315,6 +323,15 @@ class _SubscriptionTile extends StatelessWidget {
                           style: AppTextStyle.caption2.of(context).copyWith(
                             color: colorScheme.onSecondaryContainer,
                           ),
+                        ),
+                      if (health?.ok == false)
+                        Text(
+                          '上次解析失败：${health?.error ?? '未知原因'}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyle.caption2.of(
+                            context,
+                          ).copyWith(color: colorScheme.error),
                         ),
                     ],
                   ),

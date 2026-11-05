@@ -40,15 +40,20 @@ final siteRouteOfProvider = Provider.family<SiteRouteInfo?, String>((ref, key) {
 /// 「秒解析」的关键没变：合并后的 JSON 直接给内核，站点数立刻出来，
 /// spider jar 的下载/加载在内核里异步进行。
 final parsedConfigProvider = FutureProvider<ParsedConfig?>((ref) async {
-  final state = ref.watch(subscriptionListProvider);
-  final active = state.activeUrl?.trim();
-  final urls = <String>[
+  // 只盯「有哪些订阅 + 当前用哪条」，健康状态变化不该触发重新解析（会死循环）。
+  final (urls, activeUrl) = ref.watch(
+    subscriptionListProvider.select(
+      (state) => (state.urls, state.activeUrl),
+    ),
+  );
+  final active = activeUrl?.trim();
+  final ordered = <String>[
     if (active != null && active.isNotEmpty) active,
-    ...state.urls
+    ...urls
         .map((url) => url.trim())
         .where((url) => url.isNotEmpty && url != active),
   ].take(8).toList(growable: false);
-  if (urls.isEmpty) {
+  if (ordered.isEmpty) {
     return null;
   }
   final repository = ref.watch(catVodRepositoryProvider);
@@ -58,7 +63,7 @@ final parsedConfigProvider = FutureProvider<ParsedConfig?>((ref) async {
   TvBoxConfig? merged;
   String? firstSource;
   try {
-    for (final url in urls) {
+    for (final url in ordered) {
       try {
         final parsed = await repository
             .parse(url)
@@ -81,13 +86,26 @@ final parsedConfigProvider = FutureProvider<ParsedConfig?>((ref) async {
     }
     if (failures.isNotEmpty) {
       debugPrint(
-        'SUB merge partial ${urls.length - failures.length}/${urls.length} '
+        'SUB merge partial ${ordered.length - failures.length}/${ordered.length} '
         '失败=${failures.keys.join(',')}',
       );
     }
+    // 健康状态写回：列表里每条订阅据此标成功/失败（失败项不显示「当前使用」）。
+    final subscriptions = ref.read(subscriptionListProvider.notifier);
+    for (final url in ordered) {
+      await subscriptions.markHealth(url, error: failures[url]);
+    }
+    // 当前使用的那条挂了、别的能解析 → 把 active 挪到可用的那条，避免首页一直空。
+    if (active != null &&
+        active.isNotEmpty &&
+        failures.containsKey(active) &&
+        firstSource != null &&
+        firstSource != active) {
+      await subscriptions.setActive(firstSource);
+    }
     final result = ParsedConfig(
       config: merged,
-      sourceUrl: firstSource ?? urls.first,
+      sourceUrl: firstSource ?? ordered.first,
       elapsedMs: watch.elapsedMilliseconds,
     );
     final count = await repository.applyConfig(result.config);

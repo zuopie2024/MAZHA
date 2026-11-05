@@ -11,6 +11,7 @@ class SubscriptionStore {
 
   static const _urlsKey = 'subscription_urls';
   static const _activeKey = 'subscription_active';
+  static const _healthKey = 'subscription_health';
 
   final SharedPreferences _prefs;
 
@@ -22,6 +23,76 @@ class SubscriptionStore {
       return active;
     }
     return urls.isEmpty ? null : urls.first;
+  }
+
+  /// 每条订阅最近一次解析的成败（Key: url）。
+  Map<String, SubscriptionHealth> get health {
+    final raw = _prefs.getString(_healthKey);
+    if (raw == null || raw.isEmpty) {
+      return const {};
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) {
+        return const {};
+      }
+      final out = <String, SubscriptionHealth>{};
+      decoded.forEach((key, value) {
+        if (key is String && value is Map) {
+          out[key] = SubscriptionHealth(
+            ok: value['ok'] == true,
+            error: value['error'] as String?,
+            at: DateTime.fromMillisecondsSinceEpoch(
+              (value['at'] as num?)?.toInt() ?? 0,
+            ),
+          );
+        }
+      });
+      return out;
+    } on Object {
+      return const {};
+    }
+  }
+
+  Future<void> markHealth(String url, {String? error}) async {
+    final next = Map<String, SubscriptionHealth>.from(health);
+    next[url] = SubscriptionHealth(
+      ok: error == null,
+      error: error,
+      at: DateTime.now(),
+    );
+    await _prefs.setString(
+      _healthKey,
+      jsonEncode(
+        next.map(
+          (key, value) => MapEntry(key, {
+            'ok': value.ok,
+            if (value.error != null) 'error': value.error,
+            'at': value.at.millisecondsSinceEpoch,
+          }),
+        ),
+      ),
+    );
+  }
+
+  Future<void> forgetHealth(String url) async {
+    final next = Map<String, SubscriptionHealth>.from(health)..remove(url);
+    if (next.isEmpty) {
+      await _prefs.remove(_healthKey);
+      return;
+    }
+    await _prefs.setString(
+      _healthKey,
+      jsonEncode(
+        next.map(
+          (key, value) => MapEntry(key, {
+            'ok': value.ok,
+            if (value.error != null) 'error': value.error,
+            'at': value.at.millisecondsSinceEpoch,
+          }),
+        ),
+      ),
+    );
   }
 
   Future<void> add(String url, {bool makeActive = true}) async {
@@ -41,6 +112,7 @@ class SubscriptionStore {
     if (_prefs.getString(_activeKey) == url) {
       await _prefs.setString(_activeKey, list.isEmpty ? '' : list.first);
     }
+    await forgetHealth(url);
   }
 
   Future<void> setActive(String url) async {
@@ -48,18 +120,44 @@ class SubscriptionStore {
   }
 }
 
+/// 一条订阅的健康状态：最近一次解析是否成功、失败原因、时间与耗时。
+class SubscriptionHealth {
+  const SubscriptionHealth({
+    required this.ok,
+    this.error,
+    required this.at,
+  });
+
+  final bool ok;
+  final String? error;
+  final DateTime at;
+}
+
 /// 内存里的订阅源状态（SharedPreferences 落盘，启动时 load 一次）。
 class SubscriptionState {
-  const SubscriptionState({this.urls = const [], this.activeUrl});
+  const SubscriptionState({
+    this.urls = const [],
+    this.activeUrl,
+    this.health = const {},
+  });
 
   final List<String> urls;
   final String? activeUrl;
 
-  SubscriptionState copyWith({List<String>? urls, String? activeUrl}) =>
-      SubscriptionState(
-        urls: urls ?? this.urls,
-        activeUrl: activeUrl ?? this.activeUrl,
-      );
+  /// url → 最近一次解析结果；界面据此给每条订阅标状态。
+  final Map<String, SubscriptionHealth> health;
+
+  bool isHealthy(String url) => health[url]?.ok ?? true;
+
+  SubscriptionState copyWith({
+    List<String>? urls,
+    String? activeUrl,
+    Map<String, SubscriptionHealth>? health,
+  }) => SubscriptionState(
+    urls: urls ?? this.urls,
+    activeUrl: activeUrl ?? this.activeUrl,
+    health: health ?? this.health,
+  );
 }
 
 class SubscriptionNotifier extends Notifier<SubscriptionState> {
@@ -77,18 +175,20 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
     state = SubscriptionState(
       urls: _store!.urls,
       activeUrl: _store!.activeUrl,
+      health: _store!.health,
     );
   }
 
-  Future<void> add(String url) async {
+  Future<void> add(String url, {bool makeActive = true}) async {
     final normalized = url.trim();
     if (normalized.isEmpty || _store == null) {
       return;
     }
-    await _store!.add(normalized);
+    await _store!.add(normalized, makeActive: makeActive);
     state = SubscriptionState(
       urls: _store!.urls,
-      activeUrl: normalized,
+      activeUrl: _store!.activeUrl,
+      health: _store!.health,
     );
   }
 
@@ -100,7 +200,16 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
     state = SubscriptionState(
       urls: _store!.urls,
       activeUrl: _store!.activeUrl,
+      health: _store!.health,
     );
+  }
+
+  Future<void> markHealth(String url, {String? error}) async {
+    if (_store == null) {
+      return;
+    }
+    await _store!.markHealth(url, error: error);
+    state = state.copyWith(health: _store!.health);
   }
 
   Future<void> setActive(String url) async {
