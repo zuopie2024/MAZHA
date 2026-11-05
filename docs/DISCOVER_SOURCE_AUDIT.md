@@ -530,3 +530,14 @@ QUARK play failed: 分享文件没能转存到你的网盘（转存已提交，�
 `
 
 安装包 17,004,207 B / `C27ECB53A8DEF80F4ABA7D1494892A8502FDCC5BE88591D9A5BC2D748EAB0A3E`。
+
+### 10.4 交付刷新（第 12 轮）
+
+- APK：M3CatVod-SOURCE-01-arm64.apk，**17,004,207 B**，SHA-256 `C27ECB53A8DEF80F4ABA7D1494892A8502FDCC5BE88591D9A5BC2D748EAB0A3E`
+- Diff：SOURCE-01_discover.patch，**415,580 B**（dfbc4ae..HEAD）
+- 提交数：**14**（自 UI-2C-6 交付提交起）
+- 工作区：clean
+
+**本轮新增能力**：站源逐站启停（301d8a0，真机 PASS）、播放失败文案去框架前缀（3d8744e）。
+
+**仍欠**：夸克分享转存（协议层签名，errno=10001 / errno=-999）、/oauth/code 轮询 400、P3 阻断态（缺好坏线路对照样本）、drpy2 jinja 渲染。
