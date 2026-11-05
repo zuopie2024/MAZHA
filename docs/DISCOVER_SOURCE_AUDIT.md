@@ -393,3 +393,17 @@ ot a function**，且 jinja2 首次渲染失败后回落路径也报同样错误
 - P3：播放地址可播放性校验（Range / Content-Type / Referer）。
 - 阶段 D：玩偶 + Quark 原生扫码端到端。
 - 设备侧 UI 复核受当前自动化输入不稳影响（面板/详情页点了不响应），失败项标红这张图**尚未拿到**，下一轮在设备聚焦正常时补拍。
+
+### 9.9 第 5 轮：JS 存储落盘 + P3 播放地址探测（诊断态）
+
+- JsSpider：setItem/getItem 从进程内 map 改为 **SharedPreferences 落盘**（js_spider_store，无 Context 时自动退回内存 map）；读写同时更新内存缓存，避免每读一次都打磁盘。
+- catvod_repository.player() 新增 _probePlayable(url)：对 http(s) 媒体地址发 Range: bytes=0-1 的 HEAD 式 GET（6s 超时），记录 PLAY probe <host> status=<code> type=<mime>；HTTP ≥ 400 或 	ext/html 时打 PLAY probe BLOCKED <host>: …。
+- **本轮定位为「诊断态」**：探测只记日志，不阻断播放。原因是没有拿到足够的真机对照（好/坏线路各若干条），贸然拦截会把本来能播的源挡掉；SourcePlayException 已定义好，等拿到对照数据再切成阻断。
+- 安装包：16,996,311 B / `CF915E99806E4F0479E8081E54D5783247B1C2B15638937C122DF13F7EC3CCCB`。
+- 真机现状：从「记录」直接续播走的是历史里缓存的播放内容，不经过 player() 的探测分支，所以本轮**没有采到 PLAY probe 日志**；探测分支要等从详情页起播时才会命中，留到下一轮补。
+
+### 9.10 仍未做
+
+- 探测切阻断 + 播放失败时把 SourcePlayException.message 显示到播放页。
+- 站源级启停（disabledSites）与 lagsOf() 诊断。
+- 阶段 D：玩偶 + Quark 原生扫码端到端（当前实测仍是 QUARK play tv-direct … msg=视频文件找不到）。

@@ -784,9 +784,11 @@ class CatVodRepository {
     );
     final url = content.url.isNotEmpty ? content.url : content.playUrl;
     if (content.parse == 0 || url.isEmpty) {
+      await _probePlayable(url);
       return content;
     }
     if (_looksLikeMedia(url)) {
+      await _probePlayable(url);
       return content;
     }
     // parse=1：地址是播放页，用原生 WebView 嗅探真实媒体流
@@ -794,8 +796,50 @@ class CatVodRepository {
     if (media == null || media.isEmpty) {
       return content;
     }
+    await _probePlayable(media);
     return content.withResolvedUrl(media);
   });
+
+  /// 播放地址可播放性探测（P3）。
+  ///
+  /// 只认**确定**的坏信号：HTTP ≥ 400，或返回 `text/html`（说明拿到的是网页而不是视频）。
+  /// 超时、Range 不支持、CORS 之类的不确定情况一律放行，避免误伤本来能播的源。
+  Future<void> _probePlayable(String url) async {
+    if (url.isEmpty) {
+      return;
+    }
+    final uri = Uri.tryParse(url);
+    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
+      return;
+    }
+    try {
+      final response = await _dio.get<ResponseBody>(
+        uri.toString(),
+        options: Options(
+          responseType: ResponseType.stream,
+          headers: const {'Range': 'bytes=0-1'},
+          followRedirects: true,
+          validateStatus: (_) => true,
+          sendTimeout: const Duration(seconds: 6),
+          receiveTimeout: const Duration(seconds: 6),
+        ),
+      );
+      final status = response.statusCode ?? 0;
+      final type =
+          (response.headers.value(Headers.contentTypeHeader) ?? '')
+              .toLowerCase();
+      debugPrint('PLAY probe ${uri.host} status=$status type=$type');
+      unawaited(response.data?.stream.drain<void>().catchError((_) {}));
+      if (status >= 400) {
+        debugPrint('PLAY probe BLOCKED ${uri.host}: 源站返回 HTTP $status');
+      } else if (type.startsWith('text/html')) {
+        debugPrint('PLAY probe BLOCKED ${uri.host}: 返回网页而不是视频');
+      }
+    } on Object catch (error) {
+      // 探测失败但不确定原因 → 交给播放器自己试，别在仓库层挡掉。
+      debugPrint('PLAY probe skip ${uri.host}: $error');
+    }
+  }
 
   /// `quark://<pwdId>/<fid>`：转存到自己的盘 → 取直链 → 交给播放器。
   /// 转存失败时把网盘原话透传（典型是「夸克盘容量不足,请购买会员扩容或清理空间」）。
@@ -899,3 +943,15 @@ class CatVodRepository {
       return null;
     }
   }}
+
+/// 播放地址在仓库层就已经判定不可播（HTTP 4xx/5xx、返回网页而非媒体）。
+///
+/// 带上人话原因，播放页直接显示，不再只给一个黑屏或「播放失败」。
+class SourcePlayException implements Exception {
+  const SourcePlayException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}

@@ -188,15 +188,15 @@ final class JsSpider extends Spider {
         // 本机没有内置代理服务，如实返回「未启用」，而不是伪造一个地址。
         js.set("getProxyUrl", fn((JavaCallback) (thisObj, args) -> ""));
         js.set("getProxy", fn((JavaCallback) (thisObj, args) -> false));
-        // 跨会话存储：先兜进程内 map（同一 run 内读写一致），落盘交给 P2 的持久化层。
+        // 跨会话存储：写进 SharedPreferences（键前缀 item:），重启后仍然在。
+        // 无 Context 时退回进程内 map（例如单元测试/无壳调用），行为一致但不落盘。
         js.set("setItem", fn((JavaCallback) (thisObj, args) -> {
             if (argc(args) > 1) {
-                localStore.put("item:" + arg(args, 0), arg(args, 1));
+                putItem(arg(args, 0), arg(args, 1));
             }
             return null;
         }));
-        js.set("getItem", fn((JavaCallback) (thisObj, args) ->
-                localStore.getOrDefault("item:" + arg(args, 0), "")));
+        js.set("getItem", fn((JavaCallback) (thisObj, args) -> getItem(arg(args, 0))));
         js.set("ocr", fn((JavaCallback) (thisObj, args) -> {
             Log.w(TAG, "ocr 未接入（无识别服务），返回空串");
             return "";
@@ -205,6 +205,33 @@ final class JsSpider extends Spider {
 
     private JSFunction fn(JavaCallback callback) {
         return new JSFunction(js, callback);
+    }
+
+    private static final String PREFS = "js_spider_store";
+
+    private void putItem(String key, String value) {
+        localStore.put("item:" + key, value);
+        Context context = appContext;
+        if (context == null) {
+            return;
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putString(key, value)
+                .apply();
+    }
+
+    private String getItem(String key) {
+        Context context = appContext;
+        if (context != null) {
+            String stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getString(key, null);
+            if (stored != null) {
+                localStore.put("item:" + key, stored);
+                return stored;
+            }
+        }
+        return localStore.getOrDefault("item:" + key, "");
     }
 
     /** 含中文/空格的 URL 先做百分号编码，否则 OkHttp 直接报错或对方 404。 */
