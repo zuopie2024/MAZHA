@@ -242,6 +242,7 @@ class PlayerWindowInfo {
     Size? maxSize,
     bool? onLargestDisplay,
     double? knownUnfoldedWidth,
+    double? knownUnfoldedShortest,
     String source = 'mediaquery',
     PlayerPhysicalPosture posture = PlayerPhysicalPosture.unknown,
     PostureSource postureSource = PostureSource.none,
@@ -320,15 +321,31 @@ class PlayerWindowInfo {
     final LayoutSource layoutSource;
     bool folded = posture == PlayerPhysicalPosture.folded;
     String note = postureNote;
-    if (!folded &&
-        (posture == PlayerPhysicalPosture.unknown ||
-            posture == PlayerPhysicalPosture.halfOpen)) {
-      // 姿态拿不到时：若应用不在设备最大那块屏上（外屏），或当前窗口明显窄于
-      // 曾经量到过的展开宽度（`PlayerFoldMemory`），判为合盖。
+    if (!folded) {
+      // 姿态拿不到时：若应用不在设备最大那块屏上（外屏），或当前窗口明显小于
+      // 曾经量到过的展开尺寸（`PlayerFoldMemory`），判为合盖。
       // 这是**回退推断**：只写 foldedHeuristic，posture 仍保持 unknown。
+      //
+      // 注意：这里不再用 posture 做门禁。外屏合盖时系统可能沿用上一次的
+      // `flat` 姿态（旧 FoldingFeature 不更新），一旦把它当门禁就会永远判不出合盖。
+      // 下面三条判据全部取自「当前窗口 + 是否最大屏」，与 posture 无关。
       String? why;
       if (onLargestDisplay == false) {
         why = 'on-cover-display';
+      } else if (knownUnfoldedShortest != null &&
+          knownUnfoldedShortest > 0 &&
+          size.shortestSide <= knownUnfoldedShortest * 0.7) {
+        // 外屏被强制横屏后宽度可能超过展开宽度，宽度阈值会漏判；
+        // 短边（外屏 369dp vs 展开 707dp）不受方向影响，优先用它。
+        why = 'shorter-side-than-unfolded:'
+            '${size.shortestSide.toInt()}dp<-${knownUnfoldedShortest.toInt()}dp';
+      } else if (knownUnfoldedWidth != null &&
+          knownUnfoldedWidth > 0 &&
+          size.shortestSide <= knownUnfoldedWidth * 0.6) {
+        // 只有宽度记忆时用短边兜底：展开态短边约为宽度的 0.86，
+        // 外屏短边只有约 0.45，取 0.6 作分界。
+        why = 'shortest-side-vs-width:'
+            '${size.shortestSide.toInt()}dp<-${knownUnfoldedWidth.toInt()}dp*0.6';
       } else if (knownUnfoldedWidth != null &&
           knownUnfoldedWidth > 0 &&
           size.width <= knownUnfoldedWidth * 0.7) {
@@ -369,7 +386,9 @@ class PlayerWindowInfo {
       }
       layoutSource = LayoutSource.windowFallback;
     }
-    final double rail = layout == PlayerLayoutState.expandedSplit ? railWant : 0;
+    // UI-2C-6-R1 §5.2：D 态不再默认 50/50 侧栏，rail 恒为 0；
+    // 选集/线路改为从左侧按需推入的面板，窗口信息不再携带常驻栏宽。
+    const double rail = 0;
 
     String hingeNote = '';
     if (hinge == null) {

@@ -15,8 +15,15 @@ class PlayerFoldMemory {
 
   static const String _key = 'player.unfolded_width_dp';
 
+  /// 展开态**短边**（dp）。合盖外屏即使被强制横屏，宽度也可能超过展开宽度，
+  /// 单看宽度会漏判；短边（369dp vs 707dp）才是稳定的分辨维度。
+  static const String _shortKey = 'player.unfolded_shortest_dp';
+
   /// 已记住的展开态宽度（dp）；null = 还没量到过。
   static double? knownUnfoldedWidth;
+
+  /// 已记住的展开态短边（dp）；null = 还没量到过。
+  static double? knownUnfoldedShortest;
 
   static bool _loaded = false;
 
@@ -35,25 +42,51 @@ class PlayerFoldMemory {
                 ? saved
                 : knownUnfoldedWidth;
       }
+      final double? savedShort = prefs.getDouble(_shortKey);
+      if (savedShort != null && savedShort > 0) {
+        knownUnfoldedShortest =
+            knownUnfoldedShortest == null || savedShort > knownUnfoldedShortest!
+                ? savedShort
+                : knownUnfoldedShortest;
+      }
     } catch (error) {
       debugPrint('PLAYER fold memory load failed: $error');
     }
   }
 
-  /// 记住一个展开态宽度；只有更大时才更新并落盘。
-  static Future<void> remember(double widthDp) async {
-    if (widthDp <= 0) {
+  /// 记住一个展开态窗口（宽 + 短边）；只有更大时才更新并落盘。
+  static Future<void> remember(double sizeDp, {double? shortestDp}) async {
+    if (sizeDp <= 0) {
       return;
     }
     final double? known = knownUnfoldedWidth;
-    if (known != null && widthDp <= known + 0.5) {
+    final bool wider = known == null || sizeDp > known + 0.5;
+    if (wider) {
+      knownUnfoldedWidth = sizeDp;
+    }
+    final double? knownShort = knownUnfoldedShortest;
+    final bool longer =
+        shortestDp != null &&
+        shortestDp > 0 &&
+        (knownShort == null || shortestDp > knownShort + 0.5);
+    if (longer) {
+      knownUnfoldedShortest = shortestDp;
+    }
+    if (!wider && !longer) {
       return;
     }
-    knownUnfoldedWidth = widthDp;
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
-      await prefs.setDouble(_key, widthDp);
-      debugPrint('PLAYER fold memory remember=${widthDp.toStringAsFixed(1)}dp');
+      if (wider) {
+        await prefs.setDouble(_key, sizeDp);
+      }
+      if (longer) {
+        await prefs.setDouble(_shortKey, shortestDp);
+      }
+      debugPrint(
+        'PLAYER fold memory remember=${sizeDp.toStringAsFixed(1)}dp '
+        'shortest=${(shortestDp ?? 0).toStringAsFixed(1)}dp',
+      );
     } catch (error) {
       debugPrint('PLAYER fold memory save failed: $error');
     }

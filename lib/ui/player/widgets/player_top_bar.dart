@@ -16,8 +16,7 @@ class PlayerTopBar extends StatelessWidget {
     required this.episodeCount,
     required this.onBack,
     required this.onCycleAspect,
-    required this.onOpenEpisodes,
-    required this.onOpenLines,
+    required this.onOpenMore,
     required this.onToggleLock,
     this.lineLabel = '',
     this.hingeGutter = 0,
@@ -39,8 +38,10 @@ class PlayerTopBar extends StatelessWidget {
 
   final VoidCallback onBack;
   final VoidCallback onCycleAspect;
-  final VoidCallback onOpenEpisodes;
-  final VoidCallback onOpenLines;
+
+  /// 右上角唯一的「更多」入口（UI-2C-6-R1 §4）。
+  final VoidCallback onOpenMore;
+
   final VoidCallback onToggleLock;
 
   /// 当前线路名（真实 `EpisodeGroup.flag`）；空串则不显示线路入口。
@@ -139,10 +140,10 @@ class PlayerTopBar extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               _CinemaIconButton(
-                icon: Icons.lock_open_rounded,
+                icon: Icons.more_vert_rounded,
                 tokens: tokens,
-                tooltip: '锁定',
-                onPressed: onToggleLock,
+                tooltip: '更多',
+                onPressed: onOpenMore,
               ),
             ],
           ),

@@ -1,252 +1,283 @@
 part of '../player_view.dart';
 
-/// 播放器功能面板：线路选择 / 更多设置。
+/// 播放器「更多」面板（UI-2C-6-R1 §4）。
 ///
-/// 两条硬规则（UI-2C-6 最终裁定）：
-/// 1. 面板只承载**设置与选择**，不复制播放控制层（没有播放键、进度条、全屏）；
-/// 2. 没有真实底层能力的功能必须如实标注「未实现 / 未知」，不得伪装成可用。
-
-/// 线路选择面板：真实 [EpisodeGroup.flag]，当前线路高亮。
-class PlayerLinesSheet extends StatelessWidget {
-  const PlayerLinesSheet({
-    super.key,
-    required this.groups,
-    required this.currentFlag,
-  });
-
-  final List<EpisodeGroup> groups;
-  final String currentFlag;
-
-  @override
-  Widget build(BuildContext context) {
-    final PlayerTokens tokens = PlayerTokens.of(context);
-    return _SheetShell(
-      title: '线路',
-      subtitle: '${groups.length} 条线路',
-      child: ListView.separated(
-        shrinkWrap: true,
-        padding: EdgeInsets.zero,
-        itemCount: groups.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
-        itemBuilder: (BuildContext context, int index) {
-          final EpisodeGroup group = groups[index];
-          final bool selected = group.flag == currentFlag;
-          return _SheetRow(
-            tokens: tokens,
-            label: group.flag,
-            trailing: '${group.episodes.length} 集',
-            selected: selected,
-            onTap: () => Navigator.of(context).pop(group.flag),
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// 「更多」面板：画面比例 / 倍速 / 方向锁 / 音轨·字幕·解码·HDR / 能力信息。
+/// 三条硬规则：
+/// 1. 只承载**设置与能力信息**，不复制播放控制层（没有播放键、进度条、选集）；
+/// 2. 没有真实底层能力的功能如实标注「未实现 / 未知」，不做假开关；
+/// 3. 紧凑：宽度与高度都设上限，不遮挡过多视频主体。
 ///
-/// 比例与倍速是真实能力（走 [PlayerAspectMode] 与 `setPlaybackSpeed`）；
-/// 方向锁在 UI-2C-6-3 才接系统方向锁，这里**明确标为未实现**；
-/// 音轨/字幕/解码/HDR 当前 `video_player` 与内核都不暴露接口，统一标「未知」。
-class PlayerMoreSheet extends StatelessWidget {
-  const PlayerMoreSheet({
+/// 方向控制不在这个面板里——它固定在右下角（见 `_OrientationControl`）。
+class PlayerMorePanel extends StatelessWidget {
+  const PlayerMorePanel({
     super.key,
     required this.aspectMode,
-    required this.aspectLabels,
     required this.speed,
     required this.host,
     required this.duration,
     required this.mediaAspect,
     required this.buffered,
+    required this.orientationLabel,
+    required this.folded,
+    required this.locked,
   });
 
   final PlayerAspectMode aspectMode;
-  final List<String> aspectLabels;
   final double speed;
   final String host;
   final Duration duration;
   final double mediaAspect;
   final double buffered;
+  final String orientationLabel;
+  final bool folded;
+  final bool locked;
 
   static const List<double> _speeds = <double>[0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 
   @override
   Widget build(BuildContext context) {
     final PlayerTokens tokens = PlayerTokens.of(context);
-    return _SheetShell(
-      title: '更多',
-      subtitle: '画面与播放设置',
-      child: ListView(
-        shrinkWrap: true,
-        padding: EdgeInsets.zero,
-        children: <Widget>[
-          _SectionLabel(text: '画面比例', tokens: tokens),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              for (int i = 0; i < kAspectLabels.length; i++)
-                _SheetChip(
-                  tokens: tokens,
-                  label: kAspectLabels[i],
-                  selected: PlayerAspectMode.values[i] == aspectMode,
-                  onTap: () => Navigator.of(context)
-                      .pop<_MoreResult>(_MoreResult.aspect(PlayerAspectMode.values[i])),
-                ),
-            ],
+    final Size size = MediaQuery.sizeOf(context);
+    final bool landscape = size.width >= size.height;
+    final double width = landscape
+        ? (size.width * 0.34).clamp(300.0, 380.0)
+        : (size.width * 0.92).clamp(280.0, 460.0);
+
+    return Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: SizedBox(
+        width: width,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: size.height * 0.78),
+          child: Material(
+            color: tokens.pageSurface,
+            borderRadius: AppRadius.all(PlayerMetrics.radiusPanel),
+            clipBehavior: Clip.antiAlias,
+            child: SafeArea(
+              right: false,
+              top: true,
+              bottom: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      PlayerMetrics.gapL,
+                      PlayerMetrics.gapM,
+                      PlayerMetrics.gapS,
+                      0,
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            '更多',
+                            style: AppTextStyle.title3
+                                .of(context, emphasized: true)
+                                .copyWith(color: tokens.onPanel),
+                          ),
+                        ),
+                        _MoreCloseButton(
+                          tokens: tokens,
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.fromLTRB(
+                        PlayerMetrics.gapL,
+                        PlayerMetrics.gapS,
+                        PlayerMetrics.gapL,
+                        PlayerMetrics.gapL,
+                      ),
+                      children: <Widget>[
+                        _SectionLabel(text: '画面比例', tokens: tokens),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: <Widget>[
+                            for (int i = 0; i < kAspectLabels.length; i++)
+                              _SheetChip(
+                                tokens: tokens,
+                                label: kAspectLabels[i],
+                                selected: PlayerAspectMode.values[i] == aspectMode,
+                                onTap: () => Navigator.of(context)
+                                    .pop<_MoreResult>(_MoreResult.aspect(
+                                      PlayerAspectMode.values[i],
+                                    )),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        _SectionLabel(text: '播放速度', tokens: tokens),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: <Widget>[
+                            for (final double value in _speeds)
+                              _SheetChip(
+                                tokens: tokens,
+                                label: '${value}x',
+                                selected: (value - speed).abs() < 0.001,
+                                onTap: () => Navigator.of(context)
+                                    .pop<_MoreResult>(_MoreResult.speed(value)),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        _SectionLabel(text: '播放', tokens: tokens),
+                        const SizedBox(height: 6),
+                        _ActionRow(
+                          tokens: tokens,
+                          icon: Icons.fullscreen_rounded,
+                          label: '全屏',
+                          value: '进入',
+                          onTap: () => Navigator.of(context)
+                              .pop<_MoreResult>(const _MoreResult.fullscreen()),
+                        ),
+                        _ActionRow(
+                          tokens: tokens,
+                          icon: locked
+                              ? Icons.lock_rounded
+                              : Icons.lock_open_rounded,
+                          label: '锁定控制层',
+                          value: locked ? '已锁定' : '未锁定',
+                          onTap: () => Navigator.of(context).pop<_MoreResult>(
+                            const _MoreResult.lockControls(),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _SectionLabel(text: '方向与能力', tokens: tokens),
+                        const SizedBox(height: 6),
+                        _CapabilityRow(
+                          tokens: tokens,
+                          label: '方向控制',
+                          value: orientationLabel,
+                          note: folded ? '合盖固定横屏（不跟随姿态）' : '右下角可切换三态',
+                          available: true,
+                        ),
+                        _CapabilityRow(
+                          tokens: tokens,
+                          label: '音轨',
+                          value: '未知',
+                          note: '内核未提供轨道接口',
+                          available: false,
+                        ),
+                        _CapabilityRow(
+                          tokens: tokens,
+                          label: '字幕',
+                          value: '未知',
+                          note: '内核未提供字幕接口',
+                          available: false,
+                        ),
+                        _CapabilityRow(
+                          tokens: tokens,
+                          label: '解码方式',
+                          value: '未知',
+                          note: '无硬解 / 软解状态接口',
+                          available: false,
+                        ),
+                        _CapabilityRow(
+                          tokens: tokens,
+                          label: 'HDR',
+                          value: '未知',
+                          note: '无 HDR 能力接口',
+                          available: false,
+                        ),
+                        const SizedBox(height: 14),
+                        _SectionLabel(text: '能力信息', tokens: tokens),
+                        const SizedBox(height: 4),
+                        _InfoRow(
+                          tokens: tokens,
+                          label: '片源主机',
+                          value: host.isEmpty ? '未知' : host,
+                        ),
+                        _InfoRow(
+                          tokens: tokens,
+                          label: '时长',
+                          value: _formatDuration(duration),
+                        ),
+                        _InfoRow(
+                          tokens: tokens,
+                          label: '画面比',
+                          value: mediaAspect <= 0
+                              ? '未知'
+                              : mediaAspect.toStringAsFixed(2),
+                        ),
+                        _InfoRow(
+                          tokens: tokens,
+                          label: '已缓冲',
+                          value: '${(buffered.clamp(0, 1) * 100).round()}%',
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 18),
-          _SectionLabel(text: '播放速度', tokens: tokens),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              for (final double value in _speeds)
-                _SheetChip(
-                  tokens: tokens,
-                  label: '${value}x',
-                  selected: (value - speed).abs() < 0.001,
-                  onTap: () => Navigator.of(context)
-                      .pop<_MoreResult>(_MoreResult.speed(value)),
-                ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          _SectionLabel(text: '播放能力', tokens: tokens),
-          const SizedBox(height: 8),
-          _CapabilityRow(
-            tokens: tokens,
-            label: '方向锁',
-            value: '未实现',
-            note: '系统方向锁在 UI-2C-6-3 接入',
-            available: false,
-          ),
-          _CapabilityRow(
-            tokens: tokens,
-            label: '音轨',
-            value: '未知',
-            note: '内核未提供轨道接口',
-            available: false,
-          ),
-          _CapabilityRow(
-            tokens: tokens,
-            label: '字幕',
-            value: '未知',
-            note: '内核未提供字幕接口',
-            available: false,
-          ),
-          _CapabilityRow(
-            tokens: tokens,
-            label: '解码方式',
-            value: '未知',
-            note: '无硬解 / 软解状态接口',
-            available: false,
-          ),
-          _CapabilityRow(
-            tokens: tokens,
-            label: 'HDR',
-            value: '未知',
-            note: '无 HDR 能力接口',
-            available: false,
-          ),
-          const SizedBox(height: 18),
-          _SectionLabel(text: '能力信息', tokens: tokens),
-          const SizedBox(height: 8),
-          _InfoRow(tokens: tokens, label: '片源主机', value: host.isEmpty ? '未知' : host),
-          _InfoRow(tokens: tokens, label: '时长', value: _formatDuration(duration)),
-          _InfoRow(
-            tokens: tokens,
-            label: '画面比',
-            value: mediaAspect <= 0 ? '未知' : mediaAspect.toStringAsFixed(2),
-          ),
-          _InfoRow(
-            tokens: tokens,
-            label: '已缓冲',
-            value: '${(buffered.clamp(0, 1) * 100).round()}%',
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// 「更多」面板的返回值：只回传用户真正点选的设置。
+/// 「更多」面板的返回值：只回传用户真正点选的动作。
 class _MoreResult {
-  const _MoreResult.aspect(this.aspect) : speed = null;
-  const _MoreResult.speed(this.speed) : aspect = null;
+  const _MoreResult.aspect(this.aspect)
+    : speed = null,
+      fullscreen = false,
+      lockControls = false;
+  const _MoreResult.speed(this.speed)
+    : aspect = null,
+      fullscreen = false,
+      lockControls = false;
+  const _MoreResult.fullscreen()
+    : aspect = null,
+      speed = null,
+      fullscreen = true,
+      lockControls = false;
+  const _MoreResult.lockControls()
+    : aspect = null,
+      speed = null,
+      fullscreen = false,
+      lockControls = true;
 
   final PlayerAspectMode? aspect;
   final double? speed;
+  final bool fullscreen;
+  final bool lockControls;
 }
 
-/// 面板外壳：统一圆角、抓手条、标题，与选集面板同一套视觉。
-class _SheetShell extends StatelessWidget {
-  const _SheetShell({
-    required this.title,
-    required this.subtitle,
-    required this.child,
-  });
+class _MoreCloseButton extends StatelessWidget {
+  const _MoreCloseButton({required this.tokens, required this.onPressed});
 
-  final String title;
-  final String subtitle;
-  final Widget child;
+  final PlayerTokens tokens;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final PlayerTokens tokens = PlayerTokens.of(context);
-    return SafeArea(
-      top: false,
-      child: Material(
-        color: tokens.pageSurface,
-        borderRadius: AppRadius.top(PlayerMetrics.radiusPanel),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            PlayerMetrics.gapL,
-            10,
-            PlayerMetrics.gapL,
-            PlayerMetrics.gapL,
+    return Semantics(
+      button: true,
+      label: '关闭面板',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: tokens.onPanel.withValues(alpha: 0.08),
+            shape: BoxShape.circle,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: ShapeDecoration(
-                    color: tokens.onPanel.withValues(alpha: 0.18),
-                    shape: const StadiumBorder(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: <Widget>[
-                  Text(
-                    title,
-                    style: AppTextStyle.title3
-                        .of(context, emphasized: true)
-                        .copyWith(color: tokens.onPanel),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    subtitle,
-                    style: AppTextStyle.caption2
-                        .of(context)
-                        .copyWith(color: tokens.onPanelMuted),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Flexible(child: child),
-            ],
-          ),
+          child: Icon(Icons.close_rounded, size: 20, color: tokens.onPanel),
         ),
       ),
     );
@@ -299,8 +330,8 @@ class _SheetChip extends StatelessWidget {
         child: AnimatedContainer(
           duration: PlayerMotion.line,
           curve: PlayerMotion.curveEnter,
-          height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
           decoration: ShapeDecoration(
             color: selected
@@ -322,68 +353,60 @@ class _SheetChip extends StatelessWidget {
   }
 }
 
-/// 单行选择项（线路）。
-class _SheetRow extends StatelessWidget {
-  const _SheetRow({
+/// 一行真实动作（全屏 / 锁定控制层）——有真实效果才渲染成可点。
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({
     required this.tokens,
+    required this.icon,
     required this.label,
-    required this.trailing,
-    required this.selected,
+    required this.value,
     required this.onTap,
   });
 
   final PlayerTokens tokens;
+  final IconData icon;
   final String label;
-  final String trailing;
-  final bool selected;
+  final String value;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        Haptics.tap();
-        onTap();
-      },
-      child: Container(
-        height: 52,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: ShapeDecoration(
-          color: selected
-              ? tokens.accentContainer
-              : tokens.onPanel.withValues(alpha: 0.06),
-          shape: AppShape.all(PlayerMetrics.radiusControl),
-        ),
-        child: Row(
-          children: <Widget>[
-            Icon(
-              selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-              size: 18,
-              color: selected ? tokens.onAccentContainer : tokens.onPanelMuted,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.body
-                    .of(context, emphasized: selected)
-                    .copyWith(
-                      color: selected ? tokens.onAccentContainer : tokens.onPanel,
-                    ),
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () {
+          Haptics.tap();
+          onTap();
+        },
+        borderRadius: AppRadius.all(PlayerMetrics.radiusControl),
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          margin: const EdgeInsets.symmetric(vertical: 3),
+          decoration: ShapeDecoration(
+            color: tokens.onPanel.withValues(alpha: 0.05),
+            shape: AppShape.all(PlayerMetrics.radiusControl),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(icon, size: 18, color: tokens.onPanel),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTextStyle.body
+                      .of(context)
+                      .copyWith(color: tokens.onPanel),
+                ),
               ),
-            ),
-            Text(
-              trailing,
-              style: AppTextStyle.caption2.of(context).copyWith(
-                color: selected
-                    ? tokens.onAccentContainer
-                    : tokens.onPanelMuted,
+              Text(
+                value,
+                style: AppTextStyle.caption2
+                    .of(context)
+                    .copyWith(color: tokens.onPanelMuted),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -409,12 +432,12 @@ class _CapabilityRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           SizedBox(
-            width: 84,
+            width: 72,
             child: Text(
               label,
               style: AppTextStyle.caption1.of(context).copyWith(
@@ -436,13 +459,15 @@ class _CapabilityRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             alignment: Alignment.center,
             decoration: ShapeDecoration(
-              color: tokens.onPanel.withValues(alpha: 0.08),
+              color: available
+                  ? tokens.accentContainer
+                  : tokens.onPanel.withValues(alpha: 0.08),
               shape: const StadiumBorder(),
             ),
             child: Text(
               value,
               style: AppTextStyle.caption2.of(context).copyWith(
-                color: tokens.onPanelMuted,
+                color: available ? tokens.onAccentContainer : tokens.onPanelMuted,
               ),
             ),
           ),
@@ -466,11 +491,11 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: <Widget>[
           SizedBox(
-            width: 84,
+            width: 72,
             child: Text(
               label,
               style: AppTextStyle.caption1.of(context).copyWith(

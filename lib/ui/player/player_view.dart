@@ -19,6 +19,7 @@ import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/cat_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/player/controller/player_facade.dart';
+import 'package:m3_catvod/ui/player/controller/player_orientation.dart';
 import 'package:m3_catvod/ui/player/controller/player_snapshot.dart';
 import 'package:m3_catvod/ui/player/controller/player_state_mapper.dart';
 import 'package:m3_catvod/ui/player/player_fold_memory.dart';
@@ -34,8 +35,7 @@ import 'package:video_player/video_player.dart';
 
 part 'layouts/player_landscape_layout.dart';
 part 'layouts/player_portrait_layout.dart';
-part 'layouts/player_split_layout.dart';
-part 'panels/player_episodes_sheet.dart';
+part 'panels/player_library_panel.dart';
 part 'panels/player_option_sheets.dart';
 part 'widgets/player_bottom_controls.dart';
 part 'widgets/player_buffering_pill.dart';

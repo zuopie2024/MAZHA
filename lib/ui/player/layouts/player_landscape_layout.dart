@@ -37,11 +37,12 @@ class PlayerLandscapeLayout extends StatelessWidget {
     required this.onSeekCommit,
     required this.onSpeedSelected,
     required this.onCycleAspect,
-    required this.onOpenEpisodes,
-    required this.onOpenLines,
+    required this.onOpenLibrary,
     required this.onOpenMore,
     required this.onToggleLock,
-    required this.onToggleFullscreen,
+    required this.orientationPolicy,
+    required this.folded,
+    required this.onSelectOrientation,
     required this.onReplay,
     required this.hasNext,
     required this.onNext,
@@ -81,11 +82,18 @@ class PlayerLandscapeLayout extends StatelessWidget {
   final ValueChanged<Duration> onSeekCommit;
   final ValueChanged<double> onSpeedSelected;
   final VoidCallback onCycleAspect;
-  final VoidCallback onOpenEpisodes;
-  final VoidCallback onOpenLines;
+
+  /// 唯一的「选集 · 线路」入口（三种姿态共用）。
+  final VoidCallback onOpenLibrary;
+
+  /// 右上角唯一的「更多」入口。
   final VoidCallback onOpenMore;
   final VoidCallback onToggleLock;
-  final VoidCallback onToggleFullscreen;
+
+  /// 右下角方向控制。
+  final PlayerOrientationPolicy orientationPolicy;
+  final bool folded;
+  final ValueChanged<PlayerOrientationPolicy> onSelectOrientation;
   final VoidCallback onReplay;
 
   /// 播放结束态只提供「下一集（真实存在时）+ 重播」。
@@ -153,8 +161,7 @@ class PlayerLandscapeLayout extends StatelessWidget {
               hingeGutter: gutter,
               onBack: onBack,
               onCycleAspect: onCycleAspect,
-              onOpenEpisodes: onOpenEpisodes,
-              onOpenLines: onOpenLines,
+              onOpenMore: onOpenMore,
               lineLabel: flag,
               onToggleLock: onToggleLock,
             ),
@@ -227,10 +234,10 @@ class PlayerLandscapeLayout extends StatelessWidget {
                 onPreview: onSeekPreview,
                 onSeek: onSeekCommit,
                 onSpeedSelected: onSpeedSelected,
-                onOpenEpisodes: onOpenEpisodes,
-                onOpenLines: onOpenLines,
-                onOpenMore: onOpenMore,
-                onToggleFullscreen: onToggleFullscreen,
+                onOpenLibrary: onOpenLibrary,
+                policy: orientationPolicy,
+                folded: folded,
+                onSelectPolicy: onSelectOrientation,
               ),
             ),
           ),
