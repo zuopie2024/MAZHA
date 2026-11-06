@@ -120,4 +120,87 @@
 - APK 未重新构建；当前设备安装包即 `7232eed` 构建产物 17,016,675 B / `4CF881F17880B2AFB08BADBBFC109B3868E2BEC1382EA7087BC452EF815EBFB6`。
 - Git：文档提交见 `git log`；工作区 clean。
 
-停止，等待审核。不进入 SOURCE-02-C。
+---
+
+# 八、SOURCE-02-E-R2 专项诊断（只读，无代码改动）
+
+设备 SM-W9025｜代码基线 `7232eed`｜文档基线 `8d25b22`｜本轮结束 HEAD 见文末
+
+## 8.1 深色模式：**确认是缺陷，不是「没截到」**
+
+用像素实测取代肉眼判断（System.Drawing 采样，Y = 0.299R+0.587G+0.114B）：
+
+| 采样区域 | `E1_sheet_portrait.png` | `R1_05_dark_card.png` |
+| --- | --- | --- |
+| 页面背景 (200,1300) 120×60 | Y = 19.3 | Y = 19.5 |
+| 卡片容器 (900,870) 60×40 | Y = 232.8 | Y = 232.8 |
+| 卡片容器 (1700,1080) 80×40 | Y = 231.8 | Y = 231.8 |
+
+同一帧内：页面很暗（Y≈19），卡片很亮（Y≈232），两张截图数值一致 → 一直是「深色页面 + 浅色卡片」。
+
+令牌实测（`flutter test` 临时用例跑 `resolveColorScheme`，跑完已删除，未提交）：
+
+| Brightness | surface | surfaceContainerHigh | Y |
+| --- | --- | --- | --- |
+| dark | `ff121316` | `ff282a2d` | **41.7** |
+| light | `fffaf9fd` | `ffe8e8ec` | **232.5** |
+
+卡片实测 Y=232.8 ≈ light 令牌的 232.5，页面 Y≈19 ≈ dark 的 `#121316`。**结论：弹窗子树里 `Theme.of(context).colorScheme` 拿到的是 light scheme，而页面拿到的是 dark。** 不是 `surfaceContainerHigh` 令牌缺失，也不是 `resolveColorScheme` 出错（Flutter 3.47.8，`ColorScheme.fromSeed(brightness: dark)` 令牌齐全）。
+
+主题上下文排查（逐项，均为代码事实）：
+
+| 检查点 | 位置 | 结论 |
+| --- | --- | --- |
+| ThemeMode | `lib/providers/app_providers.dart:16` `this.themeMode = ThemeMode.system`；`app.dart:67 themeMode: appearance.themeMode` | 跟随系统，非写死 light |
+| theme/darkTheme | `app.dart:68-77` 均传 `buildAppTheme(...)`，dark 用 `resolveColorScheme(brightness: dark)` | 两套都在 |
+| buildAppTheme | `lib/ui/theme/app_theme.dart:35` | 只设 `useMaterial3/colorScheme/fontFamily/extensions`，无 `ThemeData.light`、无硬编码色 |
+| withAppSurfaces | `lib/ui/surface.dart` | 用 `SurfaceLevel.*.colorOf(colorScheme)` 与 `colorScheme.*` 派生，无固定浅色 |
+| 嵌套 Theme | 全仓 `Theme(` 命中点：`navigation_dock.dart:726`、`null_status.dart:231`、`scaffold.dart:2278`、`snap_sheet.dart:843`、`surface.dart:123`（`ElevatedSurfaceTheme` → `Theme.of(context).elevated`） | 都在具体组件内部，不在 MaterialApp 与 Navigator 之间 |
+| 弹窗层 | `showQuarkTvLogin`：紧凑走 `showModalBottomSheet`（`useRootNavigator` 默认 false），展开走 `showGeneralDialog`（`useRootNavigator` **默认 true**） | 两条路径的主题来源不同，这是唯一结构性差异 |
+| 主题切换后是否重建 | `app.dart:78 themeAnimationStyle: AnimationStyle.noAnimation`；`ThemeCrossFade` 只做截图淡入，不提供 Theme | 重建链路无阻塞 |
+
+**根因（判定）**：卡片取到 light scheme，说明 `showGeneralDialog` 的页面子树没有继承到 `MaterialApp.darkTheme`。展开屏与窄窗用的是两套不同 API（general dialog / modal sheet），卡片亮、页面暗就是这条差异的直接表现。
+
+**待确认的最后一环**：需要在 `_buildCard` 里打一次 `Theme.of(context).brightness` 才能把「未继承」钉死到具体层（是本轮唯一缺的运行时证据）。这需要一次带 `debugPrint` 的临时构建，属代码改动，等批准。
+
+**最小修复方案（未实施，等批准）**
+
+1. 文件：`lib/ui/pan/quark_tv_login_view.dart`，函数 `showQuarkTvLogin`。
+2. 做法：在调用点先取 `final ThemeData theme = Theme.of(context);`，`pageBuilder` 外层包 `Theme(data: theme, child: ...)`；同时把 `showGeneralDialog` 显式设为 `useRootNavigator: false`，与 `showModalBottomSheet` 对齐。
+3. 规模：约 4–6 行，不动 `QuarkTvLoginView` 内部布局、不动 OAuth。
+4. 预期影响：卡片容器/图标底/文字全部跟随当前主题；浅色模式不受影响（light 时 `Theme.of` 本就是 light）。
+5. 回归项：深色展开卡片、浅色展开卡片、窄窗面板（深/浅）、错误页「去扫码授权」入口、`pop(true)` 后 `ref.invalidate(playerProvider)` 重放。
+
+## 8.2 窄窗自动化点击误入「记录」页：定位结论
+
+事实链（不猜）：
+
+1. 原生窗口（1856×2160）下，点 `(400,1091)` 命中「夸克网盘」行 → 授权界面打开，日志 `startAuth ok qr.len=4828`，本轮复现成功。
+2. 执行 `wm size 1080x2160` 后，同样按截图量出的坐标 `(300,1048)`、`(250,975)` 点击，页面分别停在「我的」并最终切到「记录」。
+3. 「记录」只在底部导航被点中时出现，而这两次点击的 y 都远高于导航栏所在区域。
+
+**结论**：`wm size` 覆盖后，`adb shell input tap` 的坐标空间与截图坐标不再一一对应（覆盖尺寸下点击被映射到物理显示空间的另一处，于是命中了底部导航的「记录」）。这与页面布局或行坐标无关——布局本身在窄窗下正常重排（见 8.3 的截图依据：行间距、字号、内边距都按 dp 重算）。
+
+**因此本轮按纪律停止盲点**，不再尝试用 `input tap` 验证窄窗面板。
+
+## 8.3 窄窗人工验收（最短路径）
+
+1. 合盖（或用 `adb shell wm size 1080x2160` 后**只用手指操作**，不要用 input tap）。
+2. 底部导航 →「我的」。
+3. 点击「夸克网盘」整行（未登录时整行即入口；行内右侧「重新授权」也可）。
+4. 期望：面板从底部升起，圆角 28、顶部拖拽条、宽 `min(W,520)`、高 `≤H*0.92`，二维码在白色圆角框内完整不裁切。
+5. 期望：下拉可关闭；点面板外可关闭；关闭后回到「我的」，状态仍为「未登录」，日志无 `logout`/`exchange`。
+
+不得扫码、不得清除凭据、不得触发 logout。
+
+## 8.4 R2 验收矩阵（增量）
+
+| 项目 | 结果 |
+| --- | --- |
+| 深色模式卡片取色 | **FAIL**（页面 dark / 卡片 light，像素实测） |
+| 根因定位 | PARTIAL（已排除 ThemeMode/令牌/硬编码；剩「dialog 未继承」待一次 instrumentation 确认） |
+| 窄窗面板 | NOT_TESTED（坐标空间问题已定位，转人工） |
+| 窄窗误入「记录」原因 | PASS（`wm size` 后 input 坐标空间不一致） |
+| 代码改动 | 无 |
+
+工作区 clean；本轮仅更新本文档。
