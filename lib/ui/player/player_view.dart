@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
+import 'package:m3_catvod/catvod/pan_identity.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart' show QuarkAuthRequired;
 import 'package:m3_catvod/catvod/route_context.dart';
 import 'package:m3_catvod/common/haptics.dart';
@@ -198,7 +199,21 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     final saveEpisodeName = _episodeName;
     final saveVodId = widget.vod?.vodId ?? _episodeId;
     final saveVodName = widget.vod?.vodName ?? widget.vodName;
-    final savePositionKey = '${widget.siteKey}|$saveFlag|$saveEpisodeId';
+    // 夸克资源用规范身份作续播键：分享入口（quark://pwdId/fid）与自有盘入口
+    // （quarkown://fid）指向同一个文件，必须落在同一个键上，否则两边互相覆盖成 0。
+    final String? panKey = panCanonicalId(saveEpisodeId);
+    final String legacyPositionKey = '${widget.siteKey}|$saveFlag|$saveEpisodeId';
+    final String savePositionKey =
+        panKey != null ? 'quark|$panKey' : legacyPositionKey;
+    // 旧版位置键继续可读：规范键没命中时回退到迁移前的键，不丢老进度。
+    final int initialPosition = () {
+      final notifier = ref.read(playbackSettingsProvider.notifier);
+      final int fresh = notifier.positionOf(savePositionKey);
+      if (fresh > 0 || savePositionKey == legacyPositionKey) {
+        return fresh;
+      }
+      return notifier.positionOf(legacyPositionKey);
+    }();
     // 播放页主体：正式包与 UI-2C-3 完全一致（body 直接就是 stage）。
     final Widget stage = ref.watch(playerProvider(query)).when(
             loading: () => const Center(child: CommonCircleLoading.page()),
@@ -259,9 +274,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                 episodeId: saveEpisodeId,
                 episodeUrl: _episodeUrl,
                 autoPlay: settings.autoPlay,
-                initialPosition: ref
-                    .read(playbackSettingsProvider.notifier)
-                    .positionOf(savePositionKey),
+                initialPosition: initialPosition,
                 vod: widget.vod,
                 route: widget.route?.copyWith(
                   flag: saveFlag,

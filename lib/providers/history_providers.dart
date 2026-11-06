@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/catvod/pan_identity.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -38,8 +39,21 @@ class WatchRecord {
   final String routeTrack;
   final String routeFingerprint;
 
-  /// 同一部剧的同一集才算同一条
-  String get key => '$siteKey|$vodId|$flag|$episodeUrl';
+  /// 同一部剧的同一集才算同一条。
+  ///
+  /// 夸克网盘资源例外：同一个文件有两个播放入口（分享 `quark://<pwdId>/<fid>`
+  /// 与自有盘 `quarkown://<fid>`），站点、线路、vodId 都不同，但它们就是
+  /// 同一个文件。这类记录统一用规范身份 `quark:file:<fid>` 作键，
+  /// 否则两个入口会各写一条、续播永远从 0 开始。
+  ///
+  /// 记录里仍保留原始 siteKey / vodId / flag 等展示信息，只有「键」被归一。
+  String get key {
+    final String? canonical = panCanonicalId(episodeUrl);
+    if (canonical != null) {
+      return canonical;
+    }
+    return '$siteKey|$vodId|$flag|$episodeUrl';
+  }
 
   double get progress =>
       durationMs <= 0 ? 0 : (positionMs / durationMs).clamp(0.0, 1.0);
@@ -189,10 +203,36 @@ class WatchHistoryNotifier extends Notifier<List<WatchRecord>> {
     );
     final list = [...state];
     final index = list.indexWhere((item) => item.key == record.key);
+    WatchRecord merged = record;
     if (index >= 0) {
+      final WatchRecord prev = list[index];
+      // 同一个夸克文件的两个入口共用一条记录时，别让「网盘入口」的通用
+      // 来源信息（siteKey=quark）盖掉玩偶哥哥的剧集归属，否则历史列表
+      // 会丢掉片名/线路这些展示信息。
+      final bool keepPrevSource = prev.siteKey != 'quark' && record.siteKey == 'quark';
+      // 位置只往前走：新来的 0 进度不许把已有有效进度抹掉。
+      final bool keepPrevPos = record.positionMs <= 0 && prev.positionMs > 0;
+      if (keepPrevSource || keepPrevPos) {
+        merged = WatchRecord(
+          siteKey: keepPrevSource ? prev.siteKey : record.siteKey,
+          vodId: keepPrevSource ? prev.vodId : record.vodId,
+          vodName: keepPrevSource ? prev.vodName : record.vodName,
+          vodPic: keepPrevSource ? prev.vodPic : record.vodPic,
+          flag: keepPrevSource ? prev.flag : record.flag,
+          episodeName: keepPrevSource ? prev.episodeName : record.episodeName,
+          episodeUrl: keepPrevSource ? prev.episodeUrl : record.episodeUrl,
+          positionMs: keepPrevPos ? prev.positionMs : record.positionMs,
+          durationMs: record.durationMs > 0 ? record.durationMs : prev.durationMs,
+          updatedAt: record.updatedAt,
+          routeTrack: record.routeTrack.isNotEmpty ? record.routeTrack : prev.routeTrack,
+          routeFingerprint: record.routeFingerprint.isNotEmpty
+              ? record.routeFingerprint
+              : prev.routeFingerprint,
+        );
+      }
       list.removeAt(index);
     }
-    list.insert(0, record);
+    list.insert(0, merged);
     if (list.length > _max) {
       list.removeRange(_max, list.length);
     }
