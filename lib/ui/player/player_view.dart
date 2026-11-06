@@ -244,6 +244,10 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                   onBack: () => Navigator.of(context).maybePop(),
                 );
               }
+              sourceLog(
+                'SOURCE_03_B header.map n=${content.header.length} '
+                'keys=${content.header.keys.join('|')}',
+              );
               return PlayerStage(
                 key: ValueKey('$saveFlag|$saveEpisodeId'),
                 siteKey: widget.siteKey,

@@ -798,6 +798,10 @@ class CatVodRepository {
       'hdr=${content.header.length} url.host=${Uri.tryParse(url)?.host ?? '-'} '
       'url.len=${url.length}',
     );
+    sourceLog(
+      'SOURCE_03_B header.extract n=${content.header.length} '
+      'keys=${content.header.keys.join('|')}',
+    );
     if (content.parse == 0 || url.isEmpty) {
       await _probePlayable(url);
       return content;
@@ -808,8 +812,17 @@ class CatVodRepository {
     }
     // parse=1：地址是播放页，用原生 WebView 嗅探真实媒体流
     final media = await _api.sniff(url, timeoutMs: 15000);
+    sourceLog(
+      'SOURCE_03_B media.sniff ${media == null || media.isEmpty ? 'fail' : 'ok'} '
+      'page.host=${Uri.tryParse(url)?.host ?? '-'} '
+      'media.host=${media == null || media.isEmpty ? '-' : (Uri.tryParse(media)?.host ?? '-')}',
+    );
     if (media == null || media.isEmpty) {
-      return content;
+      // 解析失败时不能把「播放页地址」交给 Media3：那会让播放器去拉一个 HTML 页，
+      // 最终以 `Source error` 收场，用户看不出到底是没解析还是没网。
+      throw SourcePlayException(
+        '这条线路需要解析，但自动解析没有取到播放地址（${Uri.tryParse(url)?.host ?? '未知站点'}），先换一条线路试试。',
+      );
     }
     await _probePlayable(media);
     return content.withResolvedUrl(media);

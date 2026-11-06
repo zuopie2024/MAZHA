@@ -87,6 +87,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   int _savedPositionMs = -1;
   int _savedDurationMs = -1;
   bool _dupLogged = false;
+  bool _notReadyLogged = false;
   Duration? _seekPreview;
   Duration _mediaDuration = Duration.zero;
   Timer? _hideTimer;
@@ -304,6 +305,19 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     if (last == null || now.difference(last) >= const Duration(seconds: 5)) {
       final int posMs = s.position.inMilliseconds;
       final int durMs = s.duration.inMilliseconds;
+      // 位置还停在 0（未真正起播/未就绪）不落库：否则 prepare 失败或刚起播时
+      // 会写出一条「00:00 / 00:00」的无效记录，还会把该片原有的有效进度覆盖掉。
+      if (posMs <= 0) {
+        if (!_notReadyLogged) {
+          _notReadyLogged = true;
+          sourceLog(
+            'SOURCE_03_B history.skip reason=pos-zero '
+            'site=${widget.siteKey} ep.len=${widget.episodeId.length} '
+            'pos=$posMs dur=$durMs',
+          );
+        }
+        return;
+      }
       final bool changed = posMs != _savedPositionMs || durMs != _savedDurationMs;
       // 暂停/缓冲时位置不动：同一位置只留一次 dup 痕迹，之后不再重复落库。
       if (!changed && _dupLogged) {

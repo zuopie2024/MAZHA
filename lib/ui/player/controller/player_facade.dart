@@ -77,6 +77,10 @@ class VideoPlayerFacade implements PlayerFacade {
     }
     final VideoPlayerController c = VideoPlayerController.networkUrl(Uri.parse(url), httpHeaders: headers);
     _controller = c;
+    sourceLog(
+      'SOURCE_03_B header.datasource n=${headers.length} '
+      'keys=${headers.keys.join('|')} host=${Uri.tryParse(url)?.host ?? '-'}',
+    );
     // 唯一监听点：controller → snapshot。UI 侧不再各自 addListener。
     c.addListener(_onValue);
     try {

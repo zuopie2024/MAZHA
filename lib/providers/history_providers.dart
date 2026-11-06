@@ -173,6 +173,15 @@ class WatchHistoryNotifier extends Notifier<List<WatchRecord>> {
 
   /// 播放过程中每 5 秒调一次：同一集就更新进度，不同集就插到最前面。
   Future<void> upsert(WatchRecord record) async {
+    // 兜底：没有时长也没有位置的记录没有信息量，写进去只会污染历史，
+    // 还会把同一条目的有效进度覆盖掉。这里直接丢弃并留痕。
+    if (record.durationMs <= 0 && record.positionMs <= 0) {
+      sourceLog(
+        'SOURCE_03_B history.preserve site=${record.siteKey} vod=${record.vodId} '
+        'flag=${record.flag} pos=${record.positionMs} dur=${record.durationMs}',
+      );
+      return;
+    }
     sourceLog(
       'SOURCE_03_B history.write site=${record.siteKey} vod=${record.vodId} '
       'flag=${record.flag} ep.len=${record.episodeUrl.length} '
