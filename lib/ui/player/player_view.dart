@@ -128,11 +128,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     ({String siteKey, String flag, String id}) query,
   ) async {
     debugPrint('QUARK auth open pwdId=${need.pwdId} fid=${need.fid}');
-    final bool? ok = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (BuildContext ctx) => const QuarkTvLoginView(embedded: true),
-      ),
-    );
+    final bool? ok = await showQuarkTvLogin(context);
     if (!mounted) {
       return;
     }
