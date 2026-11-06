@@ -727,6 +727,11 @@ class CatVodRepository {
             await QuarkWebApi.instance.listShare(pwdId, stoken);
         if (files.isNotEmpty) {
           debugPrint('QUARK share $pwdId files=${files.length} first=${files.first.name}');
+          sourceLog(
+            'SOURCE_03_B pan.share.extract src=web pwdId.len=${pwdId.length} '
+            'passcode.len=${passcode.length} files=${files.length} '
+            'first.name=${files.first.name}',
+          );
           final List<Episode> eps = <Episode>[
             for (final ({String fid, String name, int size}) f in files)
               Episode(name: '[${_sizeText(f.size)}] ${f.name}', url: 'quark://$pwdId/${f.fid}'),
@@ -880,6 +885,10 @@ class CatVodRepository {
     final String pwdId = body.substring(0, slash);
     final String fid = body.substring(slash + 1);
     debugPrint('QUARK play begin pwdId=$pwdId fid=$fid tv=${QuarkCredential.isLoggedIn}');
+    sourceLog(
+      'SOURCE_03_B pan.play.begin pwdId.len=${pwdId.length} fid.len=${fid.length} '
+      'tv=${QuarkCredential.isLoggedIn}',
+    );
     try {
       // 1) 先用原生 TV token 直取播放地址（文件若已在本人网盘，这一步就够了）。
       final Map<dynamic, dynamic>? direct = await quarkTvApi.playUrl(fid);      final String url0 = (direct?['url'] as String?) ?? '';
@@ -906,6 +915,11 @@ class CatVodRepository {
       debugPrint('QUARK play fid-save ok=${saved?['ok']} '
           'needLogin=${saved?['needLogin']} url.len=${url1.length} '
           'name=${saved?['name']} msg=${saved?['message']}');
+      sourceLog(
+        'SOURCE_03_B pan.share.save.status ok=${saved?['ok']} '
+        'needLogin=${saved?['needLogin']} url.len=${url1.length} '
+        'name=${saved?['name']} msg=${saved?['message']}',
+      );
       if (url1.isNotEmpty) {
         return PlayerContent(
           parse: 0,
