@@ -7,6 +7,7 @@ import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/loading.dart';
+import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
 import 'package:m3_catvod/ui/player/player_view.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
@@ -27,6 +28,47 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
   List<Map<String, dynamic>> _files = const <Map<String, dynamic>>[];
   bool _loading = true;
   String? _error;
+
+  /// 防止连点开出多个授权会话。
+  bool _authing = false;
+
+  /// 主动重新授权：始终可见，不依赖播放失败 / needLogin / 转存返回值。
+  ///
+  /// 只打开现有原生二维码页（`QuarkTvLoginView`），复用它的
+  /// `startAuth → poll → exchange → 保存凭据` 全链路。
+  /// **打开、取消、失败都不碰旧凭据**：凭据只在 `exchange` 成功后由
+  /// `QuarkTvAuth.save(K_AT/K_RT)` 覆盖写入。
+  Future<void> _reauthorize() async {
+    if (_authing) {
+      return;
+    }
+    Haptics.tap();
+    setState(() => _authing = true);
+    try {
+      final bool? ok = await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
+          builder: (BuildContext ctx) => const QuarkTvLoginView(embedded: true),
+        ),
+      );
+      if (!mounted) {
+        return;
+      }
+      if (ok == true) {
+        // 新凭据已写入：刷新账号信息与目录，页面立刻反映新账号。
+        await ref.read(quarkTvStatusProvider.notifier).reload();
+        await _load();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('已重新授权，账号信息已刷新')),
+          );
+        }
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _authing = false);
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -107,6 +149,67 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
     return '${v.toStringAsFixed(i == 0 ? 0 : 1)}${u[i]}';
   }
 
+  /// 账号管理区：当前账号、登录状态、以及**始终可见**的「重新授权」。
+  Widget _accountHeader(ColorScheme cs) {
+    final QuarkTvStatus st = ref.watch(quarkTvStatusProvider);
+    final String line = st.loggedIn
+        ? (st.space.isEmpty ? '已登录' : '已登录 · 空间 ${st.space}')
+        : '未登录（可点右侧重新授权）';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: SurfaceLevel.card.colorOf(cs),
+          borderRadius: AppRadius.lg,
+        ),
+        child: Row(
+          children: <Widget>[
+            GlyphIcon(AppGlyphs.account, size: 20, color: cs.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    st.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    line,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            if (_authing)
+              const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else
+              FilledButton.tonal(
+                onPressed: _reauthorize,
+                child: const Text('重新授权'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme cs = context.colorScheme;
@@ -128,7 +231,11 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
           ),
         ],
       ),
-      body: _loading
+      body: Column(
+        children: <Widget>[
+          _accountHeader(cs),
+          Expanded(
+            child: _loading
           ? const Center(child: CommonCircleLoading())
           : _error != null
               ? Center(
@@ -193,6 +300,9 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
                         );
                       },
                     ),
+          ),
+        ],
+      ),
     );
   }
 }
