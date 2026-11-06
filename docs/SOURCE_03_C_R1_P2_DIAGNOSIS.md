@@ -93,8 +93,18 @@ PlayerView → playerProvider → CatVodRepository.player()
 
 ## 七、结论
 
+
 - 本轮**不具备**达成「墙钟 120 s 且媒体时间增长 120 s」的客观条件：实测吞吐比所需码率低约 20 倍。
 - 应用侧播放链路（直链 → Header → Media3 → 进度写入 → 续播）**没有发现缺陷**。
 - 建议把 P2 标为 **PARTIAL（外部 CDN/网络吞吐限制）**，并在后续阶段决定是否投入方案 C。
 
 未修改任何播放行为；本轮只新增两条只读诊断日志（`media3.buffered`、`pan.url.result`）。
+
+## 八、映匣机制能否解释本问题（对照结论）
+
+参考 `docs/YINGXIA_CLOUD_DRIVE_REFERENCE_AUDIT.md`（同批交付）：
+
+- 映匣 `Sources/TVCore/CloudStreams.swift` 的注释直接写了动因：「drives throttle each connection」，并用 `chunkSize = 2 MB`、`parallel = 6`、`cacheChunks = 24` 的分块并发绕开单连接限速 —— 与本轮实测「单连接约 40 KB/s、约 0.05× 实时」的画像吻合，**属于高度吻合的旁证**。
+- 但映匣的 `CloudDriveBridge.directMedia` 那一套（2 字节 Range 探针 + 抓上游 URL + 去插件代理）**对本项目不适用**：我们的夸克路径本来就是原生取 CDN 直链，没有插件代理层可去。
+- 因此：映匣能解释「为什么单连接这么慢、为什么多连接值得试」，**不能**直接说明「应用侧有 bug」。P2 仍按外部吞吐限制判 PARTIAL。
+- 三个必须先补的实测（P3 候选，本轮未做）：`curl -r 0-1` 是否 `206 + Content-Range`、1/4/8 路并发吞吐对比、Media3 播放时的原始 Range 请求。
