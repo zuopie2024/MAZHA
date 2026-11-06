@@ -65,5 +65,8 @@ flutter:
 # 鏈満娌℃湁 CMake/NDK 缂栬瘧閾撅紝jni 鎻掍欢锛坧ath_provider_android / shared_preferences_android
 # pin android plugins without jni
 dependency_overrides:
+  # P3.6-A 诊断分支专用：本地 fork 的 video_player_android（验完即删）。
+  video_player_android:
+    path: third_party/video_player_android
   path_provider_android: 2.2.23
   shared_preferences_android: 2.4.28
