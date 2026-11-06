@@ -53,3 +53,48 @@
 3. 之后再开 P2（缓冲诊断：Range/Content-Length/bufferedPosition/playbackState 采样），本轮不动播放器架构。
 
 按纪律停在 R1-2，未进入 P2，也未进入 SOURCE-03-D。
+
+## 六、R1-2 真机验收（授权完成后补跑）
+
+授权态确认：`我的 → 夸克网盘` 行显示账号 `LIANGMINGQI`（非「未登录」），未重新扫码、未清凭据、未改代码。
+
+### 同一文件四入口的续播证据（fid `880e4181d10b41e2a276f7d2acb270ad`）
+
+四段时间点的 `media3.position` 全部落在 `4302`：
+
+```
+13:35:11  A 详情页起播，最后一次保存 pos=4302 dur=9120834
+13:36:38  B 网盘入口打开同一文件 → media3.position pos=4302（读 A 的进度）
+13:39:11  C 再回详情页 → media3.position pos=4302（读 B 的进度）
+13:41:42  D force-stop 冷启动后详情页 → media3.position pos=4302（跨进程仍可续播）
+```
+
+对应写入行（每次 site 字段在 `玩偶` / `quark` 之间切换，但 `vod=quarkown://880e…` 与 fid 一致，键归一后只有一条记录）：
+
+```
+13:35:11 history.write site=玩偶 vod=quarkown://880e… pos=4302
+13:36:38 history.write site=quark  vod=quarkown://880e… pos=4302
+13:39:11 history.write site=玩偶 vod=quarkown://880e… pos=4302
+13:41:42 history.write site=玩偶 vod=quarkown://880e… pos=4302
+```
+
+### E：历史列表核对
+
+`R1_E_history.png`：记录页只有**一条**「杀戮屋 · [7.3GB] Killhouse.2026.1080p.双语字幕(1).mp4」，`00:04 / 2:32:00`。
+未出现详情页/网盘页两条平行记录，也未出现 `00:00` 记录。
+
+### 矩阵
+
+| 项 | 结论 | 说明 |
+| --- | --- | --- |
+| 授权确认 | **PASS** | 账号 `LIANGMINGQI`，未重新生成二维码、未清凭据 |
+| A 详情页起播 | **PARTIAL** | 播放会话 78 s、写入 `pos=4302`；但媒体时间仅 4.3 s（Quark CDN 缓冲，属 P2 待解决），不满足「媒体时间 ≥60 s」的硬口径 |
+| B 网盘入口读 A | **PASS** | `pos=4302` 直接续播 |
+| C 详情页读 B | **PASS** | `pos=4302` |
+| D 冷启动续播 | **PASS** | force-stop 后仍 `pos=4302` |
+| E 记录唯一 + 来源保留 | **PASS** | 列表单条；`siteKey` 保留 `玩偶`（网盘入口的 `quark` 未覆盖来源） |
+| 零进度不覆盖 | **PASS** | `history.preserve` / `history.skip` 逻辑沿用，本轮未出现 0 覆盖 |
+
+### 旁证问题（不属本轮范围）
+
+同一个韩剧分集在网盘里存在两份（`나를 사랑한 스파이 -HU-EP12.mkv` 与 `-HU-EP12(1).mkv`，各 847.1 MB），说明历史上确有重复转存落盘 —— 记入 P5 待核查，本轮未做任何删除。
