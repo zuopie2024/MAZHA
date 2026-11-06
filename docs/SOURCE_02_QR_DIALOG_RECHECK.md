@@ -204,3 +204,89 @@
 | 代码改动 | 无 |
 
 工作区 clean；本轮仅更新本文档。
+
+---
+
+# 九、SOURCE-02-E-R3 诊断构建结果：**预期不符，已按纪律停止实施**
+
+实施前：HEAD `6359011`、分支 `main`、工作区 clean；`showQuarkTvLogin` / `showGeneralDialog` / `showModalBottomSheet` / `_buildCard` 均按批准范围检查完毕；未触碰任何凭据。
+
+## 9.1 临时诊断代码（已移除，未提交）
+
+- `_buildCard` 开头：`debugPrint('QUARK card ctx brightness=… surface=… sch=…')`
+- `showQuarkTvLogin` 入口：`debugPrint('QUARK auth entry brightness=… platform=… surface=…')`
+
+两次诊断构建（`--split-per-abi`，`adb install -r` 成功）后，诊断代码已从工作区移除，`git status` 为空。
+
+## 9.2 实际日志
+
+**系统浅色（`cmd uimode night no`）**
+
+```
+QUARK auth entry brightness=Brightness.light surface=fffef7ff
+QUARK card ctx   brightness=Brightness.light surface=fffef7ff sch=ffece6f0
+startAuth ok qr.len=4824 qt.len=32
+```
+
+**系统深色（`cmd uimode night yes`，force-stop 后重启）**
+
+```
+QUARK auth entry brightness=Brightness.light platform=Brightness.dark surface=fffef7ff
+QUARK card ctx   brightness=Brightness.light surface=fffef7ff sch=ffece6f0
+```
+
+## 9.3 结论：不是弹窗没继承，是入口本身就没拿到深色主题
+
+关键对比：
+
+| 事实 | 数值 |
+| --- | --- |
+| 平台亮度 | `Brightness.dark` |
+| 调用入口 `Theme.of(context).brightness` | `Brightness.light` |
+| 弹窗内 `Theme.of(context).brightness` | `Brightness.light` |
+| 入口 `surface` / 卡片 `surface` | `fffef7ff`（**两者完全相同**） |
+| 卡片 `surfaceContainerHigh` | `ffece6f0`（light 令牌） |
+
+入口与弹窗的 Theme **逐值相等**，说明 `showGeneralDialog` 的子树继承是正常的，不存在「dialog 丢 Theme」。真正的问题是：**系统切到深色后，应用 MaterialApp 仍在用 light theme**。
+
+同一时刻的渲染却是深色，像素采样对照（同一点位，两次截图）：
+
+| 采样点 | night=yes | night=no |
+| --- | --- | --- |
+| (200,1300) | Y = 20 | Y = 246 |
+| (1700,300) | Y = 56 | Y = 217 |
+| (150,400) | Y = 99 | Y = 162 |
+
+即：**画面跟着系统变暗了，但 Flutter 的 Theme 仍是 light**。这说明深色观感来自另一层（候选：`ThemeCrossFade` 的旧主题快照叠加、`SurfaceLevel` 自己的取色、或 Android 侧对窗口的强制深色），而不是 `ThemeData`。授权卡片「不变色」只是这个全局现象的一个表现——它忠实地跟随了（错误的）light theme。
+
+## 9.4 未实施批准的修复，原因
+
+批准方案的前提是「弹窗子树拿到的 Theme 与调用入口不一致」。实测两者**完全一致**，所以：
+- 在 `pageBuilder` 外层包 `Theme(data: entryTheme)`：零效果（entry 本身是 light）。
+- 改 `useRootNavigator: false`：不影响取色（当前已证明 dialog 继承正常）。
+
+按本轮要求「如果诊断结果与预期不符，停止实施，先报告实际原因」，**本轮未做任何生产代码修改**。
+
+## 9.5 下一步建议（等批准，一条探针即可钉死）
+
+1. 在 `ThemeCrossFade` 里临时打印 `_snapshot != null`，以及 `Theme.of(context).brightness`：判断是不是旧主题快照压在上面导致「看着是深色、主题是浅色」。
+2. 同时在 `AppShell` 根部打印 `Theme.of(context).brightness` 与 `MediaQuery.platformBrightnessOf`：确认 MaterialApp 是否真的没有响应 `platformBrightness`。
+3. 若确认是 `themeMode` 解析问题，最小修法是 `app.dart` 里让 `themeMode` 在 `system` 时直接映射到 `platformBrightness`（1 处判断）；若确认是 `ThemeCrossFade` 快照，最小修法是快照不参与常驻绘制（仅过渡期显示）。
+
+这两条都属全局主题域，超出本轮「仅修授权弹窗」的批准范围，因此不动。
+
+## 9.6 R3 验收矩阵
+
+| 项目 | 结果 |
+| --- | --- |
+| 诊断构建（浅色） | PASS（entry=card=light） |
+| 诊断构建（深色） | PASS（platform=dark，entry=card=light） |
+| 「弹窗继承异常」假设 | **否证** |
+| 主题未跟随系统 | 已证实（Flutter 层） |
+| 批准的修复方案 | 未实施（前提不成立） |
+| 生产代码改动 | 无 |
+| 工作区 | clean |
+
+APK 未重新构建（工作区无代码改动）；设备上当前安装的是诊断构建，功能与 `7232eed` 一致，仅多两行日志。
+
+停止，等待审核。
