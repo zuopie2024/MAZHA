@@ -66,6 +66,8 @@ class MineView extends ConsumerWidget {
           label: '夸克网盘',
           trailing: ref.watch(quarkTvStatusProvider).label,
           onTap: () => _openQuark(context, ref),
+          actionLabel: '重新授权',
+          onAction: () => _reauthorize(context, ref),
         ),
         const SizedBox(height: 10),
         _Row(
@@ -146,37 +148,42 @@ class MineView extends ConsumerWidget {
     );
   }
 
+  /// 防止连点开出多个授权会话（ConsumerWidget 无 State，用类级标记）。
+  static bool _authing = false;
+
+  /// 主动重新授权：与「进入网盘」彻底解耦，登录与否都能点。
+  ///
+  /// 只打开现有 `QuarkTvLoginView`；取消/失败都不碰任何凭据，
+  /// 凭据仅在 `exchange` 成功后由原生侧覆盖写入。
+  Future<void> _reauthorize(BuildContext context, WidgetRef ref) async {
+    if (_authing) {
+      return;
+    }
+    Haptics.tap();
+    _authing = true;
+    try {
+      final bool? ok = await showQuarkTvLogin(context);
+      await ref.read(quarkTvStatusProvider.notifier).reload();
+      if (ok == true && context.mounted) {
+        Haptics.success();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('已重新授权，账号信息已刷新')),
+        );
+      }
+    } finally {
+      _authing = false;
+    }
+  }
+
   Future<void> _openQuark(BuildContext context, WidgetRef ref) async {
     Haptics.tap();
     final QuarkTvStatus st = ref.read(quarkTvStatusProvider);
     if (st.loggedIn) {
-      // 已登录：直接进网盘文件列表（真实文件），长按可退出登录。
+      // 只负责导航：退出登录已下沉到网盘页内的独立操作（带二次确认）。
       await Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => const QuarkDriveView()),
       );
-      await showDialog<void>(
-        context: context,
-        builder: (BuildContext ctx) => AlertDialog(
-          title: const Text('夸克网盘'),
-          content: Text('已登录：${st.nickname.isEmpty ? '夸克用户' : st.nickname}'),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () async {
-                await quarkTvApi.logout();
-                await ref.read(quarkTvStatusProvider.notifier).reload();
-                if (ctx.mounted) {
-                  Navigator.of(ctx).pop();
-                }
-              },
-              child: const Text('退出登录'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('关闭'),
-            ),
-          ],
-        ),
-      );
+      await ref.read(quarkTvStatusProvider.notifier).reload();
       return;
     }
     final bool? ok = await showQuarkTvLogin(context);
@@ -348,12 +355,18 @@ class _Row extends StatelessWidget {
     required this.label,
     this.trailing = '',
     this.onTap,
+    this.actionLabel,
+    this.onAction,
   });
 
   final Glyph glyph;
   final String label;
   final String trailing;
   final VoidCallback? onTap;
+
+  /// 行尾的次要动作（如「重新授权」）：始终可见、与 onTap 互不干扰。
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -386,6 +399,18 @@ class _Row extends StatelessWidget {
                 trailing,
                 style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
               ),
+            if (actionLabel != null) ...<Widget>[
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: onAction,
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  minimumSize: const Size(0, 34),
+                ),
+                child: Text(actionLabel!, style: const TextStyle(fontSize: 12)),
+              ),
+            ],
             const SizedBox(width: 6),
             GlyphIcon(
               AppGlyphs.chevronForward,

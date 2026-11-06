@@ -210,6 +210,44 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
     );
   }
 
+  /// 退出登录：页面内独立操作 + 二次确认，绝不与导航/授权/取消绑定。
+  /// 只清 `quark_tv_auth` 里的 TV OAuth 凭据（原生 `logout()`），
+  /// **不动网页 Cookie `quark`**。
+  Future<void> _logoutConfirm() async {
+    Haptics.tap();
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: const Text('退出夸克 TV 授权？'),
+        content: const Text(
+          '将退出本机的夸克 TV OAuth 账号（扫码授权凭据）。\n'
+          '网页会话 Cookie 不会被删除，网盘目录仍可读取。\n'
+          '下次播放走夸克线路时需要重新扫码授权。',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('确认退出'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) {
+      return;
+    }
+    await quarkTvApi.logout();
+    await ref.read(quarkTvStatusProvider.notifier).reload();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('已退出夸克 TV 授权')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme cs = context.colorScheme;
@@ -228,6 +266,10 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
               _load();
             },
             icon: const GlyphIcon(AppGlyphs.refresh, size: 20),
+          ),
+          TextButton(
+            onPressed: _logoutConfirm,
+            child: const Text('退出登录'),
           ),
         ],
       ),
