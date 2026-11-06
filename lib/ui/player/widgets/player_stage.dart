@@ -305,6 +305,14 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     if (last == null || now.difference(last) >= const Duration(seconds: 5)) {
       final int posMs = s.position.inMilliseconds;
       final int durMs = s.duration.inMilliseconds;
+      // P2 诊断：把缓冲水位与缓冲态一起落盘，用来区分「下载不够快」和
+      // 「下好了但没消费」。只读快照，不影响播放行为。
+      final PlayerSnapshot vs = _facade.snapshot.value;
+      sourceLog(
+        'SOURCE_03_B media3.buffered pos=$posMs '
+        'buf=${vs.bufferedPosition.inMilliseconds} dur=$durMs '
+        'buffering=${vs.isBuffering} playing=${vs.isPlaying}',
+      );
       // 位置还停在 0（未真正起播/未就绪）不落库：否则 prepare 失败或刚起播时
       // 会写出一条「00:00 / 00:00」的无效记录，还会把该片原有的有效进度覆盖掉。
       if (posMs <= 0) {

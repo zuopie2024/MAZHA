@@ -909,9 +909,16 @@ class CatVodRepository {
       }
       // 1.5) 直取不到但网页会话可用：按分享内 fid 精确转存那一集，再取直链。
       //      站点给的 fid 就是真实 episodeId，比「关键字 + 序号」稳。
+      final Stopwatch saveWatch = Stopwatch()..start();
       final Map<dynamic, dynamic>? saved =
           await quarkTvApi.saveSharePlayByFid(pwdId, fid);
+      saveWatch.stop();
       final String url1 = (saved?['url'] as String?) ?? '';
+      sourceLog(
+        'SOURCE_03_B pan.url.result ok=${saved?['ok']} url.len=${url1.length} '
+        'elapsedMs=${saveWatch.elapsedMilliseconds} '
+        'host=${Uri.tryParse(url1)?.host ?? ''}',
+      );
       debugPrint('QUARK play fid-save ok=${saved?['ok']} '
           'needLogin=${saved?['needLogin']} url.len=${url1.length} '
           'name=${saved?['name']} msg=${saved?['message']}');
