@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:video_player/video_player.dart';
 
+import 'package:m3_catvod/diag/diag_log.dart';
+
 import 'player_snapshot.dart';
 
 /// 画面比例档位（UI-2C-1：从 stage 本地状态收敛到 facade 的唯一入口）。
@@ -79,8 +81,13 @@ class VideoPlayerFacade implements PlayerFacade {
     c.addListener(_onValue);
     try {
       await c.initialize();
+      sourceLog(
+        'SOURCE_03_B media3.prepare ok host=${Uri.tryParse(url)?.host ?? '-'} '
+        'hdr=${headers.length}',
+      );
       _onValue();
     } catch (error, stack) {
+      sourceLog('SOURCE_03_B media3.prepare failed: $error');
       debugPrint('PLAYER init failed: $error');
       debugPrint('PLAYER init detail $stack');
       // UI-2B-1：优先保留 controller 给出的真实原因（如 `Source error`），

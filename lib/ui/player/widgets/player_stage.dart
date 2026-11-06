@@ -287,6 +287,12 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     final String errorText = s.errorDescription;
     if (phase != _phase || errorText != _errorText) {
       debugPrint('PLAYER phase ${_phase.name} -> ${phase.name} err=${errorText.isEmpty ? '-' : errorText}');
+      if (phase == PlayerPhase.playing && _phase != PlayerPhase.playing) {
+        sourceLog(
+          'SOURCE_03_B media3.ready pos=${s.position.inMilliseconds} '
+          'dur=${s.duration.inMilliseconds}',
+        );
+      }
       setState(() {
         _phase = phase;
         _errorText = errorText;
@@ -308,6 +314,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       debugPrint(
         'PLAYER save pos=$posMs dur=$durMs${changed ? '' : ' dup=true'}',
       );
+      if (changed) {
+        sourceLog('SOURCE_03_B media3.position pos=$posMs dur=$durMs');
+      }
       if (!changed) {
         return;
       }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 一条观看记录：够用来「继续看 + 回到那一集」。
@@ -101,6 +102,7 @@ class WatchHistoryNotifier extends Notifier<List<WatchRecord>> {
   List<WatchRecord> build() => const [];
 
   Future<void> load() async {
+    sourceLog('SOURCE_03_B history.read begin');
     _prefs = await SharedPreferences.getInstance();
     final raw = _prefs?.getString(_key);
     _loaded = true;
@@ -171,6 +173,11 @@ class WatchHistoryNotifier extends Notifier<List<WatchRecord>> {
 
   /// 播放过程中每 5 秒调一次：同一集就更新进度，不同集就插到最前面。
   Future<void> upsert(WatchRecord record) async {
+    sourceLog(
+      'SOURCE_03_B history.write site=${record.siteKey} vod=${record.vodId} '
+      'flag=${record.flag} ep.len=${record.episodeUrl.length} '
+      'pos=${record.positionMs} dur=${record.durationMs}',
+    );
     final list = [...state];
     final index = list.indexWhere((item) => item.key == record.key);
     if (index >= 0) {

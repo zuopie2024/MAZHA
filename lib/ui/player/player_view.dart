@@ -9,6 +9,7 @@ import 'package:m3_catvod/catvod/catvod_repository.dart' show QuarkAuthRequired;
 import 'package:m3_catvod/catvod/route_context.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_bridge.dart';
+import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_entry.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_hub.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_models.dart';

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
 
 import 'package:m3_catvod/common/idna.dart';
+import 'package:m3_catvod/diag/diag_log.dart';
 
 import 'package:dio/dio.dart';
 import 'package:m3_catvod/catvod/catvod_api.dart';
@@ -126,6 +127,10 @@ class CatVodRepository {
 
   /// 解析用户输入，返回配置与耗时（毫秒）。
   Future<ParsedConfig> parse(String input) async {
+    sourceLog(
+      'SOURCE_03_B subscription.read len=${input.length} '
+      'kind=${input.startsWith('http') ? 'url' : 'inline'}',
+    );
     final watch = Stopwatch()..start();
     final raw = input.trim();
     if (raw.isEmpty) {
@@ -181,6 +186,10 @@ class CatVodRepository {
 
   /// 把配置交给内核，返回可用站点数。spider jar 由内核下载 + DexClassLoader 加载。
   Future<int> applyConfig(TvBoxConfig config) async {
+    sourceLog(
+      'SOURCE_03_B site.initialize sites=${config.sites.length} '
+      'lives=${config.lives.length} parses=${config.parses.length}',
+    );
     _sites
       ..clear()
       ..addEntries(config.sites.map((site) => MapEntry(site.key, site)));
@@ -266,6 +275,7 @@ class CatVodRepository {
       _activeSiteKey = siteKey;
       unawaited(_store().then((SiteRouteStore? s) => s?.saveSelected(siteKey)));
     }
+    sourceLog('SOURCE_03_B site.${stage.toLowerCase()} site=$siteKey');
     try {
       final SiteRouteInfo? route = await _routeClient.observe(siteKey, stage);
       if (route != null) {
@@ -783,6 +793,11 @@ class CatVodRepository {
       ),
     );
     final url = content.url.isNotEmpty ? content.url : content.playUrl;
+    sourceLog(
+      'SOURCE_03_B media.resolve site=$siteKey flag=$flag parse=${content.parse} '
+      'hdr=${content.header.length} url.host=${Uri.tryParse(url)?.host ?? '-'} '
+      'url.len=${url.length}',
+    );
     if (content.parse == 0 || url.isEmpty) {
       await _probePlayable(url);
       return content;
