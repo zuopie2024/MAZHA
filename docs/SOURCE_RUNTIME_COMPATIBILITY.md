@@ -101,3 +101,58 @@ jar 资产：`assets/spiders/fallback.jar` 670 KB、`gao.jar` 261 KB、`kernel-t
 - 每个内置 jar 实际包含哪些 spider 类、能否实例化：**NOT_TESTED**（需执行阶段用 `spiderLoaderOf` + 反射枚举）。
 - JS 站数量与分布：**NOT_TESTED**（缺站点明细）。
 - 直播 6 条的具体数据源：**NOT_TESTED**。
+
+## 10. 执行阶段实测（2026-11-09，基线 `3be2778`）
+
+### 10.1 真实调用链（含探针）
+
+```
+Flutter: CatVodApi.init/subscription → MethodChannel('com.m3catvod/catvod')
+  → CatVodBridge (android/app/src/main/kotlin/com/m3catvod/CatVodBridge.kt)
+    → CatVodEngine.get() 单例 (android/catvod/src/main/java/com/m3catvod/catvod/CatVodEngine.java)
+       ├─ installSpiderJar(config.spider)     ← P0 缺陷：整串 URL 含 ;md5; → 404
+       ├─ installFallbackJar()  assets/spiders/fallback.jar (685,819 B)
+       ├─ installGaoJar()       assets/spiders/gao.jar       (266,777 B)
+       ├─ loadClass(csp_X) → 宿主 classpath → dexLoader → gaoLoader → fallbackLoader
+       │                     （:938-959 多候选：X / X+Guard / csp_X）
+       └─ probeSites()  :309  homeContent 8 s → detailContent 8 s（玩偶 + playerContent 12 s）
+```
+
+### 10.2 jar 安装失败（实测日志）
+
+```
+W M3CatVod: spider jar failed: https://xiuxiu-pro-new.meitudata.com/posters/937f5abf…jpg;md5;9d5f341a…
+  -> java.io.IOException: HTTP 404
+```
+
+- 原因：`installSpiderJar` 未解析 `;md5;<hash>`，`new URL()` 把后缀算进路径；方法内也没有 md5 校验。
+- 结果：`dexLoader == null`，异常栈里的 `DexPathList` 只剩 `fallback-spider.jar`。
+- 交叉验证：去掉后缀请求同一 URL → HTTP 200，Content-Length 1,411,181。
+- 设备残留 `spider.jar` 1,399,753 B / md5 `10e816e12a91e021ca809ca07f58762d`（≠ 配置声明的 `9d5f341a…`），属历史文件，不被当前流程更新。
+
+### 10.3 订阅 jar 结构（加固壳）
+
+| 条目 | 大小 |
+| --- | --- |
+| `classes.dex` | 36,972 B |
+| `assets/ftyguard_v7.so` | 81,520 B |
+| `assets/ftyguard_v8.so` | 102,440 B |
+| `assets/ftyshinidie.guard` | 1,279,849 B |
+
+- dex 内含 52 个 `com/github/catvod/spider/*` 类，**均无 `csp_` 前缀**（`AppSxGuard`、`AllliveGuard`、`BiliGuard`、`BpanSoGuard`、`AiDjGuard` …）。
+- 说明类名解析（剥前缀 + 多候选）不是缺陷来源；缺的是"把 jar 装上"。
+
+### 10.4 类别名与回退
+
+日志示例：`ALIAS com.github.catvod.spider.WoGG -> com.github.catvod.spider.Wogg (gao)`。
+→ 玩偶这类站点走的是 `gao.jar` 里的非加固实现，因此在 jar 未加载的情况下仍能工作，这也解释了"24 站能实例化"的分布。
+
+### 10.5 运行时层结论
+
+| 层 | 状态 | 证据 |
+| --- | --- | --- |
+| DexClassLoader / jar 安装 | **FAIL（公共）** | 上述 404 行；17 站缺类 |
+| 类名解析（csp_ 前缀/别名） | PASS | `:938-959` 多候选 + ALIAS 日志 |
+| QuickJS 宿主 `pd/pdfh/pdfa/pdfl` | NOT_TESTED | 3 条 JS 源未进探针 |
+| 超时与隔离 | PARTIAL | 每站 8 s 硬超时生效（4 站按预期超时），但无并发编排 |
+| fallback/gao 覆盖 | PARTIAL | 覆盖 24 站可实例化，其中 20 站首页为空 |

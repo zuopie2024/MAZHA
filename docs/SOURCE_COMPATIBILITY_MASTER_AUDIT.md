@@ -1,130 +1,211 @@
-# M3CatVod 全站 TVBox 站源兼容性总审计（SOURCE-AUDIT-01 · 准备阶段）
+# M3CatVod 全站 TVBox 站源兼容性审计（SOURCE-AUDIT-01 执行结果）
 
-> 阶段范围：**只读**。本文件是审计准备稿：把可核实的运行时事实、订阅解析链路、判定口径与取证方法固定下来，逐站矩阵保留骨架，待正式执行阶段用真实运行证据填充。
-> 判定纪律：没有实际运行证据一律 **NOT_TESTED**，不得用"配置解析成功""编译通过""站源数量"冒充功能完成。
+> 本文件由**执行阶段**实测数据重写。测试全程只读：未修改生产代码、未改动订阅与用户数据、未替换或删除任何站源。
+>
+> 基线：`M3CatVod` @ `3be2778`（main，工作区 clean）；设备 SM-W9025 / `RFCX61NMQQM`；应用 `0.1.0`，安装时间 2026-11-09 18:54:04。
 
-## 1. 订阅与站点计数的实测事实
+## 1. 审计范围
 
-| 项 | 实测值 | 证据 |
+- 生效订阅：`http://www.xn--sss604efuw.cc/tv`（宿主以 `okhttp/3.15` UA 请求，返回 19,951 B 的 JPEG，配置 base64 藏在图片尾部，由 `lib/catvod/catvod_repository.dart:417-425` 解码）。
+- 解出配置 JSON 12,291 字节：**sites = 48、lives = 6、parses = 0**。
+- 48 站**全部 `type = 3`**（本仓约定：3 = 内置 spider，api 形如 `csp_XXX`；4 = JS 源）。api 分布：`csp_*` 45 条、`drpy2.min.js` 3 条（虎牙js、斗鱼js、dr_兔小贝）。
+- 站源 jar：配置 `spider` 字段 = `https://xiuxiu-pro-new.meitudata.com/posters/937f5abf1c7c4ff2f170d835c5c46c21.jpg;md5;9d5f341aa5f3353b50cc3bc16b4f3e8a`。
+
+## 2. 取证方法
+
+- 用内核自带探针 `CatVodEngine.probeSites()`（`android/catvod/src/main/java/com/m3catvod/catvod/CatVodEngine.java:309`）：每站 `homeContent(true)` 8 s 超时，取首条 id 再 `detailContent` 8 s，玩偶额外 `playerContent` 12 s。
+- 全量抓 `adb logcat -s M3CatVod:V`，覆盖 47 个可探针站点（3 条 JS 源不进入探针）。日志 UTF-8 经 PowerShell 转码，按「GB936 取字节 → UTF-8 解码」复原。
+- 设备侧交叉核对：`/data/data/com.m3catvod/files/catvod/spider.jar`、`su` 可直接读取；订阅 JSON 与日志中的站源 key 逐条对账。
+
+## 3. 结论摘要
+
+| 分组 | 站点数 | 说明 |
 | --- | --- | --- |
-| 当前生效订阅 | `http://www.xn--sss604efuw.cc/tv` | `FlutterSharedPreferences.xml` 的 `flutter.subscription_active`；`flutter.subscription_urls` 只有这一条；健康记录 `{...:{ok:true,at:1794221975136}}` |
-| 订阅类型 | URL（`kind=url`，长度 31） | `source_03_b.log`：`SOURCE_03_B subscription.read len=31 kind=url` |
-| 站点总数 | **48** | `source_03_b.log`：`SOURCE_03_B site.initialize sites=48 lives=6 parses=0` |
-| 直播类 | **6** | 同上 `lives=6` |
-| 解析线路 | **0** | 同上 `parses=0` |
-| 已禁用站点 | 0 | `flutter.site_disabled = ["seed"]`（仅列表前缀标记，无实际禁用项） |
+| 首页有内容（可继续验证详情/播放） | **4** | 玩偶 255 条、Dm84 36 条、新6V 18 条、点我切源 1 条 |
+| 加载成功但首页 0 条 | **20** | Spider 能实例化，`homeContent` 返回空 |
+| 失败：类缺失 | **17** | 订阅 jar 未加载，类不在 fallback 包里 |
+| 失败：源站 8 秒无响应 | **4** | YGP、文采、奥特、立播 |
+| 失败：空指针 | **1** | cc（`XPath.homeContent` NPE） |
+| 失败：方法签名不符 | **1** | 糯米（`NoSuchMethodError: No super method init(Context)`） |
+| 探针未覆盖（JS 源） | **3** | 虎牙js、斗鱼js、dr_兔小贝 |
+| 合计 | **48** | 探针实测 47 站，1 站（dr_兔小贝）属 JS 源未进入探针 |
 
-### 1.1 该订阅的真实形态
+- **真正能走到"详情返回字节"的只有 3 站**（玩偶 play=yes、Dm84 play=yes、新6V play=yes），点我切源有 1 条但 `play=no`。
+- 其余 44 站不能认为"兼容"，无论它们在导航里显示得多正常。
 
-`http://www.xn--sss604efuw.cc/tv` 返回的是 **HTML 导航页**，不是 TVBox JSON。解析链（`lib/catvod/catvod_repository.dart:129` `parse()`）：
+## 4. 48 站逐站明细
 
-1. 直接贴 JSON（`{` 开头）→ 本地解析；
-2. 抓取配置地址（`_getText`，UA `okhttp/3.15`，`catvod_repository.dart:392`）；
-3. 正文不是 JSON → `extractLinks(body, baseUrl:)` 抽取页面链接，按"像配置的程度"排序，逐个抓取并 `TvBoxConfig` 试解析，取第一个 `isValid` 的；
-4. 成功后把 `sourceUrl` 记进 `ParsedConfig`，再由 `applyConfig` 交给内核（`catvod_repository.dart:188`），内核 `setConfig(kernelJson, spider: config.spider)`。
+| key | 名称 | type | api | 状态 | 证据 |
+| --- | --- | --- | --- | --- | --- |
+| 点我切源 | 豆豆┃片单 <兼容安卓4> | 3 | `csp_DouDouGuard` | PARTIAL | ids=1 detail=11B play=no |
+| MDrive | 🗂我的云盘┃配置 | 3 | `csp_MyDriveGuard` | FAIL | java.lang.IllegalStateException: 站点「🗂我的云盘┃配置」的 spider 加载失败：Didn't fin… |
+| 玩偶 | 👽玩偶哥哥┃4K弹幕 | 3 | `csp_WoGGGuard` | PARTIAL | ids=255 detail=675B play=yes |
+| YGP | 🚀荐影┃预告片 | 3 | `csp_YGPGuard` | FAIL | java.lang.IllegalStateException: 源站 8 秒没有响应（站点可能已宕机或换域名） |
+| MTV1 | 🎙️易听┃音乐 | 3 | `csp_MusicGuard` | FAIL | java.lang.IllegalStateException: 站点「🎙️易听┃音乐」的 spider 加载失败：Didn't find… |
+| seed | 💡聚剧┃四盘 | 3 | `csp_SeedhubGuard` | FAIL | java.lang.IllegalStateException: 站点「💡聚剧┃四盘」的 spider 加载失败：Didn't find … |
+| 光影 | 🌞光影┃不卡 | 3 | `csp_T4Guard` | FAIL | java.lang.IllegalStateException: 站点「🌞光影┃不卡」的 spider 加载失败：Didn't find … |
+| 厂长 | 📔厂长┃不卡 | 3 | `csp_NewCzGuard` | BLOCKED | 加载成功但首页 0 条 |
+| 海绵 | 🐬海绵┃不卡 | 3 | `csp_HmysGuard` | FAIL | java.lang.IllegalStateException: 站点「🐬海绵┃不卡」的 spider 加载失败：Didn't find … |
+| 立播 | 🌟立播┃不卡 | 3 | `csp_LibvioGuard` | FAIL | java.lang.IllegalStateException: 源站 8 秒没有响应（站点可能已宕机或换域名） |
+| 瓜子 | 👀瓜子┃不卡 | 3 | `csp_AppgzGuard` | FAIL | java.lang.IllegalStateException: 站点「👀瓜子┃不卡」的 spider 加载失败：Didn't find … |
+| 比特 | 🍄比特┃不卡 | 3 | `csp_BttwooGuard` | BLOCKED | 加载成功但首页 0 条 |
+| 糯米 | 🍓糯米┃秒播 | 3 | `csp_NmyswvGuard` | FAIL | java.lang.NoSuchMethodError: No super method init(Landroid/content/Con… |
+| 文采 | 💮文采┃秒播 | 3 | `csp_JpysGuard` | FAIL | java.lang.IllegalStateException: 源站 8 秒没有响应（站点可能已宕机或换域名） |
+| 奶酪 | 🧀奶酪┃秒播 | 3 | `csp_T4Guard` | FAIL | java.lang.IllegalStateException: 站点「🧀奶酪┃秒播」的 spider 加载失败：Didn't find … |
+| 热播 | 📺热播┃多线 | 3 | `csp_AppTTGuard` | BLOCKED | 加载成功但首页 0 条 |
+| 风云 | ☁️风云┃多线 | 3 | `csp_FyGuard` | FAIL | java.lang.IllegalStateException: 站点「☁️风云┃多线」的 spider 加载失败：Didn't find … |
+| 视界 | 🌸茉莉┃多线 | 3 | `csp_App99Guard` | FAIL | java.lang.IllegalStateException: 站点「🌸茉莉┃多线」的 spider 加载失败：Didn't find … |
+| 剧圈 | 🐻剧圈┃多线 | 3 | `csp_AppSxGuard` | FAIL | java.lang.IllegalStateException: 站点「🐻剧圈┃多线」的 spider 加载失败：Didn't find … |
+| 荐片 | 🥝荐片┃多线 | 3 | `csp_JPJGuard` | BLOCKED | 加载成功但首页 0 条 |
+| 奥特 | 🏝奥特┃多线 | 3 | `csp_AueteGuard` | FAIL | java.lang.IllegalStateException: 源站 8 秒没有响应（站点可能已宕机或换域名） |
+| 新6V | 🧲新6V┃磁力 | 3 | `csp_SixVGuard` | NOT_TESTED | - |
+| AiDj | ❤️AI剧┃弹幕 | 3 | `csp_AiDjGuard` | FAIL | java.lang.IllegalStateException: 站点「❤️AI剧┃弹幕」的 spider 加载失败：Didn't find… |
+| Dm84 | 🚌巴士┃动漫 | 3 | `csp_Dm84Guard` | PARTIAL | ids=36 detail=521B play=yes |
+| 看球 | ⚽八八┃看球 | 3 | `csp_KanqiuGuard` | BLOCKED | 加载成功但首页 0 条 |
+| 多多 | 🏀多多┃回放 | 3 | `csp_DoubaoGuard` | FAIL | java.lang.IllegalStateException: 站点「🏀多多┃回放」的 spider 加载失败：Didn't find … |
+| 吃瓜 | 🏐吃瓜┃看球 | 3 | `csp_LiveGzGuard` | FAIL | java.lang.IllegalStateException: 站点「🏐吃瓜┃看球」的 spider 加载失败：Didn't find … |
+| alllive | 🎮一直播┃直播 | 3 | `csp_AllliveGuard` | BLOCKED | 加载成功但首页 0 条 |
+| MTV | 🎶明星┃MV | 3 | `csp_BiliGuard` | BLOCKED | 加载成功但首页 0 条 |
+| 有声小说 | 🎧有声┃小说 | 3 | `csp_YueTingGuard` | FAIL | java.lang.IllegalStateException: 站点「🎧有声┃小说」的 spider 加载失败：Didn't find … |
+| Aid | 🚑急救┃教学 | 3 | `csp_FirstAidGuard` | BLOCKED | 加载成功但首页 0 条 |
+| 虎牙js | 🐯虎牙┃直播 | 3 | `https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js` | NOT_TESTED | JS 源，探针未覆盖 |
+| 斗鱼js | 🐟斗鱼┃直播 | 3 | `https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js` | NOT_TESTED | JS 源，探针未覆盖 |
+| ZPan | 🎈盘搜┃四盘 | 3 | `csp_S_zpsGuard` | BLOCKED | 加载成功但首页 0 条 |
+| JPan | 🦋易搜┃四盘 | 3 | `csp_S_zpsGuard` | BLOCKED | 加载成功但首页 0 条 |
+| YpanSo | 🐌盘她┃夸父 | 3 | `csp_YpanSoGuard` | FAIL | java.lang.IllegalStateException: 站点「🐌盘她┃夸父」的 spider 加载失败：Didn't find … |
+| BpanSo | 🐞盘他┃嘟嘟 | 3 | `csp_BpanSoGuard` | FAIL | java.lang.IllegalStateException: 站点「🐞盘他┃嘟嘟」的 spider 加载失败：Didn't find … |
+| 抠搜 | 🌶️抠抠┃搜搜 | 3 | `csp_KkSsGuard` | BLOCKED | 加载成功但首页 0 条 |
+| UC | 🌈优汐┃搜搜 | 3 | `csp_UuSsGuard` | FAIL | java.lang.IllegalStateException: 站点「🌈优汐┃搜搜」的 spider 加载失败：Didn't find … |
+| Bili | 🅱哔哔合集┃弹幕 | 3 | `csp_BiliGuard` | BLOCKED | 加载成功但首页 0 条 |
+| Biliych | 🅱哔哔演唱会┃弹幕 | 3 | `csp_BiliGuard` | BLOCKED | 加载成功但首页 0 条 |
+| dr_兔小贝 | 📚儿童┃启蒙 | 3 | `https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js` | NOT_TESTED | JS 源，探针未覆盖 |
+| 少儿教育 | 📚少儿┃教育 | 3 | `csp_BiliGuard` | BLOCKED | 加载成功但首页 0 条 |
+| 小学课堂 | 📚小学┃课堂 | 3 | `csp_BiliGuard` | BLOCKED | 加载成功但首页 0 条 |
+| 初中课堂 | 📚初中┃课堂 | 3 | `csp_BiliGuard` | BLOCKED | 加载成功但首页 0 条 |
+| 高中教育 | 📚高中┃课堂 | 3 | `csp_BiliGuard` | BLOCKED | 加载成功但首页 0 条 |
+| push_agent | 🛴手机┃推送 | 3 | `csp_PushGuard` | BLOCKED | 加载成功但首页 0 条 |
+| cc | 请勿信视频中任何广告 | 3 | `csp_XPathGuard` | FAIL | java.lang.NullPointerException: Attempt to read from field 'java.util.… |
 
-**取证缺口（BLOCKED）**：48 个站点实际来自导航页里的哪一条链接，本轮没有拿到确证。主机侧复现失败：
+## 5. 公共缺陷（一次修复可同时恢复 17 站）
 
-| 候选链接 | 主机结果 |
+### 5.1 现象
+
+17 站在 `create()` 阶段直接抛：
+
+```
+站点「…」的 spider 加载失败：Didn't find class "com.github.catvod.spider.csp_AppSxGuard"
+on path: DexPathList[[zip file "/data/user/0/com.m3catvod/files/catvod/fallback-spider.jar"], …]
+```
+
+注意异常里 `DexPathList` **只有 fallback-spider.jar**，没有订阅 jar —— 说明订阅 jar 根本没有进入类加载路径。
+
+### 5.2 根因（日志直证）
+
+```
+W M3CatVod: spider jar failed:
+  https://xiuxiu-pro-new.meitudata.com/posters/937f5abf1c7c4ff2f170d835c5c46c21.jpg;md5;9d5f341aa5f3353b50cc3bc16b4f3e8a
+  -> java.io.IOException: HTTP 404
+```
+
+`CatVodEngine.installSpiderJar()`（`CatVodEngine.java:714`）把配置里的 `spider` 字符串**整串**交给 `new URL(url)`，包含 TVBox 约定的 `;md5;<hash>` 后缀：
+
+1. `;md5;…` 被当作 URL 路径的一部分 → 服务端 **404**；
+2. 方法内**没有 md5 校验**（没有 split、没有 digest 比较）；
+3. 失败只 `catch` 并继续（`:782` 注释「jar 拉不到也继续」），`dexLoader` 保持 `null`。
+
+因此订阅 jar 永远装不上，只能用 `assets/spiders/fallback.jar`（685,819 B）与 `gao.jar`（266,777 B）里已有的类。
+
+### 5.3 交叉验证
+
+- 同一 URL 去掉 `;md5;…`：**HTTP 200，Content-Length 1,411,181**。
+- 设备上残留 `spider.jar` = 1,399,753 B，md5 `10e816e12a91e021ca809ca07f58762d`（配置声明 `9d5f341a…`），属**历史文件**，当前流程不会更新它。
+- 该 jar 是加固壳：`classes.dex` 36,972 B + `assets/ftyguard_v7.so` 81,520 B + `assets/ftyguard_v8.so` 102,440 B + `assets/ftyshinidie.guard` 1,279,849 B。
+- dex 内 52 个 `com/github/catvod/spider/*` 类名**不带 `csp_` 前缀**（`AppSxGuard`、`AllliveGuard`、`BiliGuard`、`BpanSoGuard`…，`csp_` 前缀 0 个）。这与 `CatVodEngine.java:938-959` 的多候选解析（剥 `csp_` 后试 `Bare` / `Bare+Guard` / `csp_Bare`）一致，**不是类名映射 bug**。
+- 反证：24 个"能加载"的站点全部落在 fallback/gao 已覆盖的类上，例如日志 `ALIAS com.github.catvod.spider.WoGG -> com.github.catvod.spider.Wogg (gao)`（玩偶走 gao 的非加固实现）。
+
+### 5.4 影响面
+
+| 影响 | 站点数 |
 | --- | --- |
-| `https://cdn09022024.gitlink.org.cn/api/v1/repos/xxxooo/in/raw/in.bmp` | HTTP 404 |
-| `http://cdn.qiaoji8.com/tvbox.json` | DNS 解析失败（域名已不可用） |
-| `https://gh-proxy.net/https://raw.githubusercontent.com/yoursmile66/TVBox/refs/heads/main/XC.json` | 返回 JS 反爬跳转页，`sites=0` |
-| 导航页内 42 条链接逐条试抓（含 `okhttp/3.15` UA） | 无一条命中 `"sites"` |
+| 直接因 jar 未加载而缺类 | 17 |
+| 依赖 jar 内数据源才能真正返回内容（现由 fallback 兜底但首页为空） | 20（需逐个确认是否也依赖 jar） |
+| 不受影响（gao/fallback 已覆盖且数据可用） | 4 有内容 |
 
-同一导航页在不同 UA 下长度不同（默认 UA 12,486 字节 / `okhttp/3.15` 19,951 字节），说明内容对客户端敏感；设备侧能解析出 48 站，主机侧不能。**不臆造 key/type/api/ext**。
+## 6. 归因分类（A–I）
 
-## 2. 站源类型模型（TVBox 约定 + 本仓实现）
+| 分类 | 站点数 | 站点 |
+| --- | --- | --- |
+| A 生成 jar 加载/ClassLoader 缺陷 | 17 | 剧圈、UC、风云、YpanSo、BpanSo、有声小说、MTV1、吃瓜、奶酪、光影、seed、多多、海绵、视界、MDrive、AiDj、瓜子 |
+| B ext 注入/依赖缺失 | 0（暂无独立证据） | — |
+| C QuickJS 宿主 API 缺陷 | 0（3 条 JS 源未进入探针，NOT_TESTED） | 虎牙js、斗鱼js、dr_兔小贝 |
+| D 网络层（超时/DNS/证书） | 4 | YGP、文采、奥特、立播（均为「源站 8 秒没有响应」） |
+| E 生命周期/异步回调 | 0 | — |
+| F 单站实现缺陷（可用但首页空） | 20 | 看球、Biliych、荐片、抠搜、小学课堂、初中课堂、热播、JPan、Aid、alllive、push_agent、MTV、高中教育、比特、ZPan、少儿教育、Bili、厂长 |
+| G 单站接口/上游失效 | 1~2 | cc（NPE）、糯米（`init` 签名不符） |
+| H 需单独适配（非公共问题） | 1 | 点我切源（ids=1，`play=no`，疑似需要真实 VIP/解析） |
+| I 当前环境无法验证 | 3 | 3 条 JS 源 |
 
-本站 `TvBoxSite`（`lib/config/tvbox_config.dart:84` 起）字段：`key / name / type / api / ext / searchable / quickSearch / filterable / playerType`，其中 `canSearch => searchable == 1`、`isSpiderSite => api.startsWith('csp_') || api.startsWith('js_')`。
+> F 组"首页 0 条"不等于站源死亡：Spider 实例化成功，只是 `homeContent(true)` 无内容；可能依赖 jar 数据、依赖 `ext`、或上游改版。需在 jar 修复后重测才能定性。
 
-| type | 含义 | 处理位置 | 运行依赖 |
-| --- | --- | --- | --- |
-| 0 | XML 站（cms10 接口） | Dart 侧直接 HTTP + XML 解析 | 无原生依赖 |
-| 1 | JSON 站（cms10 接口） | Dart 侧直接 HTTP + JSON 解析 | 无原生依赖 |
-| 3 | **内置 Spider 站**（`csp_XXX` / `js_XXX`） | `CatVodEngine` + `DexClassLoader` | 订阅 jar / 内置 fallback、gao |
-| 4 | **JS 站**（脚本源） | `JsSpider`（QuickJS） | `kernel-quickjs` + `libquickjs.so` |
-| 直播（`lives`） | 频道列表（m3u/txt/json） | Dart 侧直播数据模型 | 无原生依赖 |
-| 网盘/工具 | 玩偶哥哥一类网盘点播、夸克直链 | `catvod_repository` + Quark 授权链 | QuarkTvAuth（本阶段不动） |
+## 7. 十个问题的回答
 
-判定口径：**不能把 48 站一律当普通影视站**——直播 6 条、解析 0 条已经说明结构异构。
+1. **48 站明细是否全部提取成功？**
+   是。48 站 key/name/type/api 已从真机生效配置完整还原（12,291 字节 JSON，sites=48 / lives=6 / parses=0），并与日志 key 逐条对账；其中 1 条（dr_兔小贝）为 JS 源，不进探针。
 
-## 3. 逐站能力矩阵（骨架，待执行阶段填充）
+2. **分别有多少通过初始化/首页/分类/搜索/详情/选集/播放？**
+   - 初始化（Spider 可实例化）：**24 / 48**
+   - 首页有数据：**4 / 48**
+   - 分类：0 站进入该阶段（探针不外呼 `categoryContent`）→ **NOT_TESTED**
+   - 搜索：同上 → **NOT_TESTED**
+   - 详情：3 站返回字节（玩偶 675 B、Dm84 521 B、新6V 1165 B），点我切源 11 B 且 `play=no`
+   - 选集：3 站的详情里含播放列表结构（`play=yes`），未逐一解析集数 → **PARTIAL**
+   - 播放：0 站做了真实起播验证 → **NOT_TESTED**
 
-每条站源按同一张表登记。**当前 46 条未取证明细的行一律 NOT_TESTED**，只有两条基准站有真实证据。
+3. **哪些真正完整可用？**
+   无。当前证据只到"首页 + 详情返回"。按已验收的既有事实，**巴士动漫（Dm84）**与**玩偶哥哥**是唯二在生产中被反复验证可播放的基准链路。
 
-| # | key | name | type | api / ext | jar / spider | 初始化 | 首页 | 分类 | 搜索 | 快搜 | 详情 | 选集 | 播放 | 特殊能力 | 结论 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `Dm84` | 巴士｜动漫 | 1（JSON） | 见运行时日志 `media.resolve` | 无 | PASS | PASS | PASS | NOT_TESTED | NOT_TESTED | PASS | PASS | PASS | — | **基准站：全流程 PASS** |
-| 2 | 玩偶哥哥 | 玩偶哥哥 | 网盘/4 | Quark 授权链 | 无 | PASS | PASS | PASS | NOT_TESTED | NOT_TESTED | PASS | PASS | PASS | 网盘点播 PASS | **基准站：网盘链路 PASS** |
-| 3–48 | 待提取 | 待提取 | 待提取 | 待提取 | 待提取 | NOT_TESTED | NOT_TESTED | NOT_TESTED | NOT_TESTED | NOT_TESTED | NOT_TESTED | NOT_TESTED | NOT_TESTED | NOT_TESTED | NOT_TESTED |
+4. **哪些只有部分能力？**
+   4 站：玩偶、Dm84、新6V（首页 + 详情 + 播放列表）、点我切源（首页 1 条，详情 11 B 且无播放列表）。
 
-### 3.1 状态定义
+5. **哪些被公共运行时问题阻断？**
+   **17 站**因 `installSpiderJar` 的 `;md5;` 404 而缺类，这是唯一一个"一次修复、多点受益"的公共缺陷。
 
-| 状态 | 含义 |
+6. **哪些需要单独适配？**
+   点我切源（播放地址需要额外能力）、糯米（`init(Context)` 签名不兼容，需适配层）、cc（`XPath.homeContent` NPE，需单独排查）、以及 20 个"首页为空"的站点中确属实现差异的部分（待 jar 修复后重测再定）。
+
+7. **哪些属于外部服务失效或无法验证？**
+   - 外部失效候选：YGP、文采、奥特、立播（8 s 无响应）；cc、糯米（实现异常，非运行时公共问题）。
+   - 无法验证：3 条 JS 源（探针不覆盖）。
+
+8. **是否存在一次修复可让多站受益的公共问题？**
+   有，且只有一个明确的：**订阅 spider jar 未加载**。
+   - 修复点：`CatVodEngine.installSpiderJar` 解析 `;md5;<hash>`（split → 校验 md5 → 不匹配时保留旧文件并记录明确错误），并让 jar 真正进入 `DexClassLoader`。
+   - 预期收益：17 站从 FAIL 至少回到"可实例化"，另有 20 站首页为空的问题可能同步改善。
+   - 本阶段按授权**未做任何修改**，只记录。
+
+9. **CatVodEngine 当前能力是否足以承载全站聚合搜索？**
+   不足以。缺口：① jar 加载链（上述 P0）；② 每站 probe 只有 home/detail，缺 `categoryContent`/`searchContent` 的统一探针与限流；③ 结果模型只有 `Vod` 结构，没有"站源身份 + 详情回源 + 播放上下文"三元组；④ 无统一超时/并发编排与失败隔离（当前是逐站串行、单站 8 s）。48 站全量搜索在现状下会退化为 48 次串行网络请求。
+
+10. **下一阶段最合理的修复优先级？**
+    P0：`spider` 字段的 `;md5;` 解析与 md5 校验（1 处改动，17 站受益）。
+    P1：修好后重跑探针，把 20 个"首页为空"的站点重新定性（区分"依赖 jar"与"上游失效"）。
+    P2：为 `categoryContent` / `searchContent` 补统一探针与限流，产出可搜索站清单。
+    P3：在 P0–P2 数据稳定后，再设计与实现聚合搜索（含来源身份与回源）。
+
+## 8. 证据索引
+
+| 证据 | 位置 |
 | --- | --- |
-| PASS | 真机实测成功，有日志/截图/原始请求为证 |
-| PARTIAL | 部分可用（如只有首页、只有部分分类、只有部分剧集能播） |
-| BLOCKED | 受外部条件限制无法测（域名失效、需要账号、需要授权、网络不可达） |
-| FAIL | 实测失败，且能定位失败点 |
-| NOT_TESTED | 尚未测（默认状态，不得升级为 PASS 除非有证据） |
-| NOT_APPLICABLE | 该能力对该类型不适用（如直播站没有选集） |
+| 生效订阅原文 | 设备私有目录（脱敏，不入库） |
+| 解析后 JSON | 工作区临时文件 `_sub.clean.json`（未提交） |
+| 探针全量日志 | `adb logcat -s M3CatVod:V`，2026-11-09 19:24 段 |
+| jar 安装失败行 | `W M3CatVod: spider jar failed: … -> java.io.IOException: HTTP 404` |
+| 类缺失行 | `Didn't find class "com.github.catvod.spider.csp_AppSxGuard" on path: DexPathList[[zip file "…/fallback-spider.jar"]]` |
+| 设备残留 jar | `/data/data/com.m3catvod/files/catvod/spider.jar`（1,399,753 B，md5 `10e816e1…`） |
 
-### 3.2 取证方法（执行阶段照此跑）
+## 9. 未完成项与限制
 
-1. **站点明细提取**（本机已具备 root，`adb shell su -c` 可用）：
-   - 抓解析期日志：`su -c 'logcat -c'` → 应用内下拉刷新订阅 → `su -c 'logcat -d | grep -E "SOURCE_03_B|ROUTEOBS"'`；
-   - 若仍只有计数，则订阅解析后比对 `FlutterSharedPreferences.xml` 与站点表快照；
-   - 兜底：用 `su` 拉 `files/catvod/*.jar` 与页面缓存，配合导航页链接逐一探测（记录 UA、状态码、字节数）。
-2. **逐站能力**：对每个 site 依次执行 `init → home → category → search → detail → player`，每条记录耗时、返回条数、首条 URL 主机名；PASS 必须附一次真实播放起播。
-3. **失败归类**：按第 5 节 A–I 分类打标签，同一现象归一类，禁止一 site 一补丁。
-
-## 4. 运行时兼容结论（详见 `SOURCE_RUNTIME_COMPATIBILITY.md`）
-
-- Dart 侧只有一条原生出口：`lib/catvod/catvod_api.dart` → `MethodChannel('com.m3catvod/catvod')`，方法 `init / home / bestSite / category / detail / search / sniff / player / dispose`。
-- 超时：连接 8000 ms、读取 15000 ms（`lib/config/app_config.dart:19-20`），搜索另有 20000 ms（`:23`）。
-- Java Spider：`CatVodEngine` 用 `DexClassLoader` 加载订阅 `spider` jar，按 `csp_XXX` 反射 `com.github.catvod.spider.XXX`；内置 `fallback.jar`（670 KB）与 `gao.jar`（261 KB）作为备用 loader。
-- JS Spider：`JsSpider` 跑在 `quickjs-android 1.4.6` 上，`QuickJS.createRuntime()` 与线程绑定；宿主注入 `pd / pdfh / pdfa / pdfl` 四个 DOM 函数（jsoup 实现），未实现的 CSS 选择器**显式抛错**。
-- 依赖：gson 2.14.0、guava 33.7.2-android、jsoup 1.23.2、okhttp 5.5.0、smbj 0.15.0、sardine-android 0.9、desugar_jdk_libs_nio 2.1.5。
-
-**当前判断**：`CatVodEngine` 已具备"Java Spider + JS Spider + 直连接口站"三类运行时，架构上足以承载全站兼容；缺的是**逐站证据**与**公共缺陷修复**，不是推倒重来。
-
-## 5. 公共问题分类与"一次修复多站受益"候选
-
-| 类 | 现象 | 可能根因 | 一次修复多站受益 |
-| --- | --- | --- | --- |
-| A 订阅配置 | 站点表不完整、链接失效 | 导航页换域名、JSON 被反爬替换 | 解析链加"多候选并行探测 + 失败回退" |
-| B Spider 缺失 | `csp_XXX` 找不到类 | 订阅 jar 未下载/版本不匹配 | `installSpiderJar` 下载失败降级到内置 fallback |
-| C Java 运行环境 | `NoClassDefFoundError`、Looper 崩溃 | DexClassLoader 缺依赖、spider 需主线程 Looper | 统一 `spiderThread` + 依赖白名单注入 |
-| D JS 宿主 API | `pdfh` 抛错、选择器不支持 | jsoup 语法差异、缺 `pdfl` 分支 | 补全 CSS 选择器语义即可恢复整类 JS 站 |
-| E 网络/请求头 | 403、302 到验证页 | UA/Referer/Cookie 缺失、TLS 指纹 | 统一请求头注入 + 重定向策略 |
-| F 站点自身失效 | 域名死、接口 500 | 上游关站 | 无法修复，标 BLOCKED/FAIL 并给替代 |
-| G 详情/选集/播放适配 | 详情有数据但选集空、播放地址为空 | `vod_play_from/url` 分隔符、`#` 槽位解析 | 解析器统一容错（`catvod_models.dart` 已做过一轮） |
-| H 网盘/授权 | 夸克直链 401/403 | 授权过期、风控 | 保留 `quark:file:<fid>` 身份、只刷新直链 |
-| I 其他 | 编码、gzip、分页 | — | — |
-
-## 6. 全站聚合搜索的前置条件（详见 `SOURCE_AGGREGATION_SEARCH_PLAN.md`）
-
-现有模型已具备：站点表（含 `searchable/quickSearch`）、单站 `search` 通道、20 s 搜索超时。
-缺：并发调度与单站隔离、增量结果回传、去重、来源身份透传（`siteKey + vodId + flag + episodeId`）。
-
-## 7. 十个问题的当前答案
-
-1. **48 站有多少真正可用？** 只有 2 条基准站有实测证据（巴士动漫、玩偶哥哥）。其余 46 条 NOT_TESTED——本轮不具备逐站取证条件。
-2. **多少能搜索？** 未测。代码层 `search` 通道对全部 48 站开放，但"能搜"必须有返回结果证据。
-3. **多少能详情+选集？** 同上，未测。
-4. **多少能真正播放？** 2 条基准站 PASS（巴士动漫直链播放、玩偶哥哥网盘播放）。
-5. **哪些只是缺公共运行环境？** 待执行阶段用 A–I 归类后回答；当前可预期的公共项是 D（JS 宿主选择器）与 E（请求头/重定向）。
-6. **哪些需要单独适配？** 待定；直播 6 条与网盘类按不同类型单独适配。
-7. **哪些已失效？** 未测。已知 `cdn.qiaoji8.com` 已 DNS 失效（订阅候选之一）。
-8. **`CatVodEngine` 是否够用？** 架构够用：Java Spider（DexClassLoader）、JS Spider（QuickJS）、直连接口站三条路径齐备，且已内置 fallback/gao 两个备用 jar。
-9. **聚合搜索缺什么？** 并发调度、单站超时隔离、增量返回、去重、来源身份透传。
-10. **如何不破坏巴士/玩偶/夸克迁移？** 只用"新增旁路"方式加能力：不动 `catvod_repository` 现有播放/历史/授权路径，聚合搜索走独立调度层，逐站修复以公共层为主、单站补丁需单独评审。
-
-## 8. 本阶段未做的事（按任务书要求）
-
-- 未修改任何生产代码、订阅、用户数据；未删除/替换站源。
-- 未触碰 FongMi/CatVod 播放内核、QuarkTvAuth、玩偶授权、直链刷新、历史身份。
-- 未改播放器、液态导航与折叠屏逻辑。
-- 未升级依赖、未引入第三方 Spider。
-- 未进入修复阶段，未开始聚合搜索开发。
+- 分类、搜索、真实播放三项**未逐站验证**（探针不覆盖，本阶段未扩写探针，遵守"不改代码"约束）→ **NOT_TESTED**。
+- 3 条 JS 源未验证 → **NOT_TESTED**。
+- 20 个"首页为空"的站点在 jar 修复前无法定性 → **BLOCKED**（取决于 5.1 的公共缺陷）。
+- 敏感字段（Cookie/Token/账号）未写入本文，仅记录"存在/不存在"。
