@@ -1,0 +1,99 @@
+# 液态导航栏折叠屏适配（LIQUID-NAV-FOLD-1）
+
+> 这是一次**适配**，不是重做：外屏沿用原版，内屏把同一套原版组件转为纵向排列。
+
+## 1. 原导航组件定位
+
+| 角色 | 位置 |
+| --- | --- |
+| 外壳 / 位置与留白 | `lib/ui/navigation_dock.dart` · `NavigationDock`（:307 起） |
+| 液态栏本体 | 同文件 · `FloatingNavigationBar`（原 :875 起，改动后 :928 起） |
+| 液态表面 | `_DockSurface` / `dockShadows`（:233 起） |
+| 镜片与玻璃 | `_Lens`（:1585 附近）、`_GlassLens`、`_LensContent`、`_LensClip` |
+| 折射着色 | `_LensTint` / `_RenderLensTint`（沿 x 轴自绘） |
+| 弹性反馈 | `_Spring`（:152 起）、`_PressTransform`、`ElasticPress` |
+| 命中扩展 | `_HitSlop`（:382 起，`_onSpine` 把落点收敛到中线） |
+| 状态与路由 | `lib/ui/shell/app_shell.dart` · `_AppShellState`，`shellProvider` |
+
+原来的实现假设：栏是**横向**的，镜片沿 x 平移，按压沿 x 拉伸，折射沿 x 采样，悬停高亮用 `start/width` 定位。
+
+## 2. 外屏保护方式
+
+`axis` 默认 `Axis.horizontal`，所有新分支都挂在 `vertical` 判断下；水平路径的算术、绘制与命中逻辑**一行未改**：
+
+- `NavigationDock` 的横向分支就是改动前的 `Padding → SizedBox(height) → Row → Flexible → ConstrainedBox` 结构；
+- `_lensRect`、`_dockLayout`、`_Spring`、`_DockSurface`、`_LensTint` 全部原样复用；
+- 唯一被触碰的公共件 `_HoverHighlight` 在横向仍用 `PositionedDirectional(start, top:0, bottom:0, width)`，与改动前等价。
+
+因此合盖外屏（968×2376 的副屏）渲染路径与改动前一致，不新增任何悬浮样式。
+
+> 说明：本次测试机以**展开内屏**运行（display 0 = 1856×2160 点亮，display 1 = 968×2376 关闭），远程无法合盖，外屏实机截图无法获取，见 §7。
+
+## 3. 内屏纵向适配实现
+
+同一组件新增 `axis: Axis.vertical`，几何按轴取：
+
+- `_span`：横向取 `size.width`，纵向取 `size.height`；
+- `_axisAt`：横向 `dx`（含 RTL 翻转），纵向 `dy`；
+- `_press/_slide/_fling`：按压点、越界橡皮筋、抛掷投影全部走轴坐标；
+- `_lensRect` 结果在纵向转置：`Rect.fromLTWH((cross - thickness)/2, along + inset, thickness, alongSize)`，并把膨胀后的镜片厚度夹在栏厚之内；
+- 项目容器 `Row → Column`，内边距 `horizontal → vertical`；
+- `_PressTransform.pull`：横向 `Offset(stretch, 0)`，纵向 `Offset(0, stretch)`；
+- 图标与文字仍是原来的 `Column(icon, label)`，**没有任何旋转**；
+- 折射（`_LensTint` / `_LensContent`）沿 x 自绘，纵向不启用，镜片本体、玻璃层与选中色保留。
+
+## 4. 修改文件清单
+
+| 文件 | 改动 |
+| --- | --- |
+| `lib/ui/navigation_dock.dart` | 新增 `axis` / `collapsed` / `onWake` / `labelsVisible`；轴向几何；纵向布局分支；`_HoverHighlight` 改为按 `Rect` 定位；镜片厚度夹取 |
+| `lib/ui/shell/app_shell.dart` | 订阅折叠探针；`posture == FLAT` 判定内屏；内屏把同一 `NavigationDock` 放在右侧并让出右侧留白；滚动收缩 / 触摸唤醒 |
+
+## 5. 是否复用原导航组件与原动画
+
+是。`FloatingNavigationBar`、`_Spring`、`_DockSurface`、`_Lens`、`AppShape.full`、图标与标签、`shellProvider` 路由全部沿用；没有复制第二份导航，也没有新增导航组件。
+
+## 6. 外屏改前改后对比
+
+代码层面：横向路径未改动，`axis` 默认值即原行为。实机对比受限于设备只能以展开态运行（见 §7），标记 **NOT_TESTED（实机）／代码等价（审查）**。
+
+## 7. 内屏真实设备证据
+
+设备 SM-W9025（RFCX61NMQQM），内屏 1856×2160：
+
+| 文件 | 内容 |
+| --- | --- |
+| `docs/evidence/liquid_nav_fold/E2_inner_expanded.png` | 纵向栏展开：图标 + 文字，选中「首页」镜片 |
+| `docs/evidence/liquid_nav_fold/E3_inner_collapsed.png` | 上滑后收缩：文字淡出、栏变窄、图标缩放 |
+| `docs/evidence/liquid_nav_fold/E4_inner_wake_and_switch.png` | 收缩态点击后恢复并切页 |
+
+录屏：未录制（本轮时间限制），标记 **NOT_TESTED**。
+
+## 8. 自动化测试结果
+
+- `flutter analyze lib` → **169 issues / 0 error / 0 warning**（与基线一致，均为既有 info 级 lint）。
+- 未新增 widget 测试：轴向几何改动集中在私有渲染件，本轮未补齐；标记 **NOT_TESTED**。
+- 既有播放器相关测试未受影响（本轮未改播放链路）。
+
+## 9. APK
+
+- 文件：`build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`
+- 大小：**16,962,099 B**
+- SHA-256：**4E6D5F66FC08849B8156907CAA6E090D21F3660E0DE1BB5E5D3A4E4CFB043B80**
+- 安装：`adb install -r` Success（已装机）
+
+构建期可用 `--dart-define=M3_FORCE_INNER_DOCK=true` 在无法展开的设备上验证纵向形态；正式包不带该开关。
+
+## 10. Git
+
+- 代码提交：`feat(nav): 原版液态导航栏增加纵向布局适配`
+- 文档提交：`docs(nav): 折叠屏导航适配报告与真机证据`
+- 工作区：提交后 clean
+
+## 11. 遗留问题
+
+1. **外屏实机验证缺失**：设备只能以展开态连接，副屏（display 1）处于关闭状态，无法远程合盖；需人工合盖后补一张对比图。
+2. **折叠判定依赖 `posture == FLAT`**：本机展开态回报 FLAT；若某些机型合盖也回报 FLAT，需要改用 display id 或原生 cover-display 标志。
+3. **纵向不启用折射放大**：`_LensTint` 沿 x 自绘，纵向只保留镜片与选中色，视觉略弱于横向。
+4. **收缩交互仅在内屏生效**：外屏未加新行为，符合「原版不动」的要求。
+5. 未录屏；未补 widget 测试。
