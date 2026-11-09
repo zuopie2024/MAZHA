@@ -85,6 +85,8 @@ flutter analyze lib → 169 issues found. (ran in 21.8s)
 
 ### 3.3 真机证据（SM-W9025）
 
+> 说明：本表为首次交付时的初测结果；静音键、播放错误中文化、轨道切换已由 **§七 补充验收** 更新，最终结论以 §七 为准。
+
 | 项目 | 状态 | 证据 |
 | --- | --- | --- |
 | 音轨读取 | PASS | 「更多」面板显示 `音轨 1`；点开显示 `音轨 1 / 立体声 · mp4a.40.2`，radio 选中 |
@@ -128,3 +130,101 @@ flutter analyze lib → 169 issues found. (ran in 21.8s)
 2. 用可复现的死线路补「错误中文 + 诊断原文」真机截图。
 3. 人工点按静音键补真机前后对比。
 4. 补 Fold/W25（合盖/展开）与方向控制的 Batch 1 专项回归。
+
+## 七、补充验收（本轮，2026-11-09 11:40–11:52）
+
+本节按《Batch 1 补充验收任务》执行，**只补真机验收，不改实现**：Dart 生产代码零改动（唯一新增是上一轮已提交的音量诊断日志），`pubspec.yaml`、Quark 链路、`pan_identity.dart`、历史身份、缓冲参数、`proto/media3-engine` 均未触碰。
+
+### 7.1 结论矩阵（最终，覆盖 §3.3）
+
+| 项目 | 状态 | 依据 |
+| --- | --- | --- |
+| 音轨读取 | **PASS** | 真机：`player.tracks kind=audio count=1 supported=true`；面板显示 `音轨 1`，弹层显示 `立体声 · mp4a.40.2` |
+| 视频轨读取 | **PASS** | 真机：`player.tracks kind=video count=1 supported=true`；面板 `1080p（1920×1080）`，弹层 `avc1.6400（H.264 High）` |
+| 面板文案修正 | **PASS** | 音轨/清晰度为内核真实值；字幕 `未接入（内核无字幕轨接口，需原生 Media3 扩展）`、解码方式 `未接入`、HDR `未知`，无「内核不支持」这类错误措辞 |
+| 音量滑块 | **PASS（真机）** | `player.volume value=0.95…0.50`（拖动过程逐档上报）、`value=0.05 / 0.00` 边界可达，`value=1.00` 回满 |
+| 静音键 | **PASS（真机）** | 100% → `value=0.00`（界面 0%、图标变静音）→ 再点 `value=1.00` 复原；滑块调到 50% 后静音 `0.00` → 复原 `0.50`；边界 5% 静音 `0.00` → 复原 `0.05`；重复操作无状态错乱 |
+| 音轨切换 | **BLOCKED** | 固定源无多音轨样本（详见 §7.2）；未换源、未伪造切换成功 |
+| 视频轨切换 | **BLOCKED** | 同上，固定源所有线路均为单清晰度（`count=1`） |
+| 播放错误中文化 | **PASS（真机）** | 断网 + 前拖 seek → `播放失败 / 源站没能提供可播放的视频流，换一条线路试试 / 诊断：Video player had error wx: Source error`（中文摘要 + 原文 + 错误码 `wx` 全保留） |
+| 未知错误不编造原因 | **PASS（单测）** | `playback_error_text_test.dart` 覆盖「认不出 → summary=原文、不编原因」，真机未构造该分支 |
+| 正常播放不受影响 | **PASS** | 恢复网络后同片线路2 第108集 `pos=9625 dur=1278199 buffering=false playing=true`，`history.write` 正常 |
+| 巴士播放 | **PASS** | `media3.buffered pos=… buffering=false playing=true` |
+| 历史落库与续播 | **PASS** | 记录页：`牧神记 线路2·108 01:10/21:18 6%`、`牧神记 线路3·107 06:03/20:50 29%`、`八仙!` |
+| 失败不污染历史 | **PASS** | `history.skip reason=pos-zero` 计数继续增长，记录页无 `00:00/00:00` 条目 |
+| 夸克入口 | **PASS** | 我的 → 夸克网盘仍显示「未登录　重新授权」；订阅源 1 条未变 |
+| Fold/W25 与方向 | **PARTIAL** | 相关代码零 diff；本次真机经历竖屏 ↔ 播放器横屏（2160×1856）↔ 退出回竖屏，播放与落库正常；未做合盖/展开专项矩阵 |
+
+### 7.2 多轨样本排查（轨道切换判 BLOCKED 的依据）
+
+1. **工程内测试资源**：`Get-ChildItem -Recurse -File -Include *.mp4,*.mkv,*.m3u8,*.ts,*.mov,*.webm`（排除 `build/`）→ **0 命中**，仓库不含任何媒体样本。
+2. **固定源实测**（巴士｜动漫 `Dm84`，《牧神记》`vod=5191.html`）：
+   - 线路3：`player.tracks kind=audio count=1`（11:44:45）、`kind=video count=1`（11:45:13）
+   - 线路2：`kind=video count=1`（11:50:12）；面板同样只有 `音轨 1` / `1080p（1920×1080）`
+3. **结论**：固定测试源提供的是单音轨、单清晰度节目，物理上不存在可切换项。按任务要求**不更换固定源、不引入第三方影视站源**，故判 **BLOCKED**；切换代码路径仅由单测（id 映射、错误收敛）覆盖，**不声称真机切换通过**。
+
+### 7.3 静音键真机验证（原始日志）
+
+设备竖屏操作、播放器横屏；面板内静音键在 `(1493,1619)`，滑块区间 `1613..1960`（右端 100%）。控制层 3 秒自动隐藏，必须「点画面唤出控制层 → 350ms 内点 ⋮ `(2043,82)`」才能打开面板。
+
+```
+2026-11-09T11:43:29.573503 SOURCE_03_B player.volume value=0.00   # 100% 时点静音
+2026-11-09T11:43:41.952999 SOURCE_03_B player.volume value=1.00   # 再点，恢复到静音前的 100%
+2026-11-09T11:43:51.597703 SOURCE_03_B player.volume value=0.95   # 开始拖动滑块
+2026-11-09T11:43:52.090509 SOURCE_03_B player.volume value=0.50   # 停在 50%
+2026-11-09T11:44:02.262356 SOURCE_03_B player.volume value=0.00   # 50% 时点静音
+2026-11-09T11:44:04.665988 SOURCE_03_B player.volume value=0.50   # 恢复为静音前的 50%（关键验收点）
+2026-11-09T11:44:07.508745 SOURCE_03_B player.volume value=0.05   # 拖到接近 0
+2026-11-09T11:44:07.546347 SOURCE_03_B player.volume value=0.00   # 越过边界归 0
+2026-11-09T11:44:09.742558 SOURCE_03_B player.volume value=0.05   # 静音后恢复，回到边界前的 5%
+2026-11-09T11:44:30.834721 SOURCE_03_B player.volume value=1.00   # 最终拖回 100%
+```
+
+界面同步：静音时图标切为 `volume_off`、右侧数值 `0%`（证据 `S4_volume_muted_0.png`）；重复「静音→恢复」两轮无状态错乱，`_VolumeRow` 的 `didUpdateWidget` 与外部音量保持一致。
+
+### 7.4 播放错误中文化真机验证
+
+步骤（未清数据、未改订阅、未换源）：
+
+1. 播放中 `svc wifi disable` + `svc data disable`（`ping` 已不可达，确认断网）。
+2. 唤出控制层后向前拖 seek（`input swipe 900 900 1800 900 600` ×2），迫使读取未缓冲区间。
+3. 播放器进入失败态，界面文案：
+
+```
+播放失败
+源站没能提供可播放的视频流，换一条线路试试
+诊断：Video player had error wx: Source error
+```
+
+中文摘要来自 `describePlaybackError`，`wx` 错误码与 Media3 原文完整保留在「诊断：」行（证据 `S3_playback_error_cn.png`）。
+
+4. 恢复网络（`svc wifi enable` + `svc data enable`）后，选集面板切到线路2 第108集，`media3.buffered pos=9625 buf=61333 dur=1278199 buffering=false playing=true`，`history.write site=Dm84 vod=5191.html flag=线路2 ep.len=18 pos=9625 dur=1278199`，正常播放不受影响。
+
+### 7.5 回归
+
+- 记录页（`S1_history.png`）：`牧神记 · 线路2·108 01:10/21:18 6%`、`牧神记 · 线路3·107 06:03/20:50 29%`、`八仙!` —— 无 `00:00 / 00:00` 脏记录。
+- 我的页（`S2_mine_quark.png`）：夸克网盘 `未登录　重新授权`，订阅源 `1 条`（与验收前一致）。
+- 面板（`S5_more_panel_tracks.png`）、音轨弹层（`S7_audio_track_sheet.png`）、清晰度弹层（`S6_video_track_sheet.png`）均为内核真实值。
+
+### 7.6 证据文件
+
+目录：`docs/evidence/batch1_supplement/`
+
+| 文件 | 内容 |
+| --- | --- |
+| `S1_history.png` | 观看记录页：两条牧神记进度 + 八仙!，无脏记录 |
+| `S2_mine_quark.png` | 我的页：夸克未登录 + 重新授权、订阅源 1 条 |
+| `S3_playback_error_cn.png` | 播放失败页：中文摘要 + `诊断：Video player had error wx: Source error` |
+| `S4_volume_muted_0.png` | 静音态：图标 volume_off、数值 0% |
+| `S5_more_panel_tracks.png` | 更多面板：`音轨 1`、`1080p（1920×1080）`、音量 100% |
+| `S6_video_track_sheet.png` | 清晰度弹层：`1080p（1920×1080）/ avc1.6400（H.264 High）` |
+| `S7_audio_track_sheet.png` | 音轨弹层：`音轨 1 / 立体声 · mp4a.40.2` |
+
+### 7.7 边界自查（本轮）
+
+- 未合并 `proto/media3-engine`；`main` 无 `third_party/`。
+- 未改 `pubspec.yaml`、未加播放器依赖、未改 Media3 缓冲参数。
+- 未触碰 Quark 授权/转存/直链、`pan_identity.dart`、`quark:file:<fid>`、历史身份与续播逻辑（`pan_identity_test` + `history_identity_test` 9/9 通过）。
+- 未更换固定测试源、未引入第三方影视站源；轨道切换无样本即判 BLOCKED。
+- 断网验证后网络已恢复（wif/数据均 enable），未清用户数据、未改订阅（仍 1 条）、未重启设备（仅应用进程重启）。
+- 未提前实施 Batch 2 / Batch 3。
