@@ -300,3 +300,48 @@ W M3CatVod: spider jar failed:
 - 第 2 问：初始化 **42/48**；首页有数据 **10/48**；详情有效（非空壳且含播放列表）**6/48**（玩偶、Dm84、新6V、MTV1、多多、吃瓜）；分类/搜索/真实起播仍 **NOT_TESTED**。
 - 第 5 问：P0 之后**没有**新的"一次修复多站受益"的公共缺陷；当前剩余问题已全部落到单站、上游或口径层面。
 - 第 6 问：需要单独适配的确定项收敛为 2 个——cc 与糯米。
+
+## 12. 探针升级后的复测（SOURCE-P1-02，2026-11-09）
+
+旧探针只统计 `vod_id`，把"只返回分类/空列表/上游空/结构异常/缺参数"压成同一个结论。
+升级后按 7 个阶段（instantiate / init / home / category / search / detail / player）逐条记录结构化结果，
+判定口径见 `docs/SOURCE_P1_02_PROBE_UPGRADE.md`。
+
+```
+PROBE_SUMMARY tested=48 pass=25 partial=13 blocked=5 fail=5 elapsed_ms=283090
+```
+
+| 阶段 | PASS | PARTIAL | BLOCKED | FAIL | NOT_APPLICABLE | NOT_TESTED |
+| --- | --- | --- | --- | --- | --- | --- |
+| instantiate | 47 | 0 | 0 | 1 | 0 | 0 |
+| init | 47 | 0 | 0 | 0 | 0 | 1 |
+| home | 25 | 13 | 5 | 4 | 0 | 1 |
+| category | 14 | 4 | 0 | 4 | 25 | 1 |
+| search | 4 | 9 | 0 | 3 | 31 | 1 |
+| detail | 9 | 2 | 0 | 2 | 34 | 1 |
+| player | 0 | 6 | 2 | 2 | 37 | 1 |
+
+### 12.1 对第 11 节的修正
+
+| key | 第 11 节结论 | 探针升级后 | 变化原因 |
+| --- | --- | --- | --- |
+| AiDj | BLOCKED（首页 ids=0） | **home PASS + category PASS(18) + detail PASS + player URL 可解析** | 首页只返回分类，内容在分类页 |
+| 视界 | BLOCKED | **home PASS（18 分类）+ category PASS(20) + detail PASS** | 同上 |
+| 有声小说 | BLOCKED | **home PASS + category PASS(20) + detail PASS(195,610 B)** | 同上 |
+| 海绵 | BLOCKED | **home PASS + category PASS(20) + detail PASS** | 同上 |
+| 风云 | BLOCKED | home PARTIAL（class 1、list 0），其余 NOT_APPLICABLE | 结构正常但无条目，仍缺 ext 参数 |
+| 瓜子 | BLOCKED | home PASS（4 分类）+ category PARTIAL（空） | 分类返回空，需再确认 |
+
+结论：**6 个"首页空"站里 4 个是分类型站源，属正常结构，不是兼容性缺陷**。
+
+### 12.2 对十个问题的再次更新
+
+- 第 2 问（通过情况）：初始化 **47/48**；首页结构正常 **25 PASS + 13 PARTIAL**；分类 **14 PASS**；搜索 **4 PASS + 9 PARTIAL**；详情 **9 PASS**；播放 **6 PARTIAL（仅到 URL 层）**，真实起播仍 NOT_TESTED。
+- 第 5 问：仍无新的公共运行时缺陷。
+- 第 6 问：确定需要单站适配的仍是 cc 与糯米；`YGP/厂长/热播`（返回空）、`seed/点我切源`（详情空壳）归上游。
+
+### 12.3 证据
+
+- 原始日志：`docs/evidence/source_p1_02/probe_run_2026-11-09.log`（336 条阶段记录 + 汇总）
+- 测试：`ProbeAnalysisSelfTest` 46 条断言全过
+- APK：16,972,551 B / `51246C2DFDB64F3D65617339C6933AAC56CF0AFBBC65CA8F57AADC74CB0D702C`
