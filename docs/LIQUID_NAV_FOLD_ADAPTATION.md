@@ -201,6 +201,124 @@ Rect verticalLensRect({
 - 文档提交：`docs(nav): R3-C 镜片缩放系数修复记录`。
 - 设备当前运行 R3-C 包；R2 稳定包 SHA `A96B61B0…2B2D` 可随时回装。
 
+## 13. R3-D：液态切换恢复与纵向比例自适应
+
+### 13.1 根因：镜片矩形读的是索引，不是弹簧
+
+原版横向的镜片是 `_lens` 这个 `_Spring` 的输出：选中变化时 `_lens.springTo(...)`（:1459）把目标改掉，矩形每帧用 `_lens.value` 画，所以镜片是"滑过去"的。
+
+R3-C 的纵向矩形写成了：
+
+```dart
+// R3-C
+verticalLensRect(geometry: pill, index: _selectedIndex, ...)
+```
+
+`_selectedIndex` 是 `widget.selectedIndex`（:1112）——离散值，点一下就从 0 变 2。矩形因此一帧跳到目标槽，弹簧只驱动了横向那段已经不再使用的坐标。这不是"动画被绕过"，而是**纵向把动画的输入源换成了索引**。
+
+调用顺序（点击 → 镜片）：
+
+1. `_FloatingBarItem.onActivate` → `widget.onSelected(index)`；
+2. `FloatingNavigationBar` 内部 `_select(index)` → `_lens.springTo(index, _travelSpring)`，同时 `_swell/_jelly/_parallax` 起弹；
+3. 每帧 `AnimatedBuilder(animation: _motion)` 重建，`lensRect()` 读 `_lens.value`；
+4. R3-C 在纵向把第 3 步的 `_lens.value` 丢掉了，改成读 `_selectedIndex`。
+
+### 13.2 修复：连续位置贯通
+
+`VerticalDockGeometry` 新增 `lensStartAt(double position)`，`verticalLensRect` 改为收 `position`：
+
+```dart
+double lensStartAt(double position) {
+  final span = itemExtent + itemSpacing;
+  final last = math.max(0, count - 1);
+  final p = position.isFinite ? position.clamp(0.0, last.toDouble()) : 0.0;
+  return padding + p * span + (itemExtent - lensExtent) / 2;
+}
+```
+
+纵向分支现在与横向同源：`lensRectOf(_lens.value, _jelly.value)` → `verticalLensRect(position: position, …)`。弹簧的过冲、`_travelSpring` 的 400ms 行程、`_jelly` 的液态跟随全部回到画面里；R3-C 的弹性上限（±12%）与非有限兜底继续生效。
+
+### 13.3 展开态比例：从"内容撑满"改成"内容 + 两道留白"
+
+旧公式的问题是镜片厚度直接等于栏厚（`lensThickness = _barHeight * …`），胶囊内壁就是镜片边，视觉上贴死。新公式由内容反推，每档都留两道留白：
+
+```
+iconSize   = lerp(20, 28, ramp)
+edgeGutter = lerp(6, 11, ramp)        // 栏壁 → 镜片
+innerGutter= lerp(6, 9, ramp)         // 镜片 → 图标
+thickness  = iconSize + 2*(edgeGutter + innerGutter)
+lensThickness = thickness - 2*edgeGutter
+itemPadY   = lerp(6, 12, ramp)
+labelGap   = 4 * labelFade            // 与文字一起淡入，避免 0.8 处跳变
+itemExtent = iconSize + labelExtent + labelGap + 2*itemPadY
+itemSpacing= lerp(6, 12, ramp)
+lensExtent = itemExtent + 2*lerp(2, 6, ramp)
+padding    = lerp(8, 14, ramp)
+```
+
+`labelFade = clamp((t - 0.78)/0.22)`，文字与其间距同一个淡入曲线，展开/收缩全过程连续。
+
+### 13.4 三档参数对照
+
+| 参数 | 展开 t=1 | 中间 t=0.8 | 收缩 t=0.62 |
+| --- | --- | --- | --- |
+| thickness | 68 | 55.4 | 44 |
+| padding | 14 | 10.8 | 8 |
+| itemExtent | 70.5 | 43.1 | 32 |
+| itemSpacing | 12 | 8.8 | 6 |
+| iconSize | 28 | 23.8 | 20 |
+| labelExtent | 14.5 | 1.3 | 0 |
+| lensExtent | 82.5 | 50.9 | 36 |
+| lensThickness | 46 | 38.7 | 32 |
+| barLength | 346 | 220.8 | 162 |
+| 栏壁→镜片 | 11 | 8.4 | 6 |
+| 镜片→图标 | 9 | 7.4 | 6 |
+
+首尾留白由 `padding` 保证，且 `itemStart(0) - padding = 0`、`barLength - padding - (itemStart(last)+itemExtent) = 0`，两端严格对称（有单测）。
+
+### 13.5 修改文件
+
+| 文件 | 改动 |
+| --- | --- |
+| `lib/ui/navigation_dock.dart` | `VerticalDockGeometry.at` 重写为内容驱动；新增 `lensStartAt(position)` 与 `_lerp/_lerp01`；`verticalLensRect` 改收连续 `position`；纵向分支改传 `_lens.value` |
+| `test/vertical_dock_geometry_test.dart` | 重写并扩充到 24 例 |
+
+横向路径未改：`_lensRect`、`_DockSurface`、`_Lens`、`_GlassLens`、`_PressTransform`、`_Spring` 全部原样。
+
+### 13.6 自动化结果
+
+`flutter test test/vertical_dock_geometry_test.dart` → **24/24 passed**，覆盖：
+
+- t=1 / 0.8 / 0.62 的栏高、图标尺寸（布局＝绘制）、槽间距、命中槽高度＝绘制槽高度；
+- 文字在 `labelExtent<=0` 时退出布局；
+- 几何单调、**相邻 0.01 进度的连续插值**（栏长/图标/镜片无跳变）；
+- 镜片不贴栏壁、图标不贴镜片、首尾槽对称；
+- 镜片在 `position=0.5` 时正好落在 0 与 1 的中点（液态滑动，不是硬切）；
+- 弹性 ±12% 有界、任意 jelly/index 不越界、NaN/Infinity 兜底；
+- 2/3/6/8 个项目的极端配置。
+
+`flutter analyze lib` → **169 issues / 0 error / 0 warning**。
+
+### 13.7 真机
+
+内屏 1856×2160，设备 RFCX61NNQM：
+
+| 场景 | 结果 | 证据 |
+| --- | --- | --- |
+| 展开态四项目、文字、镜片、留白 | PASS | `docs/evidence/liquid_nav_fold/R3D_expanded.png` |
+| 液态切换：镜片连续滑动经过中间项 | PASS | `docs/evidence/liquid_nav_fold/R3D_travel_frames.png`（12 帧连拍：搜索 → 中间态跨两项 → 首页） |
+| 收缩态胶囊、镜片、图标比例 | PASS | `docs/evidence/liquid_nav_fold/R3D_collapsed.png` |
+| 收缩态首次点击直接切页并展开 | PASS | `docs/evidence/liquid_nav_fold/R3D_collapsed_tap.png`（一次点击落到搜索页） |
+| 连续录屏 | PASS | `docs/evidence/liquid_nav_fold/R3D_liquid_nav.mp4`（10s：切换 → 收缩 → 收缩态点击 → 恢复） |
+| 黑带、右下角定位 | PASS（无回归） | 同上截图 |
+| 外屏合盖 | **NOT_TESTED** | 副屏 display 1 关闭，无法远程合盖 |
+
+### 13.8 APK 与 Git
+
+- APK：**16,965,639 B**，SHA-256 **`44D2902309B2F41A5CCE303D9F54E5E03208CBE9BA055019EAAA15775D76743A`**，已装机。
+- 与 R3-C 的差异：R3-C 修的是"镜片被弹簧撑爆"（弹性上限），R3-D 修的是"镜片跟着索引硬跳"（位置来源）与三档比例；R3-C 的弹性上限、非有限兜底、越界夹取全部保留。
+- 代码与文档分别提交，提交后工作区 clean。
+
 ## R3-B 统一几何模型（阶段一 PASS，阶段二 PARTIAL）
 
 ### 做了什么
