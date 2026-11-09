@@ -275,3 +275,48 @@ PROBE_SUMMARY tested=48 pass=25 partial=13 blocked=5 fail=5 elapsed_ms=283090
 
 48 站全量一轮约 **283 s**（336 条阶段记录），跑在后台线程，不阻塞前台；
 探针只在显式触发时执行，订阅初始化路径不调用它。
+
+## 14. 搜索调用链与聚合现状（SOURCE-P2-01 只读）
+
+### 14.1 单站搜索
+
+```java
+// CatVodEngine.java:881
+public String search(String key, String keyword, boolean quick) throws Exception {
+    String first = withTimeout(() -> spider(key).searchContent(keyword, quick), 25);
+    if (isEmptySearch(first) && quick) {
+        String second = withTimeout(() -> spider(key).searchContent(keyword, false), 25);
+        if (!isEmptySearch(second)) { Log.i(TAG, "search retry(quick=false) hit: " + key); return second; }
+    }
+    return first;
+}
+```
+
+- 先 quick=true，**空了才**再发一次 quick=false；两次都空就返回空。
+- **没有页参数**：`searchContent(keyword, quick)` 是站源接口本身的签名，宿主无处传 page。
+- 成功路径**不打日志**（只有重试命中才打），所以"某站搜索返回多少条"在日志里不可见——
+  这是 P2 只能靠探针与 UI 取证的根本原因。
+- Dart 侧：`catvod_api.dart:84 search({siteKey, keyword, quick})`，仓库层 `catvod_repository.dart:766`。
+
+### 14.2 聚合（已存在，非本阶段新增）
+
+`lib/providers/catvod_providers.dart:206 aggregateSearchProvider`：
+
+- 取 `searchableSitesProvider` 的**前 24 个**源并发，单源 `.timeout(12s)`，逐个 `repo.search(...)`；
+- 每个源包一层 `try/catch`，失败静默丢弃（**"无结果"与"请求失败"在 UI 上不可区分**）；
+- 结果拼成 `List<AggregateHit>`，`AggregateHit{site: TvBoxSite, vod: Vod}` 携带来源身份；
+- 搜索页 `search_view.dart:229` 按 `hit.site.key` 分组，签上显示「源名 + 条数」，默认选最多的源；
+- 点海报：`DetailView(siteKey: hit.site.key, vodId: hit.vod.vodId, vodName: …)`（`search_view.dart:294`）。
+
+### 14.3 详情与播放的来源绑定
+
+- `detailProvider`：`({String siteKey, String vodId})` → `repo.detail(siteKey, vodId)` → `CatVodEngine.detail(key, ids)`，日志 `detail[<key>] ids=[…]`。
+- `playerProvider`：`({String siteKey, String flag, String id})` → `player[<key>] flag=… id=… vip=[]`。
+- 实机验证（2026-11-09）：`detail[海绵] ids=[167204]`、`player[海绵] flag=秒播 id=…@@@167204`。
+
+### 14.4 运行时风险（不改代码，仅记录）
+
+1. `AggregateHit` 的来源身份在**列表层**，`Vod` 本体没有 `sourceKey`；任何"把 Vod 单独传下去"的新代码都会丢来源。
+2. `siteKey` 是纯字符串，**没有订阅版本号**：订阅删站/换站后，旧结果可能回源到同名 key 的新站。
+3. 24 源上限 + 12 s 超时是硬编码，站源数量增加后会系统性地漏源。
+4. 失败被静默吞掉，用户看到"没有结果"时无法区分"真没有"与"源超时"。

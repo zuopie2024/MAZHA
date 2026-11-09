@@ -345,3 +345,22 @@ PROBE_SUMMARY tested=48 pass=25 partial=13 blocked=5 fail=5 elapsed_ms=283090
 - 原始日志：`docs/evidence/source_p1_02/probe_run_2026-11-09.log`（336 条阶段记录 + 汇总）
 - 测试：`ProbeAnalysisSelfTest` 46 条断言全过
 - APK：16,972,551 B / `51246C2DFDB64F3D65617339C6933AAC56CF0AFBBC65CA8F57AADC74CB0D702C`
+
+## 13. 搜索能力与聚合准入（SOURCE-P2-01）
+
+完整报告：`docs/SOURCE_P2_01_SEARCH_CAPABILITY_AUDIT.md`（48 站矩阵、真机明细、A–E 分级、架构建议）。
+
+- 订阅声明 **31/48 站 `searchable=1`**；探针（用站点自己的片名）能真正跑出结果的是 **7 站**，其余 21 站是"没有关键词可测"，不是搜索失败。
+- 真机聚合搜索（24 源）：`界门之下` 命中 **玩偶哥哥 1 + 海绵 1**；`折月亮` **0 命中**（覆盖面无该片）。
+- 回源实证：`detail[海绵] ids=[167204]`（1871 B）、`player[海绵] flag=秒播 id=…@@@167204`；玩偶为路径式 id `/voddetail/132339.html`。
+- 准入分级：**A 1（视界）/ B 8 / C 6 / D 11 / E 22**。E 均为"本阶段证据不足"，不是判死。
+- 硬缺口：搜索**无分页**（接口无 page）；quick/normal 只能证明"引擎会调用"，无法逐站区分；`Vod` 模型不带 `sourceKey`，身份靠外层 `AggregateHit.site`。
+
+| 能力 | 结论 |
+| --- | --- |
+| QUICK_SEARCH_SUPPORTED | 31 站（运行期必用，非站点级证据） |
+| NORMAL_SEARCH_SUPPORTED | 同上（仅空结果时重试一次） |
+| PAGINATION_SUPPORTED | **0 站** |
+| DETAIL_RESOLUTION_SUPPORTED | 11 站 |
+| PLAY_CONTEXT_PRESERVED | 1 站实测（海绵）+ 1 站间接（玩偶） |
+| LOGIN_REQUIRED | UC / YpanSo / BpanSo / MDrive |
