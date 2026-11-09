@@ -711,52 +711,57 @@ public final class CatVodEngine {
      * TVBox 的 `csp_XXX` 站点并不是宿主内置的，而是各订阅自己发的 jar 里的类；
      * 早先只做 `Class.forName` 会直接 ClassNotFound（真机上报 SP360 就是这样）。
      */
-    private void installSpiderJar(String url) {
-        if (url.equals(spiderRef) && dexLoader != null) {
+    private void installSpiderJar(String raw) {
+        SpiderJarSpec spec = SpiderJarSpec.parse(raw);
+        if (!spec.isValid()) {
+            Log.w(TAG, "spider jar spec rejected: reason=" + spec.error);
             return;
         }
+        String cacheKey = spec.cacheKey();
+        if (cacheKey.equals(spiderRef) && dexLoader != null) {
+            return;
+        }
+        File jar = new File(cacheDir, "spider.jar");
+        File tmp = new File(cacheDir, "spider.jar.download");
+        File backup = new File(cacheDir, "spider.jar.bak");
+        boolean hadJar = jar.isFile();
+        boolean swapped = false;
+        DexClassLoader previousLoader = dexLoader;
+        String previousRef = spiderRef;
         try {
-            File jar = new File(cacheDir, "spider.jar");
-            File tmp = new File(cacheDir, "spider.jar.tmp");
-            HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-            connection.setConnectTimeout(15000);
-            connection.setReadTimeout(30000);
-            connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) M3CatVod");
-            int code = connection.getResponseCode();
-            if (code / 100 != 2) {
-                throw new IOException("HTTP " + code);
+            downloadJar(spec.url, tmp);
+            long size = tmp.length();
+            String actual = SpiderJarSpec.md5Of(tmp);
+            if (spec.md5 != null && !SpiderJarSpec.matches(spec.md5, actual)) {
+                // 校验失败：不覆盖已有 jar，也不动 dexLoader。
+                Log.w(TAG, "spider jar md5 mismatch: expected=" + spec.md5
+                        + " actual=" + actual + " size=" + size + " url=" + spec.url);
+                deleteQuietly(tmp);
+                return;
             }
-            try (InputStream input = connection.getInputStream();
-                 OutputStream output = new FileOutputStream(tmp)) {
-                byte[] buffer = new byte[8192];
-                int read;
-                while ((read = input.read(buffer)) != -1) {
-                    output.write(buffer, 0, read);
+            // 先备份旧 jar，再原子换入新文件；安装失败可回滚。
+            deleteQuietly(backup);
+            if (hadJar) {
+                if (!jar.renameTo(backup)) {
+                    copyFile(jar, backup);
+                    deleteQuietly(jar);
                 }
             }
             if (!tmp.renameTo(jar)) {
-                // 某些文件系统 rename 会失败，退回覆盖写
-                try (InputStream input = new FileInputStream(tmp);
-                     OutputStream output = new FileOutputStream(jar)) {
-                    byte[] buffer = new byte[8192];
-                    int read;
-                    while ((read = input.read(buffer)) != -1) {
-                        output.write(buffer, 0, read);
-                    }
-                }
-                //noinspection ResultOfMethodCallIgnored
-                tmp.delete();
+                copyFile(tmp, jar);
+                deleteQuietly(tmp);
             }
+            swapped = true;
             File dexOut = new File(cacheDir, "dex");
             //noinspection ResultOfMethodCallIgnored
             dexOut.mkdirs();
             sealReadOnly(jar);
-            dexLoader = new DexClassLoader(
+            DexClassLoader candidate = new DexClassLoader(
                     jar.getAbsolutePath(),
                     dexOut.getAbsolutePath(),
                     null,
                     context.getClassLoader());
+            dexLoader = candidate;
             // 关键一步（对齐 TVBox 的 JarLoader）：jar 里的 Init.init(Context) 负责初始化
             // Local / 加密库 / 加固壳自带的 so。必须交给它做 —— 我们自己 System.load
             // 那个 guard 库只会拿到 JNI_ERR，而且失败结果会被进程缓存，后面再也救不回来。
@@ -776,12 +781,86 @@ public final class CatVodEngine {
             // Init 之后再补一轮：有些类的静态 Context 是 Init 期间才被赋值/清空的。
             seedStaticContext(dexLoader);
             seedAllContextFields(jar, dexLoader);
-            spiderRef = url;
-            Log.i(TAG, "spider jar ready: " + url + " (" + jar.length() + " bytes)");
+            spiderRef = cacheKey;
+            deleteQuietly(backup);
+            Log.i(TAG, "spider jar ready: url=" + spec.url + " md5="
+                    + (spec.md5 == null ? "none" : spec.md5) + " actual=" + actual
+                    + " size=" + jar.length() + " bytes");
         } catch (Throwable t) {
-            // jar 拉不到也继续：源码内置的 csp_ 类仍然可用，其余站点会在 create() 里明确报错。
-            spiderRef = null;
-            Log.w(TAG, "spider jar failed: " + url + " -> " + t);
+            // 失败必须留下明确日志，并且回滚到"旧的可用 jar + 旧的 loader"。
+            deleteQuietly(tmp);
+            if (swapped) {
+                if (hadJar && backup.isFile()) {
+                    deleteQuietly(jar);
+                    if (!backup.renameTo(jar)) {
+                        try {
+                            copyFile(backup, jar);
+                        } catch (Throwable copy) {
+                            Log.e(TAG, "spider jar rollback copy failed: " + copy);
+                        }
+                    }
+                } else if (!hadJar) {
+                    deleteQuietly(jar);
+                }
+            }
+            dexLoader = previousLoader;
+            spiderRef = previousRef;
+            Log.w(TAG, "spider jar failed: url=" + spec.url + " -> " + t);
+        }
+    }
+
+    /** 只按真实 URL 下载到临时文件；任何非 2xx 都抛出可读异常。 */
+    private void downloadJar(String url, File target) throws IOException {
+        deleteQuietly(target);
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        connection.setConnectTimeout(15000);
+        connection.setReadTimeout(30000);
+        connection.setInstanceFollowRedirects(true);
+        connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) M3CatVod");
+        try {
+            int code = connection.getResponseCode();
+            if (code / 100 != 2) {
+                throw new IOException("HTTP " + code);
+            }
+            try (InputStream input = connection.getInputStream();
+                 FileOutputStream output = new FileOutputStream(target)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, read);
+                }
+                output.flush();
+                output.getFD().sync();
+            }
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private static void copyFile(File from, File to) throws IOException {
+        try (InputStream input = new FileInputStream(from);
+             OutputStream output = new FileOutputStream(to)) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                output.write(buffer, 0, read);
+            }
+            output.flush();
+            if (output instanceof FileOutputStream) {
+                ((FileOutputStream) output).getFD().sync();
+            }
+        }
+    }
+
+    private static void deleteQuietly(File file) {
+        if (file == null) {
+            return;
+        }
+        try {
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+        } catch (Throwable ignored) {
+            // 清理失败不影响主流程
         }
     }
 
