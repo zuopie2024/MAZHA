@@ -212,3 +212,66 @@ int ids = countVodIds(home);
 ### 12.5 结论
 
 P0 修复后，**运行期已无公共缺陷**；剩余问题全部落在①上游不可达（4）、②单站实现（2）、③详情空壳（4）、④网盘未登录（4）、⑤探针口径（6）。下一阶段若要做聚合或分类/搜索探针，第一件事是把探针口径升级（记录返回长度、`class` 键、异常类型），而不是继续修站源。
+
+## 13. 探针实现（SOURCE-P1-02 升级后）
+
+### 13.1 阶段与超时
+
+`CatVodEngine.probeSites()` 逐站串行跑 7 个阶段，每个阶段独立记录、独立超时，
+**任一阶段失败不中断**：
+
+| 阶段 | 调用 | 超时 |
+| --- | --- | --- |
+| `instantiate` | `engine.spider(key)`（含 ext 注入） | 由 `withTimeout` 包裹 |
+| `init` | 与实例化同一调用 | 同上 |
+| `home` | `spider.homeContent(true)` | 8 s |
+| `category` | `spider.categoryContent(tid, "1", true, {})` | 8 s |
+| `search` | `spider.searchContent(vodName, true, "1")` | 8 s |
+| `detail` | `spider.detailContent([vodId])` | 8 s |
+| `player` | `spider.playerContent(flag, vodId, [])` | 10 s |
+
+参数来源都是**站点自己的数据**，不造假参数：
+
+- `tid` 取该站首页第一个 `class[].type_id`；
+- 关键词取该站首页（或分类第一页）第一条 `vod_name`；
+- 首页只返回 `class` 时，`detail/player` 的数据源回退到分类第一页。
+
+取不到就记 `NOT_APPLICABLE` 并写原因，不制造"站点失败"。
+
+### 13.2 日志格式
+
+```
+PROBE {"site_key":"…","stage":"home","status":"PARTIAL",…,"note":"仅返回分类（1 个），无 vod_id",…}
+PROBE_SUMMARY tested=48 pass=25 partial=13 blocked=5 fail=5 elapsed_ms=283090
+```
+
+- 一行一条，`PROBE ` 前缀 + 单行 JSON，便于 `grep`/`jq` 直接处理。
+- 字段见 `docs/SOURCE_P1_02_PROBE_UPGRADE.md` §2.2；`raw_preview` 与
+  `exception_message` 各截 220 字符。
+- 敏感信息（`token/cookie/auth/password/key/sign`…、`Bearer`）在落日志前替换为 `***`。
+
+### 13.3 状态口径（判定代码在 `ProbeAnalysis`）
+
+| 情形 | 判定 |
+| --- | --- |
+| 首页只有 `class` | **PASS**（分类型站源的正常结构） |
+| 首页 `list` 为空 | PARTIAL（云盘类未登录则 BLOCKED） |
+| 返回 `[]` / `{}` | PARTIAL（结构合法但无字段） |
+| 返回空串 / HTML | FAIL（结构异常） |
+| 网络硬超时 | BLOCKED（外部不可达） |
+| 详情 `list` 为空 | FAIL |
+| 播放返回非空 | PARTIAL（只到 URL 层） |
+
+`PLAY_URL_RETURNED` / `PLAY_URL_RESOLVED` 由探针给出；
+`PLAYER_PREPARED` / `PLAYBACK_STARTED` 一律 `NOT_TESTED`——没有播放器侧证据就不判 PASS。
+
+### 13.4 两个顺带修掉的缺陷
+
+1. `firstVodId` 会把 `"vod_id":""` 后面的 `"type_id"` 当成 id（日志里出现过 `vod_id=type_id`）。
+   现在改为逐个候选跳过空值、JSON 结构字符与 `type_id/type_name/vod_id/list/class` 占位串。
+2. `[]` 以前被当成 FAIL，导致空分类站被误判；现在按"结构合法、无字段"记 PARTIAL。
+
+### 13.5 成本
+
+48 站全量一轮约 **283 s**（336 条阶段记录），跑在后台线程，不阻塞前台；
+探针只在显式触发时执行，订阅初始化路径不调用它。
