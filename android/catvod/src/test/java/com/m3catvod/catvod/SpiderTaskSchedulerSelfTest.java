@@ -1,0 +1,239 @@
+package com.m3catvod.catvod;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * SpiderTaskScheduler 自检（无 JUnit 依赖，javac + java 直接跑）。
+ *
+ * <p>覆盖：前台插队、同站点串行、超时不释放站点、跨站并发上限、后台取消、让路判定、快照。
+ */
+public final class SpiderTaskSchedulerSelfTest {
+
+    private static int passed;
+
+    public static void main(String[] args) throws Exception {
+        foregroundJumpsQueue();
+        sameKeyRunsSerially();
+        timeoutKeepsKeyBusy();
+        parallelAcrossKeys();
+        cancelBackgroundDropsQueue();
+        yieldWhenForegroundWaiting();
+        System.out.println("all " + passed + " assertions passed");
+    }
+
+    // 1) 后台占着一个站点时，前台任务要排在后台队列前面
+    private static void foregroundJumpsQueue() throws Exception {
+        List<String> log = Collections.synchronizedList(new ArrayList<>());
+        SpiderTaskScheduler scheduler = new SpiderTaskScheduler(1, log::add);
+        CountDownLatch hold = new CountDownLatch(1);
+        CountDownLatch holding = new CountDownLatch(1);
+
+        Thread blocker = new Thread(() -> {
+            try {
+                scheduler.call("blocker", true, () -> {
+                    holding.countDown();
+                    hold.await();
+                    return "b";
+                }, 5);
+            } catch (Exception ignored) {
+            }
+        });
+        blocker.start();
+        check(holding.await(2, java.util.concurrent.TimeUnit.SECONDS), "blocker 已占用唯一槽位");
+
+        // 先塞两个后台，再塞一个前台
+        Thread bg1 = new Thread(() -> silent(() -> scheduler.call("bg1", false, () -> "bg1", 5)));
+        Thread bg2 = new Thread(() -> silent(() -> scheduler.call("bg2", false, () -> "bg2", 5)));
+        bg1.start();
+        bg2.start();
+        Thread.sleep(120);
+        Thread fg = new Thread(() -> silent(() -> scheduler.call("fg1", true, () -> "fg1", 5)));
+        fg.start();
+        Thread.sleep(120);
+
+        String snapshot = scheduler.snapshot();
+        check(snapshot.contains("fg=1"), "前台任务在队列里：" + snapshot);
+        check(snapshot.contains("bg=2"), "两个后台任务在队列里：" + snapshot);
+
+        hold.countDown();
+        fg.join(3000);
+        bg1.join(3000);
+        bg2.join(3000);
+
+        int fgStart = indexOfFirst(log, "SPIDER start key=fg1");
+        int bgStart = indexOfFirst(log, "SPIDER start key=bg1");
+        check(fgStart >= 0 && bgStart >= 0, "前台与后台都执行了");
+        check(fgStart < bgStart, "前台先于后台派发（fg=" + fgStart + ", bg=" + bgStart + "）");
+    }
+
+    // 2) 同一站点不会被并发进入
+    private static void sameKeyRunsSerially() throws Exception {
+        SpiderTaskScheduler scheduler = new SpiderTaskScheduler(4, line -> {
+        });
+        AtomicInteger inside = new AtomicInteger();
+        AtomicInteger maxInside = new AtomicInteger();
+        CountDownLatch done = new CountDownLatch(4);
+
+        for (int i = 0; i < 4; i++) {
+            new Thread(() -> silent(() -> {
+                scheduler.call("same", true, () -> {
+                    int now = inside.incrementAndGet();
+                    maxInside.accumulateAndGet(now, Math::max);
+                    Thread.sleep(40);
+                    inside.decrementAndGet();
+                    return "ok";
+                }, 5);
+                done.countDown();
+            })).start();
+        }
+        done.await(6, java.util.concurrent.TimeUnit.SECONDS);
+        check(maxInside.get() == 1, "同一 key 最大并发=1，实测 " + maxInside.get());
+    }
+
+    // 3) 超时只放弃等待，站点仍被占用，后续同站调用必须等前一个真正结束
+    private static void timeoutKeepsKeyBusy() throws Exception {
+        List<String> log = Collections.synchronizedList(new ArrayList<>());
+        SpiderTaskScheduler scheduler = new SpiderTaskScheduler(2, log::add);
+        CountDownLatch release = new CountDownLatch(1);
+
+        long start = System.currentTimeMillis();
+        boolean timedOut = false;
+        try {
+            scheduler.call("slow", true, () -> {
+                release.await();
+                return "late";
+            }, 1);
+        } catch (IllegalStateException expected) {
+            timedOut = true;
+        }
+        check(timedOut, "1s 预算内超时抛出");
+        check(System.currentTimeMillis() - start < 3000, "超时没有把调用方拖住");
+
+        CountDownLatch secondRan = new CountDownLatch(1);
+        Thread second = new Thread(() -> silent(() -> {
+            scheduler.call("slow", true, () -> {
+                secondRan.countDown();
+                return "second";
+            }, 5);
+        }));
+        second.start();
+        Thread.sleep(300);
+        check(secondRan.getCount() == 1, "前一任务未结束时，同站第二个调用不得开始");
+
+        release.countDown();
+        second.join(4000);
+        check(secondRan.getCount() == 0, "前一任务结束后，第二个调用才开始");
+        check(log.stream().anyMatch(l -> l.contains("orphan=1")), "超时任务被标记 orphan=1");
+    }
+
+    // 4) 不同站点可以并发，但不超过上限
+    private static void parallelAcrossKeys() throws Exception {
+        SpiderTaskScheduler scheduler = new SpiderTaskScheduler(2, line -> {
+        });
+        AtomicInteger inside = new AtomicInteger();
+        AtomicInteger maxInside = new AtomicInteger();
+        CountDownLatch done = new CountDownLatch(6);
+        for (int i = 0; i < 6; i++) {
+            final String key = "k" + i;
+            new Thread(() -> silent(() -> {
+                scheduler.call(key, true, () -> {
+                    int now = inside.incrementAndGet();
+                    maxInside.accumulateAndGet(now, Math::max);
+                    Thread.sleep(60);
+                    inside.decrementAndGet();
+                    return "ok";
+                }, 5);
+                done.countDown();
+            })).start();
+        }
+        done.await(8, java.util.concurrent.TimeUnit.SECONDS);
+        check(maxInside.get() == 2, "跨站并发被限制在 2，实测 " + maxInside.get());
+    }
+
+    // 5) 取消后台：排队中的后台任务直接失败，已开始的不受影响
+    private static void cancelBackgroundDropsQueue() throws Exception {
+        SpiderTaskScheduler scheduler = new SpiderTaskScheduler(1, line -> {
+        });
+        CountDownLatch hold = new CountDownLatch(1);
+        CountDownLatch holding = new CountDownLatch(1);
+        Thread running = new Thread(() -> silent(() -> scheduler.call("busy", false, () -> {
+            holding.countDown();
+            hold.await();
+            return "busy";
+        }, 5)));
+        running.start();
+        holding.await(2, java.util.concurrent.TimeUnit.SECONDS);
+
+        Thread queued = new Thread(() -> silent(() -> scheduler.call("queued", false, () -> "q", 5)));
+        queued.start();
+        Thread.sleep(120);
+        scheduler.cancelBackground();
+        queued.join(2000);
+        check(scheduler.isBackgroundCancelled(), "取消标志已置位");
+        String snapshot = scheduler.snapshot();
+        check(snapshot.contains("bg=0"), "后台队列已清空：" + snapshot);
+        hold.countDown();
+        running.join(3000);
+    }
+
+    // 6) 前台在排队时探针应让路
+    private static void yieldWhenForegroundWaiting() throws Exception {
+        SpiderTaskScheduler scheduler = new SpiderTaskScheduler(1, line -> {
+        });
+        CountDownLatch hold = new CountDownLatch(1);
+        CountDownLatch holding = new CountDownLatch(1);
+        Thread running = new Thread(() -> silent(() -> scheduler.call("busy", true, () -> {
+            holding.countDown();
+            hold.await();
+            return "b";
+        }, 5)));
+        running.start();
+        holding.await(2, java.util.concurrent.TimeUnit.SECONDS);
+
+        Thread fg = new Thread(() -> silent(() -> scheduler.call("fg", true, () -> "f", 5)));
+        fg.start();
+        Thread.sleep(150);
+        check(scheduler.yieldToForeground(), "有前台排队时探针应让路");
+        check(scheduler.hasForegroundWork(), "hasForegroundWork=true");
+
+        hold.countDown();
+        fg.join(3000);
+        running.join(3000);
+        Thread.sleep(1600);
+        check(!scheduler.yieldToForeground(), "前台结束 1.5s 后探针可继续");
+    }
+
+    private static int indexOfFirst(List<String> log, String prefix) {
+        synchronized (log) {
+            for (int i = 0; i < log.size(); i++) {
+                if (log.get(i).startsWith(prefix)) {
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    private static void silent(ThrowingRunnable runnable) {
+        try {
+            runnable.run();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static void check(boolean condition, String message) {
+        if (!condition) {
+            throw new AssertionError(message);
+        }
+        passed++;
+        System.out.println("ok  " + message);
+    }
+
+    private interface ThrowingRunnable {
+        void run() throws Exception;
+    }
+}

@@ -63,6 +63,16 @@ public final class CatVodEngine {
             java.util.concurrent.Executors.newCachedThreadPool();
 
     /**
+     * 统一调度（SOURCE-P2-03）：前台交互优先、后台探针让路、同一站点串行。
+     *
+     * <p>原来每次调用都直接 new HandlerThread，探针 48 站 × 7 阶段会同时压出几十条线程，
+     * 前台搜索既抢不到同一个 spider 实例、也抢不到连接。这里保留"一次调用一条线程"的既有语义
+     * （Spider 实现仍跑在自己线程上），但统一排队、限并发、按站点串行、前台插队。
+     */
+    private final SpiderTaskScheduler scheduler =
+            new SpiderTaskScheduler(6, 1, line -> Log.i(TAG, line));
+
+    /**
      * spider 专用线程，**必须带 Looper**。
      *
      * 加固壳会在自己代码里 `new Handler().post(...)` 去弹 Toast；跑在没有 Looper 的线程上
@@ -254,6 +264,9 @@ public final class CatVodEngine {
         }
         Log.i(TAG, "config loaded, sites=" + sites.size());
         // 后台自检：哪些站源真的能「首页出条目 → 详情可打开」
+        // SOURCE-P2-03：探针是低优先级任务——前台调用插队，必要时整批让路。
+        scheduler.resumeBackground();
+        Log.i(TAG, scheduler.snapshot());
         new Thread(this::probeSites, "catvod-probe").start();
         return sites.size();
     }
@@ -322,6 +335,21 @@ public final class CatVodEngine {
             if (!api.startsWith("csp_") && !api.endsWith(".js") && !api.startsWith("js")) {
                 continue;
             }
+            if (scheduler.isBackgroundCancelled()) {
+                Log.i(TAG, "PROBE_BG_CANCELLED remaining=" + (sites.size() - tested));
+                break;
+            }
+            if (scheduler.yieldToForeground()) {
+                // 前台在排队（或刚跑过）：这一站先缓一下，把执行权让回给用户操作。
+                try {
+                    // 等后台在跑的调用收尾，避免这一站又和前台撞在同一个 Spider 上。
+                    scheduler.awaitBackgroundIdle(8000L);
+                    Thread.sleep(300);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
             tested++;
             ProbeRecord base = new ProbeRecord().site(site.key, site.name, api, site.type);
             String precondition = cloudPrecondition(api);
@@ -367,7 +395,8 @@ public final class CatVodEngine {
             home.startedAt = h0;
             Throwable homeError = null;
             try {
-                homeRaw = withTimeout(() -> homeSpider.homeContent(true), 8);
+                yieldStage();
+                homeRaw = withTimeout(site.key, false, () -> homeSpider.homeContent(true), 8);
             } catch (Throwable error) {
                 homeError = error;
             }
@@ -410,7 +439,8 @@ public final class CatVodEngine {
                 Throwable categoryError = null;
                 ProbeAnalysis.Shape categoryShape = null;
                 try {
-                    categoryRaw = withTimeout(
+                    yieldStage();
+                    categoryRaw = withTimeout(site.key, false,
                             () -> homeSpider.categoryContent(ctid, "1", true, new HashMap<>()), 8);
                     categoryShape = ProbeAnalysis.inspect(categoryRaw);
                 } catch (Throwable error) {
@@ -445,7 +475,9 @@ public final class CatVodEngine {
                 Throwable searchError = null;
                 ProbeAnalysis.Shape searchShape = null;
                 try {
-                    String raw = withTimeout(() -> homeSpider.searchContent(key, true, "1"), 8);
+                    yieldStage();
+                    String raw = withTimeout(site.key, false,
+                            () -> homeSpider.searchContent(key, true, "1"), 8);
                     searchShape = ProbeAnalysis.inspect(raw);
                 } catch (Throwable error) {
                     searchError = error;
@@ -475,7 +507,8 @@ public final class CatVodEngine {
                 Throwable detailError = null;
                 ProbeAnalysis.Shape detailShape = null;
                 try {
-                    detailRaw = withTimeout(
+                    yieldStage();
+                    detailRaw = withTimeout(site.key, false,
                             () -> homeSpider.detailContent(List.of(vid)), 8);
                     detailShape = ProbeAnalysis.inspect(detailRaw);
                 } catch (Throwable error) {
@@ -507,7 +540,8 @@ public final class CatVodEngine {
                 Throwable playError = null;
                 ProbeAnalysis.Shape playShape = null;
                 try {
-                    String raw = withTimeout(
+                    yieldStage();
+                    String raw = withTimeout(site.key, false,
                             () -> homeSpider.playerContent(playFlag, vid, new ArrayList<>()), 10);
                     playShape = ProbeAnalysis.inspect(raw);
                 } catch (Throwable error) {
@@ -672,42 +706,27 @@ public final class CatVodEngine {
      * spider 自己不做超时（很多老 spider 的 OkHttp 没设 readTimeout），
      * 源站挂了会一直挂着转圈。这里统一包一层硬超时，把「源站不可达」变成可读错误。
      *
-     * 实际执行放在带 Looper 的 spider 线程上：壳里的 Toast/Handler 崩溃只死那条线程。
+     * <p>实际执行交给 {@link SpiderTaskScheduler}：前台交互插队、后台探针让路、同一站点串行。
+     * 超时只放弃等待，不强杀正在跑的调用（JVM 无法安全中断第三方 Spider），该站点在任务真正
+     * 结束前保持占用，避免"超时后又被并发进入"。
      */
-    private String withTimeout(java.util.concurrent.Callable<String> task, int seconds)
-            throws Exception {
-        // 每次调用用一个独立 Looper 线程：某个源卡住不会把后面的请求全堵死
-        java.util.concurrent.CompletableFuture<String> future =
-                new java.util.concurrent.CompletableFuture<>();
-        android.os.HandlerThread thread = new android.os.HandlerThread("catvod-call");
-        thread.setUncaughtExceptionHandler((th, error) ->
-                Log.w(TAG, "spider call thread swallowed: " + error));
-        thread.start();
-        new android.os.Handler(thread.getLooper()).post(() -> {
-            try {
-                future.complete(task.call());
-            } catch (Throwable error) {
-                future.completeExceptionally(error);
-            } finally {
-                thread.quitSafely();
-            }
-        });
-        try {
-            return future.get(seconds, java.util.concurrent.TimeUnit.SECONDS);
-        } catch (java.util.concurrent.TimeoutException timeout) {
-            future.cancel(true);
-            throw new IllegalStateException("源站 " + seconds + " 秒没有响应（站点可能已宕机或换域名）");
-        } catch (java.util.concurrent.ExecutionException error) {
-            Throwable cause = error.getCause() == null ? error : error.getCause();
-            if (cause instanceof Exception) {
-                throw (Exception) cause;
-            }
-            throw new IllegalStateException(String.valueOf(cause.getMessage()), cause);
+    private String withTimeout(String key, boolean foreground,
+            java.util.concurrent.Callable<String> task, int seconds) throws Exception {
+        return scheduler.call(key, foreground, task, seconds);
+    }
+
+    /**
+     * 探针在每一阶段开始前调用：只要前台在排队或刚用过，就让出并等后台在跑的调用收尾。
+     */
+    private void yieldStage() {
+        if (!scheduler.yieldToForeground()) {
+            return;
         }
+        scheduler.awaitBackgroundIdle(8000L);
     }
 
     public String home(String key) throws Exception {
-        String raw = withTimeout(() -> spider(key).homeContent(true), 25);
+        String raw = withTimeout(key, true, () -> spider(key).homeContent(true), 25);
         if (raw != null) {
             int classAt = raw.indexOf("\"class\"");
             int listAt = raw.indexOf("\"list\"");
@@ -736,7 +755,7 @@ public final class CatVodEngine {
                 ? new HashMap<>()
                 : new HashMap<>(filters);
         try {
-            String raw = withTimeout(
+            String raw = withTimeout(key, true,
                     () -> spider(key).categoryContent(tid, page, quick, extend), 25);
             Log.i(TAG, "category[" + key + "] tid=" + tid + " pg=" + page
                     + " quick=" + quick + " extend=" + extend + " -> " + (raw == null
@@ -750,7 +769,7 @@ public final class CatVodEngine {
     }
 
     public String detail(String key, List<String> ids) throws Exception {
-        String raw = withTimeout(() -> spider(key).detailContent(ids), 25);
+        String raw = withTimeout(key, true, () -> spider(key).detailContent(ids), 25);
         String patched = fillMissingPlayUrl(raw, ids, siteRootOf(key));
         Log.i(TAG, "detail[" + key + "] ids=" + ids + " -> " + (raw == null
                 ? "null"
@@ -879,10 +898,10 @@ public final class CatVodEngine {
     }
 
     public String search(String key, String keyword, boolean quick) throws Exception {
-        String first = withTimeout(() -> spider(key).searchContent(keyword, quick), 25);
+        String first = withTimeout(key, true, () -> spider(key).searchContent(keyword, quick), 25);
         // 很多源 quick=true 时只回首页命中，空结果时按 TVBox 的做法再要一次全量
         if (isEmptySearch(first) && quick) {
-            String second = withTimeout(() -> spider(key).searchContent(keyword, false), 25);
+            String second = withTimeout(key, true, () -> spider(key).searchContent(keyword, false), 25);
             if (!isEmptySearch(second)) {
                 Log.i(TAG, "search retry(quick=false) hit: " + key);
                 return second;
@@ -917,7 +936,7 @@ public final class CatVodEngine {
         Log.i(TAG, "player[" + key + "] flag=" + flag + " id=" + id
                 + " vip=" + (vipFlags == null ? "[]" : vipFlags));
         try {
-            String raw = withTimeout(
+            String raw = withTimeout(key, true,
                     () -> spider(key).playerContent(flag, id,
                             vipFlags == null ? new ArrayList<>() : vipFlags),
                     25);
