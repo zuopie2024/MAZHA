@@ -355,3 +355,27 @@ AGG summary sid=… kw=… ver=… src=… hit=… empty=… timeout=… fail=�
 | 取消 | 无 | 新会话作废旧会话 |
 | 结果身份 | `AggregateHit.site` | `sourceKey + vodId + configVersion` |
 | 去重 | 无 | `标题|年份` 保守归并，保留全部来源 |
+
+
+## 16. 运行时调度（SOURCE-P2-03）
+
+原实现是"一次调用一条线程 + 超时不中断"：`withTimeout()` 每次 `new HandlerThread("catvod-call")`，
+超时只 `future.cancel(true)`，跑着的 Spider 继续占用实例与连接；`spider(key)` 又是 `synchronized`，
+48 站首次初始化全被这把锁串行化。叠加订阅加载后自动全量跑探针，就出现"探针在跑时前台搜索 8 源全部 9 s 超时"。
+
+现在所有 Spider 调用统一走 `SpiderTaskScheduler`：
+
+| 维度 | 规则 |
+| --- | --- |
+| 并发 | 总上限 6；**后台最多 1**，其余槽位留给前台 |
+| 串行 | 同一 siteKey 同一时刻只能有一个调用（含探针与前台） |
+| 优先级 | 前台队列永远先出队；后台在每站/每阶段前 `yieldToForeground()` + `awaitBackgroundIdle(8000)` |
+| 超时 | 调用方按预算放弃等待，任务不强杀，key 保持占用直到真正结束（日志 `orphan=1`） |
+| 取消 | 只清空尚未开始的后台任务，已在跑的不受影响 |
+| 日志 | `SPIDER queue/start/done/timeout/yield/snapshot`，线程名 `spider-<key>-<slot>` |
+
+实测（同一关键词、探针同时运行）：修复前 8 源全部 `dur=9001ms timeout`；修复后
+`src=8 hit=3 empty=3 timeout=0 fail=2 n=5 ms=5925`。
+
+`spiderThread`（带 Looper 的那条）仍然只是给加固壳 `new Handler()` 用的兜底线，
+业务调用不跑在上面——这一点与 P2-02 的判断一致。

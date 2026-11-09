@@ -399,3 +399,11 @@ PROBE_SUMMARY tested=48 pass=25 partial=13 blocked=5 fail=5 elapsed_ms=283090
 ### 13.4 证据
 
 `docs/evidence/source_p2_02/`：`S1_results.png`、`S2_source_sheet.png`、`S3_detail_shijie.png`、`S4_player_shijie.png`、`aggregate_run.log`。
+
+
+## 14. P2-03 运行时调度（搜索与探针共存）
+
+- 结论：P2-02 遗留的"探针运行时搜索整批超时"已解决，**不是靠放开并发**，而是靠前台优先 + 后台限并发 + 阶段让路 + 同站点串行。
+- 修复前后（同一关键词、探针运行中）：超时源 8 → 0，有结果源 0 → 3，总耗时 9001 ms → 5925 ms。
+- 仍然存在的代价：一个站点卡死时，它的后续阶段会在同一个 key 上各自耗掉预算（不允许并发进入同一 Spider）；只能靠调度把对前台的影响降到最小。
+- 证据：`docs/SOURCE_P2_03_RUNTIME_SCHEDULING.md`、`docs/evidence/source_p2_03/`。
