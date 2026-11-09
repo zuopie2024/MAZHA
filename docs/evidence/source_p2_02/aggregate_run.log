@@ -1,0 +1,14 @@
+﻿11-09 21:53:53.314 12587 12671 I M3CatVod: fallback spider jar ready (685819 bytes)
+11-09 21:53:54.893 12587 12848 I M3CatVod: spider jar ready: url=https://xiuxiu-pro-new.meitudata.com/posters/937f5abf1c7c4ff2f170d835c5c46c21.jpg md5=9d5f341aa5f3353b50cc3bc16b4f3e8a actual=9d5f341aa5f3353b50cc3bc16b4f3e8a size=1411181 bytes
+11-09 21:54:13.776 12587 12587 I flutter : AGG search sid=1 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=黑色五叶草 第二季 ver=497e334e dur=419ms status=hasResults n=1
+11-09 21:54:13.860 12587 12587 I flutter : AGG search sid=1 src=奶酪(🧀奶酪┃秒播) kw=黑色五叶草 第二季 ver=497e334e dur=503ms status=empty n=0
+11-09 21:54:14.063 12587 12587 I flutter : AGG search sid=1 src=视界(🌸茉莉┃多线) kw=黑色五叶草 第二季 ver=497e334e dur=705ms status=hasResults n=2
+11-09 21:54:14.170 12587 12587 I flutter : AGG search sid=1 src=海绵(🐬海绵┃不卡) kw=黑色五叶草 第二季 ver=497e334e dur=813ms status=empty n=0
+11-09 21:54:14.283 12587 12587 I flutter : AGG search sid=1 src=AiDj(❤️AI剧┃弹幕) kw=黑色五叶草 第二季 ver=497e334e dur=507ms status=failed n=0 err=PlatformException
+11-09 21:54:15.297 12587 12587 I flutter : AGG search sid=1 src=新6V(🧲新6V┃磁力) kw=黑色五叶草 第二季 ver=497e334e dur=1939ms status=failed n=0 err=PlatformException
+11-09 21:54:17.138 12587 12587 I flutter : AGG search sid=1 src=光影(🌞光影┃不卡) kw=黑色五叶草 第二季 ver=497e334e dur=3781ms status=empty n=0
+11-09 21:54:22.863 12587 12587 I flutter : AGG search sid=1 src=Dm84(🚌巴士┃动漫) kw=黑色五叶草 第二季 ver=497e334e dur=9002ms status=timeout n=0
+11-09 21:54:22.863 12587 12587 I flutter : AGG summary sid=1 kw=黑色五叶草 第二季 ver=497e334e src=8 hit=2 empty=3 timeout=1 fail=2 auth=0 n=3 ms=9505
+11-09 21:54:43.471 12587 12671 I M3CatVod: detail[视界] ids=[93964] -> 6904B: {"list":[{"vod_id":"93964","vod_name":"黑色五叶草第二季","vod_pic":"https:\/\/fffgood.com\/upload\/vod\/20261003-1\/2303791ca209cd13afe070229eeed42b.jpg","vod_remarks":"更新至06集","vod_year":"2026","vod_area":"日本","vod_actor":"梶原岳人,岛崎信长,优木加奈,诹访部顺一,下野纮,冈本信彦,小山力也,铃木达央,小仓唯,福山润,室元气,村濑步,日野聪,安野希世乃,水树奈奈,松田健一郎,斋贺光希,高桥未奈美,绿川光,佐仓绫音,森川智之,皆川纯子,西明日香,鸟海浩辅,小西克幸,小野大辅,小林优,伊濑茉莉也,浪川大辅,花江夏树","vod_director":"种村绫隆","vod_content":
+11-09 21:55:06.350 12587 12964 I M3CatVod: player[视界] flag=FF有广 id=https://vip.ffzy-plays.com/20261003/59027_0107d843/index.m3u8@ffm3u8@黑色五叶草第二季@01 vip=[]
+11-09 21:55:10.546 12587 12964 I M3CatVod: player[视界] -> 920B: {"parse":0,"playUrl":"","danmaku":"http:\/\/127.0.0.1:-1\/proxy?do=danmu&act=&url=http%3A%2F%2F127.0.0.1%3A-1%2Fproxy%3Fdo%3Dm3u8%26url%3Dhttps%253A%252F%252Fvip.ffzy-plays.com%252F20261003%252F59027_0107d843%252Findex.m3u8%26headers%3DVXNlci1BZ2VudDpNb3ppbGxhJTJGNS4wKyUyOFdpbmRvd3MrTlQrMTAuMCUzQitX

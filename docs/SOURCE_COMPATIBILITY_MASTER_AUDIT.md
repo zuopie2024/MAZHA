@@ -364,3 +364,38 @@ PROBE_SUMMARY tested=48 pass=25 partial=13 blocked=5 fail=5 elapsed_ms=283090
 | DETAIL_RESOLUTION_SUPPORTED | 11 站 |
 | PLAY_CONTEXT_PRESERVED | 1 站实测（海绵）+ 1 站间接（玩偶） |
 | LOGIN_REQUIRED | UC / YpanSo / BpanSo / MDrive |
+
+
+## 13. P2-02 聚合最小闭环（实施后）
+
+> 代码提交见仓库；本阶段把"聚合"从一次性并发打 24 源，改成有状态、可取消、可回源的协调器。
+
+### 13.1 参与面
+
+- 白名单 `kAggregateFirstBatch` 12 个源 ∩ 当前订阅 `searchable==1` → 实际参与 **8 个**：玩偶、Dm84、视界、海绵、新6V、光影、奶酪、AiDj。
+- 其余 40 源为 `notParticipating`，UI 单独计数，不显示成"无结果"。
+
+### 13.2 一轮真实结果（黑色五叶草 第二季，内屏 1856×2160）
+
+| 站源 | 状态 | 条数 | 耗时 |
+| --- | --- | --- | --- |
+| 玩偶 | hasResults | 1 | 419 ms |
+| 视界（茉莉） | hasResults | 2 | 705 ms |
+| 奶酪 | empty | 0 | 503 ms |
+| 海绵 | empty | 0 | 813 ms |
+| 光影 | empty | 0 | 3781 ms |
+| AiDj | failed（PlatformException） | 0 | 507 ms |
+| 新6V | failed（PlatformException） | 0 | 1939 ms |
+| Dm84 | timeout | 0 | 9002 ms |
+
+汇总：`src=8 hit=2 empty=3 timeout=1 fail=2 n=3 ms=9505`。单源 9 s 超时生效且不影响其它源。
+
+### 13.3 对第 12 节的补充
+
+- 第 12 节"搜索只能拿到第一页"仍成立（内核 `searchContent` 无页码）。
+- 第 12 节"失败与空结果不可区分"**已被协调器修掉**：现在是七态（含 timeout/failed/needsAuth）。
+- 第 12 节"没有订阅版本号"**已补**：`TvBoxConfig.configVersion`（FNV-1a）写进每条命中，订阅变更后旧命中会被拦下。
+
+### 13.4 证据
+
+`docs/evidence/source_p2_02/`：`S1_results.png`、`S2_source_sheet.png`、`S3_detail_shijie.png`、`S4_player_shijie.png`、`aggregate_run.log`。

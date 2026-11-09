@@ -320,3 +320,38 @@ public String search(String key, String keyword, boolean quick) throws Exception
 2. `siteKey` 是纯字符串，**没有订阅版本号**：订阅删站/换站后，旧结果可能回源到同名 key 的新站。
 3. 24 源上限 + 12 s 超时是硬编码，站源数量增加后会系统性地漏源。
 4. 失败被静默吞掉，用户看到"没有结果"时无法区分"真没有"与"源超时"。
+
+
+## 15. 聚合协调器的运行期口径（P2-02）
+
+### 15.1 并发与预算
+
+- `concurrency = 6`、`perSourceTimeout = 9 s`、`overallBudget = 15 s`。
+- 预算到点：仍 `searching` 的源标 `timeout / BudgetExceeded`，先 emit 一帧 `done=true` 再 `close()`，**不等慢源**；晚到的结果一律丢弃。
+
+### 15.2 线程模型限制（实测）
+
+- 内核只有**一个 Spider 线程**（`spiderThread` 带 Looper）。后台 7 阶段探针（`probeSites`，48 站约 270–310 s）会把这个线程占满，期间的聚合搜索会整批 9 s 超时。
+- 实测：同一关键词在探针运行期 `sid=2` 全 8 源 timeout；重启后 `sid=1` 正常 9.5 s 完成。
+- 结论：探针与搜索不能同时跑；后续若要在真机复测搜索，必须先 force-stop 让探针中止。
+
+### 15.3 日志口径
+
+```
+AGG search sid=… src=key(name) kw=… ver=… dur=…ms status=… n=…
+AGG summary sid=… kw=… ver=… src=… hit=… empty=… timeout=… fail=… auth=… n=… ms=…
+```
+
+- 关键词截断 40 字；不含 Cookie/Token/密码/授权头。
+- `ver` 是 `configVersion`（FNV-1a 32 位，输入为全部 `key|api|searchable`）。
+
+### 15.4 与旧实现的差异
+
+| 维度 | 旧 | 新 |
+| --- | --- | --- |
+| 参与源 | `take(24)` 按订阅顺序 | 白名单 ∩ searchable（8 个） |
+| 超时 | 每源 12 s，无整体预算 | 每源 9 s + 整体 15 s 硬预算 |
+| 失败 | 静默 catch | `failed` + `errorType` 记日志与 UI |
+| 取消 | 无 | 新会话作废旧会话 |
+| 结果身份 | `AggregateHit.site` | `sourceKey + vodId + configVersion` |
+| 去重 | 无 | `标题|年份` 保守归并，保留全部来源 |
