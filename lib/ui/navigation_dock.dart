@@ -55,6 +55,68 @@ const double _jellyRest = 3e-3;
 const double _glowReach = 28;
 const double _glowGrowth = 3;
 const double _glowPeak = 0.06;
+
+/// The one source of truth for a turned dock's geometry.
+///
+/// Every size is derived from the same collapse progress, so layout, painting,
+/// the lens and hit testing can never disagree: `t = 1` is the shipped bar,
+/// `t = _collapsedWidth` is the icon-only state.
+@immutable
+class VerticalDockGeometry {
+  const VerticalDockGeometry({
+    required this.collapse,
+    required this.count,
+    required this.thickness,
+    required this.padding,
+    required this.itemExtent,
+    required this.itemSpacing,
+    required this.iconSize,
+    required this.labelExtent,
+    required this.lensExtent,
+    required this.lensThickness,
+  });
+
+  factory VerticalDockGeometry.at(double collapse, int count) {
+    final t = collapse.clamp(_collapsedWidth, 1.0);
+    final ramp = (t - _collapsedWidth) / (1 - _collapsedWidth);
+    final label = (t - 0.80) / 0.20;
+    return VerticalDockGeometry(
+      collapse: t,
+      count: count,
+      thickness: _barHeight * (0.62 + 0.38 * t),
+      padding: _barPadding * (0.55 + 0.45 * ramp),
+      itemExtent: _maxItemExtent * (0.66 + 0.34 * ramp),
+      itemSpacing: _barPadding * 2 * (0.30 + 0.70 * ramp),
+      iconSize: _iconSize * (0.72 + 0.28 * ramp),
+      labelExtent: _labelLeading * label.clamp(0.0, 1.0),
+      lensExtent: _minLensWidth * (0.55 + 0.45 * ramp),
+      lensThickness: _barHeight * (0.62 + 0.38 * t),
+    );
+  }
+
+  final double collapse;
+  final int count;
+  final double thickness;
+  final double padding;
+  final double itemExtent;
+  final double itemSpacing;
+  final double iconSize;
+  final double labelExtent;
+  final double lensExtent;
+  final double lensThickness;
+
+  /// Height of the whole bar: what `Column(min)` ends up measuring.
+  double get barLength =>
+      padding * 2 + itemExtent * count + itemSpacing * (count - 1);
+
+  /// Top edge of destination [index], measured from the bar's top.
+  double itemStart(int index) =>
+      padding + index * (itemExtent + itemSpacing);
+
+  /// The lens pill sits centred on its destination.
+  double lensStart(int index) =>
+      itemStart(index) + (itemExtent - lensExtent) / 2;
+}
 const double _glowWash = 0.7;
 const double _overdrag = 0.35;
 const double _pullLimit = 7 / 32;
@@ -389,25 +451,23 @@ class NavigationDock extends StatelessWidget {
                   tween: Tween<double>(end: collapsed ? _collapsedWidth : 1),
                   duration: context.motionDuration(_collapseDuration),
                   curve: Curves.easeOutCubic,
-                  builder: (context, extent, child) =>
-                      SizedBox(width: height * extent, child: child),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _HitSlop(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(maxHeight: _maxExtent),
-                          child: FloatingNavigationBar(
-                            destinations: destinations,
-                            selectedIndex: selectedIndex,
-                            onSelected: onSelected,
-                            axis: Axis.vertical,
-                            labelsVisible: !collapsed,
-                          ),
-                        ),
+                  builder: (context, extent, child) {
+                    final geometry = VerticalDockGeometry.at(
+                      extent,
+                      destinations.length,
+                    );
+                    return SizedBox(
+                      width: _shadowRoom + geometry.thickness,
+                      child: FloatingNavigationBar(
+                        destinations: destinations,
+                        selectedIndex: selectedIndex,
+                        onSelected: onSelected,
+                        axis: Axis.vertical,
+                        labelsVisible: !collapsed,
+                        geometry: geometry,
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
             ),
@@ -959,6 +1019,7 @@ class FloatingNavigationBar extends StatefulWidget {
     required this.onSelected,
     this.axis = Axis.horizontal,
     this.labelsVisible = true,
+    this.geometry,
   });
 
   final List<NavigationDockDestination> destinations;
@@ -972,6 +1033,11 @@ class FloatingNavigationBar extends StatefulWidget {
 
   /// Fades the labels out as a vertical dock collapses to icons.
   final bool labelsVisible;
+
+  /// The turned bar's geometry. When set, every vertical size below is taken
+  /// from it instead of being re-derived from the incoming constraints, so the
+  /// layout, the lens and the hit boxes cannot drift apart.
+  final VerticalDockGeometry? geometry;
 
   @override
   State<FloatingNavigationBar> createState() => _FloatingNavigationBarState();
@@ -1407,7 +1473,11 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
             onHover: _handleHover,
             onExit: _handleExit,
             child: Padding(
-              padding: const EdgeInsets.all(_barPadding),
+              // A turned bar takes every inset from its geometry, so the frame
+              // that the horizontal bar keeps here would double-count it.
+              padding: _vertical
+                  ? EdgeInsets.zero
+                  : const EdgeInsets.all(_barPadding),
               // Above the LayoutBuilder: rebuilding anything under one relays
               // it out, and that repaint would otherwise reach the whole dock.
               child: RepaintBoundary(
@@ -1422,6 +1492,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                     final labelScale = widest <= room
                         ? 1.0
                         : math.max(room / widest, _minLabelSize / _labelSize);
+                    final g = vertical ? widget.geometry : null;
                     // The lens spring runs along the axis; the rect it sweeps
                     // is the same pill, turned with the bar.
                     Rect lensRectOf(double position, double stretch) {
@@ -1439,6 +1510,19 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                       if (!vertical) {
                         return raw.shift(Offset(layout.inset, 0));
                       }
+                      final pill = g;
+                      if (pill != null) {
+                        final index = _selectedIndex.clamp(
+                          0,
+                          (widget.destinations.length - 1).clamp(0, 1 << 30),
+                        );
+                        return Rect.fromLTWH(
+                          (pill.thickness - pill.lensThickness) / 2,
+                          pill.lensStart(index) + _jelly.value * 2,
+                          pill.lensThickness,
+                          pill.lensExtent * (1 + stretch),
+                        );
+                      }
                       // The pill swells past the bar's thickness as it lifts;
                       // a turned bar keeps it inside its own surface.
                       final thickness = math.min(raw.height, cross);
@@ -1453,38 +1537,54 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                     Rect lensRect() => lensRectOf(_lens.value, _jelly.value);
                     Widget items(_LensPart part) => Padding(
                       padding: vertical
-                          ? EdgeInsets.symmetric(vertical: layout.inset)
+                          ? EdgeInsets.symmetric(
+                              vertical: g?.padding ?? layout.inset,
+                            )
                           : EdgeInsets.symmetric(horizontal: layout.inset),
                       child: vertical
                           ? Column(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 for (final (index, destination)
                                     in widget.destinations.indexed)
-                                  Expanded(
-                                    child: _FloatingBarItem(
-                                      destination: destination,
-                                      selected: index == _selectedIndex,
-                                      index: index,
-                                      part: part,
-                                      lens: _lens,
-                                      lensWidth: layout.lens,
-                                      jelly: _jelly,
-                                      parallax: _parallax[index],
-                                      lift: _lift,
-                                      labelStyle: labelStyle.copyWith(
-                                        fontSize: _labelSize * labelScale,
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                      bottom: index ==
+                                              widget.destinations.length - 1
+                                          ? 0
+                                          : g?.itemSpacing ?? layout.inset,
+                                    ),
+                                    child: SizedBox(
+                                      height: g?.itemExtent,
+                                      child: _FloatingBarItem(
+                                        destination: destination,
+                                        selected: index == _selectedIndex,
+                                        index: index,
+                                        part: part,
+                                        lens: _lens,
+                                        lensWidth: g?.lensExtent ?? layout.lens,
+                                        jelly: _jelly,
+                                        parallax: _parallax[index],
+                                        lift: _lift,
+                                        labelStyle: labelStyle.copyWith(
+                                          fontSize: _labelSize * labelScale,
+                                        ),
+                                        labelHeight:
+                                            g?.labelExtent ?? lineHeight,
+                                        labelOverflows:
+                                            labels[index].width * labelScale >
+                                            room,
+                                        lensRefraction: !vertical,
+                                        labelVisible: widget.labelsVisible,
+                                        iconScale: g == null
+                                            ? 1
+                                            : g.iconSize / _iconSize,
+                                        onActivate: () =>
+                                            widget.onSelected(index),
                                       ),
-                                      labelHeight: lineHeight,
-                                      labelOverflows:
-                                          labels[index].width * labelScale >
-                                          room,
-                                      lensRefraction: !vertical,
-                                      labelVisible: widget.labelsVisible,
-                                      onActivate: () =>
-                                          widget.onSelected(index),
                                     ),
                                   ),
-                              ],
+                                ],
                             )
                           : Row(
                               children: [
@@ -1820,6 +1920,7 @@ class _FloatingBarItem extends StatefulWidget {
     required this.onActivate,
     this.lensRefraction = true,
     this.labelVisible = true,
+    this.iconScale = 1,
   });
 
   final NavigationDockDestination destination;
@@ -1845,6 +1946,9 @@ class _FloatingBarItem extends StatefulWidget {
 
   /// A collapsed vertical dock drops the labels and keeps the icons.
   final bool labelVisible;
+
+  /// Icons shrink with the dock's single collapse progress.
+  final double iconScale;
 
   @override
   State<_FloatingBarItem> createState() => _FloatingBarItemState();
@@ -1884,11 +1988,11 @@ class _FloatingBarItemState extends State<_FloatingBarItem> {
         children: [
           GlyphIcon(
             widget.destination.glyph,
-            size: _iconSize,
+            size: _iconSize * widget.iconScale,
             color: color,
             fill: 1,
           ),
-          const SizedBox(height: _labelGap),
+          SizedBox(height: _labelGap * widget.iconScale),
           AnimatedOpacity(
             opacity: widget.labelVisible ? 1 : 0,
             duration: _collapseDuration,
