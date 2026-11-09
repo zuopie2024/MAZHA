@@ -110,3 +110,56 @@ final inner = forced || flat;
 2. 外屏合盖未经实机验证。
 3. 纵向未启用 `_LensTint` 折射放大（沿 x 自绘），镜片靠尺寸与弹性表现包裹感。
 4. 折叠判定依赖 `posture == FLAT`；若某机型合盖也报 FLAT，需要改用 display id 或原生 cover 标志。
+
+## 11. R3-F 动态液态表现
+
+### 11.1 原版动态链路（只读审计）
+
+| 环节 | 原版横向 | 纵向（R3-E 及之前） |
+| --- | --- | --- |
+| `_lens` | `_Spring`，`_travelSpring`(400ms, bounce .15) 行程、`_followSpring`(1024/0.9) 拖拽跟手 | 保留连续 position ✔ |
+| `_swell` | 按下 `springTo(1, _pressSpring)`，`_PressTransform` 缩放整条栏 | 保留（轴感知 pull）✔ |
+| `_stretch` | 横向拖拽橡皮筋，`pull=Offset(stretch,0)` | 保留（纵向 `Offset(0,stretch)`）✔ |
+| `_jelly` | 由 `_lens.velocity` 与制动量算出，喂给 `_lensRect(stretch:)`：宽 `×(1+s)`、高 `×(1-s*1.4)` | **被压到 ±0.12 且只作用于沿轴，横轴固定不动** ✘ |
+| `_lift` | `growth = _lensGrowth*2*lift` → 镜片长宽都外扩，是"按下膨胀"的主要来源 | **完全没有传入镜片** ✘ |
+| 折射/Tint | `_LensTint` 沿 x 自绘 + `_LensClip` 裁剪内容 | 纵向 `lensRefraction: !vertical` = false，未启用（沿 x 自绘，纵向需重写绘制） |
+
+结论：纵向保留了"位置"和"按压整体缩放"，丢掉了"镜片本体的膨胀"（`_lift`）与"形变幅度"（jelly 被压到 12% 且横轴不动）。
+
+### 11.2 修复（最小改动）
+
+- `verticalLensRect` 新增 `lift` 参数，与横向同源：`growth = _lensGrowth * 2 * lift`，横轴与沿轴同时外扩。
+- 弹性系数 `_lensElasticity` 由 `0.12` 改为 `_jellyStretch`(0.20)，与横向 jelly 幅度一致。
+- 横轴厚度改成横向的镜像：`(lensThickness + growth) * (1 - elastic * _jellyAspect)`，夹在 `[24, thickness]`——移动时收窄、按下时膨胀，始终不越出胶囊。
+- 调用点传 `lift: _lift.value`；命中区域仍由 `VerticalDockGeometry` 决定，动态只改绘制矩形。
+
+### 11.3 自动化
+
+`test/vertical_dock_geometry_test.dart` → **37 例全过**，新增：
+
+- 按下 `lift=1` 时横轴 +6dp 以上、沿轴 +10dp 以上，且不超过胶囊宽度；
+- `jelly=1, stretch=0.2` 时沿轴变长、横轴变窄（与原版 squash 一致）；
+- 弹簧归零后逐项回到 `lensThickness / lensExtent / lensStart`；
+- 弹性仍然有界（沿轴 0.8–1.2 倍），越界位置、NaN、Infinity 仍安全。
+
+`flutter analyze lib` → **169 issues / 0 error / 0 warning**。
+
+### 11.4 真机（内屏 1856×2160）
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 静止展开态（R3-E 比例保持） | PASS | `R3F_static.png` |
+| 点击选中出现明显膨胀 | PASS（镜片在按下瞬间撑满胶囊宽度并包裹图标） | `R3F_press.png` |
+| 连续滑动 / 松手回弹 / 快速跨项 | PASS | `R3F_motion.mp4` |
+| 收缩态点击仍有液态反馈、首次点击切页 | PASS | `R3F_motion.mp4` 后半段 |
+| 黑带与遮挡 | PASS | `R3F_static.png` |
+| 外屏 | **NOT_TESTED**（display 1 关闭，无法远程合盖） | — |
+
+### 11.5 构建
+
+- APK **16,966,011 B / SHA-256 `F01561FDB2BF35FD5A7FD3E7A6CC8C742650375047933F625AE43AC57FFD3F73`**
+- `adb install -r` Success
+
+### 11.6 未做
+
+纵向仍未启用 `_LensTint` 折射（该着色沿 x 轴自绘，纵向需要独立绘制实现），本轮只补尺寸与形变，不改绘制管线。
