@@ -87,4 +87,79 @@ void main() {
       previous = g;
     }
   });
+
+  group('vertical lens rect', () {
+    for (final t in <double>[1.0, 0.8, 0.62]) {
+      final g = VerticalDockGeometry.at(t, 4);
+
+      test('at rest the pill is exactly the geometry (t=$t)', () {
+        for (var i = 0; i < g.count; i++) {
+          final rect = verticalLensRect(
+            geometry: g,
+            index: i,
+            stretch: 0,
+            jelly: 0,
+          );
+          expect(rect.width, moreOrLessEquals(g.lensThickness, epsilon: 0.01));
+          expect(rect.height, moreOrLessEquals(g.lensExtent, epsilon: 0.01));
+          expect(rect.left,
+              moreOrLessEquals((g.thickness - g.lensThickness) / 2, epsilon: 0.01));
+          expect(rect.top, moreOrLessEquals(g.lensStart(i), epsilon: 0.01));
+        }
+      });
+    }
+
+    final collapsed = VerticalDockGeometry.at(0.62, 4);
+
+    test('elastic feedback is bounded, never a blow-up', () {
+      for (final stretch in <double>[-5, -1, 0, 0.5, 1, 5, 40]) {
+        final rect = verticalLensRect(
+          geometry: collapsed,
+          index: 0,
+          stretch: stretch,
+          jelly: 0,
+        );
+        expect(rect.height, lessThanOrEqualTo(collapsed.lensExtent * 1.13));
+        expect(rect.height, greaterThanOrEqualTo(collapsed.lensExtent * 0.87));
+      }
+    });
+
+    test('pill never leaves the bar', () {
+      for (var i = 0; i < collapsed.count; i++) {
+        for (final jelly in <double>[-50, -1, 0, 1, 50]) {
+          final rect = verticalLensRect(
+            geometry: collapsed,
+            index: i,
+            stretch: 1,
+            jelly: jelly,
+          );
+          expect(rect.top, greaterThanOrEqualTo(-0.01));
+          expect(rect.bottom, lessThanOrEqualTo(collapsed.barLength + 0.01));
+          expect(rect.width, lessThanOrEqualTo(collapsed.thickness + 0.01));
+        }
+      }
+    });
+
+    test('non-finite spring output falls back to the rest pill', () {
+      final rect = verticalLensRect(
+        geometry: collapsed,
+        index: 2,
+        stretch: double.nan,
+        jelly: double.infinity,
+      );
+      expect(rect.height, moreOrLessEquals(collapsed.lensExtent, epsilon: 0.01));
+      expect(rect.top, moreOrLessEquals(collapsed.lensStart(2), epsilon: 0.01));
+    });
+
+    test('an out-of-range index still lands inside the bar', () {
+      final rect = verticalLensRect(
+        geometry: collapsed,
+        index: 99,
+        stretch: 0,
+        jelly: 0,
+      );
+      expect(rect.top, greaterThanOrEqualTo(-0.01));
+      expect(rect.bottom, lessThanOrEqualTo(collapsed.barLength + 0.01));
+    });
+  });
 }

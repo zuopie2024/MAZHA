@@ -117,6 +117,41 @@ class VerticalDockGeometry {
   double lensStart(int index) =>
       itemStart(index) + (itemExtent - lensExtent) / 2;
 }
+
+/// How far the elastic feedback may stretch the turned pill past the size the
+/// geometry asked for. The collapse progress owns the *base* size; the springs
+/// only get to add a nuance on top, so a settled spring can never leave the
+/// lens (or the icon it holds) larger than the bar it lives in.
+const double _lensElasticity = 0.12;
+
+/// The pill for a turned dock: base extent from [geometry], with a bounded
+/// elastic term so selection and release still bounce.
+///
+/// The horizontal bar keeps its own [FloatingNavigationBar] math; this is only
+/// used when a [VerticalDockGeometry] is in play.
+Rect verticalLensRect({
+  required VerticalDockGeometry geometry,
+  required int index,
+  required double stretch,
+  required double jelly,
+}) {
+  final count = geometry.count;
+  final slot = count <= 0 ? 0 : index.clamp(0, count - 1);
+  final elastic = stretch.isFinite
+      ? stretch.clamp(-_lensElasticity, _lensElasticity)
+      : 0.0;
+  final drift = jelly.isFinite ? (jelly * 2).clamp(-2.0, 2.0) : 0.0;
+  final height = geometry.lensExtent * (1 + elastic);
+  final top = (geometry.lensStart(slot) + drift)
+      .clamp(0.0, math.max(0.0, geometry.barLength - height))
+      .toDouble();
+  return Rect.fromLTWH(
+    (geometry.thickness - geometry.lensThickness) / 2,
+    top,
+    geometry.lensThickness,
+    height,
+  );
+}
 const double _glowWash = 0.7;
 const double _overdrag = 0.35;
 const double _pullLimit = 7 / 32;
@@ -1512,15 +1547,11 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                       }
                       final pill = g;
                       if (pill != null) {
-                        final index = _selectedIndex.clamp(
-                          0,
-                          (widget.destinations.length - 1).clamp(0, 1 << 30),
-                        );
-                        return Rect.fromLTWH(
-                          (pill.thickness - pill.lensThickness) / 2,
-                          pill.lensStart(index) + _jelly.value * 2,
-                          pill.lensThickness,
-                          pill.lensExtent * (1 + stretch),
+                        return verticalLensRect(
+                          geometry: pill,
+                          index: _selectedIndex,
+                          stretch: stretch,
+                          jelly: _jelly.value,
                         );
                       }
                       // The pill swells past the bar's thickness as it lifts;
