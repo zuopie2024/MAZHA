@@ -97,3 +97,43 @@
 3. **纵向不启用折射放大**：`_LensTint` 沿 x 自绘，纵向只保留镜片与选中色，视觉略弱于横向。
 4. **收缩交互仅在内屏生效**：外屏未加新行为，符合「原版不动」的要求。
 5. 未录屏；未补 widget 测试。
+
+---
+
+## R2 修正记录（LIQUID-NAV-FOLD-R2）
+
+### R2-1 导航后方黑色空白
+
+**根因**：`lib/ui/shell/app_shell.dart` 给内容整体加了 `Padding(right: NavigationDock.verticalInsetOf(context))`（≈78dp）。页面自己的 `Scaffold` 只绘制在这块留白之内，右侧露出的是外壳 `Stack` 的底色 —— 深色主题下就是一条纯黑带，并不是导航栏自带的背景。
+
+**修复**：内屏不再给内容让位，页面按整窗宽度布局并延伸到导航栏下方，导航作为悬浮层叠在内容之上。没有加背景色块、固定宽度占位或空容器。
+
+### R2-2 右下角定位
+
+`PositionedDirectional(bottom: NavigationDock.cornerMarginOf(context), end: 0)`；导航自身高度由 `Column(mainAxisSize: min)` 决定（不再 `top:0 / bottom:0` 拉满全高）；安全间距取 `max(_edgeMargin, MediaQuery.padding.bottom)`，随窗口尺寸变化，无固定像素坐标。外屏仍是原来的底部横条，位置未改动。
+
+### R2-3 收缩动效
+
+| 属性 | 现状 |
+| --- | --- |
+| 栏体厚度 | `TweenAnimationBuilder` 的 extent（1 → 0.62）驱动 `SizedBox(width: height * extent)` |
+| 文字 | `labelsVisible` → `AnimatedOpacity`，收缩时淡出并退出布局 |
+| 图标缩放 / 图标容器 / 项目间距 / 镜片尺寸 | **未联动**（本轮曾把整栏包进 `Transform.scale`，真机收缩态整栏不可见，已回退） |
+
+结论：**R2-3 PARTIAL** —— 厚度与文字已联动，图标、间距、镜片尚未由同一进度驱动，需下一轮把 extent 下发给 `FloatingNavigationBar` 的 item extent / icon scale / lens 计算后重做。
+
+### R2 真机证据（内屏 1856×2160）
+
+- `docs/evidence/liquid_nav_fold/R2_expanded_corner.png`：右下角、内容满宽、无黑色带
+- `docs/evidence/liquid_nav_fold/R2_collapsed.png`：上滑后仅图标，栏体变窄、文字退出
+
+### R2 验证
+
+- `flutter analyze lib` → 169 issues / **0 error / 0 warning**（与基线一致）
+- 新增单测：无 → **NOT_TESTED**
+- 外屏合盖对比：**NOT_TESTED**（副屏 display 1 关闭，无法远程合盖）
+- 录屏：**NOT_TESTED**
+
+### R2 APK
+
+- 16,962,055 B / `A96B61B02AB3C2EC2BA38E437AE98AAC3A1E774C60835DDC4B405A3EF6292B2D`
