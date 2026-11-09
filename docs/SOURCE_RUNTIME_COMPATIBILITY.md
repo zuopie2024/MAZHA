@@ -1,0 +1,103 @@
+# 站源运行时兼容性（Java / JS Spider）
+
+> 依据：本仓源码（行号为当前 `main`）。所有结论均可按文件路径复核；未实测的项明确标注。
+
+## 1. 调用链总览
+
+```
+Flutter (Dart)
+  lib/catvod/catvod_api.dart
+    MethodChannel('com.m3catvod/catvod')
+      ├─ init(dir, connectTimeoutMs=8000, readTimeoutMs=15000)
+      ├─ setConfig(configJson, spider)     ← 站点表 + spider jar 地址
+      ├─ home(site) / category(site, tid, page, extend)
+      ├─ detail(site, vodId) / search(site, keyword, quick)
+      ├─ player(site, flag, id, urls) / sniff(url, ...) / dispose(site)
+      ▼
+android/app/src/main/kotlin/com/m3catvod/CatVodBridge.kt   （MethodChannel 实现，runAsync 分发）
+      ▼
+android/catvod/src/main/java/com/m3catvod/catvod/CatVodEngine.java （单例宿主）
+      ├─ DexClassLoader：订阅 jar（csp_XXX）/ fallback.jar / gao.jar
+      ├─ spiderThread（HandlerThread，必须带 Looper）
+      └─ JsSpider（type 3）：QuickJS + jsoup 宿主函数
+```
+
+旁路（非生产链路）：`android/app/src/main/kotlin/com/m3catvod/kernel/KernelBridge.kt` 只做站点路由测算，注释明确「不做任何网络请求、不创建 Spider」，不参与播放。
+
+## 2. Java Spider 加载
+
+| 环节 | 实现 | 位置 |
+| --- | --- | --- |
+| 加载器 | `DexClassLoader`（每份 jar 一个 loader） | `CatVodEngine.java:78-83` |
+| 订阅 jar | `installSpiderJar(spider)`，`setConfig` 时调用，重复地址不重复下载 | `CatVodEngine.java:213-218` |
+| 内置备用 1 | `assets/spiders/fallback.jar`（670 KB）→ `fallbackLoader`，对付加固包 | `CatVodEngine.java:81,203` |
+| 内置备用 2 | `assets/spiders/gao.jar`（261 KB）→ `gaoLoader`，内含可用的 Wogg | `CatVodEngine.java:82-83,204` |
+| 类名映射 | `api` 前缀 `csp_XXX` → `com.github.catvod.spider.XXX` | `CatVodEngine.java:36` 注释与反射逻辑 |
+| 实例缓存 | `Map<String, Spider> spiders`（`ConcurrentHashMap`） | `CatVodEngine.java:59` |
+| 线程约束 | `HandlerThread("spider")` + `Handler`，spider 必须在带 Looper 的线程跑 | `CatVodEngine.java:66-73` |
+| 硬超时 | 独立线程池包裹调用，超时中断并记日志 | `CatVodEngine.java:61` |
+| 诊断 | `spiderLoaderOf(key)` 返回真实类名 + ClassLoader，未实例化返回 `none` | `CatVodEngine.java:139-146` |
+| 初始化副作用 | 建 `cacheDir` 下 `tv` 数据库（jar 里 `Init.init` 会 `openOrCreateDatabase("tv")`）；设置 `http.agent` 系统属性 | `CatVodEngine.java:164-190` |
+
+**结论**：Java Spider 具备完整的 加载 → 实例化 → 缓存 → 超时 → 诊断 闭环。缺的不是机制，而是每个 jar 的实际可用性证据。
+
+## 3. JS Spider（type 4）
+
+| 环节 | 实现 | 位置 |
+| --- | --- | --- |
+| 宿主 | `JsSpider extends Spider`，架在 `quickjs-android 1.4.6`（自带 `libquickjs.so`） | `android/catvod/src/main/java/com/m3catvod/catvod/JsSpider.java:28-41` |
+| 线程 | `QuickJS.createRuntime()` 绑定创建线程，所有 JS 调用排到该 worker | `JsSpider.java:51-72` |
+| DOM 解析 | jsoup 实现 `pd / pdfh / pdfa / pdfl`，规则语法与 TVBox 一致 | `android/catvod/src/main/java/com/github/catvod/js/Function.java:20-34` |
+| 失败策略 | 未实现的 CSS 选择器**显式抛错**，不静默返回空 | `JsSpider.java:39` |
+
+宿主函数签名（`Function.java`）：
+
+| 函数 | 签名 | 用途 |
+| --- | --- | --- |
+| `pd` | `pd(html, rule, urlKey)` | 取属性值（含 `Url:` 前缀、`Text:` 等规则） |
+| `pdfh` | `pdfh(html, rule)` | 取单个节点文本/属性 |
+| `pdfa` | `pdfa(html, rule)` | 取节点列表（数组） |
+| `pdfl` | `pdfl(html, rule, ...)` | 取列表的多个字段 |
+
+> 影响面：JS 类站源的搜索/详情/选集全部依赖这四个函数。任何一条规则语法不兼容，都会让该类站点整体失败 —— 这是最典型的"一次修复多站受益"点。
+
+## 4. 超时与异常
+
+| 参数 | 值 | 来源 |
+| --- | --- | --- |
+| Spider 连接超时 | 8000 ms | `lib/config/app_config.dart:19` |
+| Spider 读取超时 | 15000 ms | `lib/config/app_config.dart:20` |
+| 搜索超时 | 20000 ms | `lib/config/app_config.dart:23` |
+| 内核硬超时 | 线程池 + 超时中断（引擎内） | `CatVodEngine.java:61` |
+| JSON 解码 | `decodeKernelJson` 仅去 BOM/空白 | `lib/catvod/catvod_api.dart` |
+
+## 5. 依赖与模块
+
+| 模块 | 作用 |
+| --- | --- |
+| `:app` | Flutter 壳 + `CatVodBridge` + `java.srcDir("../catvod/src/main/java")` |
+| `:kernel` | 上游 catvod 业务内核源码（namespace `com.github.catvod.crawler`） |
+| `:kernel-quickjs` | QuickJS 运行时（`runtime-release.aar` 1.2 MB + `wrapper-java.jar`） |
+| `:kernel-vod` | 点播内核 |
+| `:adapter` | 适配层 |
+
+运行期依赖（`android/app/build.gradle.kts`）：gson 2.14.0、guava 33.7.2-android、jsoup 1.23.2、okhttp 5.5.0、smbj 0.15.0、sardine-android 0.9、quickjs-android 1.4.6、`desugar_jdk_libs_nio 2.1.5`（NIO 脱糖是 C6 硬要求）。
+
+jar 资产：`assets/spiders/fallback.jar` 670 KB、`gao.jar` 261 KB、`kernel-test/spider.jar` 2 KB；`android/catvod/libs/catvod-api.jar`、`quickjs-api.jar`。
+
+## 6. 公共兼容问题（按影响面排序）
+
+| 优先级 | 问题 | 影响 | 修复层级 |
+| --- | --- | --- | --- |
+| P0 | JS 规则的 CSS 选择器覆盖不全 | 所有 type 4 站源 | `Function.java`（宿主） |
+| P0 | 订阅导航页候选链接探测失败即整体失败 | 全部站源 | `catvod_repository.parse()` |
+| P1 | spider jar 下载失败无降级 | type 3 站源 | `CatVodEngine.installSpiderJar` |
+| P1 | 请求头/Referer 缺失导致 403 | 部分接口站 | 统一 `_getText` 头注入 |
+| P2 | 站点 ext 透传格式差异（`{"json":"…"}`） | 个别 spider | `setConfig` 原样透传（现状已正确，需回归） |
+| P2 | 直播 6 条与其他类型混在同一站点表 | 聚合搜索误入直播 | 聚合层按 type 过滤 |
+
+## 7. 未验证项
+
+- 每个内置 jar 实际包含哪些 spider 类、能否实例化：**NOT_TESTED**（需执行阶段用 `spiderLoaderOf` + 反射枚举）。
+- JS 站数量与分布：**NOT_TESTED**（缺站点明细）。
+- 直播 6 条的具体数据源：**NOT_TESTED**。
