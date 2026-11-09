@@ -301,78 +301,305 @@ public final class CatVodEngine {
     }
 
     /**
-     * 站源自检：逐个首页取一次，统计带 `vod_id` 的条目数，再对第一条试详情。
+     * 站源结构化探测（SOURCE-P1-02）。
      *
-     * 有些源（豆瓣式片单）只给片名/海报、没有 id，详情必然空 —— 这类要跳过，
-     * 否则用户点进详情只会看到「该源没有返回详情」。
+     * <p>逐站按 实例化 → init → home → category → search → detail → player 记录结构化结果，
+     * 每行一条 `PROBE {json}`，最后一行 `PROBE_SUMMARY …`。判定口径见 {@link ProbeAnalysis}：
+     * 首页只返回分类不算失败、空 list 不自动判定站源不可用、详情与播放分开记录。
+     *
+     * <p>本方法只读：不改站点、不写配置、不影响正在使用的站源调用。
      */
     private void probeSites() {
         int tested = 0;
+        int pass = 0;
+        int partial = 0;
+        int blocked = 0;
+        int fail = 0;
         bestSiteKey = "";
+        long allStart = android.os.SystemClock.elapsedRealtime();
         for (Site site : sites.values()) {
             String api = site.api == null ? "" : site.api;
             if (!api.startsWith("csp_") && !api.endsWith(".js") && !api.startsWith("js")) {
                 continue;
             }
             tested++;
+            ProbeRecord base = new ProbeRecord().site(site.key, site.name, api, site.type);
+            String precondition = cloudPrecondition(api);
+
+            // 1) 实例化（含 ext 注入）
+            Spider spider = null;
+            ProbeRecord instantiate = ProbeRecord.copy(base).stage("instantiate");
+            long t0 = android.os.SystemClock.elapsedRealtime();
+            instantiate.startedAt = t0;
             try {
-                Spider spider = spider(site.key);
-                String home = withTimeout(() -> spider.homeContent(true), 8);
-                int ids = countVodIds(home);
-                String detailInfo = "-";
-                String detailRaw = null;
-                if (ids > 0) {
-                    String firstId = firstVodId(home);
-                    if (!firstId.isEmpty()) {
-                        String detail = withTimeout(
-                                () -> spider.detailContent(List.of(firstId)), 8);
-                        detailRaw = detail;
-                        boolean hasPlay = detail != null && detail.contains("vod_play_url");
-                        detailInfo = (detail == null ? 0 : detail.length()) + "B"
-                                + (hasPlay ? " play=yes" : " play=no");
-                    }
-                }
-                if (detailRaw != null && detailRaw.length() > 0) {
-                    Log.i(TAG, "probe detail raw[" + site.key + "]: "
-                            + detailRaw.substring(0, Math.min(600, detailRaw.length())));
-                }                Log.i(TAG, "probe " + site.key + " [" + site.name + "] ids=" + ids
-                        + " detail=" + detailInfo);
-                if ("玩偶".equals(site.key) && detailRaw != null) {
-                    String froms = "";
-                    int k = detailRaw.indexOf("\"vod_play_from\":\"");
-                    if (k >= 0) {
-                        int s = k + 16;
-                        int e = detailRaw.indexOf('"', s);
-                        if (e > s) {
-                            froms = detailRaw.substring(s, e);
-                        }
-                    }
-                    final String vid = firstVodId(home);
-                    for (String flagRaw : froms.split("[$]{3}")) {
-                        final String flag = flagRaw.trim();
-                        if (flag.isEmpty()) continue;
-                        try {
-                            String playRaw = withTimeout(
-                                    () -> spider(site.key).playerContent(flag, vid, new ArrayList<>()), 12);
-                            String head = playRaw == null ? "null"
-                                    : (playRaw.isEmpty() ? "<EMPTY>"
-                                    : playRaw.substring(0, Math.min(260, playRaw.length())));
-                            Log.i(TAG, "PROBE PLAY[" + site.key + "] flag=" + flag
-                                    + " vid=" + vid + " -> " + head);
-                        } catch (Throwable t) {
-                            Log.e(TAG, "PROBE PLAY[" + site.key + "] flag=" + flag + " failed: "
-                                    + t.getClass().getName() + " :: " + t.getMessage());
-                        }
-                    }
-                }                if (bestSiteKey.isEmpty() && ids > 0 && detailInfo.contains("play=yes")) {
-                    bestSiteKey = site.key;
-                    Log.i(TAG, "probe picked: " + site.key + " [" + site.name + "]");
-                }
+                spider = spider(site.key);
+                instantiate.status = "PASS";
+                instantiate.note = "engine.spider() 完成类加载与 ext 注入";
             } catch (Throwable error) {
-                Log.i(TAG, "probe " + site.key + " failed: " + error);
+                instantiate.status = "FAIL";
+                instantiate.fail(error);
+            }
+            instantiate.durationMs = android.os.SystemClock.elapsedRealtime() - t0;
+            emit(instantiate);
+
+            // 2) init
+            ProbeRecord init = ProbeRecord.copy(base).stage("init");
+            init.status = spider != null ? "PASS" : "NOT_TESTED";
+            init.note = spider != null ? "与 instantiate 同一次调用" : "实例化失败，未进入 init";
+            emit(init);
+
+            if (spider == null) {
+                fail++;
+                emitSkipped(base, "home", "实例化失败");
+                emitSkipped(base, "category", "实例化失败");
+                emitSkipped(base, "search", "实例化失败");
+                emitSkipped(base, "detail", "实例化失败");
+                emitSkipped(base, "player", "实例化失败");
+                continue;
+            }
+
+            // 3) homeContent
+            final Spider homeSpider = spider;
+            ProbeRecord home = ProbeRecord.copy(base).stage("home");
+            ProbeAnalysis.Shape homeShape = null;
+            String homeRaw = null;
+            long h0 = android.os.SystemClock.elapsedRealtime();
+            home.startedAt = h0;
+            Throwable homeError = null;
+            try {
+                homeRaw = withTimeout(() -> homeSpider.homeContent(true), 8);
+            } catch (Throwable error) {
+                homeError = error;
+            }
+            home.durationMs = android.os.SystemClock.elapsedRealtime() - h0;
+            homeShape = ProbeAnalysis.inspect(homeRaw);
+            applyShape(home, homeShape);
+            home.status = ProbeAnalysis.homeStatus(homeShape, homeError, precondition);
+            if (homeError != null) {
+                home.fail(homeError);
+            } else {
+                home.note = homeNote(homeShape, precondition);
+            }
+            emit(home);
+            if ("PASS".equals(home.status)) {
+                pass++;
+            } else if ("PARTIAL".equals(home.status)) {
+                partial++;
+            } else if ("BLOCKED".equals(home.status)) {
+                blocked++;
+            } else if ("FAIL".equals(home.status)) {
+                fail++;
+            }
+
+            boolean homeUsable = "PASS".equals(home.status) || "PARTIAL".equals(home.status);
+            // 分类型站源首页只有 class、没有 vod_id：后续阶段改用分类第一页作为数据源，
+            // 避免把「首页没有条目」误当成「没有详情/播放可测」。
+            String categoryRaw = null;
+
+            // 4) categoryContent —— 必须用站点自己声明的分类参数
+            String tid = firstField(homeRaw, "type_id");
+            ProbeRecord category = ProbeRecord.copy(base).stage("category");
+            if (!homeUsable || tid.isEmpty()) {
+                category.status = "NOT_APPLICABLE";
+                category.note = tid.isEmpty() ? "首页没有可用的分类参数" : "首页不可用，未进入分类";
+                emit(category);
+            } else {
+                final String ctid = tid;
+                long c0 = android.os.SystemClock.elapsedRealtime();
+                category.startedAt = c0;
+                Throwable categoryError = null;
+                ProbeAnalysis.Shape categoryShape = null;
+                try {
+                    categoryRaw = withTimeout(
+                            () -> homeSpider.categoryContent(ctid, "1", true, new HashMap<>()), 8);
+                    categoryShape = ProbeAnalysis.inspect(categoryRaw);
+                } catch (Throwable error) {
+                    categoryError = error;
+                }
+                category.durationMs = android.os.SystemClock.elapsedRealtime() - c0;
+                applyShape(category, categoryShape);
+                category.status = ProbeAnalysis.categoryStatus(categoryShape, categoryError, true);
+                if (categoryError != null) {
+                    category.fail(categoryError);
+                } else {
+                    category.note = "tid=" + ctid;
+                }
+                emit(category);
+            }
+
+            String itemSource = firstVodId(homeRaw).isEmpty() && categoryRaw != null
+                    ? categoryRaw : homeRaw;
+            String firstId = firstVodId(itemSource);
+
+            // 5) searchContent —— 关键词用该站自己的片名（首页没有就用分类第一页）
+            String keyword = firstField(itemSource, "vod_name");
+            ProbeRecord search = ProbeRecord.copy(base).stage("search");
+            if (!homeUsable || keyword.isEmpty()) {
+                search.status = "NOT_APPLICABLE";
+                search.note = keyword.isEmpty() ? "首页没有可用的搜索关键词" : "首页不可用，未进入搜索";
+                emit(search);
+            } else {
+                final String key = keyword;
+                long s0 = android.os.SystemClock.elapsedRealtime();
+                search.startedAt = s0;
+                Throwable searchError = null;
+                ProbeAnalysis.Shape searchShape = null;
+                try {
+                    String raw = withTimeout(() -> homeSpider.searchContent(key, true, "1"), 8);
+                    searchShape = ProbeAnalysis.inspect(raw);
+                } catch (Throwable error) {
+                    searchError = error;
+                }
+                search.durationMs = android.os.SystemClock.elapsedRealtime() - s0;
+                applyShape(search, searchShape);
+                search.status = ProbeAnalysis.searchStatus(searchShape, searchError, true);
+                if (searchError != null) {
+                    search.fail(searchError);
+                } else {
+                    search.note = "keyword=" + key;
+                }
+                emit(search);
+            }
+
+            // 6) detailContent
+            ProbeRecord detail = ProbeRecord.copy(base).stage("detail");
+            String detailRaw = null;
+            if (firstId.isEmpty()) {
+                detail.status = "NOT_APPLICABLE";
+                detail.note = "首页与分类都没有 vod_id，无法取详情";
+                emit(detail);
+            } else {
+                final String vid = firstId;
+                long d0 = android.os.SystemClock.elapsedRealtime();
+                detail.startedAt = d0;
+                Throwable detailError = null;
+                ProbeAnalysis.Shape detailShape = null;
+                try {
+                    detailRaw = withTimeout(
+                            () -> homeSpider.detailContent(List.of(vid)), 8);
+                    detailShape = ProbeAnalysis.inspect(detailRaw);
+                } catch (Throwable error) {
+                    detailError = error;
+                }
+                detail.durationMs = android.os.SystemClock.elapsedRealtime() - d0;
+                applyShape(detail, detailShape);
+                detail.status = ProbeAnalysis.detailStatus(detailShape, detailError);
+                if (detailError != null) {
+                    detail.fail(detailError);
+                } else {
+                    detail.note = "vod_id=" + ProbeAnalysis.clip(vid, 40);
+                }
+                emit(detail);
+            }
+
+            // 7) playerContent —— 只记录「返回 / 可解析」两级，播放器侧一律 NOT_TESTED
+            ProbeRecord player = ProbeRecord.copy(base).stage("player");
+            String flag = firstField(detailRaw, "vod_play_from");
+            if (firstId.isEmpty() || flag.isEmpty()) {
+                player.status = "NOT_APPLICABLE";
+                player.note = "详情没有可用的播放线路";
+                emit(player);
+            } else {
+                final String playFlag = flag;
+                final String vid = firstId;
+                long p0 = android.os.SystemClock.elapsedRealtime();
+                player.startedAt = p0;
+                Throwable playError = null;
+                ProbeAnalysis.Shape playShape = null;
+                try {
+                    String raw = withTimeout(
+                            () -> homeSpider.playerContent(playFlag, vid, new ArrayList<>()), 10);
+                    playShape = ProbeAnalysis.inspect(raw);
+                } catch (Throwable error) {
+                    playError = error;
+                }
+                player.durationMs = android.os.SystemClock.elapsedRealtime() - p0;
+                applyShape(player, playShape);
+                player.status = ProbeAnalysis.playerStatus(playShape, playError);
+                player.note = ProbeAnalysis.playerMarkers(playShape, playError);
+                if (playError != null) {
+                    player.fail(playError);
+                }
+                emit(player);
+            }
+
+            if (bestSiteKey.isEmpty() && "PASS".equals(home.status)
+                    && "PASS".equals(detail.status)) {
+                bestSiteKey = site.key;
+                Log.i(TAG, "probe picked: " + site.key + " [" + site.name + "]");
             }
         }
+        long elapsed = android.os.SystemClock.elapsedRealtime() - allStart;
+        Log.i(TAG, "PROBE_SUMMARY tested=" + tested + " pass=" + pass
+                + " partial=" + partial + " blocked=" + blocked + " fail=" + fail
+                + " elapsed_ms=" + elapsed);
         Log.i(TAG, "probe done, tested=" + tested);
+    }
+
+    private static String cloudPrecondition(String api) {
+        String lower = api == null ? "" : api.toLowerCase();
+        if (lower.contains("mydrive") || lower.contains("cloud")) {
+            return "cloud-drive: 需要网盘登录";
+        }
+        return "";
+    }
+
+    private static String homeNote(ProbeAnalysis.Shape shape, String precondition) {
+        if (shape == null || shape.length == 0) {
+            return precondition.isEmpty() ? "返回为空" : precondition;
+        }
+        if (shape.vodIdCount > 0) {
+            return "首页有 " + shape.vodIdCount + " 条";
+        }
+        if (shape.hasClass) {
+            return "仅返回分类（" + shape.classCount + " 个），无 vod_id";
+        }
+        if (shape.hasList) {
+            return "返回空列表";
+        }
+        return precondition.isEmpty()
+                ? (shape.jsonLike ? "返回空容器" : "结构异常")
+                : precondition;
+    }
+
+    private static void applyShape(ProbeRecord record, ProbeAnalysis.Shape shape) {
+        if (record == null || shape == null) {
+            return;
+        }
+        record.returnLength = shape.length;
+        record.hasClass = shape.hasClass;
+        record.classCount = shape.classCount;
+        record.hasList = shape.hasList;
+        record.listCount = shape.listCount;
+        record.hasVodId = shape.hasVodId;
+        record.vodIdCount = shape.vodIdCount;
+        record.rawPreview = shape.preview;
+    }
+
+    private void emit(ProbeRecord record) {
+        Log.i(TAG, "PROBE " + record.toJson());
+    }
+
+    private void emitSkipped(ProbeRecord base, String stage, String why) {
+        ProbeRecord record = ProbeRecord.copy(base).stage(stage);
+        record.status = "NOT_TESTED";
+        record.note = why;
+        emit(record);
+    }
+
+    /** 取 JSON 里某个字符串字段的第一个值。 */
+    private static String firstField(String json, String field) {
+        if (json == null || field == null || field.isEmpty()) {
+            return "";
+        }
+        String needle = "\"" + field + "\":\"";
+        int at = json.indexOf(needle);
+        if (at < 0) {
+            return "";
+        }
+        int start = at + needle.length();
+        int end = json.indexOf('"', start);
+        return end > start ? json.substring(start, end) : "";
     }
 
     private int countVodIds(String json) {
@@ -388,21 +615,45 @@ public final class CatVodEngine {
         return count;
     }
 
+    /**
+     * 取第一个**非空**的 `vod_id` 字符串值。
+     *
+     * <p>不少站点会先给出 `"vod_id":""` 再给 `"type_id":"…"`，旧的实现会把
+     * `type_id` 当成 id 传给详情接口（探针里能看到 `vod_id=type_id`）。这里逐个
+     * 候选校验：必须是引号包裹、非空、且不含 JSON 结构字符。
+     */
     private String firstVodId(String json) {
         if (json == null) {
             return "";
         }
-        int at = json.indexOf("\"vod_id\"");
-        if (at < 0) {
-            return "";
+        int from = 0;
+        while (true) {
+            int at = json.indexOf("\"vod_id\"", from);
+            if (at < 0) {
+                return "";
+            }
+            int colon = json.indexOf(':', at);
+            if (colon < 0) {
+                return "";
+            }
+            int start = json.indexOf('"', colon + 1);
+            if (start < 0) {
+                return "";
+            }
+            int end = json.indexOf('"', start + 1);
+            if (end < 0) {
+                return "";
+            }
+            String value = json.substring(start + 1, end).trim();
+            boolean placeholder = value.equals("type_id") || value.equals("type_name")
+                    || value.equals("vod_id") || value.equals("list") || value.equals("class");
+            if (!placeholder && !value.isEmpty()
+                    && value.indexOf(':') < 0 && value.indexOf(',') < 0
+                    && value.indexOf('{') < 0 && value.indexOf('[') < 0) {
+                return value;
+            }
+            from = end + 1;
         }
-        int colon = json.indexOf(':', at);
-        int start = json.indexOf('"', colon + 1);
-        if (colon < 0 || start < 0) {
-            return "";
-        }
-        int end = json.indexOf('"', start + 1);
-        return end > start ? json.substring(start + 1, end) : "";
     }
 
     /** 建（或重建）spider 专用线程：带 Looper，并吞掉壳里抛出的未捕获异常。 */
