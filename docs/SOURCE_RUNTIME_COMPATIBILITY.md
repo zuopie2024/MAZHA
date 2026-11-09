@@ -156,3 +156,14 @@ W M3CatVod: spider jar failed: https://xiuxiu-pro-new.meitudata.com/posters/937f
 | QuickJS 宿主 `pd/pdfh/pdfa/pdfl` | NOT_TESTED | 3 条 JS 源未进探针 |
 | 超时与隔离 | PARTIAL | 每站 8 s 硬超时生效（4 站按预期超时），但无并发编排 |
 | fallback/gao 覆盖 | PARTIAL | 覆盖 24 站可实例化，其中 20 站首页为空 |
+
+## 11. P0 修复实现（SOURCE-P0-01）
+
+`installSpiderJar` 现在是四段式：
+
+1. **解析**：`SpiderJarSpec.parse(raw)` 拆出真实 URL 与期望 MD5（无 `;md5;` 为旧格式，`md5=null`）；非法输入直接拒绝并记录原因。
+2. **下载**：只请求真实 URL，写 `spider.jar.download`，写完 `flush + fd.sync`；非 2xx 抛 `IOException("HTTP <code>")`。
+3. **校验**：`SpiderJarSpec.md5Of` 流式计算，比较失败 → `spider jar md5 mismatch` 日志 + 删除临时文件 + **保留旧 jar 与旧 loader**。
+4. **安装/回滚**：旧 jar 改名 `.bak` → 换入新文件 → 建 `DexClassLoader` 并跑 `Init`/context 注入；任一步失败则删新文件、还原 `.bak`、恢复 `dexLoader` 与 `spiderRef`，并打 `spider jar failed: …`。
+
+真机结果：`spider jar ready: url=… md5=9d5f341a… actual=9d5f341a… size=1411181 bytes`，缺类站从 17 降到 0。
