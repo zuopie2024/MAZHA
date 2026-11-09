@@ -98,6 +98,46 @@
 4. **收缩交互仅在内屏生效**：外屏未加新行为，符合「原版不动」的要求。
 5. 未录屏；未补 widget 测试。
 
+## R3-B 统一几何模型（阶段一 PASS，阶段二 PARTIAL）
+
+### 做了什么
+
+- 新增 `VerticalDockGeometry`（`lib/ui/navigation_dock.dart`）：`thickness / padding / itemExtent / itemSpacing / iconSize / labelExtent / lensExtent / lensThickness / barLength / itemStart / lensStart`，全部由**同一个** `collapse` 进度插值；`at(collapse, count)` 里 `ramp=(t-0.62)/0.38`。
+- 纵向分支不再由外层给高度：`TweenAnimationBuilder` 只产进度，`FloatingNavigationBar(geometry: …)` 自己决定长度。
+- 纵向 items 去掉 `Expanded`，改 `Column(mainAxisSize: min)` + 固定 `SizedBox(height: itemExtent)` + `Padding(bottom: itemSpacing)`。
+- 图标布局尺寸＝绘制尺寸：`GlyphIcon(size: _iconSize * iconScale)`，不再用 `Transform.scale`（只缩绘制会让命中框与实测尺寸脱节）。
+- 纵向镜片矩形直接由 geometry 计算：`Rect.fromLTWH((thickness-lensThickness)/2, lensStart(i)+jelly*2, lensThickness, lensExtent*(1+stretch))`。
+- 纵向时移除 bar 自身的 `EdgeInsets.all(_barPadding)` 外框（改由 geometry 的 `padding` 负责），否则高度会重复计一次 8dp。
+
+### Widget 测试（阶段一）
+
+`test/vertical_dock_geometry_test.dart`（4 例，t = 1.0 / 0.8 / 0.62 + 纯数学单调性）：
+
+- 栏高 == `geometry.barLength`（误差 ≤1.5dp）；
+- 每个 `GlyphIcon` 的 **RenderBox 边长** == `geometry.iconSize`（误差 ≤1.5dp），即布局盒与绘制尺寸一致；
+- 相邻图标中心距 == `itemExtent + itemSpacing`（误差 ≤2dp），说明槽位真的由几何驱动；
+- `labelExtent <= 0` 时标签高度 < 1dp（退出布局）；
+- 数学用例：`itemExtent / iconSize / thickness / lensExtent` 均为正、随进度单调、镜片不越出 `barLength`。
+
+`flutter test` → **4/4 passed**；`flutter analyze lib` → 169 issues / 0 error。
+
+### 真机结果（内屏 1856×2160）
+
+| 项 | 结果 |
+| --- | --- |
+| 展开态四项目 + 标签 + 镜片 | **PASS**（`R3B_expanded.png`） |
+| 收缩态整体联动 | **PARTIAL / 仍缺陷**：文字退出、栏变窄，但首项镜片与图标在收缩时被放大到异常尺寸（`R3B_collapsed.png`），说明镜片/图标放大仍走旧的 lens 放大路径，没有完全服从 `geometry.iconSize` |
+| 展开→收缩→恢复→切页 | 未达验收（收缩态不通过） |
+| 右下角定位、黑带 | 与 R2 一致，无回归 |
+
+结论：阶段一（几何夹具）通过并已固化；阶段二只完成了「几何驱动布局」，**镜片放大路径尚未纳入同一份几何**，收缩态不合格。按任务书「阶段一不通过不得进入阶段二」的对称要求，本轮不宣称 R3-B 完成。
+
+### 本轮 APK
+
+- 16,964,999 B / `D6F85CA6498BAA06EB04E2353805207B25F0C217A4224D8B022F34EC93277E57`（含 R3-B 阶段二，收缩态有缺陷）
+- 设备已回装 R2 定版 `A96B61B02AB3C2EC2BA38E437AE98AAC3A1E774C60835DDC4B405A3EF6292B2D`，避免日常使用遇到收缩态缺陷。
+
+
 ---
 
 ## R2 修正记录（LIQUID-NAV-FOLD-R2）
