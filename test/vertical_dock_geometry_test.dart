@@ -223,9 +223,43 @@ void main() {
       for (final stretch in <double>[-5, -1, 0, 0.5, 1, 5, 40]) {
         final rect = verticalLensRect(
             geometry: g, position: 0, stretch: stretch, jelly: 0);
-        expect(rect.height, lessThanOrEqualTo(g.lensExtent * 1.13));
-        expect(rect.height, greaterThanOrEqualTo(g.lensExtent * 0.87));
+        expect(rect.height, lessThanOrEqualTo(g.lensExtent * 1.201));
+        expect(rect.height, greaterThanOrEqualTo(g.lensExtent * 0.799));
+        expect(rect.width, lessThanOrEqualTo(g.thickness + 0.01));
+        expect(rect.width, greaterThanOrEqualTo(24));
       }
+    });
+
+    test('press lift swells the blob past its resting box', () {
+      final g = VerticalDockGeometry.at(1.0, 4);
+      final rest =
+          verticalLensRect(geometry: g, position: 1, stretch: 0, jelly: 0);
+      final swelled = verticalLensRect(
+          geometry: g, position: 1, stretch: 0, jelly: 0, lift: 1);
+      expect(swelled.height, greaterThan(rest.height + 10),
+          reason: 'the press has to be visible, not a nuance');
+      expect(swelled.width, greaterThan(rest.width + 6));
+      // ... but never wider than the capsule it lives in.
+      expect(swelled.width, lessThanOrEqualTo(g.thickness + 0.01));
+    });
+
+    test('jelly stretches along the bar and squashes across it', () {
+      final g = VerticalDockGeometry.at(1.0, 4);
+      final rest =
+          verticalLensRect(geometry: g, position: 1, stretch: 0, jelly: 0);
+      final moving =
+          verticalLensRect(geometry: g, position: 1, stretch: 0.2, jelly: 1);
+      expect(moving.height, greaterThan(rest.height + 5));
+      expect(moving.width, lessThan(rest.width));
+    });
+
+    test('settled springs return the base geometry', () {
+      final g = VerticalDockGeometry.at(1.0, 4);
+      final settled = verticalLensRect(
+          geometry: g, position: 2, stretch: 0, jelly: 0, lift: 0);
+      expect(settled.width, moreOrLessEquals(g.lensThickness, epsilon: 0.01));
+      expect(settled.height, moreOrLessEquals(g.lensExtent, epsilon: 0.01));
+      expect(settled.top, moreOrLessEquals(g.lensStart(2), epsilon: 0.01));
     });
 
     test('jelly still moves the lens', () {

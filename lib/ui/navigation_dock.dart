@@ -158,10 +158,10 @@ double _lerp01(double from, double to, double value) =>
     to == from ? 0 : (value - from) / (to - from);
 
 /// How far the elastic feedback may stretch the turned pill past the size the
-/// geometry asked for. The collapse progress owns the *base* size; the springs
-/// only get to add a nuance on top, so a settled spring can never leave the
-/// lens (or the icon it holds) larger than the bar it lives in.
-const double _lensElasticity = 0.12;
+/// geometry asked for. It mirrors the shipped bar's jelly amplitude
+/// (`_jellyStretch`): the springs own the visible liquid, the geometry owns the
+/// frame it has to stay inside.
+const double _lensElasticity = _jellyStretch;
 
 /// The pill for a turned dock. [position] is the travel spring's continuous
 /// output (the same value the shipped bar slides with), never the settled
@@ -173,21 +173,26 @@ Rect verticalLensRect({
   required double position,
   required double stretch,
   required double jelly,
+  double lift = 0,
 }) {
+  // Same three ingredients the shipped bar feeds its lens: the press lift grows
+  // the blob past its resting box, the jelly spring stretches it along the bar
+  // while squashing it across, and the travel spring places it.
+  final lifted = lift.isFinite ? lift.clamp(0.0, 1.0) : 0.0;
+  final growth = _lensGrowth * 2 * lifted;
   final elastic = stretch.isFinite
       ? stretch.clamp(-_lensElasticity, _lensElasticity)
       : 0.0;
   final drift = jelly.isFinite ? (jelly * 2).clamp(-2.0, 2.0) : 0.0;
-  final height = geometry.lensExtent * (1 + elastic);
+  final cross = ((geometry.lensThickness + growth) *
+          (1 - elastic * _jellyAspect))
+      .clamp(24.0, math.max(24.0, geometry.thickness))
+      .toDouble();
+  final height = (geometry.lensExtent + growth) * (1 + elastic);
   final top = (geometry.lensStartAt(position) + drift)
       .clamp(0.0, math.max(0.0, geometry.barLength - height))
       .toDouble();
-  return Rect.fromLTWH(
-    (geometry.thickness - geometry.lensThickness) / 2,
-    top,
-    geometry.lensThickness,
-    height,
-  );
+  return Rect.fromLTWH((geometry.thickness - cross) / 2, top, cross, height);
 }
 const double _glowWash = 0.7;
 const double _overdrag = 0.35;
@@ -1600,6 +1605,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                           position: position,
                           stretch: stretch,
                           jelly: _jelly.value,
+                          lift: _lift.value,
                         );
                       }
                       // The pill swells past the bar's thickness as it lifts;
