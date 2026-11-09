@@ -313,3 +313,19 @@ P1PROBE done
 
 - 实验 APK 已安装并运行过；随后已回滚重装生产 APK。
 - 导航过程中误触导致订阅源从 2 条变为 1 条：被删除的是**测试用坏源** `https://cdn.qiaoji8.com/tvbox.json`（本就解析失败），主源 `http://www.xn--sss604efuw.cc/tv` 保留、48 站正常。此为操作副作用，非代码改动；未做恢复写入以免再次改动用户数据。
+
+---
+
+## 15. 回归验证（生产包，P1 收尾补做）
+
+在回滚后的生产 APK（16,933,991 B / `7A61B312…`）上实测：
+
+| 链路 | 结果 | 证据 |
+| --- | --- | --- |
+| 巴士动漫播放 | **PASS** | `SOURCE_03_B media3.buffered pos=9828 buf=63253 dur=8596394 buffering=false playing=true`，随后 `pos=14820` 递增 |
+| 播放进度落库 | **PASS** | `history.write site=Dm84 vod=6343.html flag=线路1 pos=14820 dur=8596394` |
+| 失败播放不污染历史 | **PASS** | 死线路出现 `Video player had error wx: Source error` 错误页，日志 `history.skip reason=pos-zero` 累计 21 条，无 00:00 记录 |
+| 夸克入口 | **PASS（状态与基线一致）** | 我的 → 夸克网盘行显示「未登录　重新授权」，页面可正常渲染（TV token 在更早阶段已清空） |
+| 折叠屏 / 方向锁 | 未改动代码 | `player_orientation.dart` / `player_window.dart` 本轮零改动 |
+
+结论：P1 **未对生产链路造成回归**。
