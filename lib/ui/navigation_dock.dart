@@ -1,4 +1,4 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
 
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/icons/icons.dart';
@@ -30,6 +30,10 @@ const double _labelGap = 2;
 const double _labelInset = 2;
 const double _labelSize = 10;
 const double _labelLeading = 14.5;
+/// Share of the bar's thickness left once a vertical dock has collapsed to
+/// its icons. Wide enough for the icon plus the pill's padding.
+const double _collapsedWidth = 0.62;
+const Duration _collapseDuration = Duration(milliseconds: 260);
 const double _minLabelSize = 9;
 const double _pressGrowth = 1 / 8;
 const double _maxPressGrowth = 16;
@@ -310,11 +314,27 @@ class NavigationDock extends StatelessWidget {
     required this.destinations,
     required this.selectedIndex,
     required this.onSelected,
+    this.axis = Axis.horizontal,
+    this.collapsed = false,
+    this.onWake,
   });
 
   final List<NavigationDockDestination> destinations;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+
+  /// The arrangement of the same destinations: horizontal is the shipped bar
+  /// along the foot of the screen; vertical is that identical bar stood on
+  /// its side along the trailing edge of an unfolded inner display.
+  final Axis axis;
+
+  /// Only the vertical dock narrows: reading the content pulls the labels
+  /// away and leaves the icons, and touching it brings the bar back.
+  final bool collapsed;
+
+  /// Called when a touch lands on a collapsed vertical dock, before the tap is
+  /// dispatched, so the same touch still selects its destination.
+  final VoidCallback? onWake;
 
   static double heightOf(BuildContext context) {
     return _barHeight +
@@ -325,54 +345,108 @@ class NavigationDock extends StatelessWidget {
   static double _bottomMarginOf(BuildContext context) =>
       math.max(_edgeMargin, MediaQuery.paddingOf(context).bottom);
 
+  static double _trailingMarginOf(BuildContext context) =>
+      math.max(_edgeMargin, MediaQuery.paddingOf(context).right);
+
   /// The room content scrolling under the dock leaves at its foot.
   static double insetOf(BuildContext context) =>
       heightOf(context) + _bottomMarginOf(context);
 
+  /// The room content scrolling under a vertical dock leaves on its right.
+  static double verticalInsetOf(BuildContext context) =>
+      heightOf(context) + _trailingMarginOf(context);
+
+  double get _maxExtent => destinations.length >= _fullWidthCount
+      ? double.infinity
+      : destinations.length * _maxItemExtent + _barPadding * 4;
+
   @override
   Widget build(BuildContext context) {
     final height = heightOf(context);
-    final dock = Padding(
-      padding: EdgeInsets.fromLTRB(
-        _edgeMargin,
-        _shadowRoom,
-        _edgeMargin,
-        _bottomMarginOf(context),
-      ),
-      child: _HitSlop(
-        child: SizedBox(
-          height: height,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Flexible(
-                child: _HitSlop(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: destinations.length >= _fullWidthCount
-                          ? double.infinity
-                          : destinations.length * _maxItemExtent +
-                                _barPadding * 4,
-                    ),
-                    child: FloatingNavigationBar(
-                      destinations: destinations,
-                      selectedIndex: selectedIndex,
-                      onSelected: onSelected,
-                    ),
+    final vertical = axis == Axis.vertical;
+    final dock = vertical
+        ? Padding(
+            padding: EdgeInsets.fromLTRB(
+              _shadowRoom,
+              _edgeMargin,
+              _trailingMarginOf(context),
+              _edgeMargin,
+            ),
+            child: _HitSlop(
+              child: Listener(
+                onPointerDown: (_) {
+                  if (collapsed) {
+                    onWake?.call();
+                  }
+                },
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(end: collapsed ? _collapsedWidth : 1),
+                  duration: context.motionDuration(_collapseDuration),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, extent, child) =>
+                      SizedBox(width: height * extent, child: child),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Flexible(
+                        child: _HitSlop(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(maxHeight: _maxExtent),
+                            child: FloatingNavigationBar(
+                              destinations: destinations,
+                              selectedIndex: selectedIndex,
+                              onSelected: onSelected,
+                              axis: Axis.vertical,
+                              labelsVisible: !collapsed,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
-    );
+            ),
+          )
+        : Padding(
+            padding: EdgeInsets.fromLTRB(
+              _edgeMargin,
+              _shadowRoom,
+              _edgeMargin,
+              _bottomMarginOf(context),
+            ),
+            child: _HitSlop(
+              child: SizedBox(
+                height: height,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Flexible(
+                      child: _HitSlop(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: _maxExtent,
+                          ),
+                          child: FloatingNavigationBar(
+                            destinations: destinations,
+                            selectedIndex: selectedIndex,
+                            onSelected: onSelected,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
     // The bar rebuilds every frame its lens or a press moves; a scope of its
     // own keeps that to the dock (.agents/architecture.md, Rebuild Scopes).
     return SizedBox(
-      width: double.infinity,
-      height: _shadowRoom + height + _bottomMarginOf(context),
+      width: vertical ? _shadowRoom + height + _trailingMarginOf(context) : double.infinity,
+      height: vertical ? double.infinity : _shadowRoom + height + _bottomMarginOf(context),
       child: RepaintBoundary(child: LayoutBuilder(builder: (_, _) => dock)),
     );
   }
@@ -878,11 +952,21 @@ class FloatingNavigationBar extends StatefulWidget {
     required this.destinations,
     required this.selectedIndex,
     required this.onSelected,
+    this.axis = Axis.horizontal,
+    this.labelsVisible = true,
   });
 
   final List<NavigationDockDestination> destinations;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+
+  /// Horizontal keeps the shipped bar; vertical stands the very same bar on
+  /// its side. Every surface, spring and tint below is shared; only the
+  /// geometry follows the axis.
+  final Axis axis;
+
+  /// Fades the labels out as a vertical dock collapses to icons.
+  final bool labelsVisible;
 
   @override
   State<FloatingNavigationBar> createState() => _FloatingNavigationBarState();
@@ -922,7 +1006,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
   int get _selectedIndex => widget.selectedIndex.clamp(0, _lastIndex);
 
   ({double pitch, double lens, double inset}) get _layout => _dockLayout(
-    context.size!.width - _barPadding * 2,
+    _span - _barPadding * 2,
     widget.destinations.length,
   );
 
@@ -1036,11 +1120,30 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     _lift.springTo(0, _liftSpring);
   }
 
-  double _positionAt(Offset localPosition) {
-    final width = context.size!.width;
-    final dx = Directionality.of(context) == TextDirection.ltr
+  /// The bar's extent along its own axis; the cross axis is the bar's
+  /// thickness, which the pill keeps at [_barHeight].
+  double get _span {
+    final size = context.size;
+    if (size == null) {
+      return 0;
+    }
+    return _vertical ? size.height : size.width;
+  }
+
+  bool get _vertical => widget.axis == Axis.vertical;
+
+  /// Position along the bar's axis, in this bar's own (possibly RTL) space.
+  double _axisAt(Offset localPosition) {
+    if (_vertical) {
+      return localPosition.dy;
+    }
+    return Directionality.of(context) == TextDirection.ltr
         ? localPosition.dx
-        : width - localPosition.dx;
+        : _span - localPosition.dx;
+  }
+
+  double _positionAt(Offset localPosition) {
+    final dx = _axisAt(localPosition);
     final layout = _layout;
     final position = (dx - _barPadding - layout.inset) / layout.pitch - 0.5;
     if (position < 0) {
@@ -1154,7 +1257,11 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     final tracker = _tracker;
     _tracker = null;
     if (event is PointerUpEvent && tracker != null) {
-      _fling(tracker.getVelocity().pixelsPerSecond.dx);
+      _fling(
+        widget.axis == Axis.vertical
+            ? tracker.getVelocity().pixelsPerSecond.dy
+            : tracker.getVelocity().pixelsPerSecond.dx,
+      );
     }
     _release(commit: event is PointerUpEvent);
     _glow.springTo(0, _glowOutSpring);
@@ -1173,7 +1280,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     }
     final index = _indexAt(_positionAt(localPosition));
     _pressedIndex = index;
-    _pressX = localPosition.dx;
+    _pressX = _axisAt(localPosition);
     _dragging = false;
     _dropping = false;
     _lift.springTo(1, _liftSpring);
@@ -1184,15 +1291,16 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     if (_pressedIndex == null) {
       return;
     }
+    final cursor = _vertical ? localPosition.dy : localPosition.dx;
     if (!_dragging) {
-      if ((localPosition.dx - _pressX).abs() < kTouchSlop) {
+      if ((cursor - _pressX).abs() < kTouchSlop) {
         return;
       }
       _dragging = true;
     }
     final size = context.size!;
-    final overshoot =
-        localPosition.dx - localPosition.dx.clamp(0.0, size.width);
+    final span = _vertical ? size.height : size.width;
+    final overshoot = cursor - cursor.clamp(0.0, span);
     _stretch.springTo(
       _rubberBand(overshoot, size.shortestSide * _pullLimit),
       _trackSpring,
@@ -1214,7 +1322,10 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
       return;
     }
     final extent = _layout.pitch;
-    final direction = Directionality.of(context) == TextDirection.ltr ? 1 : -1;
+    final direction = _vertical ||
+            Directionality.of(context) == TextDirection.ltr
+        ? 1
+        : -1;
     final lead =
         velocityX /
         extent *
@@ -1297,53 +1408,113 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
               child: RepaintBoundary(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
+                    final vertical = _vertical;
                     final layout = _dockLayout(
-                      constraints.maxWidth,
+                      vertical ? constraints.maxHeight : constraints.maxWidth,
                       widget.destinations.length,
                     );
                     final room = layout.pitch - _labelInset * 2;
                     final labelScale = widest <= room
                         ? 1.0
                         : math.max(room / widest, _minLabelSize / _labelSize);
-                    Rect lensRect() => _lensRect(
-                      position: _lens.value,
-                      stretch: _jelly.value,
-                      pitch: layout.pitch,
-                      width: layout.lens,
-                      height: constraints.maxHeight,
-                      lift: _lift.value,
-                    ).shift(Offset(layout.inset, 0));
+                    // The lens spring runs along the axis; the rect it sweeps
+                    // is the same pill, turned with the bar.
+                    Rect lensRectOf(double position, double stretch) {
+                      final cross = vertical
+                          ? constraints.maxWidth
+                          : constraints.maxHeight;
+                      final raw = _lensRect(
+                        position: position,
+                        stretch: stretch,
+                        pitch: layout.pitch,
+                        width: layout.lens,
+                        height: cross,
+                        lift: _lift.value,
+                      );
+                      if (!vertical) {
+                        return raw.shift(Offset(layout.inset, 0));
+                      }
+                      // The pill swells past the bar's thickness as it lifts;
+                      // a turned bar keeps it inside its own surface.
+                      final thickness = math.min(raw.height, cross);
+                      return Rect.fromLTWH(
+                        (cross - thickness) / 2,
+                        raw.left + layout.inset,
+                        thickness,
+                        raw.width,
+                      );
+                    }
+
+                    Rect lensRect() => lensRectOf(_lens.value, _jelly.value);
                     Widget items(_LensPart part) => Padding(
-                      padding: EdgeInsets.symmetric(horizontal: layout.inset),
-                      child: Row(
-                        children: [
-                          for (final (index, destination)
-                              in widget.destinations.indexed)
-                            Expanded(
-                              child: _FloatingBarItem(
-                                destination: destination,
-                                selected: index == _selectedIndex,
-                                index: index,
-                                part: part,
-                                lens: _lens,
-                                lensWidth: layout.lens,
-                                jelly: _jelly,
-                                parallax: _parallax[index],
-                                lift: _lift,
-                                labelStyle: labelStyle.copyWith(
-                                  fontSize: _labelSize * labelScale,
-                                ),
-                                labelHeight: lineHeight,
-                                labelOverflows:
-                                    labels[index].width * labelScale > room,
-                                onActivate: () => widget.onSelected(index),
-                              ),
+                      padding: vertical
+                          ? EdgeInsets.symmetric(vertical: layout.inset)
+                          : EdgeInsets.symmetric(horizontal: layout.inset),
+                      child: vertical
+                          ? Column(
+                              children: [
+                                for (final (index, destination)
+                                    in widget.destinations.indexed)
+                                  Expanded(
+                                    child: _FloatingBarItem(
+                                      destination: destination,
+                                      selected: index == _selectedIndex,
+                                      index: index,
+                                      part: part,
+                                      lens: _lens,
+                                      lensWidth: layout.lens,
+                                      jelly: _jelly,
+                                      parallax: _parallax[index],
+                                      lift: _lift,
+                                      labelStyle: labelStyle.copyWith(
+                                        fontSize: _labelSize * labelScale,
+                                      ),
+                                      labelHeight: lineHeight,
+                                      labelOverflows:
+                                          labels[index].width * labelScale >
+                                          room,
+                                      lensRefraction: !vertical,
+                                      labelVisible: widget.labelsVisible,
+                                      onActivate: () =>
+                                          widget.onSelected(index),
+                                    ),
+                                  ),
+                              ],
+                            )
+                          : Row(
+                              children: [
+                                for (final (index, destination)
+                                    in widget.destinations.indexed)
+                                  Expanded(
+                                    child: _FloatingBarItem(
+                                      destination: destination,
+                                      selected: index == _selectedIndex,
+                                      index: index,
+                                      part: part,
+                                      lens: _lens,
+                                      lensWidth: layout.lens,
+                                      jelly: _jelly,
+                                      parallax: _parallax[index],
+                                      lift: _lift,
+                                      labelStyle: labelStyle.copyWith(
+                                        fontSize: _labelSize * labelScale,
+                                      ),
+                                      labelHeight: lineHeight,
+                                      labelOverflows:
+                                          labels[index].width * labelScale >
+                                          room,
+                                      labelVisible: widget.labelsVisible,
+                                      onActivate: () =>
+                                          widget.onSelected(index),
+                                    ),
+                                  ),
+                              ],
                             ),
-                        ],
-                      ),
                     );
+                    // Refraction is painted along x only; a turned bar keeps
+                    // the lens itself and drops the magnification.
                     final lensed =
-                        glass && _lifted && widget.destinations.isNotEmpty;
+                        glass && _lifted && !vertical && widget.destinations.isNotEmpty;
                     return Stack(
                       clipBehavior: Clip.none,
                       children: [
@@ -1360,12 +1531,9 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                           AnimatedBuilder(
                             animation: _hoverMotion,
                             builder: (_, _) => _HoverHighlight(
-                              start:
-                                  layout.inset +
-                                  (_hover.value + 0.5) * layout.pitch -
-                                  layout.lens / 2,
-                              width: layout.lens,
+                              rect: lensRectOf(_hover.value, 0),
                               opacity: _hoverShow.value,
+                              axis: widget.axis,
                             ),
                           ),
                         if (glass && widget.destinations.isNotEmpty)
@@ -1400,7 +1568,9 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
       animation: _barMotion,
       builder: (_, child) => _PressTransform(
         lift: _swell.value,
-        pull: Offset(_stretch.value, 0),
+        pull: _vertical
+            ? Offset(0, _stretch.value)
+            : Offset(_stretch.value, 0),
         child: child,
       ),
       child: bar,
@@ -1413,14 +1583,16 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
 /// under it follows the cursor half as far.
 class _HoverHighlight extends StatelessWidget {
   const _HoverHighlight({
-    required this.start,
-    required this.width,
+    required this.rect,
     required this.opacity,
+    this.axis = Axis.horizontal,
   });
 
-  final double start;
-  final double width;
+  /// The highlight sits exactly where the lens would, so it follows the same
+  /// turn of the bar.
+  final Rect rect;
   final double opacity;
+  final Axis axis;
 
   @override
   Widget build(BuildContext context) {
@@ -1428,12 +1600,26 @@ class _HoverHighlight extends StatelessWidget {
     if (alpha == 0) {
       return const SizedBox.shrink();
     }
+    if (axis == Axis.vertical) {
+      return Positioned(
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: context.colorScheme.onSurface.withValues(alpha: alpha),
+            shape: AppShape.full,
+          ),
+        ),
+      );
+    }
     return Positioned.directional(
       textDirection: Directionality.of(context),
-      start: start,
+      start: rect.left,
       top: 0,
       bottom: 0,
-      width: width,
+      width: rect.width,
       child: DecoratedBox(
         decoration: ShapeDecoration(
           color: context.colorScheme.onSurface.withValues(alpha: alpha),
@@ -1627,6 +1813,8 @@ class _FloatingBarItem extends StatefulWidget {
     required this.labelHeight,
     required this.labelOverflows,
     required this.onActivate,
+    this.lensRefraction = true,
+    this.labelVisible = true,
   });
 
   final NavigationDockDestination destination;
@@ -1645,6 +1833,13 @@ class _FloatingBarItem extends StatefulWidget {
   final double labelHeight;
   final bool labelOverflows;
   final VoidCallback onActivate;
+
+  /// Refraction under the lens is painted along x only, so a vertical bar
+  /// keeps the lens and the selected tint but not the magnification.
+  final bool lensRefraction;
+
+  /// A collapsed vertical dock drops the labels and keeps the icons.
+  final bool labelVisible;
 
   @override
   State<_FloatingBarItem> createState() => _FloatingBarItemState();
@@ -1677,44 +1872,52 @@ class _FloatingBarItemState extends State<_FloatingBarItem> {
         blue: math.min(tint.b * brightness, 1),
       );
     }
-    final content = _LensTint(
-      part: widget.part,
-      lens: widget.lens,
-      lensWidth: widget.lensWidth,
-      jelly: widget.jelly,
-      lift: widget.lift,
-      parallax: widget.parallax,
-      index: widget.index,
-      color: tint,
-      textDirection: Directionality.of(context),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: _labelInset),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            GlyphIcon(
-              widget.destination.glyph,
-              size: _iconSize,
-              color: color,
-              fill: 1,
-            ),
-            const SizedBox(height: _labelGap),
-            SizedBox(
-              height: widget.labelHeight,
-              child: Center(
-                child: Text(
-                  widget.destination.label,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  style: widget.labelStyle?.copyWith(color: color),
-                ),
+    final body = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: _labelInset),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          GlyphIcon(
+            widget.destination.glyph,
+            size: _iconSize,
+            color: color,
+            fill: 1,
+          ),
+          const SizedBox(height: _labelGap),
+          AnimatedOpacity(
+            opacity: widget.labelVisible ? 1 : 0,
+            duration: _collapseDuration,
+            curve: Curves.easeOutCubic,
+            child: SizedBox(
+            height: widget.labelHeight,
+            child: Center(
+              child: Text(
+                widget.destination.label,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: widget.labelStyle?.copyWith(color: color),
               ),
             ),
-          ],
-        ),
+          ),
+          ),
+        ],
       ),
     );
+    final content = widget.lensRefraction
+        ? _LensTint(
+            part: widget.part,
+            lens: widget.lens,
+            lensWidth: widget.lensWidth,
+            jelly: widget.jelly,
+            lift: widget.lift,
+            parallax: widget.parallax,
+            index: widget.index,
+            color: tint,
+            textDirection: Directionality.of(context),
+            child: body,
+          )
+        : body;
     if (widget.part == _LensPart.inside) {
       return content;
     }
@@ -2110,3 +2313,7 @@ class _RenderLensTint extends RenderProxyBox {
     canvas.restore();
   }
 }
+
+
+
+

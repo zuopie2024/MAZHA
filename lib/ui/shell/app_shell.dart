@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:m3_catvod/common/haptics.dart';
@@ -59,6 +60,83 @@ class _AppShellState extends ConsumerState<AppShell> {
     const MineView(),
   ];
 
+  static const MethodChannel _foldProbe = MethodChannel('m3catvod/fold_probe');
+  static const EventChannel _foldProbeEvents = EventChannel(
+    'm3catvod/fold_probe_events',
+  );
+
+  StreamSubscription<dynamic>? _foldEvents;
+
+  /// Whether the window is the unfolded inner display. Decided by the same
+  /// folding signal the rest of the app uses, never by a pixel width.
+  bool _innerDisplay = false;
+
+  /// Reading the content pulls a vertical dock back to its icons; touching it
+  /// brings the bar back before the tap is dispatched.
+  bool _dockCollapsed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_watchFold());
+  }
+
+  @override
+  void dispose() {
+    _foldEvents?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _watchFold() async {
+    try {
+      final snapshot = await _foldProbe.invokeMapMethod<String, Object?>(
+        'snapshot',
+      );
+      _applyFold(snapshot);
+      _foldEvents = _foldProbeEvents.receiveBroadcastStream().listen(
+        (event) {
+          if (event is Map) {
+            _applyFold(event.cast<String, Object?>());
+          }
+        },
+        onError: (Object _) {},
+      );
+    } catch (_) {
+      // Without a folding probe the dock keeps its shipped horizontal form.
+    }
+  }
+
+  void _applyFold(Map<String, Object?>? snapshot) {
+    if (snapshot == null) {
+      return;
+    }
+    final posture = snapshot['posture'];
+    // Only the unfolded display reports FLAT; a folded phone reports FOLDED
+    // (or no feature at all, which leaves the shipped horizontal bar in
+    // place). Pixel widths never enter this decision.
+    final flat = posture == 'FLAT';
+    // The emulator and CI cannot unfold a device; a debug build may ask for
+    // the inner arrangement explicitly. The shipping build leaves it off.
+    final forced = const bool.fromEnvironment('M3_FORCE_INNER_DOCK');
+    final inner = forced || flat;
+    if (inner != _innerDisplay && mounted) {
+      setState(() => _innerDisplay = inner);
+    }
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (!_innerDisplay || notification is! ScrollUpdateNotification) {
+      return false;
+    }
+    final delta = notification.scrollDelta ?? 0;
+    if (delta > 4 && !_dockCollapsed) {
+      setState(() => _dockCollapsed = true);
+    } else if (delta < -4 && _dockCollapsed) {
+      setState(() => _dockCollapsed = false);
+    }
+    return false;
+  }
+
   void _select(int index) {
     if (ref.read(shellProvider).index == index) {
       return;
@@ -94,68 +172,90 @@ class _AppShellState extends ConsumerState<AppShell> {
         }
         _select(kHomeTabIndex);
       },
-      child: Stack(
-        children: [
-          Positioned.fill(
-            // 内容滚动到底部时给 dock 留出房间（照 FlClash pages/home.dart 的做法）。
-            child: BottomInsetScope(
-              inset: NavigationDock.insetOf(context),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 320),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeOutCubic,
-                layoutBuilder: (current, previous) => Stack(
-                  alignment: Alignment.topLeft,
-                  children: [
-                    for (final child in previous) Positioned.fill(child: child),
-                    if (current != null) Positioned.fill(child: current),
-                  ],
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              // 内容滚动到底部时给 dock 留出房间（照 FlClash pages/home.dart 的做法）。
+              // 展开内屏的 dock 立在右侧，改为在右边留出同样的房间。
+              child: Padding(
+                padding: EdgeInsets.only(
+                  right: _innerDisplay
+                      ? NavigationDock.verticalInsetOf(context)
+                      : 0,
                 ),
-                transitionBuilder: (child, animation) {
-                  final scale = Tween<double>(
-                    begin: 0.985,
-                    end: 1,
-                  ).animate(animation);
-                  return FadeTransition(
-                    opacity: animation,
-                    child: ScaleTransition(scale: scale, child: child),
-                  );
-                },
-                child: page,
-              ),
-            ),
-          ),
-          PositionedDirectional(
-            start: 0,
-            end: 0,
-            bottom: 0,
-            child: AnimatedVisibility.bottomNavigation(
-              visible: true,
-              // 握姿驱动：左手靠左、右手靠右、双手/桌面居中；只平移不重建页面。
-              child: GripAnchor(
-                distance: 0.17,
-                child: GestureDetector(
-                behavior: HitTestBehavior.deferToChild,
-                onLongPress: () {
-                  Haptics.heavy();
-                  showSourceSheet(context);
-                },
-                child: NavigationDock(
-                  destinations: [
-                    for (final tab in _tabs)
-                      NavigationDockDestination(
-                        glyph: tab.glyph,
-                        label: tab.label,
-                      ),
-                  ],
-                  selectedIndex: index,
-                  onSelected: _select,
-                ),
+                child: BottomInsetScope(
+                  inset: _innerDisplay ? 0 : NavigationDock.insetOf(context),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 320),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeOutCubic,
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: Alignment.topLeft,
+                      children: [
+                        for (final child in previous)
+                          Positioned.fill(child: child),
+                        if (current != null) Positioned.fill(child: current),
+                      ],
+                    ),
+                    transitionBuilder: (child, animation) {
+                      final scale = Tween<double>(
+                        begin: 0.985,
+                        end: 1,
+                      ).animate(animation);
+                      return FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(scale: scale, child: child),
+                      );
+                    },
+                    child: page,
+                  ),
                 ),
               ),
             ),
-          ),
+            if (_innerDisplay)
+              PositionedDirectional(top: 0, bottom: 0, end: 0, child: _dock(index, inner: true))
+            else
+              PositionedDirectional(
+                start: 0,
+                end: 0,
+                bottom: 0,
+                child: AnimatedVisibility.bottomNavigation(
+                  visible: true,
+                  // 握姿驱动：左手靠左、右手靠右、双手/桌面居中；只平移不重建页面。
+                  child: GripAnchor(
+                    distance: 0.17,
+                    child: _dock(index, inner: false),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The shipped dock, only turned when the window is the unfolded display.
+  Widget _dock(int index, {required bool inner}) {
+    return GestureDetector(
+      behavior: HitTestBehavior.deferToChild,
+      onLongPress: () {
+        Haptics.heavy();
+        showSourceSheet(context);
+      },
+      child: NavigationDock(
+        destinations: [
+          for (final tab in _tabs)
+            NavigationDockDestination(glyph: tab.glyph, label: tab.label),
         ],
+        selectedIndex: index,
+        onSelected: _select,
+        axis: inner ? Axis.vertical : Axis.horizontal,
+        collapsed: inner && _dockCollapsed,
+        onWake: inner && _dockCollapsed
+            ? () => setState(() => _dockCollapsed = false)
+            : null,
       ),
     );
   }
