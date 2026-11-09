@@ -177,14 +177,11 @@ class _AppShellState extends ConsumerState<AppShell> {
         child: Stack(
           children: [
             Positioned.fill(
-              // 内容滚动到底部时给 dock 留出房间（照 FlClash pages/home.dart 的做法）。
-              // 展开内屏的 dock 立在右侧，改为在右边留出同样的房间。
+              // The turned dock floats over the page, so the content keeps the
+              // full width and simply scrolls beneath it; reserving a strip on
+              // the right only painted an empty band beside the page.
               child: Padding(
-                padding: EdgeInsets.only(
-                  right: _innerDisplay
-                      ? NavigationDock.verticalInsetOf(context)
-                      : 0,
-                ),
+                padding: EdgeInsets.zero,
                 child: BottomInsetScope(
                   inset: _innerDisplay ? 0 : NavigationDock.insetOf(context),
                   child: AnimatedSwitcher(
@@ -215,7 +212,13 @@ class _AppShellState extends ConsumerState<AppShell> {
               ),
             ),
             if (_innerDisplay)
-              PositionedDirectional(top: 0, bottom: 0, end: 0, child: _dock(index, inner: true))
+              // Anchored to the bottom-right corner of the window, not the
+              // middle of the right edge; the dock sizes itself.
+              PositionedDirectional(
+                bottom: NavigationDock.cornerMarginOf(context),
+                end: 0,
+                child: _dock(index, inner: true),
+              )
             else
               PositionedDirectional(
                 start: 0,

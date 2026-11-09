@@ -348,6 +348,12 @@ class NavigationDock extends StatelessWidget {
   static double _trailingMarginOf(BuildContext context) =>
       math.max(_edgeMargin, MediaQuery.paddingOf(context).right);
 
+  /// Breathing room between a turned dock and the corner it sits in.
+  static double cornerMarginOf(BuildContext context) => math.max(
+    _edgeMargin,
+    MediaQuery.paddingOf(context).bottom,
+  );
+
   /// The room content scrolling under the dock leaves at its foot.
   static double insetOf(BuildContext context) =>
       heightOf(context) + _bottomMarginOf(context);
@@ -368,9 +374,9 @@ class NavigationDock extends StatelessWidget {
         ? Padding(
             padding: EdgeInsets.fromLTRB(
               _shadowRoom,
-              _edgeMargin,
+              0,
               _trailingMarginOf(context),
-              _edgeMargin,
+              0,
             ),
             child: _HitSlop(
               child: Listener(
@@ -386,20 +392,17 @@ class NavigationDock extends StatelessWidget {
                   builder: (context, extent, child) =>
                       SizedBox(width: height * extent, child: child),
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Flexible(
-                        child: _HitSlop(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(maxHeight: _maxExtent),
-                            child: FloatingNavigationBar(
-                              destinations: destinations,
-                              selectedIndex: selectedIndex,
-                              onSelected: onSelected,
-                              axis: Axis.vertical,
-                              labelsVisible: !collapsed,
-                            ),
+                      _HitSlop(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxHeight: _maxExtent),
+                          child: FloatingNavigationBar(
+                            destinations: destinations,
+                            selectedIndex: selectedIndex,
+                            onSelected: onSelected,
+                            axis: Axis.vertical,
+                            labelsVisible: !collapsed,
                           ),
                         ),
                       ),
@@ -446,7 +449,9 @@ class NavigationDock extends StatelessWidget {
     // own keeps that to the dock (.agents/architecture.md, Rebuild Scopes).
     return SizedBox(
       width: vertical ? _shadowRoom + height + _trailingMarginOf(context) : double.infinity,
-      height: vertical ? double.infinity : _shadowRoom + height + _bottomMarginOf(context),
+      // A turned dock sits in a corner, so it asks for its own height instead
+      // of stretching down the whole screen.
+      height: vertical ? null : _shadowRoom + height + _bottomMarginOf(context),
       child: RepaintBoundary(child: LayoutBuilder(builder: (_, _) => dock)),
     );
   }
