@@ -225,3 +225,78 @@ W M3CatVod: spider jar failed:
 - 真机实证：`spider jar ready: … md5=9d5f341a… actual=9d5f341a… size=1411181 bytes`。
 - 原 17 个缺类站点：6 站恢复出内容（MTV1、吃瓜、多多、奶酪、光影、seed），10 站回到"可实例化但首页空"，1 站（剧圈）转为源站超时。
 - 仍失败 6 站：文采/奥特/立播/剧圈（超时）、cc（NPE）、糯米（`init` 签名不符）。
+
+## 11. P1-01 定性结果（SOURCE-P1-01，2026-11-09）
+
+细节与逐站证据见 `docs/SOURCE_P1_01_EMPTY_HOME_DIAGNOSIS.md`。本节只给结论与状态矩阵。
+
+### 11.1 探针口径限制（先说清楚）
+
+`probeSites()` 用 `countVodIds` 只统计 `"vod_id"`，**无法区分**"只返回 class 分类""空列表""上游空"三种情况。因此下表的 `ids=0` 不等于站源失效，A 组多数只能定到 BLOCKED。
+
+### 11.2 A 组：10 个 `ids=0` 站源
+
+| key | 实例化 | 首页 | 归因 | 状态 |
+| --- | --- | --- | --- | --- |
+| UC | PASS | 无 `vod_id` | 网盘类（ext `Cloud-drive`），未登录为空属设计 | BLOCKED |
+| YpanSo | PASS | 无 `vod_id` | 同上 | BLOCKED |
+| BpanSo | PASS | 无 `vod_id` | 同上 | BLOCKED |
+| MDrive | PASS | 无 `vod_id` | 同上（站名「我的云盘」） | BLOCKED |
+| 风云 | PASS | 无 `vod_id` | ext 需 `type/name`，首页无参数 | BLOCKED |
+| AiDj | PASS | 无 `vod_id` | ext 需 `type/name/danMu` | BLOCKED |
+| 视界 | PASS | 无 `vod_id` | ext 为 364 字符内嵌配置 | BLOCKED |
+| 有声小说 | PASS | 无 `vod_id` | 无 ext、无异常 | BLOCKED |
+| 海绵 | PASS | 无 `vod_id` | 无 ext，设备有 `sp_Hmys.xml` 状态 | BLOCKED |
+| 瓜子 | PASS | 无 `vod_id` | 无 ext、无异常 | BLOCKED |
+
+**共同点**：10 站全部能实例化、`homeContent` 8 s 内正常返回、无任何异常。没有一例是运行时崩溃。
+
+### 11.3 B 组：6 个失败站源
+
+| key | 异常 | 归因 | 状态 |
+| --- | --- | --- | --- |
+| 剧圈 | `IllegalStateException: 源站 8 秒没有响应` | 上游慢/不可达 | BLOCKED |
+| 文采 | 同上 | 上游 | BLOCKED |
+| 奥特 | 同上 | 上游 | BLOCKED |
+| 立播 | 同上 | 上游 | BLOCKED |
+| cc | `NullPointerException` in `XPath.homeContent`，字段 `merge.j.a` 为 null | 单站：配置对象未初始化 | FAIL |
+| 糯米 | `NoSuchMethodError: No super method init(Context)` | 单站：Spider 基类版本差异 | FAIL |
+
+### 11.4 C 组：有首页数据的 10 站
+
+| key | 首页 | 详情 | play | 判读 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| 玩偶（基准） | 255 | 525 B | yes | 含播放列表 | PASS |
+| Dm84（基准） | 36 | 521 B | yes | 含播放列表 | PASS |
+| 新6V | 18 | 1165 B | yes | 结构有效 | PASS |
+| MTV1 | 24 | 2053 B | yes | 音乐站，`…/mp3/xxx.html#歌名` | PASS（结构） |
+| 多多 | 24 | 297 B | yes | 结构有效 | PASS |
+| 吃瓜 | 20 | 316 B | yes | 体育直播，需当时段 | PARTIAL |
+| 点我切源 | 1 | 11 B | no | 详情空壳 | FAIL |
+| 奶酪 | 20 | 79 B | no | `{"total":0,"list":[]}` 空列表 | FAIL |
+| 光影 | 20 | 79 B | no | 同构空壳 | FAIL |
+| seed | 20 | **0 B** | no | 详情空串 | FAIL |
+
+### 11.5 归因统计
+
+| 类别 | 数量 |
+| --- | --- |
+| 公共运行时问题 | **0（P0 修完后无新增）** |
+| 单站实现/参数 | 2（cc、糯米） |
+| 上游异常/超时 | 4（剧圈、文采、奥特、立播） |
+| 详情空壳/0 B | 4（奶酪、光影、点我切源、seed） |
+| 需用户登录（网盘类） | 4（UC、YpanSo、BpanSo、MDrive） |
+| 探针口径无法定性 | 6（风云、AiDj、视界、有声小说、海绵、瓜子） |
+
+### 11.6 值不值得修
+
+- **不值得修**：UC / YpanSo / BpanSo / MDrive（空态是未登录，不是缺陷）；奶酪 / 光影 / 点我切源 / seed（上游返回空）。
+- **暂不修**：剧圈 / 文采 / 奥特 / 立播（上游 8 s 无响应，属外部）。
+- **可修但属单站**：cc（补 `ext` 初始化）、糯米（基类 `init(Context)` 适配层）。
+- **先验证再定**：风云 / AiDj / 视界 / 有声小说 / 海绵 / 瓜子（需 `class` 结构证据）。
+
+### 11.7 对十个问题第 2、5、6 问的更新
+
+- 第 2 问：初始化 **42/48**；首页有数据 **10/48**；详情有效（非空壳且含播放列表）**6/48**（玩偶、Dm84、新6V、MTV1、多多、吃瓜）；分类/搜索/真实起播仍 **NOT_TESTED**。
+- 第 5 问：P0 之后**没有**新的"一次修复多站受益"的公共缺陷；当前剩余问题已全部落到单站、上游或口径层面。
+- 第 6 问：需要单独适配的确定项收敛为 2 个——cc 与糯米。

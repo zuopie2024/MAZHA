@@ -167,3 +167,48 @@ W M3CatVod: spider jar failed: https://xiuxiu-pro-new.meitudata.com/posters/937f
 4. **安装/回滚**：旧 jar 改名 `.bak` → 换入新文件 → 建 `DexClassLoader` 并跑 `Init`/context 注入；任一步失败则删新文件、还原 `.bak`、恢复 `dexLoader` 与 `spiderRef`，并打 `spider jar failed: …`。
 
 真机结果：`spider jar ready: url=… md5=9d5f341a… actual=9d5f341a… size=1411181 bytes`，缺类站从 17 降到 0。
+
+## 12. P1-01 运行期结论（SOURCE-P1-01）
+
+### 12.1 探针口径限制
+
+`probeSites()` 用 `countVodIds` 只统计 `"vod_id"`（`CatVodEngine.java:378-389`）：
+
+```java
+String home = withTimeout(() -> spider.homeContent(true), 8);
+int ids = countVodIds(home);
+```
+
+因此 `ids=0` 无法区分三种情况：①只返回 `{"class":[…]}` 分类；②返回空列表；③上游真的没内容。探针也不记录 `homeContent` 的返回长度与是否含 `"class"` 键，**这是口径限制而非站源缺陷**。P1-01 中 6 个站点因此只能定到 BLOCKED。
+
+### 12.2 三类运行期异常（实测原文）
+
+| 类型 | 站点 | 原文 | 说明 |
+| --- | --- | --- | --- |
+| 上游超时 | 剧圈/文采/奥特/立播 | `IllegalStateException: 源站 8 秒没有响应（站点可能已宕机或换域名）` | `withTimeout` 硬超时抛出；属外部不可达，不是运行时缺陷 |
+| 单站空配置 | cc | `NullPointerException: Attempt to read from field 'java.util.LinkedHashMap com.github.catvod.spider.merge.j.a.h' on a null object reference in method 'String com.github.catvod.spider.XPath.homeContent(boolean)'` | `XPath` 系列 Spider 依赖一个由 `ext` 初始化的配置对象，该对象为 null。与宿主无关 |
+| 基类版本差异 | 糯米 | `NoSuchMethodError: No super method init(Landroid/content/Context;)V in class Lcom/github/catvod/crawler/Spider; … declaration of 'com.github.catvod.crawler.Spider' appears in /data/app/…/base.apk` | 该站 class 按含单参 `init(Context)` 的 Spider 基类编译，宿主基类只有 `init(Context,String)`。属**单站兼容**，需要适配层（反射兜底调用两参版本） |
+
+### 12.3 详情返回的空壳形态
+
+| 形态 | 实例 | 判读 |
+| --- | --- | --- |
+| 空列表 JSON | 奶酪：`{"code":1,"msg":"数据列表","page":1,"pagecount":0,"limit":"20","total":0,"list":[]}`（79 B） | 首页有条目、详情 `list` 为空 → 详情无效 |
+| 返回空串 | seed（0 B） | 该类需单独标记，不得计为通过 |
+| 空壳 11 B | 点我切源 | 详情不足以构成播放 |
+| 有列表但无播放源 | 吃瓜（体育直播）：`"vod_play_from":"","vod_play_url":""` | 有赛程无播放地址，需当时段 |
+
+### 12.4 运行时层状态更新
+
+| 层 | 状态 | 依据 |
+| --- | --- | --- |
+| jar 加载与 MD5 校验 | PASS（P0 修复后） | `spider jar ready` … `actual=9d5f341a…` |
+| 类名解析与别名 | PASS | 42/48 可实例化，缺类 0 |
+| 每次调用隔离（8 s 硬超时） | PASS | 4 站按预期超时且不影响其它站点 |
+| 探针可观测性 | **PARTIAL（口径限制）** | 只统计 `vod_id`，缺 `class`/长度记录 |
+| Spider 基类兼容 | **PARTIAL** | 糯米证明存在"更高版本基类"的站点 |
+| 并发/限流编排 | NOT_APPLICABLE（当前串行探针） | 聚合阶段才需要 |
+
+### 12.5 结论
+
+P0 修复后，**运行期已无公共缺陷**；剩余问题全部落在①上游不可达（4）、②单站实现（2）、③详情空壳（4）、④网盘未登录（4）、⑤探针口径（6）。下一阶段若要做聚合或分类/搜索探针，第一件事是把探针口径升级（记录返回长度、`class` 键、异常类型），而不是继续修站源。
