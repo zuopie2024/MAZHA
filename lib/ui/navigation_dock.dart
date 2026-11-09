@@ -33,6 +33,16 @@ const double _labelLeading = 14.5;
 /// Share of the bar's thickness left once a vertical dock has collapsed to
 /// its icons. Wide enough for the icon plus the pill's padding.
 const double _collapsedWidth = 0.62;
+
+/// Gutters of the turned capsule at full size: from the bar's wall to the
+/// liquid lens, and from the lens to the icon it holds. They are what make the
+/// lens read as a blob that wraps the icon instead of a sticker inside it.
+const double _edgeGutterMax = 4;
+const double _innerGutterMax = 15;
+
+/// Width of the turned bar at full size; the dock reserves exactly this.
+const double _verticalFullThickness =
+    _iconSize + 2 * (_edgeGutterMax + _innerGutterMax);
 const Duration _collapseDuration = Duration(milliseconds: 260);
 const double _minLabelSize = 9;
 const double _pressGrowth = 1 / 8;
@@ -84,11 +94,11 @@ class VerticalDockGeometry {
     final labelExtent = _labelLeading * labelFade;
     final labelGap = (_labelGap + 2) * labelFade;
     // Space between the bar's edge and the lens, then between the lens and the
-    // icon it holds. The pill never touches the capsule, and the icon never
-    // touches the pill: the two gutters are what stop the turned bar from
-    // looking packed edge to edge.
-    final edgeGutter = _lerp(6, 11, ramp);
-    final innerGutter = _lerp(6, 9, ramp);
+    // icon it holds. The pill wraps the icon like the shipped bar's does: the
+    // outer gutter stays close to the original bar padding while the inner one
+    // opens up, so the lens is a large blob rather than a small inner tile.
+    final edgeGutter = _lerp(3, _edgeGutterMax, ramp);
+    final innerGutter = _lerp(6, _innerGutterMax, ramp);
     final thickness = iconSize + 2 * (edgeGutter + innerGutter);
     final lensThickness = thickness - 2 * edgeGutter;
     final itemPadY = _lerp(6, 12, ramp);
@@ -518,15 +528,24 @@ class NavigationDock extends StatelessWidget {
                       extent,
                       destinations.length,
                     );
-                    return SizedBox(
-                      width: _shadowRoom + geometry.thickness,
-                      child: FloatingNavigationBar(
-                        destinations: destinations,
-                        selectedIndex: selectedIndex,
-                        onSelected: onSelected,
-                        axis: Axis.vertical,
-                        labelsVisible: !collapsed,
-                        geometry: geometry,
+                    // The turned dock keeps its trailing edge; only the turned
+                    // width shrinks, so collapsing never drags the capsule off
+                    // the corner it is anchored to.
+                    return Align(
+                      alignment: Alignment.centerRight,
+                      child: SizedBox(
+                        // The shadow room already comes from the outer Padding;
+                        // adding it again would make the capsule wider than the
+                        // geometry and push the lens off its centre line.
+                        width: geometry.thickness,
+                        child: FloatingNavigationBar(
+                          destinations: destinations,
+                          selectedIndex: selectedIndex,
+                          onSelected: onSelected,
+                          axis: Axis.vertical,
+                          labelsVisible: !collapsed,
+                          geometry: geometry,
+                        ),
                       ),
                     );
                   },
@@ -570,7 +589,9 @@ class NavigationDock extends StatelessWidget {
     // The bar rebuilds every frame its lens or a press moves; a scope of its
     // own keeps that to the dock (.agents/architecture.md, Rebuild Scopes).
     return SizedBox(
-      width: vertical ? _shadowRoom + height + _trailingMarginOf(context) : double.infinity,
+      width: vertical
+          ? _shadowRoom + _verticalFullThickness + _trailingMarginOf(context)
+          : double.infinity,
       // A turned dock sits in a corner, so it asks for its own height instead
       // of stretching down the whole screen.
       height: vertical ? null : _shadowRoom + height + _bottomMarginOf(context),

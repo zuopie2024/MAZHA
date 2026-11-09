@@ -15,7 +15,7 @@ Widget _host(VerticalDockGeometry geometry) {
     home: Scaffold(
       body: Center(
         child: SizedBox(
-          width: 200,
+          width: geometry.thickness,
           child: FloatingNavigationBar(
             destinations: _dests,
             selectedIndex: 0,
@@ -40,8 +40,10 @@ void main() {
       await tester.pumpAndSettle();
 
       final bar = tester.getSize(find.byType(FloatingNavigationBar));
+      final barRect = tester.getRect(find.byType(FloatingNavigationBar));
       expect(bar.height, moreOrLessEquals(g.barLength, epsilon: 1.5),
           reason: 'bar height must equal geometry.barLength');
+      expect(bar.width, greaterThan(0));
 
       final icons = find.byType(GlyphIcon);
       expect(icons, findsNWidgets(_dests.length));
@@ -51,17 +53,17 @@ void main() {
         expect(size.width, moreOrLessEquals(g.iconSize, epsilon: 1.5),
             reason: 'icon $i keeps layout == paint size');
         expect(size.width, greaterThan(0));
+        expect(tester.getCenter(icons.at(i)).dx,
+            moreOrLessEquals(tester.getCenter(icons.at(0)).dx, epsilon: 0.5),
+            reason: 'icon $i must share one column with the others');
       }
 
-      // Icons stay centred in their own slot: the distance between two icons'
-      // centres is exactly itemExtent + spacing, independent of the lens.
       final c0 = tester.getCenter(icons.at(0)).dy;
       final c1 = tester.getCenter(icons.at(1)).dy;
       final step = g.itemExtent + g.itemSpacing;
       expect(c1 - c0, moreOrLessEquals(step, epsilon: 2.0),
           reason: 'slot pitch must follow the geometry');
 
-      // The tappable slot is exactly the drawn slot: one SizedBox per item.
       final slots = tester
           .widgetList<SizedBox>(find.byType(SizedBox))
           .where((box) => box.height != null)
@@ -70,7 +72,6 @@ void main() {
       expect(slots, _dests.length,
           reason: 'hit area height must equal the drawn item extent');
 
-      // Labels leave the layout below 0.8.
       final labels = find.text('首页');
       if (g.labelExtent <= 0) {
         expect(tester.getSize(labels).height, lessThan(1.0));
@@ -87,7 +88,7 @@ void main() {
       final g = VerticalDockGeometry.at(t, 4);
       expect(g.itemExtent, greaterThan(0));
       expect(g.iconSize, greaterThanOrEqualTo(20));
-      expect(g.thickness, greaterThan(40));
+      expect(g.thickness, greaterThan(36));
       expect(g.lensExtent, greaterThan(0));
       expect(g.lensStart(0), greaterThanOrEqualTo(0));
       expect(g.lensStart(3) + g.lensExtent,
@@ -102,8 +103,6 @@ void main() {
     for (var i = 1; i <= 38; i++) {
       final t = 0.62 + i * 0.01;
       final g = VerticalDockGeometry.at(t, 4);
-      // A 0.01 step may move the bar by a few dp (it grows ~90dp across the
-      // whole ramp); a discontinuous switch would move it by 15dp+.
       expect((g.barLength - last.barLength).abs(), lessThan(8.0),
           reason: 'bar length jumped at t=$t');
       expect((g.iconSize - last.iconSize).abs(), lessThan(0.5),
@@ -118,16 +117,23 @@ void main() {
     for (final t in <double>[1.0, 0.8, 0.62]) {
       final g = VerticalDockGeometry.at(t, 4);
 
-      test('the pill never touches the capsule (t=$t)', () {
+      test('the pill keeps a wall gutter (t=$t)', () {
         final edgeGutter = (g.thickness - g.lensThickness) / 2;
-        expect(edgeGutter, greaterThanOrEqualTo(5.9),
+        expect(edgeGutter, greaterThanOrEqualTo(2.9),
             reason: 'lens must keep a gutter to both edges');
         expect(g.lensThickness, lessThan(g.thickness));
       });
 
       test('the icon never touches the pill (t=$t)', () {
         final inner = (g.lensThickness - g.iconSize) / 2;
-        expect(inner, greaterThanOrEqualTo(5.9));
+        expect(inner, greaterThanOrEqualTo(5.9),
+            reason: 'the lens wraps the icon on every side');
+      });
+
+      test('the lens wraps its slot, not a sticker inside it (t=$t)', () {
+        expect(g.lensExtent, greaterThanOrEqualTo(g.itemExtent));
+        expect(g.lensThickness, greaterThan(g.iconSize * 1.5),
+            reason: 'the lens must read as a liquid area around the icon');
       });
 
       test('first and last slots are symmetric (t=$t)', () {
@@ -141,13 +147,38 @@ void main() {
     test('the capsule stays compact at both ends', () {
       final expanded = VerticalDockGeometry.at(1.0, 4);
       final collapsed = VerticalDockGeometry.at(0.62, 4);
-      // Compact but not a sliver: at least icon + two gutters per slot.
       expect(collapsed.barLength, greaterThan(collapsed.iconSize * 3.4));
       expect(collapsed.thickness, lessThan(expanded.thickness));
       expect(collapsed.lensExtent, lessThan(expanded.lensExtent));
       expect(expanded.thickness / expanded.barLength, lessThan(0.25));
       expect(collapsed.thickness / collapsed.barLength, lessThan(0.4));
     });
+  });
+
+  group('inner and outer capsules share one centre line', () {
+    for (final t in <double>[1.0, 0.8, 0.62]) {
+      final g = VerticalDockGeometry.at(t, 4);
+
+      test('cross axis at t=$t', () {
+        final rect = verticalLensRect(
+            geometry: g, position: 0, stretch: 0, jelly: 0);
+        expect(rect.center.dx, moreOrLessEquals(g.thickness / 2, epsilon: 0.01),
+            reason: 'the lens must sit on the capsule centre line');
+        expect(g.thickness - rect.right,
+            moreOrLessEquals(rect.left, epsilon: 0.01),
+            reason: 'equal gutters on both walls');
+      });
+
+      test('along axis at t=$t', () {
+        for (var i = 0; i < g.count; i++) {
+          final rect = verticalLensRect(
+              geometry: g, position: i.toDouble(), stretch: 0, jelly: 0);
+          final slotCentre = g.itemStart(i) + g.itemExtent / 2;
+          expect(rect.center.dy, moreOrLessEquals(slotCentre, epsilon: 0.01),
+              reason: 'lens centre must match icon centre at slot $i');
+        }
+      });
+    }
   });
 
   group('vertical lens rect', () {
@@ -175,16 +206,15 @@ void main() {
 
     test('travel is continuous, never a hard cut', () {
       final g = VerticalDockGeometry.at(1.0, 4);
-      final a = verticalLensRect(
-          geometry: g, position: 0, stretch: 0, jelly: 0);
-      final mid = verticalLensRect(
-          geometry: g, position: 0.5, stretch: 0, jelly: 0);
-      final b = verticalLensRect(
-          geometry: g, position: 1, stretch: 0, jelly: 0);
+      final a =
+          verticalLensRect(geometry: g, position: 0, stretch: 0, jelly: 0);
+      final mid =
+          verticalLensRect(geometry: g, position: 0.5, stretch: 0, jelly: 0);
+      final b =
+          verticalLensRect(geometry: g, position: 1, stretch: 0, jelly: 0);
       expect(mid.top, greaterThan(a.top + 1));
       expect(mid.top, lessThan(b.top - 1));
-      expect(mid.top,
-          moreOrLessEquals((a.top + b.top) / 2, epsilon: 0.5),
+      expect(mid.top, moreOrLessEquals((a.top + b.top) / 2, epsilon: 0.5),
           reason: 'the pill rides the spring, so halfway is halfway');
     });
 
@@ -196,6 +226,17 @@ void main() {
         expect(rect.height, lessThanOrEqualTo(g.lensExtent * 1.13));
         expect(rect.height, greaterThanOrEqualTo(g.lensExtent * 0.87));
       }
+    });
+
+    test('jelly still moves the lens', () {
+      final g = VerticalDockGeometry.at(1.0, 4);
+      final rest =
+          verticalLensRect(geometry: g, position: 1, stretch: 0, jelly: 0);
+      final pushed =
+          verticalLensRect(geometry: g, position: 1, stretch: 0, jelly: 1.5);
+      expect(pushed.top, greaterThan(rest.top));
+      expect(pushed.top - rest.top, lessThanOrEqualTo(3.01),
+          reason: 'jelly is a nuance, not a jump');
     });
 
     test('pill never leaves the bar', () {
@@ -245,6 +286,7 @@ void main() {
         final rect = verticalLensRect(
             geometry: g, position: count - 1, stretch: 0, jelly: 0);
         expect(rect.bottom, lessThanOrEqualTo(g.barLength + 0.01));
+        expect(rect.center.dx, moreOrLessEquals(g.thickness / 2, epsilon: 0.01));
       }
     }
   });
