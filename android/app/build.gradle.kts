@@ -98,6 +98,8 @@ dependencies {
     implementation("com.github.thegrizzlylabs:sardine-android:0.9")
     // js 源宿主：自带 libquickjs.so（arm64/armv7/x86/x86_64），JsSpider 架在它的 API 上
     implementation("io.github.taoweiji.quickjs:quickjs-android:1.4.6")
+    // PLAYER-FM-587-P1 原型专用：官方 Media3（实验分支，不合并 main）
+    implementation("androidx.media3:media3-exoplayer:1.9.2")
 
     // C5：FongMi 内核运行期依赖（版本取自上游 gradle/libs.versions.toml@8626650e，不擅自升级）
     //  - net/OkHttp.java:214 直接 new HttpLoggingInterceptor()

@@ -54,6 +54,11 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         com.m3catvod.AppHolder.install(application)
         super.onCreate(savedInstanceState)
+        // PLAYER-FM-587-P1 验证原型：仅当显式传入 --ez m3probe true 时执行，
+        // 正式启动路径（无该 extra）不受影响。
+        if (intent?.getBooleanExtra("m3probe", false) == true) {
+            Media3Probe.run(applicationContext, intent?.getStringExtra("m3probe_url"))
+        }
         // 全局沉浸：内容画到系统栏下面，状态栏与手势导航条全透明。
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT
