@@ -1220,6 +1220,11 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       setState(() => _showControls = false);
     }
     final PlayerSnapshot snap = _facade.snapshot.value;
+    // 轨道摘要要显示的是「现在内核里真实有什么」，打开面板前现读一次。
+    final PlayerTracks tracks = await readPlayerTracks(_facade.controller);
+    if (!mounted) {
+      return;
+    }
     final _MoreResult? result = await Navigator.of(context).push<_MoreResult>(
       _sidePanelRoute(
         fromLeft: false,
@@ -1233,6 +1238,14 @@ class PlayerStageState extends ConsumerState<PlayerStage>
           orientationLabel: _orientation.policy.label,
           folded: _lastWindow?.layout == PlayerLayoutState.foldedCinema,
           locked: _locked,
+          tracks: tracks,
+          volume: _volume,
+          onVolumeChanged: (double v) {
+            // 面板里拖音量：立即生效，同时同步手势音量的基准值。
+            _volume = v.clamp(0.0, 1.0);
+            _facade.setVolume(_volume);
+            sourceLog('SOURCE_03_B player.volume value=${_volume.toStringAsFixed(2)}');
+          },
         ),
       ),
     );
@@ -1252,6 +1265,51 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     }
     if (result.lockControls) {
       _toggleLock();
+    }
+    final bool? tracksAudio = result.tracksAudio;
+    if (tracksAudio != null) {
+      await _openTracks(tracksAudio);
+    }
+  }
+
+  /// 音轨 / 视频轨面板：读内核真实轨道，点选即切换（不重建播放器）。
+  Future<void> _openTracks(bool audio) async {
+    final VideoPlayerController? controller = _facade.controller;
+    if (controller == null) {
+      return;
+    }
+    unawaited(Haptics.tap());
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (BuildContext sheetContext) {
+        final PlayerTokens tokens = PlayerTokens.of(context);
+        return Material(
+          color: tokens.pageSurface,
+          borderRadius: AppRadius.all(PlayerMetrics.radiusPanel),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.6,
+            ),
+            child: Padding(
+              padding: EdgeInsets.only(
+                top: PlayerMetrics.gapM,
+                bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+              ),
+              child: PlayerTrackSheet(
+                controller: controller,
+                audio: audio,
+                sourceLabel: _layoutSubtitle,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted) {
+      return;
     }
   }
 

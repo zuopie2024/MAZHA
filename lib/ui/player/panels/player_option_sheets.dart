@@ -20,6 +20,9 @@ class PlayerMorePanel extends StatelessWidget {
     required this.orientationLabel,
     required this.folded,
     required this.locked,
+    required this.tracks,
+    required this.volume,
+    required this.onVolumeChanged,
   });
 
   final PlayerAspectMode aspectMode;
@@ -31,6 +34,15 @@ class PlayerMorePanel extends StatelessWidget {
   final String orientationLabel;
   final bool folded;
   final bool locked;
+
+  /// 打开面板这一刻从内核读到的真实轨道快照（只用于显示摘要与是否可切换）。
+  final PlayerTracks tracks;
+
+  /// 当前音量（0–1），来自播放器真实状态。
+  final double volume;
+
+  /// 拖动音量时**立即**生效（不关闭面板），由舞台直接调内核。
+  final ValueChanged<double> onVolumeChanged;
 
   static const List<double> _speeds = <double>[0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 
@@ -153,6 +165,33 @@ class PlayerMorePanel extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 16),
+                        _SectionLabel(text: '音轨与清晰度', tokens: tokens),
+                        const SizedBox(height: 6),
+                        _ActionRow(
+                          tokens: tokens,
+                          icon: Icons.graphic_eq_rounded,
+                          label: '音轨',
+                          value: tracks.audioSummary,
+                          onTap: () => Navigator.of(context)
+                              .pop<_MoreResult>(const _MoreResult.tracks(audio: true)),
+                        ),
+                        _ActionRow(
+                          tokens: tokens,
+                          icon: Icons.high_quality_rounded,
+                          label: '清晰度',
+                          value: tracks.videoSummary,
+                          onTap: () => Navigator.of(context)
+                              .pop<_MoreResult>(const _MoreResult.tracks(audio: false)),
+                        ),
+                        const SizedBox(height: 16),
+                        _SectionLabel(text: '音量', tokens: tokens),
+                        const SizedBox(height: 6),
+                        _VolumeRow(
+                          tokens: tokens,
+                          volume: volume,
+                          onChanged: onVolumeChanged,
+                        ),
+                        const SizedBox(height: 16),
                         _SectionLabel(text: '方向与能力', tokens: tokens),
                         const SizedBox(height: 6),
                         _CapabilityRow(
@@ -164,23 +203,16 @@ class PlayerMorePanel extends StatelessWidget {
                         ),
                         _CapabilityRow(
                           tokens: tokens,
-                          label: '音轨',
-                          value: '未知',
-                          note: '内核未提供轨道接口',
-                          available: false,
-                        ),
-                        _CapabilityRow(
-                          tokens: tokens,
                           label: '字幕',
-                          value: '未知',
-                          note: '内核未提供字幕接口',
+                          value: '未接入',
+                          note: '内核无字幕轨接口，需原生 Media3 扩展',
                           available: false,
                         ),
                         _CapabilityRow(
                           tokens: tokens,
                           label: '解码方式',
-                          value: '未知',
-                          note: '无硬解 / 软解状态接口',
+                          value: '未接入',
+                          note: '内核无可切换的解码档位，需原生 Media3 扩展',
                           available: false,
                         ),
                         _CapabilityRow(
@@ -233,26 +265,39 @@ class _MoreResult {
   const _MoreResult.aspect(this.aspect)
     : speed = null,
       fullscreen = false,
-      lockControls = false;
+      lockControls = false,
+      tracksAudio = null;
   const _MoreResult.speed(this.speed)
     : aspect = null,
       fullscreen = false,
-      lockControls = false;
+      lockControls = false,
+      tracksAudio = null;
   const _MoreResult.fullscreen()
     : aspect = null,
       speed = null,
       fullscreen = true,
-      lockControls = false;
+      lockControls = false,
+      tracksAudio = null;
   const _MoreResult.lockControls()
     : aspect = null,
       speed = null,
       fullscreen = false,
-      lockControls = true;
+      lockControls = true,
+      tracksAudio = null;
+  const _MoreResult.tracks({required bool audio})
+    : aspect = null,
+      speed = null,
+      fullscreen = false,
+      lockControls = false,
+      tracksAudio = audio;
 
   final PlayerAspectMode? aspect;
   final double? speed;
   final bool fullscreen;
   final bool lockControls;
+
+  /// null = 没点轨道；true = 音轨；false = 视频轨。
+  final bool? tracksAudio;
 }
 
 class _MoreCloseButton extends StatelessWidget {
@@ -518,6 +563,110 @@ class _InfoRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// 音量行：拖动**立即**改真实音量（不关闭面板），并提供静音/恢复。
+///
+/// 边界值按内核口径处理：0 = 静音，1 = 满音量；恢复时回到静音前的值，
+/// 若静音前的值本身就是 0（用户先拖到 0 再点静音），恢复到 1，不回到 0。
+class _VolumeRow extends StatefulWidget {
+  const _VolumeRow({
+    required this.tokens,
+    required this.volume,
+    required this.onChanged,
+  });
+
+  final PlayerTokens tokens;
+  final double volume;
+  final ValueChanged<double> onChanged;
+
+  @override
+  State<_VolumeRow> createState() => _VolumeRowState();
+}
+
+class _VolumeRowState extends State<_VolumeRow> {
+  late double _value = widget.volume.clamp(0.0, 1.0);
+  double _restore = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_value > 0) {
+      _restore = _value;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _VolumeRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 外部（手势音量）改了值：跟随，但不要把手势中间态覆盖成旧值。
+    if ((widget.volume - oldWidget.volume).abs() > 0.001) {
+      _value = widget.volume.clamp(0.0, 1.0);
+      if (_value > 0) {
+        _restore = _value;
+      }
+    }
+  }
+
+  void _apply(double v) {
+    final double next = v.clamp(0.0, 1.0);
+    setState(() {
+      _value = next;
+      if (next > 0) {
+        _restore = next;
+      }
+    });
+    widget.onChanged(next);
+  }
+
+  void _toggleMute() {
+    unawaited(Haptics.tap());
+    if (_value > 0) {
+      _apply(0);
+    } else {
+      _apply(_restore <= 0 ? 1 : _restore);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final PlayerTokens tokens = widget.tokens;
+    final int percent = (_value * 100).round();
+    return Row(
+      children: <Widget>[
+        IconButton(
+          key: const ValueKey<String>('player-volume-mute'),
+          onPressed: _toggleMute,
+          icon: Icon(
+            _value <= 0
+                ? Icons.volume_off_rounded
+                : (_value < 0.5 ? Icons.volume_down_rounded : Icons.volume_up_rounded),
+            size: 20,
+            color: tokens.onPanel,
+          ),
+        ),
+        Expanded(
+          child: Slider(
+            key: const ValueKey<String>('player-volume-slider'),
+            value: _value,
+            divisions: 20,
+            onChanged: _apply,
+          ),
+        ),
+        SizedBox(
+          width: 44,
+          child: Text(
+            '$percent%',
+            textAlign: TextAlign.end,
+            style: AppTextStyle.caption1.of(context).copyWith(
+              color: tokens.onPanelMuted,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

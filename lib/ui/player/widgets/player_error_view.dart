@@ -31,6 +31,11 @@ class PlayerErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = PlayerTokens.of(context);
     final String text = message.trim();
+    // 错误文案分类：不同原因给不同中文说明，原文作为「诊断」照样保留，
+    // 不做「全都叫播放失败」的一刀切。
+    final PlaybackErrorText info = describePlaybackError(text);
+    final bool showDiagnostic =
+        info.diagnostic.isNotEmpty && info.diagnostic.trim() != info.summary.trim();
     // 舞台级卡片落在面板层上（浅色主题会是浅色面板），所以用 onPanel；
     // 页面级错误直接把整屏压在视频画布上，仍用中性白。
     final Color titleColor = dense ? tokens.onPanel : tokens.onMedia;
@@ -45,12 +50,25 @@ class PlayerErrorView extends StatelessWidget {
               .of(context, emphasized: true)
               .copyWith(color: titleColor),
         ),
-        if (text.isNotEmpty) ...[
+        if (info.summary.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(
-            text,
+            info.summary,
             textAlign: TextAlign.center,
             style: AppTextStyle.caption1.of(context).copyWith(color: bodyColor),
+          ),
+        ],
+        if (showDiagnostic) ...[
+          const SizedBox(height: 6),
+          Text(
+            '诊断：${info.diagnostic}',
+            textAlign: TextAlign.center,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyle.caption2.of(context).copyWith(
+              color: bodyColor.withValues(alpha: 0.7),
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
           ),
         ],
         if (actionLabel != null && onAction != null) ...[
