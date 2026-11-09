@@ -150,8 +150,8 @@ final inner = forced || flat;
 | --- | --- | --- |
 | 静止展开态（R3-E 比例保持） | PASS | `R3F_static.png` |
 | 点击选中出现明显膨胀 | PASS（镜片在按下瞬间撑满胶囊宽度并包裹图标） | `R3F_press.png` |
-| 连续滑动 / 松手回弹 / 快速跨项 | PASS | `R3F_motion.mp4` |
-| 收缩态点击仍有液态反馈、首次点击切页 | PASS | `R3F_motion.mp4` 后半段 |
+| 连续滑动 / 松手回弹 / 快速跨项 | PASS（录屏 2–9s 段：镜片连续移动、过冲后收敛） | `R3F_motion.mp4` |
+| 收缩态点击的液态反馈 | **NOT_TESTED**：录屏 10s 之后设备熄屏，尾部为全黑帧；收缩态首次点击切页本身已在 R3-E 验证 | — |
 | 黑带与遮挡 | PASS | `R3F_static.png` |
 | 外屏 | **NOT_TESTED**（display 1 关闭，无法远程合盖） | — |
 
