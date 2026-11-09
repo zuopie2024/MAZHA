@@ -1,0 +1,453 @@
+import 'dart:async';
+import 'dart:collection';
+
+import 'package:flutter/foundation.dart';
+import 'package:m3_catvod/catvod/catvod_models.dart';
+import 'package:m3_catvod/config/tvbox_config.dart';
+import 'package:m3_catvod/catvod/aggregate_models.dart';
+
+/// 一个站源在一次搜索里的状态。
+///
+/// 关键约束：**未参与 ≠ 无结果**。没被选进首批批次的站源必须是
+/// [notParticipating]，绝不能显示成"没有搜到"。
+enum SourceSearchStatus {
+  notParticipating,
+  searching,
+  hasResults,
+  empty,
+  timeout,
+  failed,
+
+  /// 站点自己要求登录/授权（网盘类），不是协调器故障。
+  needsAuth,
+}
+
+/// 单个站源的搜索状态快照。
+@immutable
+class SourceSearchState {
+  const SourceSearchState({
+    required this.sourceKey,
+    required this.sourceName,
+    required this.status,
+    this.resultCount = 0,
+    this.errorType = '',
+    this.durationMs = 0,
+  });
+
+  final String sourceKey;
+  final String sourceName;
+  final SourceSearchStatus status;
+  final int resultCount;
+  final String errorType;
+  final int durationMs;
+
+  SourceSearchState copyWith({
+    SourceSearchStatus? status,
+    int? resultCount,
+    String? errorType,
+    int? durationMs,
+  }) {
+    return SourceSearchState(
+      sourceKey: sourceKey,
+      sourceName: sourceName,
+      status: status ?? this.status,
+      resultCount: resultCount ?? this.resultCount,
+      errorType: errorType ?? this.errorType,
+      durationMs: durationMs ?? this.durationMs,
+    );
+  }
+}
+
+/// 一次搜索会话的完整快照（可增量更新）。
+@immutable
+class SearchSession {
+  const SearchSession({
+    required this.sessionId,
+    required this.keyword,
+    required this.configVersion,
+    required this.sources,
+    required this.hits,
+    required this.done,
+    required this.elapsedMs,
+  });
+
+  final int sessionId;
+  final String keyword;
+  final String configVersion;
+  final List<SourceSearchState> sources;
+  final List<AggregateHit> hits;
+  final bool done;
+  final int elapsedMs;
+
+  SearchSession copyWith({
+    List<SourceSearchState>? sources,
+    List<AggregateHit>? hits,
+    bool? done,
+    int? elapsedMs,
+  }) {
+    return SearchSession(
+      sessionId: sessionId,
+      keyword: keyword,
+      configVersion: configVersion,
+      sources: sources ?? this.sources,
+      hits: hits ?? this.hits,
+      done: done ?? this.done,
+      elapsedMs: elapsedMs ?? this.elapsedMs,
+    );
+  }
+
+  int count(SourceSearchStatus status) =>
+      sources.where((s) => s.status == status).length;
+
+  /// 有结果的站源，按条数降序（与既有搜索页的默认选中顺序一致）。
+  List<SourceSearchState> get ranked {
+    final list = sources
+        .where((s) => s.status == SourceSearchStatus.hasResults)
+        .toList();
+    list.sort((a, b) => b.resultCount.compareTo(a.resultCount));
+    return list;
+  }
+
+  List<AggregateHit> hitsOf(String sourceKey) =>
+      hits.where((h) => h.sourceKey == sourceKey).toList(growable: false);
+
+  /// 给人看的一行状态，例如「2 源有结果 · 1 超时 · 1 失败 · 9 未参与」。
+  String get statusSummary {
+    final parts = <String>[];
+    if (count(SourceSearchStatus.searching) > 0) {
+      parts.add('${count(SourceSearchStatus.searching)} 搜索中');
+    }
+    if (count(SourceSearchStatus.hasResults) > 0) {
+      parts.add('${count(SourceSearchStatus.hasResults)} 源有结果');
+    }
+    if (count(SourceSearchStatus.empty) > 0) {
+      parts.add('${count(SourceSearchStatus.empty)} 无结果');
+    }
+    if (count(SourceSearchStatus.timeout) > 0) {
+      parts.add('${count(SourceSearchStatus.timeout)} 超时');
+    }
+    if (count(SourceSearchStatus.failed) > 0) {
+      parts.add('${count(SourceSearchStatus.failed)} 失败');
+    }
+    if (count(SourceSearchStatus.needsAuth) > 0) {
+      parts.add('${count(SourceSearchStatus.needsAuth)} 需授权');
+    }
+    if (count(SourceSearchStatus.notParticipating) > 0) {
+      parts.add('${count(SourceSearchStatus.notParticipating)} 未参与');
+    }
+    return parts.join(' · ');
+  }
+}
+
+/// 展示层去重后的分组：同一部片子来自多个站源时保留全部来源。
+@immutable
+class SearchGroup {
+  const SearchGroup({
+    required this.titleKey,
+    required this.title,
+    required this.year,
+    required this.hits,
+  });
+
+  final String titleKey;
+  final String title;
+  final String year;
+  final List<AggregateHit> hits;
+
+  AggregateHit get primary => hits.first;
+  List<String> get sourceKeys =>
+      hits.map((h) => h.sourceKey).toList(growable: false);
+  int get sourceCount => hits.length;
+}
+
+/// 参与聚合搜索的站源描述。带上原始 [TvBoxSite]，结果才能自证来源。
+@immutable
+class SourceDescriptor {
+  const SourceDescriptor({required this.site, required this.requiresLogin});
+
+  final TvBoxSite site;
+  final bool requiresLogin;
+
+  String get key => site.key;
+  String get name => site.name;
+}
+
+/// 日志回调。默认走 `debugPrint`，测试可注入内存收集器。
+typedef AggregateLogger = void Function(String line);
+
+/// 归一化标题：去空白、去书名号、统一小写，只用于**展示层**归并。
+String normalizeTitleKey(String title) {
+  var t = title.trim().toLowerCase();
+  t = t.replaceAll(RegExp(r'[\s\u3000]+'), '');
+  t = t.replaceAll(RegExp(r'[《》〈〉「」【】\[\]()（）]'), '');
+  return t;
+}
+
+/// 保守归并：只按「归一化标题 + 年份」分组。
+///
+/// - 同名不同年份 → 不同组；
+/// - 缺年份的条目**不会**和已知年份合并，只在同为缺年份且同名时归并；
+/// - 组内保留**全部**来源，不做覆盖。
+List<SearchGroup> groupAggregateHits(List<AggregateHit> hits) {
+  final map = LinkedHashMap<String, List<AggregateHit>>();
+  for (final hit in hits) {
+    final titleKey = normalizeTitleKey(hit.vod.vodName);
+    final year = hit.vod.vodYear.trim();
+    final key = '$titleKey|$year';
+    map.putIfAbsent(key, () => <AggregateHit>[]).add(hit);
+  }
+  return [
+    for (final entry in map.entries)
+      SearchGroup(
+        titleKey: entry.key.split('|').first,
+        title: entry.value.first.vod.vodName.trim(),
+        year: entry.value.first.vod.vodYear.trim(),
+        hits: List<AggregateHit>.unmodifiable(entry.value),
+      ),
+  ];
+}
+
+/// 一个结果是否还属于当前订阅版本。
+///
+/// 订阅更新后 `siteKey` 可能指向完全不同的站源，靠版本号拦住"静默串源"。
+bool isHitStale(AggregateHit hit, String currentConfigVersion) {
+  if (hit.configVersion.isEmpty || currentConfigVersion.isEmpty) {
+    return false;
+  }
+  return hit.configVersion != currentConfigVersion;
+}
+
+/// 进入详情所需的参数：**只从结果自身**取，不读全局当前站源。
+({String siteKey, String vodId, String vodName}) detailArgsOf(AggregateHit hit) =>
+    (siteKey: hit.sourceKey, vodId: hit.vodId, vodName: hit.vod.vodName);
+
+/// 多站并发搜索协调器。
+///
+/// - 单源超时 [perSourceTimeout]，整体预算 [overallBudget]；
+/// - 并发上限 [concurrency]（默认 6，实测可调）；
+/// - 每个站源独立 try/catch，失败/超时/空结果分别记账；
+/// - 新关键词调用 [run] 会作废旧会话，旧会话的迟到结果直接丢弃。
+class AggregateSearchCoordinator {
+  AggregateSearchCoordinator({
+    required this.search,
+    this.concurrency = 6,
+    this.perSourceTimeout = const Duration(seconds: 9),
+    this.overallBudget = const Duration(seconds: 15),
+    AggregateLogger? logger,
+  }) : _log = logger ?? _defaultLog;
+
+  final Future<List<Vod>> Function(String siteKey, String keyword) search;
+  final int concurrency;
+  final Duration perSourceTimeout;
+  final Duration overallBudget;
+  final AggregateLogger _log;
+
+  int _sequence = 0;
+  int? _active;
+
+  static void _defaultLog(String line) => debugPrint(line);
+
+  /// 作废当前会话（例如用户清空了搜索框）。
+  void cancel() => _active = null;
+
+  Stream<SearchSession> run({
+    required String keyword,
+    required String configVersion,
+    required List<SourceDescriptor> sources,
+  }) {
+    final sessionId = ++_sequence;
+    _active = sessionId;
+    final controller = StreamController<SearchSession>();
+    controller.onCancel = () {
+      if (_active == sessionId) {
+        _active = null;
+      }
+    };
+    unawaited(
+      _execute(
+        sessionId: sessionId,
+        keyword: keyword,
+        configVersion: configVersion,
+        sources: sources,
+        controller: controller,
+      ),
+    );
+    return controller.stream;
+  }
+
+  Future<void> _execute({
+    required int sessionId,
+    required String keyword,
+    required String configVersion,
+    required List<SourceDescriptor> sources,
+    required StreamController<SearchSession> controller,
+  }) async {
+    final watch = Stopwatch()..start();
+    bool alive() => _active == sessionId && !controller.isClosed;
+
+    final states = <String, SourceSearchState>{
+      for (final d in sources)
+        d.key: SourceSearchState(
+          sourceKey: d.key,
+          sourceName: d.name,
+          status: SourceSearchStatus.searching,
+        ),
+    };
+    final hits = <AggregateHit>[];
+
+    SearchSession snapshot({required bool done}) => SearchSession(
+      sessionId: sessionId,
+      keyword: keyword,
+      configVersion: configVersion,
+      sources: states.values.toList(growable: false),
+      hits: List<AggregateHit>.unmodifiable(hits),
+      done: done,
+      elapsedMs: watch.elapsedMilliseconds,
+    );
+
+    void emit({bool done = false}) {
+      if (!alive()) {
+        return;
+      }
+      controller.add(snapshot(done: done));
+    }
+
+    emit();
+
+    var budgetExpired = false;
+    final budgetTimer = Timer(overallBudget, () {
+      budgetExpired = true;
+      if (!alive()) {
+        return;
+      }
+      // 预算到点：把还在跑的源标超时，先把已完成的结果交给 UI，再收尾。
+      for (final entry in states.entries.toList()) {
+        if (entry.value.status == SourceSearchStatus.searching) {
+          states[entry.key] = entry.value.copyWith(
+            status: SourceSearchStatus.timeout,
+            errorType: 'BudgetExceeded',
+            durationMs: watch.elapsedMilliseconds,
+          );
+        }
+      }
+      _log(
+        'AGG budget sid=$sessionId kw=${_clip(keyword)} '
+        'ms=${watch.elapsedMilliseconds} timeout=BudgetExceeded',
+      );
+      if (alive()) {
+        controller.add(snapshot(done: true));
+      }
+      // 不等慢源：直接关流，晚到的结果一律丢弃。
+      unawaited(controller.close());
+    });
+
+    final queue = Queue<SourceDescriptor>.of(sources);
+    Future<void> worker() async {
+      while (queue.isNotEmpty) {
+        if (!alive() || budgetExpired) {
+          return;
+        }
+        final d = queue.removeFirst();
+        final t0 = watch.elapsedMilliseconds;
+        try {
+          final vods = await search(d.key, keyword).timeout(perSourceTimeout);
+          if (!alive()) {
+            return;
+          }
+          final cost = watch.elapsedMilliseconds - t0;
+          if (vods.isEmpty) {
+            states[d.key] = states[d.key]!.copyWith(
+              status: d.requiresLogin
+                  ? SourceSearchStatus.needsAuth
+                  : SourceSearchStatus.empty,
+              durationMs: cost,
+            );
+          } else {
+            hits.addAll(
+              vods.map(
+                (vod) => AggregateHit(
+                  site: d.site,
+                  vod: vod,
+                  configVersion: configVersion,
+                ),
+              ),
+            );
+            states[d.key] = states[d.key]!.copyWith(
+              status: SourceSearchStatus.hasResults,
+              resultCount: vods.length,
+              durationMs: cost,
+            );
+          }
+        } on TimeoutException {
+          if (!alive()) {
+            return;
+          }
+          states[d.key] = states[d.key]!.copyWith(
+            status: SourceSearchStatus.timeout,
+            durationMs: watch.elapsedMilliseconds - t0,
+          );
+        } on Object catch (error) {
+          if (!alive()) {
+            return;
+          }
+          states[d.key] = states[d.key]!.copyWith(
+            status: SourceSearchStatus.failed,
+            errorType: error.runtimeType.toString(),
+            durationMs: watch.elapsedMilliseconds - t0,
+          );
+        }
+        final state = states[d.key]!;
+        _log(
+          'AGG search sid=$sessionId src=${d.key}(${d.name}) '
+          'kw=${_clip(keyword)} ver=$configVersion '
+          'dur=${state.durationMs}ms status=${state.status.name} n=${state.resultCount}'
+          '${state.errorType.isEmpty ? '' : ' err=${state.errorType}'}',
+        );
+        emit();
+      }
+    }
+
+    final workerCount =
+        concurrency < 1 ? 1 : (concurrency > queue.length ? queue.length : concurrency);
+    if (workerCount == 0) {
+      budgetTimer.cancel();
+      emit(done: true);
+      await controller.close();
+      return;
+    }
+
+    await Future.wait([for (var i = 0; i < workerCount; i++) worker()]);
+    budgetTimer.cancel();
+
+    if (budgetExpired && alive()) {
+      for (final entry in states.entries.toList()) {
+        if (entry.value.status == SourceSearchStatus.searching) {
+          states[entry.key] = entry.value.copyWith(
+            status: SourceSearchStatus.timeout,
+            errorType: 'BudgetExceeded',
+          );
+        }
+      }
+    }
+
+    if (alive()) {
+      final s = states.values;
+      _log(
+        'AGG summary sid=$sessionId kw=${_clip(keyword)} ver=$configVersion '
+        'src=${s.length} hit=${s.where((x) => x.status == SourceSearchStatus.hasResults).length} '
+        'empty=${s.where((x) => x.status == SourceSearchStatus.empty).length} '
+        'timeout=${s.where((x) => x.status == SourceSearchStatus.timeout).length} '
+        'fail=${s.where((x) => x.status == SourceSearchStatus.failed).length} '
+        'auth=${s.where((x) => x.status == SourceSearchStatus.needsAuth).length} '
+        'n=${hits.length} ms=${watch.elapsedMilliseconds}',
+      );
+      controller.add(snapshot(done: true));
+      await controller.close();
+    } else if (!controller.isClosed) {
+      await controller.close();
+    }
+  }
+
+  static String _clip(String value) =>
+      value.length <= 40 ? value : '${value.substring(0, 40)}…';
+}

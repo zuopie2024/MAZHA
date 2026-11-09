@@ -1,11 +1,10 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
-import 'package:flutter/widgets.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
 import 'package:m3_catvod/ui/detail/detail_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:m3_catvod/catvod/catvod_models.dart';
+import 'package:m3_catvod/catvod/aggregate_search_coordinator.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
@@ -42,13 +41,8 @@ class _SearchViewState extends ConsumerState<SearchView> {
   Timer? _debounce;
   String _keyword = '';
   String? _siteKey;
-  List<Vod> _results = const [];
-  List<AggregateHit> _hits = const [];
   String? _activeSiteKey;
   List<String> _history = const [];
-  bool _searching = false;
-  String? _error;
-  int _requestId = 0;
 
   @override
   void initState() {
@@ -100,11 +94,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
     final text = _controller.text.trim();
     _debounce?.cancel();
     if (text.isEmpty) {
-      setState(() {
-        _keyword = '';
-        _results = const [];
-        _error = null;
-      });
+      setState(() => _keyword = '');
       return;
     }
     // 边打边搜：400ms 内没有新输入才发请求
@@ -114,38 +104,94 @@ class _SearchViewState extends ConsumerState<SearchView> {
   }
 
   Future<void> _search(String keyword, {bool remember = true}) async {
-    if (keyword.trim().isEmpty) {
+    final trimmed = keyword.trim();
+    if (trimmed.isEmpty) {
       return;
     }
-    final requestId = ++_requestId;
-    setState(() {
-      _searching = true;
-      _error = null;
-      _keyword = keyword;
-    });
-    try {
-      // 全订阅源聚合搜索：谁有这个片名就列谁
-      final hits = await ref
-          .read(aggregateSearchProvider(keyword.trim()).future)
-          .timeout(const Duration(seconds: 24));
-      if (!mounted || requestId != _requestId) {
-        return;
-      }
-      setState(() {
-        _hits = hits;
-        _results = hits.map((hit) => hit.vod).toList();
-      });
-      if (remember) {
-        unawaited(_remember(keyword.trim()));
-      }
-    } on Object catch (error) {
-      if (mounted && requestId == _requestId) {
-        setState(() => _error = '$error');
-      }
-    } finally {
-      if (mounted && requestId == _requestId) {
-        setState(() => _searching = false);
-      }
+    setState(() => _keyword = trimmed);
+    if (remember) {
+      unawaited(_remember(trimmed));
+    }
+  }
+
+  /// 从结果进入原站详情：参数**只取结果自身**，不读全局当前站源。
+  void _openHit(AggregateHit hit) {
+    final version = ref.read(subscriptionProvider).value?.configVersion ?? '';
+    if (isHitStale(hit, version)) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('订阅已更新，这条结果已失效，请重新搜索')),
+      );
+      return;
+    }
+    final args = detailArgsOf(hit);
+    Haptics.select();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DetailView(
+          siteKey: args.siteKey,
+          vodId: args.vodId,
+          vodName: args.vodName,
+        ),
+      ),
+    );
+  }
+
+  /// 同一部片在多个站源都有结果时，让用户自己选来源。
+  Future<void> _chooseSource(SearchGroup group) async {
+    final picked = await showModalBottomSheet<AggregateHit>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final tokens = Theme.of(sheetContext);
+        return SafeArea(
+          child: Material(
+            color: tokens.colorScheme.surface,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${group.title}${group.year.isEmpty ? '' : '（${group.year}）'}'
+                          ' · ${group.sourceCount} 个来源',
+                          style: AppTextStyle.callout.of(sheetContext),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                for (final hit in group.hits)
+                  ListTile(
+                    key: ValueKey('search-source-${hit.identity}'),
+                    leading: GlyphIcon(
+                      AppGlyphs.chevronForward,
+                      size: 18,
+                      color: tokens.colorScheme.primary,
+                    ),
+                    title: Text(hit.sourceName),
+                    subtitle: Text(
+                      hit.vod.vodRemarks.isEmpty
+                          ? hit.vodId
+                          : '${hit.vod.vodRemarks} · ${hit.vodId}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onTap: () => Navigator.of(sheetContext).pop(hit),
+                  ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      _openHit(picked);
     }
   }
 
@@ -175,10 +221,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
             onClear: () {
               Haptics.tap();
               _controller.clear();
-              setState(() {
-                _results = const [];
-                _keyword = '';
-              });
+              setState(() => _keyword = '');
             },
           ),
         ),
@@ -198,7 +241,8 @@ class _SearchViewState extends ConsumerState<SearchView> {
     final fallbackKey = ref.read(selectedSiteProvider) ??
         ref.read(searchableSitesProvider).first.key;
     // 没输入：实时热词（最近搜索 + 当前源热词）
-    if (_controller.text.trim().isEmpty) {
+    final keyword = _keyword;
+    if (keyword.isEmpty) {
       return _HotWords(
         history: _history,
         siteKey: _siteKey ?? fallbackKey,
@@ -213,45 +257,61 @@ class _SearchViewState extends ConsumerState<SearchView> {
         },
       );
     }
-    if (_searching && _results.isEmpty) {
+    final asyncSession = ref.watch(searchSessionProvider(keyword));
+    if (asyncSession.hasError && !asyncSession.hasValue) {
+      return NullStatus(label: '搜索失败', description: '${asyncSession.error}');
+    }
+    final session = asyncSession.asData?.value;
+    if (session == null) {
       return const Center(child: CommonCircleLoading());
     }
-    if (_error != null) {
-      return NullStatus(label: '搜索失败', description: _error!);
-    }
-    if (_results.isEmpty) {
+    if (session.hits.isEmpty) {
+      if (!session.done) {
+        return _SearchProgress(
+          keyword: keyword,
+          status: session.statusSummary,
+          elapsedMs: session.elapsedMs,
+        );
+      }
+      final failed = session
+          .count(SourceSearchStatus.timeout) +
+          session.count(SourceSearchStatus.failed);
       return NullStatus(
         label: '没有结果',
-        description: '「$_keyword」在全订阅源都没搜到，换个词再试',
+        description: failed > 0
+            ? '「$keyword」没有命中；其中 $failed 个源超时或失败，不代表这些源没有这部片'
+            : '「$keyword」在参与聚合的 ${session.sources.length} 个源都没搜到，换个词再试',
       );
     }
-    // 参考图那套：上面一排「有结果的源」分类签，下面海报墙
-    final bySite = <String, List<AggregateHit>>{};
-    for (final hit in _hits) {
-      bySite.putIfAbsent(hit.site.key, () => []).add(hit);
-    }
-    final siteKeys = bySite.keys.toList()
-      ..sort((a, b) => bySite[b]!.length.compareTo(bySite[a]!.length));
-    final active = _activeSiteKey ?? siteKeys.first;
-    final visible = bySite[active] ?? const <AggregateHit>[];
+    // 上面一排「有结果的源」分类签，下面海报墙（保持原有视觉结构）
+    final ranked = session.ranked;
+    final active = ranked.any((s) => s.sourceKey == _activeSiteKey)
+        ? _activeSiteKey!
+        : ranked.first.sourceKey;
+    final visible = session.hitsOf(active);
+    final groups = groupAggregateHits(session.hits);
+    final groupOf = <String, SearchGroup>{
+      for (final group in groups)
+        for (final hit in group.hits) hit.identity: group,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _SearchStatusLine(session: session, onRetry: () => _submit(keyword)),
         SizedBox(
           height: 44,
           child: ListView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             children: [
-              for (final key in siteKeys)
+              for (final source in ranked)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: _SourceChip(
-                    label:
-                        '${bySite[key]!.first.site.name} '
-                        '${bySite[key]!.length}',
-                    selected: key == active,
-                    onTap: () => setState(() => _activeSiteKey = key),
+                    label: '${source.sourceName} ${source.resultCount}',
+                    selected: source.sourceKey == active,
+                    onTap: () =>
+                        setState(() => _activeSiteKey = source.sourceKey),
                   ),
                 ),
             ],
@@ -270,7 +330,14 @@ class _SearchViewState extends ConsumerState<SearchView> {
             itemCount: visible.length,
             itemBuilder: (context, index) {
               final hit = visible[index];
-              return _HitPoster(hit: hit);
+              final group = groupOf[hit.identity];
+              return _HitPoster(
+                hit: hit,
+                sourceCount: group?.sourceCount ?? 1,
+                onTap: () => group != null && group.sourceCount > 1
+                    ? unawaited(_chooseSource(group))
+                    : _openHit(hit),
+              );
             },
           ),
         ),
@@ -279,11 +346,96 @@ class _SearchViewState extends ConsumerState<SearchView> {
   }
 }
 
-/// 结果海报：点开直接进该源详情。
+/// 一行聚合状态：几个源有结果 / 搜索中 / 超时 / 失败 / 需授权 / 未参与。
+///
+/// 只加信息表达，不改页面结构；"未参与"单独计数，避免被当成"没搜到"。
+class _SearchStatusLine extends StatelessWidget {
+  const _SearchStatusLine({required this.session, required this.onRetry});
+
+  final SearchSession session;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              session.done
+                  ? session.statusSummary
+                  : '${session.statusSummary} · 已 ${session.elapsedMs ~/ 1000}s',
+              style: AppTextStyle.caption2.of(context).copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          if (session.done)
+            TextButton(
+              onPressed: onRetry,
+              child: Text(
+                '重试',
+                style: AppTextStyle.caption2.of(context).copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 首批结果还没回来时的进度态。
+class _SearchProgress extends StatelessWidget {
+  const _SearchProgress({
+    required this.keyword,
+    required this.status,
+    required this.elapsedMs,
+  });
+
+  final String keyword;
+  final String status;
+  final int elapsedMs;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CommonCircleLoading(),
+          const SizedBox(height: 12),
+          Text(
+            '正在 ${status.isEmpty ? '搜索' : status} · 「$keyword」',
+            textAlign: TextAlign.center,
+            style: AppTextStyle.caption1.of(context),
+          ),
+          Text(
+            '已 ${elapsedMs ~/ 1000}s',
+            style: AppTextStyle.caption2.of(context),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 结果海报：单来源直接进详情，多来源由调用方弹来源选择。
 class _HitPoster extends StatelessWidget {
-  const _HitPoster({required this.hit});
+  const _HitPoster({
+    required this.hit,
+    required this.sourceCount,
+    required this.onTap,
+  });
 
   final AggregateHit hit;
+
+  /// 同一部片在几个站源都有结果（>1 时显示角标并走来源选择）。
+  final int sourceCount;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -291,15 +443,7 @@ class _HitPoster extends StatelessWidget {
     return GestureDetector(
       onTap: () {
         Haptics.select();
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => DetailView(
-              siteKey: hit.site.key,
-              vodId: hit.vod.vodId,
-              vodName: hit.vod.vodName,
-            ),
-          ),
-        );
+        onTap();
       },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -311,11 +455,28 @@ class _HitPoster extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            hit.vod.vodName,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyle.caption1.of(context),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  hit.vod.vodName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyle.caption1.of(context),
+                ),
+              ),
+              if (sourceCount > 1)
+                Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: Text(
+                    '$sourceCount 源',
+                    key: ValueKey('search-multi-${hit.identity}'),
+                    style: AppTextStyle.caption2.of(context).copyWith(
+                      color: colorScheme.primary,
+                    ),
+                  ),
+                ),
+            ],
           ),
           if (hit.vod.vodRemarks.isNotEmpty)
             Text(
@@ -378,6 +539,7 @@ class _SourceChip extends StatelessWidget {
 }
 
 /// 聚合搜索的一条结果卡：大图 + 片名 + 「哪些源有」的可点小签。
+// ignore: unused_element
 class _AggregateResultCard extends StatelessWidget {
   const _AggregateResultCard({required this.name, required this.hits});
 

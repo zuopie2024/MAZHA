@@ -32,6 +32,34 @@ class TvBoxConfig {
 
   bool get isValid => sites.isNotEmpty;
 
+  /// 订阅内容指纹（站 key + api + 可搜索位）。
+  ///
+  /// 不持久化、不进网络请求，只在内存里代表"这一份订阅"。
+  /// 聚合搜索结果会记下它；订阅变更后版本号变化，旧结果据此判定为失效，
+  /// 避免 `siteKey` 指向新站后静默串源。
+  String get configVersion {
+    final buffer = StringBuffer();
+    for (final site in sites) {
+      buffer
+        ..write(site.key)
+        ..write('|')
+        ..write(site.api ?? '')
+        ..write('|')
+        ..write(site.searchable)
+        ..write(';');
+    }
+    return _fnv1a32(buffer.toString());
+  }
+
+  static String _fnv1a32(String input) {
+    var hash = 0x811c9dc5;
+    for (final unit in input.codeUnits) {
+      hash ^= unit;
+      hash = (hash * 0x01000193) & 0xffffffff;
+    }
+    return hash.toRadixString(16).padLeft(8, '0');
+  }
+
   factory TvBoxConfig.fromJson(Map<String, dynamic> json) {
     return TvBoxConfig(
       spider: json['spider'] as String?,

@@ -2,12 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/catvod/aggregate_models.dart';
+import 'package:m3_catvod/catvod/aggregate_search_coordinator.dart';
 import 'package:m3_catvod/catvod/catvod_api.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
+
+/// 聚合结果的来源身份模型在这里定义，供搜索页 / 详情页共用。
+export 'package:m3_catvod/catvod/aggregate_models.dart' show AggregateHit;
 
 final catVodRepositoryProvider = Provider<CatVodRepository>((ref) {
   final repository = CatVodRepository(api: CatVodApi.instance);
@@ -202,40 +207,98 @@ final searchProvider = FutureProvider.family<List<Vod>, SearchQuery>(
 
 /// 全订阅源聚合搜索：片单类站源（`msearch:###片名###海报`）点开就是走这条。
 ///
-/// 并发打所有可搜索站源，谁先出结果谁先上，单源超时/报错不影响整体。
+/// 语义已与搜索页统一：走同一个协调器（并发 6、单源 9 s、整体 15 s），
+/// 这里只取"跑完的那一帧"，给不需要增量 UI 的调用方（如同名推荐）用。
 final aggregateSearchProvider =
     FutureProvider.family<List<AggregateHit>, String>((ref, keyword) async {
-      final repo = ref.watch(catVodRepositoryProvider);
-      final sites = ref.watch(searchableSitesProvider);
       final trimmed = keyword.trim();
-      if (trimmed.isEmpty || sites.isEmpty) {
+      if (trimmed.isEmpty) {
         return const [];
       }
-      final hits = <AggregateHit>[];
-      final tasks = sites.take(24).map((site) async {
-        try {
-          final vods = await repo
-              .search(siteKey: site.key, keyword: trimmed)
-              .timeout(const Duration(seconds: 12));
-          if (vods.isEmpty) {
-            return;
-          }
-          hits.addAll(vods.map((vod) => AggregateHit(site: site, vod: vod)));
-        } on Object {
-          // 单个源失败直接忽略
-        }
-      });
-      await Future.wait(tasks);
-      return hits;
+      final sources = ref.watch(aggregateSourcesProvider);
+      if (sources.isEmpty) {
+        return const [];
+      }
+      final coordinator = ref.watch(aggregateCoordinatorProvider);
+      final version = ref.watch(subscriptionProvider).value?.configVersion ?? '';
+      final session = await coordinator
+          .run(keyword: trimmed, configVersion: version, sources: sources)
+          .lastWhere((s) => s.done, orElse: () => throw StateError('search-cancelled'));
+      return session.hits;
+    });
+
+/// 首批参与聚合的站源（按 SOURCE-P2-01 的 A/B/C 证据挑选，不是全量 48）。
+///
+/// 每加一个源都要有"搜索有命中 + 详情可回源"的证据；没有证据的源保持
+/// `notParticipating`，在 UI 上单独显示为「未参与」，而不是「无结果」。
+const Set<String> kAggregateFirstBatch = {
+  '玩偶', // 网盘点播专项（A/B）
+  'Dm84', // 普通影视基准
+  '海绵',
+  '视界',
+  '新6V',
+  '多多',
+  'MTV1',
+  '吃瓜',
+  'AiDj',
+  '奶酪',
+  '光影',
+  'dr_兔小贝',
+};
+
+/// 参与聚合的站源描述（只含 `searchable=1` 且在本批白名单里的）。
+final aggregateSourcesProvider = Provider<List<SourceDescriptor>>((ref) {
+  final sites = ref.watch(searchableSitesProvider);
+  return [
+    for (final site in sites)
+      if (kAggregateFirstBatch.contains(site.key))
+        SourceDescriptor(
+          site: site,
+          requiresLogin: (site.ext ?? '').contains('Cloud-drive'),
+        ),
+  ];
+});
+
+/// 聚合协调器：注入真实的单站搜索函数，测试可整体替换。
+final aggregateCoordinatorProvider = Provider<AggregateSearchCoordinator>((ref) {
+  final repo = ref.watch(catVodRepositoryProvider);
+  return AggregateSearchCoordinator(
+    search: (siteKey, keyword) =>
+        repo.search(siteKey: siteKey, keyword: keyword),
+  );
+});
+
+/// 搜索页用的增量会话流：新关键词 → 新 provider 实例 → 旧会话作废。
+final searchSessionProvider =
+    StreamProvider.autoDispose.family<SearchSession, String>((ref, keyword) {
+      final sources = ref.watch(aggregateSourcesProvider);
+      final version = ref.watch(subscriptionProvider).value?.configVersion ?? '';
+      final coordinator = ref.watch(aggregateCoordinatorProvider);
+      final trimmed = keyword.trim();
+      if (trimmed.isEmpty || sources.isEmpty) {
+        return Stream<SearchSession>.value(
+          SearchSession(
+            sessionId: 0,
+            keyword: trimmed,
+            configVersion: version,
+            sources: const [],
+            hits: const [],
+            done: true,
+            elapsedMs: 0,
+          ),
+        );
+      }
+      return coordinator.run(
+        keyword: trimmed,
+        configVersion: version,
+        sources: sources,
+      );
     });
 
 /// 聚合搜索的一条结果：来自哪个站源 + 该源的条目。
-class AggregateHit {
-  const AggregateHit({required this.site, required this.vod});
-
-  final TvBoxSite site;
-  final Vod vod;
-}
+///
+/// 定义搬到 `lib/catvod/aggregate_models.dart`（带 `sourceKey/vodId/configVersion`），
+/// 顶部 re-export，旧调用方（`detail_view.dart` 等）无需改 import。
 
 /// 播放地址解析结果。
 typedef PlayerQuery = ({String siteKey, String flag, String id});
