@@ -78,19 +78,34 @@ class VerticalDockGeometry {
 
   factory VerticalDockGeometry.at(double collapse, int count) {
     final t = collapse.clamp(_collapsedWidth, 1.0);
-    final ramp = (t - _collapsedWidth) / (1 - _collapsedWidth);
-    final label = (t - 0.80) / 0.20;
+    final ramp = (_lerp01(_collapsedWidth, 1.0, t)).clamp(0.0, 1.0);
+    final labelFade = ((t - 0.78) / 0.22).clamp(0.0, 1.0);
+    final iconSize = _lerp(20, _iconSize, ramp);
+    final labelExtent = _labelLeading * labelFade;
+    final labelGap = (_labelGap + 2) * labelFade;
+    // Space between the bar's edge and the lens, then between the lens and the
+    // icon it holds. The pill never touches the capsule, and the icon never
+    // touches the pill: the two gutters are what stop the turned bar from
+    // looking packed edge to edge.
+    final edgeGutter = _lerp(6, 11, ramp);
+    final innerGutter = _lerp(6, 9, ramp);
+    final thickness = iconSize + 2 * (edgeGutter + innerGutter);
+    final lensThickness = thickness - 2 * edgeGutter;
+    final itemPadY = _lerp(6, 12, ramp);
+    final itemExtent = iconSize + labelExtent + labelGap + 2 * itemPadY;
+    final itemSpacing = _lerp(6, 12, ramp);
+    final lensPadY = _lerp(2, 6, ramp);
     return VerticalDockGeometry(
       collapse: t,
       count: count,
-      thickness: _barHeight * (0.62 + 0.38 * t),
-      padding: _barPadding * (0.55 + 0.45 * ramp),
-      itemExtent: _maxItemExtent * (0.66 + 0.34 * ramp),
-      itemSpacing: _barPadding * 2 * (0.30 + 0.70 * ramp),
-      iconSize: _iconSize * (0.72 + 0.28 * ramp),
-      labelExtent: _labelLeading * label.clamp(0.0, 1.0),
-      lensExtent: _minLensWidth * (0.55 + 0.45 * ramp),
-      lensThickness: _barHeight * (0.62 + 0.38 * t),
+      thickness: thickness,
+      padding: _lerp(8, 14, ramp),
+      itemExtent: itemExtent,
+      itemSpacing: itemSpacing,
+      iconSize: iconSize,
+      labelExtent: labelExtent,
+      lensExtent: itemExtent + 2 * lensPadY,
+      lensThickness: lensThickness,
     );
   }
 
@@ -113,10 +128,24 @@ class VerticalDockGeometry {
   double itemStart(int index) =>
       padding + index * (itemExtent + itemSpacing);
 
+  /// The pill's top edge for a *continuous* slot position, so the same spring
+  /// that slides the shipped bar also slides the turned one. [position] is a
+  /// fractional index in `[0, count - 1]`; values in between are the travel.
+  double lensStartAt(double position) {
+    final span = itemExtent + itemSpacing;
+    final last = math.max(0, count - 1);
+    final p = position.isFinite ? position.clamp(0.0, last.toDouble()) : 0.0;
+    return padding + p * span + (itemExtent - lensExtent) / 2;
+  }
+
   /// The lens pill sits centred on its destination.
-  double lensStart(int index) =>
-      itemStart(index) + (itemExtent - lensExtent) / 2;
+  double lensStart(int index) => lensStartAt(index.toDouble());
 }
+
+double _lerp(double from, double to, double t) => from + (to - from) * t;
+
+double _lerp01(double from, double to, double value) =>
+    to == from ? 0 : (value - from) / (to - from);
 
 /// How far the elastic feedback may stretch the turned pill past the size the
 /// geometry asked for. The collapse progress owns the *base* size; the springs
@@ -124,25 +153,23 @@ class VerticalDockGeometry {
 /// lens (or the icon it holds) larger than the bar it lives in.
 const double _lensElasticity = 0.12;
 
-/// The pill for a turned dock: base extent from [geometry], with a bounded
-/// elastic term so selection and release still bounce.
-///
-/// The horizontal bar keeps its own [FloatingNavigationBar] math; this is only
-/// used when a [VerticalDockGeometry] is in play.
+/// The pill for a turned dock. [position] is the travel spring's continuous
+/// output (the same value the shipped bar slides with), never the settled
+/// index: taking the index here is what turned the liquid slide into a hard
+/// cut. The springs may still add a bounded elastic term on top of the
+/// geometry, so a release bounces without ever leaving the capsule.
 Rect verticalLensRect({
   required VerticalDockGeometry geometry,
-  required int index,
+  required double position,
   required double stretch,
   required double jelly,
 }) {
-  final count = geometry.count;
-  final slot = count <= 0 ? 0 : index.clamp(0, count - 1);
   final elastic = stretch.isFinite
       ? stretch.clamp(-_lensElasticity, _lensElasticity)
       : 0.0;
   final drift = jelly.isFinite ? (jelly * 2).clamp(-2.0, 2.0) : 0.0;
   final height = geometry.lensExtent * (1 + elastic);
-  final top = (geometry.lensStart(slot) + drift)
+  final top = (geometry.lensStartAt(position) + drift)
       .clamp(0.0, math.max(0.0, geometry.barLength - height))
       .toDouble();
   return Rect.fromLTWH(
@@ -1549,7 +1576,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                       if (pill != null) {
                         return verticalLensRect(
                           geometry: pill,
-                          index: _selectedIndex,
+                          position: position,
                           stretch: stretch,
                           jelly: _jelly.value,
                         );
