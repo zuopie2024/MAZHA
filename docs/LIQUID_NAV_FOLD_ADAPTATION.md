@@ -98,6 +98,109 @@
 4. **收缩交互仅在内屏生效**：外屏未加新行为，符合「原版不动」的要求。
 5. 未录屏；未补 widget 测试。
 
+## 12. R3-C：镜片缩放系数统一修复
+
+### 12.1 先排除了一个错误假设
+
+R3-B 的收缩态异常（首项镜片与图标明显放大）最初被归到"镜片放大系数没有跟随几何"。复核代码后这个假设不成立：
+
+```dart
+// lib/ui/navigation_dock.dart:2016
+final content = widget.lensRefraction ? _LensTint(...) : body;
+```
+
+纵向传入的是 `lensRefraction: !vertical`（:1577），即 `false`，`_LensTint` 整个不参与绘制。`_lensMagnify`（`const double _lensMagnify = 0.16`）与 `_RenderLensTint.paint` 里的 `_motion(1 + _lensMagnify * _lift.value)` 在纵向根本不会执行，它不可能是原因。
+
+### 12.2 真正的入口：弹簧被当成缩放系数
+
+纵向的镜片矩形原来是这样算的（R3-B）：
+
+```dart
+return Rect.fromLTWH(
+  (pill.thickness - pill.lensThickness) / 2,
+  pill.lensStart(index) + _jelly.value * 2,
+  pill.lensThickness,
+  pill.lensExtent * (1 + stretch),   // stretch = _jelly.value，无上限
+);
+```
+
+`stretch` 直接是 `_jelly` 弹簧的输出。收缩动画与松手回弹期间弹簧可以远超 1，`lensExtent * (1 + stretch)` 就被放大成整块大饼，图标在其中的相对尺寸随之失衡——这正是"几何正确、镜片异常"的来源。
+
+### 12.3 修复方式
+
+把镜片矩形抽成可测的纯函数，基础尺寸完全来自几何，弹性只做有界微调：
+
+```dart
+const double _lensElasticity = 0.12;
+
+Rect verticalLensRect({
+  required VerticalDockGeometry geometry,
+  required int index,
+  required double stretch,
+  required double jelly,
+}) {
+  final slot = geometry.count <= 0 ? 0 : index.clamp(0, geometry.count - 1);
+  final elastic = stretch.isFinite
+      ? stretch.clamp(-_lensElasticity, _lensElasticity)
+      : 0.0;
+  final drift = jelly.isFinite ? (jelly * 2).clamp(-2.0, 2.0) : 0.0;
+  final height = geometry.lensExtent * (1 + elastic);
+  final top = (geometry.lensStart(slot) + drift)
+      .clamp(0.0, math.max(0.0, geometry.barLength - height))
+      .toDouble();
+  return Rect.fromLTWH(
+    (geometry.thickness - geometry.lensThickness) / 2,
+    top,
+    geometry.lensThickness,
+    height,
+  );
+}
+```
+
+要点：
+
+- **基础缩放与选中弹性分开**：镜片尺寸由 `collapse` 决定，弹簧只能在此之上 ±12%，不会再出现"几何收缩了、弹簧还在放大"。
+- **非有限值兜底**：`NaN`/`Infinity` 一律回落到静止尺寸，避免一帧把镜片撑爆。
+- **越界夹取**：镜片整体夹在 `[0, barLength]` 内，收缩态与首/末项都不会越出栏面。
+- **图标**仍由 `geometry.iconSize` 决定（R3-B 已把 `Transform.scale` 换成 `GlyphIcon(size:)`，布局尺寸＝绘制尺寸），因此镜片与图标同步缩放。
+- 横向路径一行未改：`_lensRect` / `_lensMagnify` / 玻璃镜片全部原样。
+
+### 12.4 自动化结果
+
+`test/vertical_dock_geometry_test.dart` 新增 6 条，总计 **11/11 passed**：
+
+- 三个进度点（t=1 / 0.8 / 0.62）下静止镜片宽高与位置分别等于 `lensThickness` / `lensExtent` / `lensStart(i)`；
+- 极端弹性（`-5 … 40`）下高度被夹在 `lensExtent` 的 `0.87–1.13` 倍；
+- 任意 `jelly`（`±50`）与任意 index 下，镜片不越出 `barLength`、宽度不超过栏厚；
+- `stretch = NaN`、`jelly = Infinity` 时回落到静止尺寸；
+- 越界 index（99）仍落在栏内。
+
+`flutter analyze lib` → **169 issues / 0 error / 0 warning**（与基线一致）。
+
+### 12.5 真机结果
+
+内屏 1856×2160，设备 RFCX61NNQM：
+
+| 场景 | 结果 | 证据 |
+| --- | --- | --- |
+| 展开态四项目、图标、文字、镜片 | PASS | `docs/evidence/liquid_nav_fold/R3C_expanded.png` |
+| 切换选中项后镜片跟随 | PASS | `docs/evidence/liquid_nav_fold/R3C_switch.png`（搜索页选中，镜片移到第三项） |
+| 收缩态：文字退出、栏变窄、**镜片与图标不再放大** | PASS | `docs/evidence/liquid_nav_fold/R3C_collapsed.png`（记录页，镜片是贴合「记录」的小胶囊，四个图标等大） |
+| 收缩态首次点击直接切页并展开 | PASS | `docs/evidence/liquid_nav_fold/R3C_collapsed_tap.png`（一次点击即落到搜索页，栏同时展开、选中「搜索」） |
+| 连续上滑收缩 / 下滑恢复 | PASS | 记录页反复上下滑，容器在 0.62 与 1 之间切换无卡顿、无残留 |
+| 黑带、右下角定位 | PASS（无回归） | 同上截图：内容铺满全宽，栏贴右下角 |
+| 外屏合盖 | **NOT_TESTED** | 副屏 display 1 关闭，无法远程合盖 |
+| 录屏 | **NOT_TESTED** | 本轮只出静态截图 |
+
+对照 R3-B 的 `R3B_collapsed.png`：那时收缩态首项镜片被弹簧撑成大饼、图标相对失衡；本版收缩态镜片高度由 `lensExtent`（t=0.62 时约 46dp）决定，弹性最多 ±12%，视觉上与图标同尺度。
+
+### 12.6 APK 与 Git
+
+- APK：`app-arm64-v8a-release.apk`，**16,965,827 B**，SHA-256 **`DF0BAD20150D95A0A4D2D650623472151A5C8E791361AF84491780A18B7E68B4`**，`adb install -r` Success。
+- 代码提交：`fix(nav): 纵向镜片弹性改为有界微调，尺寸回归几何`（`lib/ui/navigation_dock.dart`、`test/vertical_dock_geometry_test.dart`）。
+- 文档提交：`docs(nav): R3-C 镜片缩放系数修复记录`。
+- 设备当前运行 R3-C 包；R2 稳定包 SHA `A96B61B0…2B2D` 可随时回装。
+
 ## R3-B 统一几何模型（阶段一 PASS，阶段二 PARTIAL）
 
 ### 做了什么
