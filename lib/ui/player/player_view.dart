@@ -128,6 +128,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
 
   /// 失败重试计数：同一集最多 3 次，切集后归零，避免无限重试。
   int _attempts = 0;
+  bool _reparsing = false;
   String _attemptKey = '';
 
   /// 页面级错误（取数失败 / 地址为空）时没有 `PlayerStage`，
@@ -234,13 +235,37 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
 
   /// 重新解析：真的向站源 / 网盘重取当前集播放地址（不是复制旧直链）。
   /// 夸克链路会走 `_playQuark` 重新换直链，不清授权、不改 `quark:file:<fid>`。
-  void _reparse() {
+  ///
+  /// 重取完成后必须再重建一次播放器会话：否则地址虽然刷新了，播放器仍挂在
+  /// 旧会话上（真机验证时确实出现了「解析了但没重播」）。`_reparsing` 防连点。
+  Future<void> _reparse() async {
+    if (_reparsing) {
+      return;
+    }
+    _reparsing = true;
     _attempts = 0;
     _attemptKey = '';
     sourceLog(
       'SOURCE_03_B player.reparse flag=$_flag ep.len=${_episodeId.length}',
     );
-    ref.invalidate(playerProvider(_query));
+    try {
+      final PlayerContent refreshed =
+          await ref.refresh(playerProvider(_query).future);
+      final String freshUrl =
+          refreshed.url.isNotEmpty ? refreshed.url : refreshed.playUrl;
+      sourceLog(
+        'SOURCE_03_B player.reparse ok url.len=${freshUrl.length} '
+        'parse=${refreshed.parse} hdr=${refreshed.header.length}',
+      );
+    } catch (error) {
+      sourceLog('SOURCE_03_B player.reparse failed: $error');
+    } finally {
+      _reparsing = false;
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() => _sessionEpoch++);
   }
 
   @override
@@ -310,10 +335,17 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
               }
               if (url.isEmpty) {
                 _restoreOrientation();
+                // 取不到地址分两种：可选解析器但没解析出地址（可重新解析），
+                // 以及这条线路根本没有直链（重试无意义，只能换线路）。
+                final bool needsParser = content.jx.isNotEmpty;
                 return PlayerErrorView(
-                  message: content.jx.isEmpty
-                      ? '这条线路没有直链，换一条线路再试'
-                      : '该源要求解析器：${content.jx}',
+                  message: needsParser
+                      ? '该源要求解析器：${content.jx}'
+                      : '这条线路没有直链，换一条线路再试',
+                  actionLabel: needsParser ? '重新解析' : '返回换线路',
+                  onAction: needsParser
+                      ? () => unawaited(_reparse())
+                      : () => Navigator.of(context).maybePop(),
                   onBack: () => Navigator.of(context).maybePop(),
                 );
               }
@@ -365,7 +397,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                 },
                 onSwitchEpisode: _switchTo,
                 onRetry: _retryPlayback,
-                onReparse: _reparse,
+                onReparse: () => unawaited(_reparse()),
                 onRefreshSession: _refreshSession,
                 onBack: () => Navigator.of(context).maybePop(),
               );

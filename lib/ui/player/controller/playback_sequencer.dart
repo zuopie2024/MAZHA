@@ -46,23 +46,49 @@ class PlaybackSequencer {
     return const <Episode>[];
   }
 
-  /// 当前集在真实选集里的下标；找不到（或线路不存在）返回 -1。
+  /// 站点返回的选集顺序可能是「最新在前」（如 185、184、…、1）。
+  ///
+  /// 这里把它归一化成**播放顺序**（1、2、…、185）：
+  /// - 方向只用首尾剧集名**开头的序号**判断一次，不参与边界判定；
+  /// - 边界仍然只看归一化后的列表位置（第一项没有上一集，最后一项没有下一集）；
+  /// - 名字不带序号（特别篇 / 花絮）时保持站点原顺序，不猜。
+  static List<Episode> playOrder(List<EpisodeGroup> groups, String flag) {
+    final List<Episode> episodes = episodesOf(groups, flag);
+    if (episodes.length < 2) {
+      return episodes;
+    }
+    final int? first = _leadingNumber(episodes.first.name);
+    final int? last = _leadingNumber(episodes.last.name);
+    if (first == null || last == null || first <= last) {
+      return episodes;
+    }
+    return List<Episode>.of(episodes.reversed);
+  }
+
+  static final RegExp _leadingNumberPattern = RegExp(r'^\s*(\d+)');
+
+  static int? _leadingNumber(String name) {
+    final Match? match = _leadingNumberPattern.firstMatch(name);
+    return match == null ? null : int.tryParse(match.group(1)!);
+  }
+
+  /// 当前集在**播放顺序**里的下标；找不到（或线路不存在）返回 -1。
   static int indexOf(
     List<EpisodeGroup> groups,
     String flag,
     String episodeId,
   ) {
-    final List<Episode> episodes = episodesOf(groups, flag);
+    final List<Episode> episodes = playOrder(groups, flag);
     return episodes.indexWhere((Episode episode) => episode.url == episodeId);
   }
 
-  /// 上一集：第一集或定位失败时返回 null（不越界、不跨线路）。
+  /// 上一集：播放顺序里的第一集或定位失败时返回 null（不越界、不跨线路）。
   static Episode? previousEpisode(
     List<EpisodeGroup> groups,
     String flag,
     String episodeId,
   ) {
-    final List<Episode> episodes = episodesOf(groups, flag);
+    final List<Episode> episodes = playOrder(groups, flag);
     final int index = episodes.indexWhere(
       (Episode episode) => episode.url == episodeId,
     );
@@ -72,13 +98,16 @@ class PlaybackSequencer {
     return episodes[index - 1];
   }
 
-  /// 下一集：最后一集或定位失败时返回 null。
+  /// 下一集：播放顺序里的最后一集或定位失败时返回 null。
+  ///
+  /// 定位失败返回 null 而不是退回第一/最后一集——列表里没有当前集时，
+  /// 任何“下一集”都是猜的。
   static Episode? nextEpisode(
     List<EpisodeGroup> groups,
     String flag,
     String episodeId,
   ) {
-    final List<Episode> episodes = episodesOf(groups, flag);
+    final List<Episode> episodes = playOrder(groups, flag);
     final int index = episodes.indexWhere(
       (Episode episode) => episode.url == episodeId,
     );
