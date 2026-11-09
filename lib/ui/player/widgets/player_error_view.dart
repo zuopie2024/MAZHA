@@ -16,6 +16,8 @@ class PlayerErrorView extends StatelessWidget {
     this.dense = false,
     this.actionLabel,
     this.onAction,
+    this.secondaryActionLabel,
+    this.onSecondaryAction,
   });
 
   final String message;
@@ -26,6 +28,11 @@ class PlayerErrorView extends StatelessWidget {
   /// 只在这条错误真的有可执行动作时才传，不做成万能按钮。
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// 可选的第二动作（Batch 2）：主按钮是「重试」，次按钮是「重新解析」。
+  /// 两者语义不同，不能合并成一个 reload。
+  final String? secondaryActionLabel;
+  final VoidCallback? onSecondaryAction;
 
   @override
   Widget build(BuildContext context) {
@@ -71,11 +78,25 @@ class PlayerErrorView extends StatelessWidget {
             ),
           ),
         ],
-        if (actionLabel != null && onAction != null) ...[
+        if ((actionLabel != null && onAction != null) ||
+            (secondaryActionLabel != null && onSecondaryAction != null)) ...[
           const SizedBox(height: 16),
-          FilledButton(
-            onPressed: onAction,
-            child: Text(actionLabel!),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: <Widget>[
+              if (secondaryActionLabel != null && onSecondaryAction != null)
+                TextButton(
+                  onPressed: onSecondaryAction,
+                  child: Text(secondaryActionLabel!),
+                ),
+              if (actionLabel != null && onAction != null)
+                FilledButton(
+                  onPressed: onAction,
+                  child: Text(actionLabel!),
+                ),
+            ],
           ),
         ],
       ],

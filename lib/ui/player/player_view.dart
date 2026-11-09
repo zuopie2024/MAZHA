@@ -28,6 +28,7 @@ import 'package:m3_catvod/ui/player/controller/player_snapshot.dart';
 import 'package:m3_catvod/ui/player/controller/player_state_mapper.dart';
 import 'package:m3_catvod/ui/player/controller/player_tracks.dart';
 import 'package:m3_catvod/ui/player/controller/playback_error_text.dart';
+import 'package:m3_catvod/ui/player/controller/playback_sequencer.dart';
 import 'package:m3_catvod/ui/player/player_fold_memory.dart';
 import 'package:m3_catvod/ui/player/player_theme.dart';
 import 'package:m3_catvod/ui/player/player_watch_status.dart';
@@ -121,6 +122,14 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
 
   bool _loggedContext = false;
 
+  /// Batch 2：会话代数。只重建播放器（同 URL / 同集 / 同线路）时 +1，
+  /// 让 `PlayerStage` 按新 key 重建，从而拿到新的 ExoPlayer 实例。
+  int _sessionEpoch = 0;
+
+  /// 失败重试计数：同一集最多 3 次，切集后归零，避免无限重试。
+  int _attempts = 0;
+  String _attemptKey = '';
+
   /// 页面级错误（取数失败 / 地址为空）时没有 `PlayerStage`，
   /// 也就没人负责把方向从横屏恢复回来 —— 这里补一次，且只做一次。
   bool _orientationRestored = false;
@@ -183,6 +192,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       _episodeId = episode.url;
       _episodeUrl = episode.url;
       _episodeName = episode.name;
+      _attempts = 0;
+      _attemptKey = '';
     });
     final RouteContext? ctx = _context;
     if (ctx != null) {
@@ -190,9 +201,51 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     }
   }
 
+  /// 当前播放请求的身份（站点 / 线路 / 集）。三种会话动作都以它为准。
+  ({String siteKey, String flag, String id}) get _query =>
+      (siteKey: widget.siteKey, flag: _flag, id: _episodeId);
+
+  /// 重试：只重建播放器会话，重取同一个地址；同集最多 3 次。
+  void _retryPlayback() {
+    if (_attemptKey != '$_flag|$_episodeId') {
+      _attemptKey = '$_flag|$_episodeId';
+      _attempts = 0;
+    }
+    if (_attempts >= 3) {
+      debugPrint('PLAYER retry blocked attempts=$_attempts key=$_attemptKey');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('已重试 3 次仍未成功，换一条线路或重新解析试试')),
+      );
+      return;
+    }
+    _attempts++;
+    sourceLog(
+      'SOURCE_03_B player.retry attempt=$_attempts '
+      'flag=$_flag ep.len=${_episodeId.length}',
+    );
+    setState(() => _sessionEpoch++);
+  }
+
+  /// 刷新：重建播放器会话，影片 / 集 / 线路都不变，也不重新取地址。
+  void _refreshSession() {
+    sourceLog('SOURCE_03_B player.session.refresh epoch=$_sessionEpoch');
+    setState(() => _sessionEpoch++);
+  }
+
+  /// 重新解析：真的向站源 / 网盘重取当前集播放地址（不是复制旧直链）。
+  /// 夸克链路会走 `_playQuark` 重新换直链，不清授权、不改 `quark:file:<fid>`。
+  void _reparse() {
+    _attempts = 0;
+    _attemptKey = '';
+    sourceLog(
+      'SOURCE_03_B player.reparse flag=$_flag ep.len=${_episodeId.length}',
+    );
+    ref.invalidate(playerProvider(_query));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final query = (siteKey: widget.siteKey, flag: _flag, id: _episodeId);
+    final query = _query;
     final settings = ref.watch(playbackSettingsProvider);
     final tokens = PlayerTokens.of(context);
     // 身份快照：闭包捕获的是「这一帧的线路/集」，不是可变的 _flag/_episodeId。
@@ -234,6 +287,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
               }
               return PlayerErrorView(
                 message: '$error',
+                actionLabel: '重试',
+                onAction: () => ref.invalidate(playerProvider(query)),
                 onBack: () => Navigator.of(context).maybePop(),
               );
             },
@@ -267,7 +322,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                 'keys=${content.header.keys.join('|')}',
               );
               return PlayerStage(
-                key: ValueKey('$saveFlag|$saveEpisodeId'),
+                key: ValueKey('$saveFlag|$saveEpisodeId|$_sessionEpoch'),
                 siteKey: widget.siteKey,
                 url: url,
                 headers: content.header,
@@ -309,6 +364,9 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                       );
                 },
                 onSwitchEpisode: _switchTo,
+                onRetry: _retryPlayback,
+                onReparse: _reparse,
+                onRefreshSession: _refreshSession,
                 onBack: () => Navigator.of(context).maybePop(),
               );
             },

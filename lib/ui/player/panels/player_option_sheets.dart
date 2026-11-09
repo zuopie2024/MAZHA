@@ -23,6 +23,11 @@ class PlayerMorePanel extends StatelessWidget {
     required this.tracks,
     required this.volume,
     required this.onVolumeChanged,
+    required this.hasPrevious,
+    required this.hasNext,
+    required this.episodesKnown,
+    required this.autoNext,
+    required this.loopCurrent,
   });
 
   final PlayerAspectMode aspectMode;
@@ -43,6 +48,18 @@ class PlayerMorePanel extends StatelessWidget {
 
   /// 拖动音量时**立即**生效（不关闭面板），由舞台直接调内核。
   final ValueChanged<double> onVolumeChanged;
+
+  /// 当前线路里是否存在上一集 / 下一集（按真实 episodeId 定位的结果）。
+  final bool hasPrevious;
+  final bool hasNext;
+
+  /// 是否真的拿到了这一集的选集列表。从记录页直接进播放器时没有列表，
+  /// 这时不能谎称「已是第一集 / 最后一集」，只能如实说没有选集列表。
+  final bool episodesKnown;
+
+  /// 播放行为状态（Batch 2）：面板上必须如实显示，不能只有开关没有状态。
+  final bool autoNext;
+  final bool loopCurrent;
 
   static const List<double> _speeds = <double>[0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 
@@ -147,6 +164,45 @@ class PlayerMorePanel extends StatelessWidget {
                         const SizedBox(height: 6),
                         _ActionRow(
                           tokens: tokens,
+                          icon: Icons.skip_previous_rounded,
+                          label: '上一集',
+                          value: hasPrevious
+                              ? '切到上一集'
+                              : (episodesKnown ? '已是第一集' : '没有选集列表'),
+                          enabled: hasPrevious,
+                          onTap: () => Navigator.of(context)
+                              .pop<_MoreResult>(const _MoreResult.previous()),
+                        ),
+                        _ActionRow(
+                          tokens: tokens,
+                          icon: Icons.skip_next_rounded,
+                          label: '下一集',
+                          value: hasNext
+                              ? '切到下一集'
+                              : (episodesKnown ? '已是最后一集' : '没有选集列表'),
+                          enabled: hasNext,
+                          onTap: () => Navigator.of(context)
+                              .pop<_MoreResult>(const _MoreResult.next()),
+                        ),
+                        _ActionRow(
+                          tokens: tokens,
+                          icon: Icons.repeat_one_rounded,
+                          label: '单集循环',
+                          value: loopCurrent ? '已开启' : '已关闭',
+                          onTap: () => Navigator.of(context)
+                              .pop<_MoreResult>(const _MoreResult.toggleLoop()),
+                        ),
+                        _ActionRow(
+                          tokens: tokens,
+                          icon: Icons.playlist_play_rounded,
+                          label: '自动下一集',
+                          value: autoNext ? '已开启' : '已关闭',
+                          onTap: () => Navigator.of(context).pop<_MoreResult>(
+                            const _MoreResult.toggleAutoNext(),
+                          ),
+                        ),
+                        _ActionRow(
+                          tokens: tokens,
                           icon: Icons.fullscreen_rounded,
                           label: '全屏',
                           value: '进入',
@@ -163,6 +219,26 @@ class PlayerMorePanel extends StatelessWidget {
                           onTap: () => Navigator.of(context).pop<_MoreResult>(
                             const _MoreResult.lockControls(),
                           ),
+                        ),
+                        const SizedBox(height: 16),
+                        _SectionLabel(text: '播放会话', tokens: tokens),
+                        const SizedBox(height: 6),
+                        _ActionRow(
+                          tokens: tokens,
+                          icon: Icons.refresh_rounded,
+                          label: '刷新播放',
+                          value: '重建播放器',
+                          onTap: () => Navigator.of(context).pop<_MoreResult>(
+                            const _MoreResult.refreshSession(),
+                          ),
+                        ),
+                        _ActionRow(
+                          tokens: tokens,
+                          icon: Icons.link_rounded,
+                          label: '重新解析',
+                          value: '重新取播放地址',
+                          onTap: () => Navigator.of(context)
+                              .pop<_MoreResult>(const _MoreResult.reparse()),
                         ),
                         const SizedBox(height: 16),
                         _SectionLabel(text: '音轨与清晰度', tokens: tokens),
@@ -262,34 +338,41 @@ class PlayerMorePanel extends StatelessWidget {
 
 /// 「更多」面板的返回值：只回传用户真正点选的动作。
 class _MoreResult {
-  const _MoreResult.aspect(this.aspect)
-    : speed = null,
-      fullscreen = false,
-      lockControls = false,
-      tracksAudio = null;
-  const _MoreResult.speed(this.speed)
-    : aspect = null,
-      fullscreen = false,
-      lockControls = false,
-      tracksAudio = null;
-  const _MoreResult.fullscreen()
-    : aspect = null,
-      speed = null,
-      fullscreen = true,
-      lockControls = false,
-      tracksAudio = null;
-  const _MoreResult.lockControls()
-    : aspect = null,
-      speed = null,
-      fullscreen = false,
-      lockControls = true,
-      tracksAudio = null;
-  const _MoreResult.tracks({required bool audio})
-    : aspect = null,
-      speed = null,
-      fullscreen = false,
-      lockControls = false,
-      tracksAudio = audio;
+  const _MoreResult._({
+    this.aspect,
+    this.speed,
+    this.fullscreen = false,
+    this.lockControls = false,
+    this.tracksAudio,
+    this.previous = false,
+    this.next = false,
+    this.toggleLoop = false,
+    this.toggleAutoNext = false,
+    this.refreshSession = false,
+    this.reparse = false,
+  });
+
+  const _MoreResult.aspect(PlayerAspectMode value) : this._(aspect: value);
+
+  const _MoreResult.speed(double value) : this._(speed: value);
+
+  const _MoreResult.fullscreen() : this._(fullscreen: true);
+
+  const _MoreResult.lockControls() : this._(lockControls: true);
+
+  const _MoreResult.tracks({required bool audio}) : this._(tracksAudio: audio);
+
+  const _MoreResult.previous() : this._(previous: true);
+
+  const _MoreResult.next() : this._(next: true);
+
+  const _MoreResult.toggleLoop() : this._(toggleLoop: true);
+
+  const _MoreResult.toggleAutoNext() : this._(toggleAutoNext: true);
+
+  const _MoreResult.refreshSession() : this._(refreshSession: true);
+
+  const _MoreResult.reparse() : this._(reparse: true);
 
   final PlayerAspectMode? aspect;
   final double? speed;
@@ -298,6 +381,16 @@ class _MoreResult {
 
   /// null = 没点轨道；true = 音轨；false = 视频轨。
   final bool? tracksAudio;
+
+  /// Batch 2：选集导航与播放行为。
+  final bool previous;
+  final bool next;
+  final bool toggleLoop;
+  final bool toggleAutoNext;
+
+  /// Batch 2：两种不同语义的会话动作，不能合并成一个 reload。
+  final bool refreshSession;
+  final bool reparse;
 }
 
 class _MoreCloseButton extends StatelessWidget {
@@ -406,6 +499,7 @@ class _ActionRow extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onTap,
+    this.enabled = true,
   });
 
   final PlayerTokens tokens;
@@ -414,15 +508,23 @@ class _ActionRow extends StatelessWidget {
   final String value;
   final VoidCallback onTap;
 
+  /// 边界项（第一集没有上一集、最后一集没有下一集）置灰且不可点，
+  /// 只用真实可达性决定，不做「点了没反应」的假按钮。
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
+    final double fade = enabled ? 1.0 : 0.4;
     return Semantics(
-      button: true,
+      button: enabled,
+      enabled: enabled,
       child: InkWell(
-        onTap: () {
-          Haptics.tap();
-          onTap();
-        },
+        onTap: enabled
+            ? () {
+                Haptics.tap();
+                onTap();
+              }
+            : null,
         borderRadius: AppRadius.all(PlayerMetrics.radiusControl),
         child: Container(
           height: 44,
@@ -434,21 +536,21 @@ class _ActionRow extends StatelessWidget {
           ),
           child: Row(
             children: <Widget>[
-              Icon(icon, size: 18, color: tokens.onPanel),
+              Icon(icon, size: 18, color: tokens.onPanel.withValues(alpha: fade)),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   label,
                   style: AppTextStyle.body
                       .of(context)
-                      .copyWith(color: tokens.onPanel),
+                      .copyWith(color: tokens.onPanel.withValues(alpha: fade)),
                 ),
               ),
               Text(
                 value,
                 style: AppTextStyle.caption2
                     .of(context)
-                    .copyWith(color: tokens.onPanelMuted),
+                    .copyWith(color: tokens.onPanelMuted.withValues(alpha: fade)),
               ),
             ],
           ),

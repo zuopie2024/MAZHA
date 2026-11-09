@@ -52,6 +52,8 @@ class PlayerPortraitLayout extends StatelessWidget {
     required this.onReplay,
     required this.hasNext,
     required this.onNext,
+    this.onRetry,
+    this.onReparse,
   });
 
   final PlayerWindowInfo window;
@@ -112,6 +114,10 @@ class PlayerPortraitLayout extends StatelessWidget {
   final VoidCallback onReplay;
   final bool hasNext;
   final VoidCallback onNext;
+
+  /// 失败态入口：重试 / 重新解析；为空时不渲染按钮。
+  final VoidCallback? onRetry;
+  final VoidCallback? onReparse;
 
   /// 失败/结束时控制层必须还能出来，否则用户被卡在画面里。
   bool get _persistent =>
@@ -284,6 +290,8 @@ class PlayerPortraitLayout extends StatelessWidget {
                       onBack: onBack,
                       hasNext: hasNext,
                       onNext: onNext,
+                      onRetry: onRetry,
+                      onReparse: onReparse,
                     ),
                   ],
                 ),

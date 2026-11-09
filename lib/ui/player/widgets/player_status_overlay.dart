@@ -17,6 +17,8 @@ class PlayerStatusOverlay extends StatelessWidget {
     required this.onBack,
     this.hasNext = false,
     this.onNext,
+    this.onRetry,
+    this.onReparse,
   });
 
   final PlayerPhase phase;
@@ -28,6 +30,11 @@ class PlayerStatusOverlay extends StatelessWidget {
   /// 结束态：真实存在下一集时显示「下一集」，否则只有「重播」。
   final bool hasNext;
   final VoidCallback? onNext;
+
+  /// 失败态：重试（重建当前播放器会话）与重新解析（重新取播放地址）。
+  /// 为空时不渲染对应按钮，避免被当成可用能力。
+  final VoidCallback? onRetry;
+  final VoidCallback? onReparse;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +48,10 @@ class PlayerStatusOverlay extends StatelessWidget {
         message: errorText,
         onBack: onBack,
         dense: true,
+        actionLabel: onRetry == null ? null : '重试',
+        onAction: onRetry,
+        secondaryActionLabel: onReparse == null ? null : '重新解析',
+        onSecondaryAction: onReparse,
       ),
       PlayerPhase.ended => PlayerEndedView(
         title: title,

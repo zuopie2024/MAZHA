@@ -25,6 +25,9 @@ class PlayerStage extends ConsumerStatefulWidget {
     required this.onPositionChanged,
     required this.onSwitchEpisode,
     required this.onBack,
+    required this.onRetry,
+    required this.onReparse,
+    required this.onRefreshSession,
     this.episodeUrl,
     this.route,
     this.onFacadeReady,
@@ -56,6 +59,14 @@ class PlayerStage extends ConsumerStatefulWidget {
   final void Function(int positionMs, int durationMs) onPositionChanged;
   final void Function(String flag, Episode episode) onSwitchEpisode;
   final VoidCallback onBack;
+
+  /// Batch 2：三种会话动作语义不同，页面各自实现，舞台只负责触发。
+  /// - [onRetry]：当前播放失败后重建播放器重试（页面侧限次数）；
+  /// - [onReparse]：重新向站源/网盘取当前集播放地址；
+  /// - [onRefreshSession]：只重建播放器会话，保持影片/集/线路不变。
+  final VoidCallback onRetry;
+  final VoidCallback onReparse;
+  final VoidCallback onRefreshSession;
   final ValueChanged<PlayerFacade>? onFacadeReady;
 
   @override
@@ -82,6 +93,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   double _mediaAspect = 16 / 9;
   Size? _videoSize;
   PlayerPhase _phase = PlayerPhase.initializing;
+
+  /// Batch 2：结束态是否已处理过（单集循环 / 自动下一集 / 停留只触发一次）。
+  bool _endedHandled = false;
   String _errorText = '';
   DateTime? _lastSavedAt;
   int _savedPositionMs = -1;
@@ -298,6 +312,14 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         _phase = phase;
         _errorText = errorText;
       });
+    }
+
+    // Batch 2：结束只处理一次。`_endedHandled` 在离开 ended 后重新武装，
+    // 防止同一次播放结束被快照高频回调触发多次（循环 / 自动下一集竞争）。
+    if (phase == PlayerPhase.ended) {
+      _handleEnded();
+    } else if (_endedHandled) {
+      _endedHandled = false;
     }
 
     final DateTime now = DateTime.now();
@@ -1024,6 +1046,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
               message: _errorText,
               onBack: widget.onBack,
               dense: true,
+              actionLabel: '重试',
+              onAction: widget.onRetry,
+              secondaryActionLabel: '重新解析',
+              onSecondaryAction: widget.onReparse,
             ),
         ],
       );
@@ -1083,6 +1109,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         onSelectOrientation: _selectOrientation,
         hasNext: _hasNext,
         onNext: _playNext,
+        onRetry: widget.onRetry,
+        onReparse: widget.onReparse,
         onToggleLock: () {
           unawaited(Haptics.select());
           setState(() => _locked = !_locked);
@@ -1090,11 +1118,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
             _scheduleHide();
           }
         },
-        onReplay: () {
-          unawaited(Haptics.tap());
-          _facade.seekTo(Duration.zero);
-          _facade.play();
-        },
+        onReplay: _replay,
       ),
     );
   }
@@ -1176,6 +1200,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         onNext: _playNext,
         onToggleLock: _toggleLock,
         onReplay: _replay,
+        onRetry: widget.onRetry,
+        onReparse: widget.onReparse,
       ),
     );
   }
@@ -1202,11 +1228,46 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     }
   }
 
-  /// 重播（结束态）。
+  /// 重播（结束态）：用户主动点「重播」。
   void _replay() {
     unawaited(Haptics.tap());
+    _restartCurrent();
+  }
+
+  /// 从 0 重播当前集。自动单集循环与手动重播共用，不产生额外触感反馈。
+  void _restartCurrent() {
+    _endedHandled = false;
     _facade.seekTo(Duration.zero);
     _facade.play();
+  }
+
+  /// 结束态裁决：单集循环 > 自动下一集 > 停在结束态（Batch 2）。
+  ///
+  /// 只由 `_onSnapshot` 在相位进入 `ended` 时调用一次，`_endedHandled` 兜住重复回调。
+  void _handleEnded() {
+    if (_endedHandled) {
+      return;
+    }
+    _endedHandled = true;
+    final PlaybackSettings settings = ref.read(playbackSettingsProvider);
+    final PlayerEndBehavior behavior = PlaybackSequencer.resolveEnd(
+      loopCurrent: settings.loopCurrent,
+      autoNext: settings.autoNext,
+      hasNext: _hasNext,
+    );
+    sourceLog(
+      'SOURCE_03_B player.end behavior=${behavior.name} '
+      'loop=${settings.loopCurrent} autoNext=${settings.autoNext} '
+      'hasNext=$_hasNext',
+    );
+    switch (behavior) {
+      case PlayerEndBehavior.replayCurrent:
+        _restartCurrent();
+      case PlayerEndBehavior.playNext:
+        _playNext(haptic: false);
+      case PlayerEndBehavior.stayAtEnd:
+        break;
+    }
   }
 
   /// 「更多」面板：从右侧真实位移推入，紧凑布局（UI-2C-6-R1 §4）。
@@ -1225,6 +1286,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     if (!mounted) {
       return;
     }
+    final PlaybackSettings playback = ref.read(playbackSettingsProvider);
     final _MoreResult? result = await Navigator.of(context).push<_MoreResult>(
       _sidePanelRoute(
         fromLeft: false,
@@ -1240,6 +1302,11 @@ class PlayerStageState extends ConsumerState<PlayerStage>
           locked: _locked,
           tracks: tracks,
           volume: _volume,
+          hasPrevious: _hasPrev,
+          hasNext: _hasNext,
+          episodesKnown: _episodesKnown,
+          autoNext: playback.autoNext,
+          loopCurrent: playback.loopCurrent,
           onVolumeChanged: (double v) {
             // 面板里拖音量：立即生效，同时同步手势音量的基准值。
             _volume = v.clamp(0.0, 1.0);
@@ -1269,6 +1336,33 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     final bool? tracksAudio = result.tracksAudio;
     if (tracksAudio != null) {
       await _openTracks(tracksAudio);
+    }
+    // Batch 2：选集导航与播放行为。开关是持久化设置，改完立即生效。
+    if (result.previous) {
+      _playPrev();
+    }
+    if (result.next) {
+      _playNext();
+    }
+    if (result.toggleLoop) {
+      final notifier = ref.read(playbackSettingsProvider.notifier);
+      final bool next = !ref.read(playbackSettingsProvider).loopCurrent;
+      notifier.setLoopCurrent(next);
+      sourceLog('SOURCE_03_B player.loop set=$next');
+    }
+    if (result.toggleAutoNext) {
+      final notifier = ref.read(playbackSettingsProvider.notifier);
+      final bool next = !ref.read(playbackSettingsProvider).autoNext;
+      notifier.setAutoNext(next);
+      sourceLog('SOURCE_03_B player.autonext set=$next');
+    }
+    if (result.refreshSession) {
+      sourceLog('SOURCE_03_B player.session refresh');
+      widget.onRefreshSession();
+    }
+    if (result.reparse) {
+      sourceLog('SOURCE_03_B player.reparse');
+      widget.onReparse();
     }
   }
 
@@ -1314,34 +1408,49 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   }
 
   /// 当前线路里真实的下一集（按 episodeId 定位，不猜不拼）。
-  Episode? get _nextEpisode {
-    for (final EpisodeGroup group in _groups) {
-      if (group.flag != widget.flag) {
-        continue;
-      }
-      final List<Episode> episodes = group.episodes;
-      final int index = episodes.indexWhere(
-        (Episode episode) => episode.url == widget.episodeId,
-      );
-      if (index >= 0 && index + 1 < episodes.length) {
-        return episodes[index + 1];
-      }
-      return null;
-    }
-    return null;
-  }
+  Episode? get _nextEpisode => PlaybackSequencer.nextEpisode(
+    _groups,
+    widget.flag,
+    widget.episodeId,
+  );
+
+  /// 当前线路里真实的上一集；第一集 / 定位失败时为 null。
+  Episode? get _prevEpisode => PlaybackSequencer.previousEpisode(
+    _groups,
+    widget.flag,
+    widget.episodeId,
+  );
 
   bool get _hasNext => _nextEpisode != null;
 
-  /// 结束态的「下一集」：只在真实存在时被调用。
-  void _playNext() {
+  bool get _hasPrev => _prevEpisode != null;
+
+  /// 是否真的拿到了当前集的选集列表：没有列表时不能谎称「已是第一集」。
+  bool get _episodesKnown =>
+      PlaybackSequencer.indexOf(_groups, widget.flag, widget.episodeId) >= 0;
+
+  /// 结束态的「下一集」/面板里的「下一集」：只在真实存在时被调用。
+  void _playNext({bool haptic = true}) {
     final Episode? next = _nextEpisode;
     if (next == null) {
       return;
     }
-    unawaited(Haptics.tap());
+    if (haptic) {
+      unawaited(Haptics.tap());
+    }
     debugPrint('PLAYER next id.len=${next.url.length} flag=${widget.flag}');
     widget.onSwitchEpisode(widget.flag, next);
+  }
+
+  /// 「上一集」：同一线路内按真实顺序回退，不跨线路、不拼 URL。
+  void _playPrev() {
+    final Episode? prev = _prevEpisode;
+    if (prev == null) {
+      return;
+    }
+    unawaited(Haptics.tap());
+    debugPrint('PLAYER prev id.len=${prev.url.length} flag=${widget.flag}');
+    widget.onSwitchEpisode(widget.flag, prev);
   }
 
   /// 剧集网格点选：走页面已有的切集链路（真实 episodeId）。
