@@ -1,0 +1,31 @@
+ok  blocker 已占用唯一槽位
+ok  前台任务在队列里：SPIDER snapshot fg=1 bg=2 running=1 running_bg=0 bg_limit=1 keys=[blocker] abandoned=[] bg_cancelled=false
+ok  两个后台任务在队列里：SPIDER snapshot fg=1 bg=2 running=1 running_bg=0 bg_limit=1 keys=[blocker] abandoned=[] bg_cancelled=false
+ok  前台与后台都执行了
+ok  前台先于后台派发（fg=5, bg=6）
+ok  同一 key 最大并发=1，实测 1
+ok  1s 预算内超时抛出
+ok  超时没有把调用方拖住
+ok  旧任务占用期间，同站调用立即得到 busy
+ok  busy 没有排队等待旧任务
+ok  被拒绝的调用没有执行
+ok  超时任务被标记 orphan=1
+ok  跨站并发被限制在 2，实测 2
+ok  取消标志已置位
+ok  后台队列已清空：SPIDER snapshot fg=0 bg=0 running=1 running_bg=1 bg_limit=1 keys=[busy] abandoned=[] bg_cancelled=true
+ok  有前台排队时探针应让路
+ok  hasForegroundWork=true
+ok  前台结束 1.5s 后探针可继续
+ok  abandoned 期间同 key 新请求抛 BusyException
+ok  busy 立即返回，实测 0ms
+ok  busy 携带占用时长，实测 204ms
+ok  占用时长是真实值而不是恒 0：204ms
+ok  日志记到 SPIDER busy
+ok  busy 日志带 since_abandon
+ok  排队中的同 key 请求在旧任务超时后被以 busy 结束
+ok  被丢弃的请求从未执行
+ok  快照显示 abandoned key
+ok  旧任务结束后 abandoned 清空：SPIDER snapshot fg=0 bg=0 running=0 running_bg=0 bg_limit=1 keys=[] abandoned=[] bg_cancelled=false
+ok  记到 key 释放
+ok  释放后同 key 可正常执行
+all 30 assertions passed

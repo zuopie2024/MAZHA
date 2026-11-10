@@ -1,0 +1,7 @@
+ck = 200
+m3u8-nourl = 400
+m3u8-metadata = 403
+segment = 501
+jar = 501
+unknown = 400
+guard-m3u8 = 000

@@ -1,0 +1,3 @@
+#EXTM3U
+#EXT-X-STREAM-INF:PROGRAM-ID=1,BANDWIDTH=800000,RESOLUTION=1920x1080
+http://127.0.0.1:9978/proxy?do=m3u8&url=https%3A%2F%2Fvip.ffzy-plays.com%2F20261003%2F59027_0107d843%2F3000k%2Fhls%2Fmixed.m3u8&h=User-Agent%3A%20M3CatVodTest%2F1.0%0AReferer%3A%20https%3A%2F%2Fvip.ffzy-plays.com%2F

@@ -1,0 +1,12 @@
+PROXY hls status=200 in=55 out=136 base=127.0.0.1 manifest=1 segment=0 skipped=0 already=0 ms=21
+PROXY hls status=200 in=16 out=98 base=127.0.0.1 manifest=0 segment=1 skipped=0 already=0 ms=2
+PROXY hls status=200 in=18 out=92 base=127.0.0.1 manifest=0 segment=1 skipped=0 already=0 ms=2
+PROXY hls status=200 in=15 out=97 base=127.0.0.1 manifest=0 segment=1 skipped=0 already=0 ms=3
+PROXY hls status=200 in=55 out=224 base=127.0.0.1 manifest=1 segment=0 skipped=0 already=0 ms=2
+PROXY hls failed url_len=36 err=IOException ms=0
+PROXY hls status=200 in=110 out=274 base=127.0.0.1 manifest=2 segment=0 skipped=0 already=0 ms=1
+PROXY hls status=200 in=110 out=274 base=127.0.0.1 manifest=2 segment=0 skipped=0 already=0 ms=2
+PROXY hls blocked url_len=40 reason=blocked address 169.254.0.0/16 (169.254.169.254)
+
+assertions: passed=98 failed=0 ms=208
+RESULT: PASS

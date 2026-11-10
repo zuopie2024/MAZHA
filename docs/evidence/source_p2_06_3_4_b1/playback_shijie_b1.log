@@ -1,0 +1,57 @@
+11-10 19:11:03.540 28602 28909 I M3CatVod: PROBE {"site_key":"厂长","site_name":"📔厂长┃不卡","site_type":3,"api":"csp_NewCzGuard","stage":"player","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"详情没有可用的播放线路","raw_preview":""}
+11-10 19:11:08.250 28602 28602 I flutter : PLAYER page create site=视界 flag=FF有广 vod.len=8 ep.len=4 id.len=80
+11-10 19:11:08.253 28602 28688 I M3CatVod: player[视界] flag=FF有广 id=https://vip.ffzy-plays.com/20261003/59027_0107d843/index.m3u8@ffm3u8@黑色五叶草第二季@01 vip=[]
+11-10 19:11:08.254 28602 29499 I System.out: 8889code{"id":2,"source_name":"非凡","code":"ffm3u8","name":"FF有广","type":0,"sort":1,"website":"","parseUrl":"","isParse":0,"status":1,"remark":"","headers":"{}","player_priority":"","extend":{"level":0,"groups":[],"not_permission_tip":"","js_m3u8_script":"","enable_dm":false,"is_server_parser":0,"claw_ext_conttion":[],"claw_url_conttion":[]},"note":"","isProxy":1,"enable_show":1,"is_server_parser":0}
+11-10 19:11:08.268 28602 29507 I System.out: PROXY request do=ck url_len=0 status=200 ms=1
+11-10 19:11:08.269 28602 28688 I M3CatVod: player[视界] -> 926B: {"parse":0,"playUrl":"","danmaku":"http:\/\/127.0.0.1:9978\/proxy?do=danmu&act=&url=http%3A%2F%2F127.0.0.1%3A9978%2Fproxy%3Fdo%3Dm3u8%26url%3Dhttps%253A%252F%252Fvip.ffzy-plays.com%252F20261003%252F59027_0107d843%252Findex.m3u8%26headers%3DVXNlci1BZ2VudDpNb3ppbGxhJTJGNS4wKyUyOFdpbmRvd3MrTlQrMTAuMCUz
+11-10 19:11:09.042 28602 29509 I System.out: PROXY hls status=200 in=97 out=404 base=vip.ffzy-plays.com manifest=1 segment=0 skipped=0 already=0 ms=758
+11-10 19:11:09.043 28602 29509 I System.out: PROXY request do=m3u8 url_len=73 status=200 ms=761
+11-10 19:11:09.045 28602 28602 I flutter : PLAYER flag=FF有广 url.len=322 jx= parse=0
+11-10 19:11:09.050 28602 28602 I flutter : PLAYER stage create site=视界 track=UNKNOWN fp=- flag=FF有广 ep.len=4 id.len=80 url.len=322
+11-10 19:11:09.051 28602 28602 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=UNKNOWN(none)@no-folding-feature:window-fallback layout=C(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge
+11-10 19:11:09.051 28602 28602 I flutter : PLAYER orient apply=landscape policy=follow folded=false
+11-10 19:11:09.083 28602 28602 I flutter : PLAYER watch miss site=视界 flag=FF有广 url.len=80
+11-10 19:11:09.083 28602 28602 I flutter : PLAYER watch site=视界 flag=FF有广 state=unwatched pos=0 dur=0
+11-10 19:11:09.083 28602 28602 I flutter : PLAYER watch bulk site=视界 flag=FF有广 hits=0
+11-10 19:11:09.083 28602 28602 I flutter : PLAYER watch map flag=FF有广 entries=0 watched=0
+11-10 19:11:09.092 28602 28602 I ExoPlayerImpl: Init bef62a [AndroidXMedia3/1.9.2] [q6q, SM-W9025, samsung, 35]
+11-10 19:11:09.157 28602 28602 I flutter : PLAYER posture FLAT src=window-manager features=1 max=707x822 disp=0 onLargest=null displays=1 hinge=-
+11-10 19:11:09.166 28602 28602 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=FLAT(window-manager) layout=C(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-10 19:11:09.192 28602 28602 I flutter : PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=FLAT(window-manager) layout=D(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-10 19:11:09.196 28602 28602 I flutter : PLAYER posture FLAT src=window-manager features=1 max=822x707 disp=0 onLargest=null displays=1 hinge=-
+11-10 19:11:09.196  3960  4061 I SurfaceControlRegistry: show, t=StartTransaction_SyncId<1187> sc=DefaultTaskDisplayArea_d0, caller=android.view.SurfaceControl$Transaction.show:46 com.android.wm.shell.transition.Transitions.dispatchReady:797 com.android.wm.shell.transition.Transitions.onTransitionReady:242 com.android.wm.shell.transition.Transitions$TransitionPlayerImpl$$ExternalSyntheticLambda0.run:12 android.os.Handler.handleCallback:959 android.os.Handler.dispatchMessage:100 
+11-10 19:11:09.196  3960  4061 I SurfaceControlRegistry: show, t=StartTransaction_SyncId<1187> sc=Task=5102, caller=android.view.SurfaceControl$Transaction.show:46 com.android.wm.shell.transition.Transitions.dispatchReady:797 com.android.wm.shell.transition.Transitions.onTransitionReady:242 com.android.wm.shell.transition.Transitions$TransitionPlayerImpl$$ExternalSyntheticLambda0.run:12 android.os.Handler.handleCallback:959 android.os.Handler.dispatchMessage:100 
+11-10 19:11:09.197  3960  4061 I SurfaceControlRegistry: show, t=StartTransaction_SyncId<1187> sc=Transition Root: Display 0 name="内置屏幕", caller=android.view.SurfaceControl$Transaction.show:46 com.android.wm.shell.transition.Transitions.playTransition:80 com.android.wm.shell.transition.Transitions.processReadyQueue:249 com.android.wm.shell.transition.Transitions.dispatchReady:1006 com.android.wm.shell.transition.Transitions.onTransitionReady:242 com.android.wm.shell.transition.Transitions$TransitionPlayerImpl$$ExternalSyntheticLambda0.run:12 
+11-10 19:11:09.210  3960  3960 D PlayLastSongHelper: onPlayerVisibilityChanged before: false after: false
+11-10 19:11:09.212  3960  3960 D PlayLastSongHelper: lastMediaPlayerKey com.ss.android.ugc.aweme
+11-10 19:11:09.213  3960  3960 D PlayLastSongHelper: onPlayerVisibilityChanged before: false after: false
+11-10 19:11:09.213  3960  3960 D PlayLastSongHelper: lastMediaPlayerKey com.ss.android.ugc.aweme
+11-10 19:11:09.213  3960  3960 D PlayLastSongHelper: onPlayerVisibilityChanged before: false after: false
+11-10 19:11:09.214  3960  3960 D PlayLastSongHelper: lastMediaPlayerKey com.ss.android.ugc.aweme
+11-10 19:11:09.699 28602 29520 I System.out: PROXY hls status=200 in=97 out=404 base=vip.ffzy-plays.com manifest=1 segment=0 skipped=0 already=0 ms=596
+11-10 19:11:09.699 28602 29520 I System.out: PROXY request do=m3u8 url_len=73 status=200 ms=598
+11-10 19:11:09.710 28602 29518 E ExoPlayerImplInternal: Playback error
+11-10 19:11:09.710 28602 29518 E ExoPlayerImplInternal:   yx: Source error
+11-10 19:11:09.710 28602 29518 E ExoPlayerImplInternal:       at dz.s(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:17)
+11-10 19:11:09.710 28602 29518 E ExoPlayerImplInternal:       at dz.handleMessage(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:495)
+11-10 19:11:09.710 28602 29518 E ExoPlayerImplInternal:       at android.os.Handler.dispatchMessage(Handler.java:103)
+11-10 19:11:09.710 28602 29518 E ExoPlayerImplInternal:       at android.os.Looper.loopOnce(Looper.java:257)
+11-10 19:11:09.710 28602 29518 E ExoPlayerImplInternal:       at android.os.Looper.loop(Looper.java:342)
+11-10 19:11:09.710 28602 29518 E ExoPlayerImplInternal:       at android.os.HandlerThread.run(HandlerThread.java:85)
+11-10 19:11:09.710 28602 29518 E ExoPlayerImplInternal:   Caused by: kn1: None of the available extractors (i50, s20, nr1, z50, ip0, a3, ry0, ur0, cm1, gk0, w2, o1, r1, ap0, t8, xa, xa, w8, xa, o90, w8) could read the stream. {contentIsMalformed=false, dataType=1}
+11-10 19:11:09.710 28602 29518 E ExoPlayerImplInternal:   sniff failures: [NoDeclaredBrand, NoDeclaredBrand]
+11-10 19:11:09.710 28602 29518 E ExoPlayerImplInternal:       at bc.b(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:182)
+11-10 19:11:09.710 28602 29518 E ExoPlayerImplInternal:       at rx0.c(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:195)
+11-10 19:11:09.710 28602 29518 E ExoPlayerImplInternal:       at yh0.run(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:35)
+11-10 19:11:09.710 28602 29518 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-10 19:11:09.710 28602 29518 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-10 19:11:09.710 28602 29518 E ExoPlayerImplInternal:       at java.lang.Thread.run(Thread.java:1012)
+11-10 19:11:09.711 28602 28602 I flutter : PLAYER phase initializing -> failed err=Video player had error yx: Source error
+11-10 19:11:09.714 28602 28602 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error yx: Source error, null, null)
+11-10 19:11:09.714 28602 28602 I flutter : PLAYER init detail 
+11-10 19:11:09.714 28602 28602 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error yx: Source error, null, null)
+11-10 19:11:09.714 28602 28602 I flutter : PLAYER init detail 
+11-10 19:11:09.824 28602 28909 I M3CatVod: PROBE {"site_key":"斗鱼js","site_name":"🐟斗鱼┃直播","site_type":3,"api":"https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js","stage":"player","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"详情没有可用的播放线路","raw_preview":""}
+11-10 19:11:10.197 28602 28909 I M3CatVod: PROBE {"site_key":"Bili","site_name":"🅱哔哔合集┃弹幕","site_type":3,"api":"csp_BiliGuard","stage":"player","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"详情没有可用的播放线路","raw_preview":""}
+11-10 19:11:11.521 28602 28909 I M3CatVod: PROBE {"site_key":"奶酪","site_name":"🧀奶酪┃秒播","site_type":3,"api":"csp_T4Guard","stage":"player","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"详情没有可用的播放线路","raw_preview":""}
+11-10 19:11:19.525 28602 28909 I M3CatVod: PROBE {"site_key":"奥特","site_name":"🏝奥特┃多线","site_type":3,"api":"csp_AueteGuard","stage":"player","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"详情没有可用的播放线路","raw_preview":""}

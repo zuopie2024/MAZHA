@@ -1,0 +1,131 @@
+
+## IPv4 literals
+  PASS  blocked 127.0.0.1
+  PASS  blocked 127.1
+  PASS  blocked 127.0.0.1:8080
+  PASS  blocked 2130706433
+  PASS  blocked 0x7f000001
+  PASS  blocked 0177.0.0.1
+  PASS  blocked 0
+  PASS  blocked 0.0.0.0
+  PASS  blocked 10.1.2.3
+  PASS  blocked 172.16.0.1
+  PASS  blocked 172.31.255.255
+  PASS  blocked 192.168.1.1
+  PASS  blocked 169.254.169.254
+  PASS  blocked 100.64.0.1
+  PASS  blocked 100.127.255.255
+  PASS  blocked 198.18.0.1
+  PASS  blocked 192.0.2.1
+  PASS  blocked 198.51.100.7
+  PASS  blocked 203.0.113.5
+  PASS  blocked 224.0.0.1
+  PASS  blocked 239.255.255.255
+  PASS  blocked 240.0.0.1
+  PASS  blocked 255.255.255.255
+  PASS  allowed 1.1.1.1
+  PASS  allowed 8.8.8.8
+  PASS  allowed 93.184.216.34
+  PASS  allowed 172.15.0.1
+  PASS  allowed 172.32.0.1
+  PASS  allowed 100.63.255.255
+  PASS  allowed 100.128.0.1
+
+## IPv6 literals
+  PASS  blocked ::1
+  PASS  blocked ::
+  PASS  blocked fc00::1
+  PASS  blocked fd12:3456:789a::1
+  PASS  blocked fe80::1
+  PASS  blocked ff02::1
+  PASS  blocked 2001:db8::1
+  PASS  blocked ::ffff:127.0.0.1
+  PASS  blocked ::ffff:10.0.0.1
+  PASS  blocked ::ffff:169.254.169.254
+  PASS  blocked ::ffff:8.8.8.8
+  PASS  blocked 64:ff9b::7f00:1
+  PASS  blocked 64:ff9b::a9fe:a9fe
+  PASS  blocked 64:ff9b:1::1
+  PASS  blocked 2002:7f00:0001::1
+  PASS  blocked 2002:a9fe:a9fe::1
+  PASS  allowed 2606:4700:4700::1111
+  PASS  allowed 2001:4860:4860::8888
+  PASS  allowed 2002:0808:0808::1
+
+## URLs
+  PASS  blocked url http://127.0.0.1/x
+  PASS  blocked url http://[::1]/x
+  PASS  blocked url http://[::ffff:127.0.0.1]/x
+  PASS  blocked url http://localhost/x
+  PASS  blocked url http://localhost./x
+  PASS  blocked url http://foo.local/x
+  PASS  blocked url http://intranet/x
+  PASS  blocked url ftp://example.com/x
+  PASS  blocked url file:///etc/passwd
+  PASS  blocked url javascript:alert(1)
+  PASS  blocked url http://user:pass@127.0.0.1/x
+  PASS  blocked url http://169.254.169.254/latest/meta-data/
+  PASS  allowed url https://example.com/a.m3u8
+  PASS  allowed url http://93.184.216.34/a.ts
+
+## DNS
+  PASS  nip.io resolves to loopback and is blocked
+  PASS  mixed A records rejected when any blocked
+  PASS  peer is loopback for localhost
+  PASS  status from resolved target
+
+## HTTP basics
+  PASS  status 200
+  PASS  content-type
+  PASS  body
+  PASS  peer pinned
+  PASS  request line seen by server
+  PASS  host header includes port
+  PASS  connection close
+  PASS  chunked body
+  PASS  204 status
+  PASS  204 empty body
+  PASS  64KB body length
+  PASS  whitelisted UA forwarded
+  PASS  whitelisted Referer forwarded
+  PASS  non-whitelisted header dropped
+
+## redirects
+  PASS  followed redirect status
+  PASS  redirect count
+  PASS  final body
+  PASS  final url is target
+  PASS  redirect to metadata blocked
+  PASS  redirect to private blocked
+  PASS  redirect loop detected
+  PASS  max redirects enforced
+
+## timeouts
+  PASS  private target blocked before connect
+  PASS  blocked path is fast (<500ms)
+  PASS  header timeout raised
+  PASS  header timeout ~600ms
+  PASS  read idle timeout raised
+
+## cancel
+  PASS  cancelled read returns promptly
+  PASS  cancel surfaced as cancelled/closed
+  PASS  server saw client close
+
+## TLS
+  PASS  TLS status
+  PASS  TLS body
+  PASS  TLS flag set
+  PASS  TLS peer
+  PASS  untrusted TLS rejected by default context
+  PASS  hostname verification enforced
+
+## public network (real DNS/TCP/TLS)
+  PASS  https example.com reachable
+  PASS  https used TLS
+  PASS  peer is public
+  PASS  body non-empty
+  PASS  http example.com reachable
+
+assertions: passed=108 failed=0 skipped=0
+RESULT: PASS
