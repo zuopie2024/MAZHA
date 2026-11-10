@@ -7,6 +7,7 @@ import android.util.Log;
 import com.github.catvod.Proxy;
 import com.github.catvod.Runtime;
 import com.github.catvod.crawler.Spider;
+import com.m3catvod.proxy.ProxyRuntime;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -212,11 +213,25 @@ public final class CatVodEngine {
             Log.i(TAG, "JAR DIALOG title=" + title);
             return java.util.concurrent.CompletableFuture.completedFuture("");
         });
-        // 内核里的 Proxy.getUrl() 依赖这个端口；只登记，不起服务。
+        // 应用侧代理（Batch A：生命周期 + 端口绑定 + 能力注册，不做上游转发）。
+        // 必须在 loadGuardLibs() 之前起来：guard 运行期会读 Proxy.getUrl()。
+        // 失败不阻塞引擎：直连播放与普通搜索继续可用，只是不再生成代理 URL。
         try {
-            Proxy.set(9978);
+            ProxyRuntime runtime = ProxyRuntime.get();
+            boolean ready = runtime.start();
+            if (ready) {
+                final int proxyPort = runtime.port();
+                Proxy.set(proxyPort);
+                Log.i(TAG, "PROXY runtime READY port=" + proxyPort
+                        + " preferred=" + ProxyRuntime.PREFERRED_PORT
+                        + (runtime.usedFallbackPort() ? " fallback=1" : " fallback=0")
+                        + " caps=" + runtime.capabilities());
+            } else {
+                Log.w(TAG, "PROXY runtime FAILED preferred=" + ProxyRuntime.PREFERRED_PORT
+                        + " reason=" + runtime.failureReason());
+            }
         } catch (Throwable t) {
-            Log.w(TAG, "Proxy.set failed: " + t);
+            Log.w(TAG, "PROXY runtime start failed: " + t);
         }
         loadGuardLibs();
         installFallbackJar();
