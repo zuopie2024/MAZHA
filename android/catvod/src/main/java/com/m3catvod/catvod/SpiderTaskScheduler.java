@@ -38,8 +38,21 @@ final class SpiderTaskScheduler {
      * 12～29 秒。这里只改"新请求的行为"，不碰旧任务的互斥占用，也不强杀旧任务。
      */
     static final class BusyException extends Exception {
+        /**
+         * 已经被占用的 key 从「放弃等待」到现在过去了多久（毫秒）。
+         *
+         * <p>只用于诊断（探针 note / 日志），不参与任何重试或预算判断；
+         * 排队阶段被连带丢弃的请求记 0。
+         */
+        final long waitedMs;
+
         BusyException(String message) {
+            this(message, 0L);
+        }
+
+        BusyException(String message, long waitedMs) {
             super(message);
+            this.waitedMs = Math.max(0L, waitedMs);
         }
     }
 
@@ -66,6 +79,8 @@ final class SpiderTaskScheduler {
     private final ArrayDeque<Task> foregroundQueue = new ArrayDeque<>();
     private final ArrayDeque<Task> backgroundQueue = new ArrayDeque<>();
     private final Set<String> runningKeys = ConcurrentHashMap.newKeySet();
+    /** key → 放弃等待的时刻；用于 busy 诊断里的 since_abandon（真实占用时长）。 */
+    private final Map<String, Long> abandonedAt = new ConcurrentHashMap<>();
     private final AtomicInteger running = new AtomicInteger();
     private final AtomicInteger runningBackground = new AtomicInteger();
     private final AtomicInteger seq = new AtomicInteger();
@@ -90,10 +105,11 @@ final class SpiderTaskScheduler {
         final String effectiveKey = key == null ? "" : key;
         synchronized (this) {
             if (abandonedKeys.contains(effectiveKey)) {
+                long sinceAbandon = System.currentTimeMillis()
+                        - abandonedAt.getOrDefault(effectiveKey, System.currentTimeMillis());
                 log("SPIDER busy key=" + effectiveKey + " prio=" + priorityOf(foreground)
-                        + " reason=abandoned-running since_abandon="
-                        + (System.currentTimeMillis() - lastForegroundAt) + "ms");
-                throw new BusyException(BUSY_MESSAGE);
+                        + " reason=abandoned-running since_abandon=" + sinceAbandon + "ms");
+                throw new BusyException(BUSY_MESSAGE, sinceAbandon);
             }
         }
         Task task = submit(effectiveKey, foreground, callable);
@@ -104,6 +120,7 @@ final class SpiderTaskScheduler {
             synchronized (this) {
                 task.abandoned = true;
                 abandonedKeys.add(effectiveKey);
+                abandonedAt.put(effectiveKey, System.currentTimeMillis());
                 // 已经排在后面的同 key 请求不必再陪跑：立刻以 busy 结束。
                 dropped = failQueuedLocked(effectiveKey);
             }
@@ -222,6 +239,7 @@ final class SpiderTaskScheduler {
             synchronized (this) {
                 runningKeys.remove(task.key);
                 wasAbandoned = abandonedKeys.remove(task.key);
+                abandonedAt.remove(task.key);
                 running.decrementAndGet();
                 if (!task.foreground) {
                     runningBackground.decrementAndGet();

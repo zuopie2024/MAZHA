@@ -333,10 +333,10 @@ public final class CatVodEngine {
      */
     private void probeSites() {
         int tested = 0;
-        int pass = 0;
-        int partial = 0;
-        int blocked = 0;
-        int fail = 0;
+        // SOURCE-P2-05-R4：PASS/PARTIAL/BLOCKED/FAIL/BUSY 五个格子分开记——BUSY 表示
+        // 「这一轮没测到」，既不进 pass 也不进 fail。
+        int[] tally = new int[ProbeAnalysis.TALLY_SIZE];
+        int busyStages = 0;
         bestSiteKey = "";
         long allStart = android.os.SystemClock.elapsedRealtime();
         for (Site site : sites.values()) {
@@ -373,7 +373,13 @@ public final class CatVodEngine {
                 instantiate.status = "PASS";
                 instantiate.note = "engine.spider() 完成类加载与 ext 注入";
             } catch (Throwable error) {
-                instantiate.status = "FAIL";
+                if (ProbeAnalysis.isBusy(error)) {
+                    instantiate.status = ProbeAnalysis.BUSY;
+                    instantiate.note = ProbeAnalysis.busyNote(error);
+                    busyStages++;
+                } else {
+                    instantiate.status = "FAIL";
+                }
                 instantiate.fail(error);
             }
             instantiate.durationMs = android.os.SystemClock.elapsedRealtime() - t0;
@@ -386,7 +392,7 @@ public final class CatVodEngine {
             emit(init);
 
             if (spider == null) {
-                fail++;
+                ProbeAnalysis.tally(instantiate.status, tally);
                 emitSkipped(base, "home", "实例化失败");
                 emitSkipped(base, "category", "实例化失败");
                 emitSkipped(base, "search", "实例化失败");
@@ -415,19 +421,15 @@ public final class CatVodEngine {
             home.status = ProbeAnalysis.homeStatus(homeShape, homeError, precondition);
             if (homeError != null) {
                 home.fail(homeError);
+                if (ProbeAnalysis.BUSY.equals(home.status)) {
+                    home.note = ProbeAnalysis.busyNote(homeError);
+                    busyStages++;
+                }
             } else {
                 home.note = homeNote(homeShape, precondition);
             }
             emit(home);
-            if ("PASS".equals(home.status)) {
-                pass++;
-            } else if ("PARTIAL".equals(home.status)) {
-                partial++;
-            } else if ("BLOCKED".equals(home.status)) {
-                blocked++;
-            } else if ("FAIL".equals(home.status)) {
-                fail++;
-            }
+            ProbeAnalysis.tally(home.status, tally);
 
             boolean homeUsable = "PASS".equals(home.status) || "PARTIAL".equals(home.status);
             // 分类型站源首页只有 class、没有 vod_id：后续阶段改用分类第一页作为数据源，
@@ -460,6 +462,10 @@ public final class CatVodEngine {
                 category.status = ProbeAnalysis.categoryStatus(categoryShape, categoryError, true);
                 if (categoryError != null) {
                     category.fail(categoryError);
+                    if (ProbeAnalysis.BUSY.equals(category.status)) {
+                        category.note = ProbeAnalysis.busyNote(categoryError);
+                        busyStages++;
+                    }
                 } else {
                     category.note = "tid=" + ctid;
                 }
@@ -496,6 +502,10 @@ public final class CatVodEngine {
                 search.status = ProbeAnalysis.searchStatus(searchShape, searchError, true);
                 if (searchError != null) {
                     search.fail(searchError);
+                    if (ProbeAnalysis.BUSY.equals(search.status)) {
+                        search.note = ProbeAnalysis.busyNote(searchError);
+                        busyStages++;
+                    }
                 } else {
                     search.note = "keyword=" + key;
                 }
@@ -528,6 +538,10 @@ public final class CatVodEngine {
                 detail.status = ProbeAnalysis.detailStatus(detailShape, detailError);
                 if (detailError != null) {
                     detail.fail(detailError);
+                    if (ProbeAnalysis.BUSY.equals(detail.status)) {
+                        detail.note = ProbeAnalysis.busyNote(detailError);
+                        busyStages++;
+                    }
                 } else {
                     detail.note = "vod_id=" + ProbeAnalysis.clip(vid, 40);
                 }
@@ -562,6 +576,10 @@ public final class CatVodEngine {
                 player.note = ProbeAnalysis.playerMarkers(playShape, playError);
                 if (playError != null) {
                     player.fail(playError);
+                    if (ProbeAnalysis.BUSY.equals(player.status)) {
+                        player.note = ProbeAnalysis.busyNote(playError);
+                        busyStages++;
+                    }
                 }
                 emit(player);
             }
@@ -573,8 +591,12 @@ public final class CatVodEngine {
             }
         }
         long elapsed = android.os.SystemClock.elapsedRealtime() - allStart;
-        Log.i(TAG, "PROBE_SUMMARY tested=" + tested + " pass=" + pass
-                + " partial=" + partial + " blocked=" + blocked + " fail=" + fail
+        Log.i(TAG, "PROBE_SUMMARY tested=" + tested + " pass=" + tally[ProbeAnalysis.TALLY_PASS]
+                + " partial=" + tally[ProbeAnalysis.TALLY_PARTIAL]
+                + " blocked=" + tally[ProbeAnalysis.TALLY_BLOCKED]
+                + " fail=" + tally[ProbeAnalysis.TALLY_FAIL]
+                + " busy=" + tally[ProbeAnalysis.TALLY_BUSY]
+                + " busy_stages=" + busyStages
                 + " elapsed_ms=" + elapsed);
         Log.i(TAG, "probe done, tested=" + tested);
     }

@@ -232,18 +232,25 @@ public final class SpiderTaskSchedulerSelfTest {
 
         long t0 = System.currentTimeMillis();
         boolean busy = false;
+        long busyWaitedMs = -1L;
         try {
             scheduler.call("slow", true, () -> "fast", 5);
         } catch (SpiderTaskScheduler.BusyException expected) {
             busy = true;
+            busyWaitedMs = expected.waitedMs;
         }
         long cost = System.currentTimeMillis() - t0;
         check(busy, "abandoned 期间同 key 新请求抛 BusyException");
         check(cost < 300, "busy 立即返回，实测 " + cost + "ms");
+        // SOURCE-P2-05-R4：busy 必须带回「已占用多久」，探针据此写 note
+        check(busyWaitedMs >= 0L, "busy 携带占用时长，实测 " + busyWaitedMs + "ms");
+        check(busyWaitedMs < 5000L, "占用时长是真实值而不是恒 0：" + busyWaitedMs + "ms");
 
         release.countDown();
         slow.join(4000);
         check(log.stream().anyMatch(l -> l.contains("SPIDER busy key=slow")), "日志记到 SPIDER busy");
+        check(log.stream().anyMatch(l -> l.matches(".*SPIDER busy key=slow .*since_abandon=\\d+ms.*")),
+                "busy 日志带 since_abandon");
     }
 
     // 8) 已排队的同 key 请求在超时发生时被丢弃为 busy，不再执行

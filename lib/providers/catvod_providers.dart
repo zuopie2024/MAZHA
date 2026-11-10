@@ -140,12 +140,17 @@ final subscriptionProvider = FutureProvider<TvBoxConfig?>((ref) async {
   }
   final disabled = ref.watch(subscriptionListProvider).disabledSites;
   if (disabled.isEmpty) {
+    // 护栏 A：配置一加载就核对隔离名单（不是等用户点搜索才核对）。
+    auditIsolationKeys(
+      configVersion: config.configVersion,
+      siteKeys: config.sites.map((site) => site.key),
+    );
     return config;
   }
   final kept = config.sites
       .where((site) => !disabled.contains(site.key))
       .toList(growable: false);
-  return kept.length == config.sites.length
+  final effective = kept.length == config.sites.length
       ? config
       : TvBoxConfig(
           spider: config.spider,
@@ -156,6 +161,12 @@ final subscriptionProvider = FutureProvider<TvBoxConfig?>((ref) async {
           lives: config.lives,
           hosts: config.hosts,
         );
+  // 注意：核对用的是**当前有效配置**（已去掉被禁用的站点），与 configVersion 的输入一致。
+  auditIsolationKeys(
+    configVersion: effective.configVersion,
+    siteKeys: effective.sites.map((site) => site.key),
+  );
+  return effective;
 });
 
 /// 可搜索的站点（搜索页只挑 `searchable=1` 的源）。
@@ -255,6 +266,58 @@ const Map<String, String> kAggregateQualityIsolated = {
   '新6V': 'E1 异常：搜索 ArrayIndexOutOfBoundsException',
   'AiDj': 'E1 异常：搜索空响应（deviceId/installId）',
 };
+
+/// 隔离核对日志的前缀（走 `flutter` tag，便于 `adb logcat -s flutter:V` 采集）。
+const String kIsolationAuditTag = 'AGG isolate';
+
+/// 隔离名单里、当前配置中**不存在**的 key（升序）。
+///
+/// 只按 `site.key` 比对：显示名会变（`AiDj` 的实际名称是「❤️AI剧┃弹幕」），
+/// 按名匹配等于没有保护。返回空表示名单与配置完全对得上。
+List<String> missingIsolatedKeys(Iterable<String> siteKeys) {
+  final present = siteKeys.toSet();
+  final missing = <String>[
+    for (final key in kAggregateQualityIsolated.keys)
+      if (!present.contains(key)) key,
+  ];
+  missing.sort();
+  return missing;
+}
+
+/// 上一次已记录的核对签名，用来避免同一配置重复刷屏。
+String? _isolationAuditSignature;
+
+/// 核对隔离名单与当前配置，并把结论写进日志。
+///
+/// - 同一 `(configVersion, missing)` 只打一次；配置真的变了才会再打，保证可追踪。
+/// - 缺失时打 `MISSING`（含缺失 key），**不会**自动改名单、也不会退化成按名称匹配。
+///
+/// 返回本次实际写出的日志行；被去重时返回 null（测试据此断言"不刷屏"）。
+/// 测试可传 [sink] 捕获日志，不依赖 `debugPrint` 的输出通道。
+String? auditIsolationKeys({
+  required String configVersion,
+  required Iterable<String> siteKeys,
+  void Function(String line)? sink,
+}) {
+  final missing = missingIsolatedKeys(siteKeys);
+  final signature = '$configVersion|${missing.join(",")}';
+  if (_isolationAuditSignature == signature) {
+    return null;
+  }
+  _isolationAuditSignature = signature;
+  final known = kAggregateQualityIsolated.keys.join(',');
+  final line = missing.isEmpty
+      ? '$kIsolationAuditTag ok ver=$configVersion known=$known'
+      : '$kIsolationAuditTag MISSING ver=$configVersion missing=${missing.join(',')} known=$known';
+  (sink ?? debugPrint)(line);
+  return line;
+}
+
+/// 仅测试用：清掉去重状态，让同一签名可以重新记录。
+@visibleForTesting
+void resetIsolationAuditForTest() {
+  _isolationAuditSignature = null;
+}
 
 /// 参与聚合的站源描述（只含 `searchable=1` 且在本批白名单里的）。
 final aggregateSourcesProvider = Provider<List<SourceDescriptor>>((ref) {

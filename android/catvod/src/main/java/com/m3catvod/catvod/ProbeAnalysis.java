@@ -9,6 +9,53 @@ package com.m3catvod.catvod;
  */
 public final class ProbeAnalysis {
 
+    /**
+     * 探针独立状态：调度器占用导致本次调用**根本没有执行**。
+     *
+     * <p>它既不是站点失败（FAIL），也不是站源可用（PASS）——只表示这一轮没测到。
+     * 计入 {@code PROBE_SUMMARY busy=…}，不进入 pass / fail。
+     */
+    public static final String BUSY = "BUSY";
+
+    /** tally 计数器下标：PASS / PARTIAL / BLOCKED / FAIL / BUSY。 */
+    public static final int TALLY_PASS = 0;
+    public static final int TALLY_PARTIAL = 1;
+    public static final int TALLY_BLOCKED = 2;
+    public static final int TALLY_FAIL = 3;
+    public static final int TALLY_BUSY = 4;
+    public static final int TALLY_SIZE = 5;
+
+    /**
+     * 把一条探针状态计入汇总。
+     *
+     * <p>BUSY 只进自己的格子，**不会**顺带算成 FAIL 或 PASS；
+     * NOT_APPLICABLE / NOT_TESTED 不入账（它们不是结论）。
+     */
+    public static void tally(String status, int[] counters) {
+        if (counters == null || counters.length < TALLY_SIZE || status == null) {
+            return;
+        }
+        switch (status) {
+            case "PASS":
+                counters[TALLY_PASS]++;
+                break;
+            case "PARTIAL":
+                counters[TALLY_PARTIAL]++;
+                break;
+            case "BLOCKED":
+                counters[TALLY_BLOCKED]++;
+                break;
+            case "FAIL":
+                counters[TALLY_FAIL]++;
+                break;
+            case BUSY:
+                counters[TALLY_BUSY]++;
+                break;
+            default:
+                break;
+        }
+    }
+
     /** 首页/详情返回的结构快照。 */
     public static final class Shape {
         public int length;
@@ -118,6 +165,9 @@ public final class ProbeAnalysis {
      */
     public static String homeStatus(Shape shape, Throwable error, String precondition) {
         if (error != null) {
+            if (isBusy(error)) {
+                return BUSY;
+            }
             return isTimeout(error) ? "BLOCKED" : "FAIL";
         }
         if (shape == null || shape.empty()) {
@@ -146,6 +196,9 @@ public final class ProbeAnalysis {
             return "NOT_APPLICABLE";
         }
         if (error != null) {
+            if (isBusy(error)) {
+                return BUSY;
+            }
             return isTimeout(error) ? "BLOCKED" : "FAIL";
         }
         if (shape == null || shape.empty()) {
@@ -163,6 +216,9 @@ public final class ProbeAnalysis {
             return "NOT_APPLICABLE";
         }
         if (error != null) {
+            if (isBusy(error)) {
+                return BUSY;
+            }
             return isTimeout(error) ? "BLOCKED" : "FAIL";
         }
         if (shape == null) {
@@ -186,6 +242,9 @@ public final class ProbeAnalysis {
      */
     public static String detailStatus(Shape shape, Throwable error) {
         if (error != null) {
+            if (isBusy(error)) {
+                return BUSY;
+            }
             return isTimeout(error) ? "BLOCKED" : "FAIL";
         }
         if (shape == null || shape.empty()) {
@@ -208,6 +267,9 @@ public final class ProbeAnalysis {
      */
     public static String playerStatus(Shape shape, Throwable error) {
         if (error != null) {
+            if (isBusy(error)) {
+                return BUSY;
+            }
             return isTimeout(error) ? "BLOCKED" : "FAIL";
         }
         if (shape == null || shape.empty()) {
@@ -242,6 +304,51 @@ public final class ProbeAnalysis {
         }
         String rest = text.substring(at);
         return rest.startsWith("http://") || rest.startsWith("https://");
+    }
+
+    /**
+     * 调度器占用判定。
+     *
+     * <p>识别 {@link SpiderTaskScheduler.BusyException}（含被包装成其它异常的 cause），
+     * 兜底再匹配消息里的「源站忙」。命中后状态一律为 {@link #BUSY}：
+     * 任务没有执行，既不能算站点失败，也不能算通过。
+     *
+     * @return true 表示本次调用因同站源仍有未结束任务而被拒绝执行
+     */
+    public static boolean isBusy(Throwable error) {
+        Throwable cursor = error;
+        for (int depth = 0; cursor != null && depth < 8; depth++) {
+            if (cursor instanceof SpiderTaskScheduler.BusyException) {
+                return true;
+            }
+            String message = cursor.getMessage();
+            if (message != null && message.contains("源站忙")) {
+                return true;
+            }
+            cursor = cursor.getCause();
+        }
+        return false;
+    }
+
+    /**
+     * busy 记录的备注：保留调度器占用时长，便于区分「刚被占」与「占了 30 秒」。
+     *
+     * @return 形如 {@code scheduler_busy wait=286ms}；非 busy 返回空串
+     */
+    public static String busyNote(Throwable error) {
+        if (!isBusy(error)) {
+            return "";
+        }
+        long waited = -1L;
+        Throwable cursor = error;
+        for (int depth = 0; cursor != null && depth < 8; depth++) {
+            if (cursor instanceof SpiderTaskScheduler.BusyException) {
+                waited = ((SpiderTaskScheduler.BusyException) cursor).waitedMs;
+                break;
+            }
+            cursor = cursor.getCause();
+        }
+        return waited >= 0L ? ("scheduler_busy wait=" + waited + "ms") : "scheduler_busy";
     }
 
     public static boolean isTimeout(Throwable error) {

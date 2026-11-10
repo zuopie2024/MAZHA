@@ -28,8 +28,87 @@ public final class ProbeAnalysisSelfTest {
         testRedaction();
         testPreviewTruncation();
         testJsonEscaping();
+        testBusyStatus();
+        testBusyDoesNotPolluteFail();
 
         System.out.println("all " + passed + " assertions passed");
+    }
+
+    /**
+     * SOURCE-P2-05-R4 护栏 B：调度器占用是独立状态，不是站点失败。
+     *
+     * <p>覆盖：五个阶段的 BUSY 判定、busy 被包装后仍能识别、Spider 自身异常仍是 FAIL、
+     * 真实超时仍走 BLOCKED、busy 备注保留占用时长。
+     */
+    private static void testBusyStatus() {
+        Throwable busy = busyError(286L);
+        ProbeAnalysis.Shape shape = ProbeAnalysis.inspect("");
+        eq("busy: home status", "BUSY", ProbeAnalysis.homeStatus(shape, busy, ""));
+        eq("busy: category status", "BUSY", ProbeAnalysis.categoryStatus(shape, busy, true));
+        eq("busy: search status", "BUSY", ProbeAnalysis.searchStatus(shape, busy, true));
+        eq("busy: detail status", "BUSY", ProbeAnalysis.detailStatus(shape, busy));
+        eq("busy: player status", "BUSY", ProbeAnalysis.playerStatus(shape, busy));
+        check("busy: detected", ProbeAnalysis.isBusy(busy));
+        check("busy: not timeout", !ProbeAnalysis.isTimeout(busy));
+        eq("busy: note keeps wait", "scheduler_busy wait=286ms", ProbeAnalysis.busyNote(busy));
+
+        // busy 常被包在其它异常里（ExecutionException / IllegalStateException），要能穿透
+        Throwable wrapped = new IllegalStateException("wrapper", busy);
+        check("busy: detected through cause", ProbeAnalysis.isBusy(wrapped));
+        eq("busy: wrapped home status", "BUSY", ProbeAnalysis.homeStatus(shape, wrapped, ""));
+        eq("busy: wrapped note", "scheduler_busy wait=286ms", ProbeAnalysis.busyNote(wrapped));
+
+        // 站点自身异常仍是 FAIL —— 不能借 busy 洗白
+        Throwable spiderError = new NullPointerException("Attempt to read from field 'x' on a null object");
+        eq("spider error: home status", "FAIL", ProbeAnalysis.homeStatus(shape, spiderError, ""));
+        eq("spider error: detail status", "FAIL", ProbeAnalysis.detailStatus(shape, spiderError));
+        check("spider error: not busy", !ProbeAnalysis.isBusy(spiderError));
+        eq("spider error: no busy note", "", ProbeAnalysis.busyNote(spiderError));
+
+        // 真实超时仍按原规则记为 BLOCKED
+        Throwable timeout = new IllegalStateException("源站 8 秒没有响应（站点可能已宕机或换域名）");
+        eq("timeout: still BLOCKED", "BLOCKED", ProbeAnalysis.homeStatus(shape, timeout, ""));
+        check("timeout: not busy", !ProbeAnalysis.isBusy(timeout));
+
+        // 缺类异常（豆丁式）仍是 FAIL
+        Throwable noClass = new ClassNotFoundException("com.github.catvod.spider.csp_X");
+        eq("missing class: home status", "FAIL", ProbeAnalysis.homeStatus(shape, noClass, ""));
+    }
+
+    /** BUSY 只进自己的格子：不影响 PASS / FAIL 统计，也不被算成通过。 */
+    private static void testBusyDoesNotPolluteFail() {
+        int[] counters = new int[ProbeAnalysis.TALLY_SIZE];
+        ProbeAnalysis.tally("PASS", counters);
+        ProbeAnalysis.tally("FAIL", counters);
+        int failBefore = counters[ProbeAnalysis.TALLY_FAIL];
+        int passBefore = counters[ProbeAnalysis.TALLY_PASS];
+
+        ProbeAnalysis.tally("BUSY", counters);
+        ProbeAnalysis.tally("BUSY", counters);
+
+        eq("tally: busy counted", 2, counters[ProbeAnalysis.TALLY_BUSY]);
+        eq("tally: fail untouched", failBefore, counters[ProbeAnalysis.TALLY_FAIL]);
+        eq("tally: pass untouched", passBefore, counters[ProbeAnalysis.TALLY_PASS]);
+
+        ProbeAnalysis.tally("NOT_APPLICABLE", counters);
+        ProbeAnalysis.tally("NOT_TESTED", counters);
+        ProbeAnalysis.tally(null, counters);
+        eq("tally: non-conclusive ignored", 2, counters[ProbeAnalysis.TALLY_BUSY]);
+        eq("tally: total conclusive", 4,
+                counters[0] + counters[1] + counters[2] + counters[3] + counters[4]);
+    }
+
+    /** 反射构造调度器的 BusyException：它是包内可见的嵌套类，测试在默认包里够不到。 */
+    private static Throwable busyError(long waitedMs) {
+        try {
+            Class<?> type = Class.forName("com.m3catvod.catvod.SpiderTaskScheduler$BusyException");
+            java.lang.reflect.Constructor<?> ctor =
+                    type.getDeclaredConstructor(String.class, long.class);
+            ctor.setAccessible(true);
+            return (Throwable) ctor.newInstance("源站忙：上一次请求仍在执行，请稍后重试", waitedMs);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError("cannot build BusyException: " + error, error);
+        }
     }
 
     private static void testClassOnlyHome() {
