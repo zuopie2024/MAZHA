@@ -1,0 +1,76 @@
+﻿11-10 10:37:48.220 31578  1280 I M3CatVod: SPIDER done key=玩偶 prio=bg run=423ms slot=82 result=ok
+11-10 10:37:48.236 31578 31871 I M3CatVod: SPIDER queue key=玩偶 prio=bg fg=0 bg=1 running=0
+11-10 10:37:48.527 31578 31578 I flutter : AGG request sid=1 src=玩偶 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 10:37:48.527 31578 31578 I flutter : AGG request sid=1 src=光影 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 10:37:48.527 31578 31578 I flutter : AGG request sid=1 src=海绵 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 10:37:48.527 31578 31578 I flutter : AGG request sid=1 src=奶酪 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 10:37:48.527 31578 31578 I flutter : AGG request sid=1 src=视界 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 10:37:48.527 31578 31578 I flutter : AGG request sid=1 src=Dm84 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 10:37:48.533 31578 32084 I M3CatVod: SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=1
+11-10 10:37:48.534 31578 31645 I M3CatVod: SPIDER queue key=光影 prio=fg fg=2 bg=0 running=1
+11-10 10:37:48.534 31578 31804 I M3CatVod: SPIDER queue key=海绵 prio=fg fg=2 bg=0 running=2
+11-10 10:37:48.534 31578 31885 I M3CatVod: SPIDER queue key=奶酪 prio=fg fg=2 bg=0 running=3
+11-10 10:37:48.537 31578  1292 I M3CatVod: SPIDER done key=玩偶 prio=bg run=301ms slot=83 result=ok
+11-10 10:37:48.540 31578 31871 I M3CatVod: SPIDER queue key=玩偶 prio=bg fg=0 bg=1 running=4
+11-10 10:37:48.837 31578  1304 I M3CatVod: SPIDER done key=奶酪 prio=fg run=303ms slot=86 result=ok
+11-10 10:37:48.837 31578 31885 I M3CatVod: SPIDER queue key=视界 prio=fg fg=1 bg=1 running=3
+11-10 10:37:48.838 31578 31578 I flutter : AGG search sid=1 src=奶酪(🧀奶酪┃秒播) kw=黑色五叶草 第二季 ver=497e334e dur=311ms status=empty n=0
+11-10 10:37:48.948 31578  1311 I M3CatVod: SPIDER done key=视界 prio=fg run=110ms slot=88 result=ok
+11-10 10:37:48.948 31578 31885 I M3CatVod: SPIDER queue key=Dm84 prio=fg fg=1 bg=1 running=3
+11-10 10:37:48.950 31578 31578 I flutter : AGG search sid=1 src=视界(🌸茉莉┃多线) kw=黑色五叶草 第二季 ver=497e334e dur=423ms status=hasResults n=2
+11-10 10:37:48.981 31578  1306 I M3CatVod: SPIDER done key=玩偶 prio=fg run=444ms slot=87 result=ok
+11-10 10:37:48.981 31578 31578 I flutter : AGG search sid=1 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=黑色五叶草 第二季 ver=497e334e dur=454ms status=hasResults n=1
+11-10 10:37:49.096 31578  1303 I M3CatVod: SPIDER done key=海绵 prio=fg run=560ms slot=85 result=ok
+11-10 10:37:49.096 31578 31578 I flutter : AGG search sid=1 src=海绵(🐬海绵┃不卡) kw=黑色五叶草 第二季 ver=497e334e dur=569ms status=empty n=0
+11-10 10:37:49.417 31578  1318 I M3CatVod: SPIDER done key=玩偶 prio=bg run=436ms slot=90 result=ok
+11-10 10:37:49.418 31578 31871 I M3CatVod: SPIDER queue key=玩偶 prio=bg fg=0 bg=1 running=2
+11-10 10:37:49.457 31578  1312 I M3CatVod: SPIDER done key=Dm84 prio=fg run=508ms slot=89 result=ok
+11-10 10:37:49.459 31578 31578 I flutter : AGG search sid=1 src=Dm84(🚌巴士┃动漫) kw=黑色五叶草 第二季 ver=497e334e dur=932ms status=hasResults n=1
+11-10 10:37:49.899 31578  1326 I M3CatVod: SPIDER done key=玩偶 prio=bg run=481ms slot=91 result=ok
+11-10 10:37:49.899 31578 31871 I M3CatVod: SPIDER queue key=玩偶 prio=bg fg=0 bg=1 running=1
+11-10 10:37:49.900 31578  1328 I M3CatVod: SPIDER done key=玩偶 prio=bg run=0ms slot=92 result=error:ArrayIndexOutOfBoundsException
+11-10 10:37:50.204 31578 31871 I M3CatVod: SPIDER queue key=MDrive prio=bg fg=0 bg=1 running=1
+11-10 10:37:50.209 31578  1330 I M3CatVod: SPIDER done key=MDrive prio=bg run=4ms slot=93 result=ok
+11-10 10:37:50.511 31578 31871 I M3CatVod: SPIDER queue key=荐片 prio=bg fg=0 bg=1 running=1
+11-10 10:37:50.516 31578  1332 I M3CatVod: SPIDER done key=荐片 prio=bg run=4ms slot=94 result=ok
+11-10 10:37:50.517 31578 31871 I M3CatVod: SPIDER queue key=荐片 prio=bg fg=0 bg=1 running=1
+11-10 10:37:50.653 31578  1333 I M3CatVod: SPIDER done key=荐片 prio=bg run=135ms slot=95 result=error:JsonSyntaxException
+11-10 10:37:50.657 31578 31871 I M3CatVod: SPIDER queue key=新6V prio=bg fg=0 bg=1 running=1
+11-10 10:37:52.032 31578  1405 I M3CatVod: SPIDER done key=新6V prio=bg run=1375ms slot=96 result=ok
+11-10 10:37:52.033 31578 31871 I M3CatVod: SPIDER queue key=新6V prio=bg fg=0 bg=1 running=1
+11-10 10:37:52.730 31578  1414 I M3CatVod: SPIDER done key=新6V prio=bg run=696ms slot=97 result=ok
+11-10 10:37:52.731 31578 31871 I M3CatVod: SPIDER queue key=新6V prio=bg fg=0 bg=1 running=1
+11-10 10:37:53.250 31578  1429 I M3CatVod: SPIDER done key=新6V prio=bg run=519ms slot=98 result=error:ArrayIndexOutOfBoundsException
+11-10 10:37:53.250 31578 31871 I M3CatVod: SPIDER queue key=新6V prio=bg fg=0 bg=1 running=1
+11-10 10:37:53.532 31578  1431 I M3CatVod: SPIDER done key=新6V prio=bg run=281ms slot=99 result=ok
+11-10 10:37:53.532 31578 31871 I M3CatVod: SPIDER queue key=新6V prio=bg fg=0 bg=1 running=1
+11-10 10:37:53.534 31578  1433 I M3CatVod: SPIDER done key=新6V prio=bg run=1ms slot=100 result=ok
+11-10 10:37:53.535 31578 31871 I M3CatVod: SPIDER queue key=热播 prio=bg fg=0 bg=1 running=1
+11-10 10:37:53.538 31578  1434 I M3CatVod: SPIDER done key=热播 prio=bg run=2ms slot=101 result=ok
+11-10 10:37:53.668 31578 31871 I M3CatVod: SPIDER queue key=虎牙js prio=bg fg=0 bg=1 running=1
+11-10 10:37:53.670 31578  1438 I M3CatVod: SPIDER done key=虎牙js prio=bg run=2ms slot=102 result=ok
+11-10 10:37:53.680 31578 31871 I M3CatVod: SPIDER queue key=虎牙js prio=bg fg=0 bg=1 running=1
+11-10 10:37:53.681 31578  1439 I M3CatVod: SPIDER done key=虎牙js prio=bg run=0ms slot=103 result=ok
+11-10 10:37:53.693 31578 31871 I M3CatVod: SPIDER queue key=抠搜 prio=bg fg=0 bg=1 running=1
+11-10 10:37:53.693 31578  1440 I M3CatVod: SPIDER done key=抠搜 prio=bg run=0ms slot=104 result=ok
+11-10 10:37:53.696 31578 31871 I M3CatVod: SPIDER queue key=AiDj prio=bg fg=0 bg=1 running=1
+11-10 10:37:54.452 31578  1441 I M3CatVod: SPIDER done key=AiDj prio=bg run=755ms slot=105 result=ok
+11-10 10:37:54.461 31578 31871 I M3CatVod: SPIDER queue key=AiDj prio=bg fg=0 bg=1 running=1
+11-10 10:37:54.843 31578  1449 I M3CatVod: SPIDER done key=AiDj prio=bg run=381ms slot=106 result=ok
+11-10 10:37:54.847 31578 31871 I M3CatVod: SPIDER queue key=AiDj prio=bg fg=0 bg=1 running=1
+11-10 10:37:54.932 31578  1451 I M3CatVod: SPIDER done key=AiDj prio=bg run=85ms slot=107 result=error:Exception
+11-10 10:37:54.933 31578 31871 I M3CatVod: SPIDER queue key=AiDj prio=bg fg=0 bg=1 running=1
+11-10 10:37:55.225 31578  1452 I M3CatVod: SPIDER done key=AiDj prio=bg run=292ms slot=108 result=ok
+11-10 10:37:55.226 31578 31871 I M3CatVod: SPIDER queue key=AiDj prio=bg fg=0 bg=1 running=1
+11-10 10:37:55.233 31578  1459 I M3CatVod: SPIDER done key=AiDj prio=bg run=7ms slot=109 result=ok
+11-10 10:37:55.235 31578 31871 I M3CatVod: SPIDER queue key=瓜子 prio=bg fg=0 bg=1 running=1
+11-10 10:37:55.236 31578  1461 I M3CatVod: SPIDER done key=瓜子 prio=bg run=1ms slot=110 result=ok
+11-10 10:37:55.237 31578 31871 I M3CatVod: SPIDER queue key=瓜子 prio=bg fg=0 bg=1 running=1
+11-10 10:37:55.239 31578  1462 I M3CatVod: SPIDER done key=瓜子 prio=bg run=2ms slot=111 result=ok
+11-10 10:37:55.538 31578 31871 I M3CatVod: SPIDER queue key=小学课堂 prio=bg fg=0 bg=1 running=1
+11-10 10:37:55.540 31578  1463 I M3CatVod: SPIDER done key=小学课堂 prio=bg run=1ms slot=112 result=ok
+11-10 10:37:55.711 31578 31871 I M3CatVod: SPIDER queue key=初中课堂 prio=bg fg=0 bg=1 running=1
+11-10 10:37:55.712 31578  1465 I M3CatVod: SPIDER done key=初中课堂 prio=bg run=1ms slot=113 result=ok
+11-10 10:37:57.173 31578  1302 I M3CatVod: SPIDER done key=光影 prio=fg run=8637ms slot=84 result=ok
+11-10 10:37:57.174 31578 31578 I flutter : AGG search sid=1 src=光影(🌞光影┃不卡) kw=黑色五叶草 第二季 ver=497e334e dur=8647ms status=empty n=0
+11-10 10:37:57.174 31578 31578 I flutter : AGG summary sid=1 kw=黑色五叶草 第二季 ver=497e334e src=8 hit=3 empty=3 timeout=0 fail=0 busy=0 isolated=2 auth=0 n=4 ms=8647

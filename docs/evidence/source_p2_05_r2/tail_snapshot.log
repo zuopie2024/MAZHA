@@ -1,0 +1,3 @@
+﻿11-10 10:46:23.534  8312  8362 I M3CatVod: fallback spider jar ready (685819 bytes)
+11-10 10:46:24.664  8312  8519 I M3CatVod: spider jar ready: url=https://xiuxiu-pro-new.meitudata.com/posters/937f5abf1c7c4ff2f170d835c5c46c21.jpg md5=9d5f341aa5f3353b50cc3bc16b4f3e8a actual=9d5f341aa5f3353b50cc3bc16b4f3e8a size=1411181 bytes
+11-10 10:46:24.665  8312  8519 I M3CatVod: SPIDER snapshot fg=0 bg=0 running=0 running_bg=0 bg_limit=1 keys=[] abandoned=[] bg_cancelled=false

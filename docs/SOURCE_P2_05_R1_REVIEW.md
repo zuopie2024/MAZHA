@@ -251,3 +251,20 @@
 | `dm84_detail.png` | 巴士来源详情页 |
 | `dm84_player.png` | 播放画面（线路1，mp4 206，已起播） |
 | `tools/build_r1_evidence.py` | 从原始日志生成 `dm84_evidence.csv` 与 `rounds_performance.csv` / `perf_split.txt` |
+
+---
+
+## 8. 统计口径更正（SOURCE-P2-05-R2 追加，原文保留）
+
+P2-05-R2 复核原始证据后确认：§2 里「总尝试 10 次 / 命中 2 / 超时 7 / 空 2」把两个分母混写了。
+
+| 口径 | 尝试次数 | 命中 | 超时 | 空结果 | 命中率 |
+| --- | --- | --- | --- | --- | --- |
+| 归档证据（`dm84_evidence.csv` + `dm84_keywords.log` + `dm84_detail.log`） | 10（sid=16,17,18,19,20,21,22,24,25,26） | 2 | 6 | 2 | 20.0% |
+| 含未归档 sid=23（黑色五叶草 第二季，`dur=9001ms status=timeout`，只出现在当轮控制台输出） | 11 | 2 | 7 | 2 | 18.2% |
+
+- 无重复记录：每个 sid 只有一条 `AGG summary` 与一条 `src=Dm84` 记录。
+- 不是"一次测试产生多个状态"：sid=23 是另一轮，只是那轮没有把 logcat 落成分块文件。
+- 结论不变：Dm84 仍判 **C**（有搜索结果能力但不稳，命中率约 20%）。
+
+复核脚本与输出：`docs/evidence/source_p2_05_r2/tools/recheck_dm84_stats.py`、`docs/evidence/source_p2_05_r2/dm84_stats_recheck.txt`。

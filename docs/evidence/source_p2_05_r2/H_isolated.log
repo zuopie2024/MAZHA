@@ -1,0 +1,31 @@
+﻿11-10 10:45:04.907 31578 31578 I flutter : AGG request sid=9 src=玩偶 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 10:45:04.907 31578 31578 I flutter : AGG request sid=9 src=光影 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 10:45:04.907 31578 31578 I flutter : AGG request sid=9 src=海绵 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 10:45:04.907 31578 31578 I flutter : AGG request sid=9 src=奶酪 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 10:45:04.907 31578 31578 I flutter : AGG request sid=9 src=视界 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 10:45:04.907 31578 31578 I flutter : AGG request sid=9 src=Dm84 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 10:45:04.911 31578 31804 I M3CatVod: SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=0
+11-10 10:45:04.911 31578 31885 I M3CatVod: SPIDER queue key=光影 prio=fg fg=1 bg=0 running=1
+11-10 10:45:04.912 31578 31645 I M3CatVod: SPIDER queue key=海绵 prio=fg fg=1 bg=0 running=2
+11-10 10:45:04.912 31578  7474 I M3CatVod: SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-164
+11-10 10:45:04.912 31578 32084 I M3CatVod: SPIDER queue key=奶酪 prio=fg fg=1 bg=0 running=3
+11-10 10:45:04.912 31578  7476 I M3CatVod: SPIDER start key=海绵 prio=fg wait=0ms thread=spider-海绵-166
+11-10 10:45:04.912 31578  7477 I M3CatVod: SPIDER start key=奶酪 prio=fg wait=0ms thread=spider-奶酪-167
+11-10 10:45:04.913 31578  7475 I M3CatVod: SPIDER start key=光影 prio=fg wait=2ms thread=spider-光影-165
+11-10 10:45:05.344 31578  7474 I M3CatVod: SPIDER done key=玩偶 prio=fg run=432ms slot=164 result=ok
+11-10 10:45:05.345 31578 31804 I M3CatVod: SPIDER queue key=视界 prio=fg fg=1 bg=0 running=3
+11-10 10:45:05.345 31578 31578 I flutter : AGG search sid=9 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=救下蛟龙我坐拥整片大海 ver=497e334e dur=438ms status=hasResults n=1
+11-10 10:45:05.346 31578  7492 I M3CatVod: SPIDER start key=视界 prio=fg wait=1ms thread=spider-视界-168
+11-10 10:45:05.478 31578  7492 I M3CatVod: SPIDER done key=视界 prio=fg run=132ms slot=168 result=ok
+11-10 10:45:05.479 31578 31804 I M3CatVod: SPIDER queue key=Dm84 prio=fg fg=1 bg=0 running=3
+11-10 10:45:05.479 31578 31578 I flutter : AGG search sid=9 src=视界(🌸茉莉┃多线) kw=救下蛟龙我坐拥整片大海 ver=497e334e dur=572ms status=empty n=0
+11-10 10:45:05.480 31578  7494 I M3CatVod: SPIDER start key=Dm84 prio=fg wait=1ms thread=spider-Dm84-169
+11-10 10:45:05.498 31578  7476 I M3CatVod: SPIDER done key=海绵 prio=fg run=585ms slot=166 result=ok
+11-10 10:45:05.498 31578 31578 I flutter : AGG search sid=9 src=海绵(🐬海绵┃不卡) kw=救下蛟龙我坐拥整片大海 ver=497e334e dur=590ms status=empty n=0
+11-10 10:45:05.570 31578  7477 I M3CatVod: SPIDER done key=奶酪 prio=fg run=658ms slot=167 result=ok
+11-10 10:45:05.571 31578 31578 I flutter : AGG search sid=9 src=奶酪(🧀奶酪┃秒播) kw=救下蛟龙我坐拥整片大海 ver=497e334e dur=663ms status=empty n=0
+11-10 10:45:06.231 31578  7494 I M3CatVod: SPIDER done key=Dm84 prio=fg run=751ms slot=169 result=ok
+11-10 10:45:06.232 31578 31578 I flutter : AGG search sid=9 src=Dm84(🚌巴士┃动漫) kw=救下蛟龙我坐拥整片大海 ver=497e334e dur=1325ms status=empty n=0
+11-10 10:45:07.407 31578  7475 I M3CatVod: SPIDER done key=光影 prio=fg run=2494ms slot=165 result=ok
+11-10 10:45:07.410 31578 31578 I flutter : AGG search sid=9 src=光影(🌞光影┃不卡) kw=救下蛟龙我坐拥整片大海 ver=497e334e dur=2502ms status=hasResults n=1
+11-10 10:45:07.410 31578 31578 I flutter : AGG summary sid=9 kw=救下蛟龙我坐拥整片大海 ver=497e334e src=8 hit=2 empty=4 timeout=0 fail=0 busy=0 isolated=2 auth=0 n=2 ms=2502

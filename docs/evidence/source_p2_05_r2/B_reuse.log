@@ -1,0 +1,31 @@
+﻿11-10 10:41:00.005 31578 31578 I flutter : AGG request sid=6 src=玩偶 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 10:41:00.005 31578 31578 I flutter : AGG request sid=6 src=光影 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 10:41:00.005 31578 31578 I flutter : AGG request sid=6 src=海绵 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 10:41:00.005 31578 31578 I flutter : AGG request sid=6 src=奶酪 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 10:41:00.005 31578 31578 I flutter : AGG request sid=6 src=视界 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 10:41:00.005 31578 31578 I flutter : AGG request sid=6 src=Dm84 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 10:41:00.010 31578 31645 I M3CatVod: SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=0
+11-10 10:41:00.010 31578 31804 I M3CatVod: SPIDER queue key=光影 prio=fg fg=1 bg=0 running=1
+11-10 10:41:00.011 31578 31885 I M3CatVod: SPIDER queue key=海绵 prio=fg fg=1 bg=0 running=2
+11-10 10:41:00.011 31578  4814 I M3CatVod: SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-137
+11-10 10:41:00.011 31578  4815 I M3CatVod: SPIDER start key=光影 prio=fg wait=1ms thread=spider-光影-138
+11-10 10:41:00.012 31578 32084 I M3CatVod: SPIDER queue key=奶酪 prio=fg fg=1 bg=0 running=3
+11-10 10:41:00.012 31578  4816 I M3CatVod: SPIDER start key=海绵 prio=fg wait=1ms thread=spider-海绵-139
+11-10 10:41:00.013 31578  4819 I M3CatVod: SPIDER start key=奶酪 prio=fg wait=1ms thread=spider-奶酪-140
+11-10 10:41:00.291 31578  4819 I M3CatVod: SPIDER done key=奶酪 prio=fg run=278ms slot=140 result=ok
+11-10 10:41:00.292 31578 32084 I M3CatVod: SPIDER queue key=视界 prio=fg fg=1 bg=0 running=3
+11-10 10:41:00.292 31578 31578 I flutter : AGG search sid=6 src=奶酪(🧀奶酪┃秒播) kw=黑色五叶草 第二季 ver=497e334e dur=287ms status=empty n=0
+11-10 10:41:00.293 31578  4823 I M3CatVod: SPIDER start key=视界 prio=fg wait=1ms thread=spider-视界-141
+11-10 10:41:00.400 31578  4823 I M3CatVod: SPIDER done key=视界 prio=fg run=107ms slot=141 result=ok
+11-10 10:41:00.401 31578 32084 I M3CatVod: SPIDER queue key=Dm84 prio=fg fg=1 bg=0 running=3
+11-10 10:41:00.401 31578 31578 I flutter : AGG search sid=6 src=视界(🌸茉莉┃多线) kw=黑色五叶草 第二季 ver=497e334e dur=396ms status=hasResults n=1
+11-10 10:41:00.402 31578  4832 I M3CatVod: SPIDER start key=Dm84 prio=fg wait=1ms thread=spider-Dm84-142
+11-10 10:41:00.449 31578  4816 I M3CatVod: SPIDER done key=海绵 prio=fg run=437ms slot=139 result=ok
+11-10 10:41:00.450 31578 31578 I flutter : AGG search sid=6 src=海绵(🐬海绵┃不卡) kw=黑色五叶草 第二季 ver=497e334e dur=445ms status=empty n=0
+11-10 10:41:00.668 31578  4814 I M3CatVod: SPIDER done key=玩偶 prio=fg run=657ms slot=137 result=ok
+11-10 10:41:00.669 31578 31578 I flutter : AGG search sid=6 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=黑色五叶草 第二季 ver=497e334e dur=664ms status=hasResults n=1
+11-10 10:41:00.905 31578  4832 I M3CatVod: SPIDER done key=Dm84 prio=fg run=503ms slot=142 result=ok
+11-10 10:41:00.906 31578 31578 I flutter : AGG search sid=6 src=Dm84(🚌巴士┃动漫) kw=黑色五叶草 第二季 ver=497e334e dur=901ms status=hasResults n=1
+11-10 10:41:01.962 31578  4815 I M3CatVod: SPIDER done key=光影 prio=fg run=1951ms slot=138 result=ok
+11-10 10:41:01.962 31578 31578 I flutter : AGG search sid=6 src=光影(🌞光影┃不卡) kw=黑色五叶草 第二季 ver=497e334e dur=1957ms status=empty n=0
+11-10 10:41:01.962 31578 31578 I flutter : AGG summary sid=6 kw=黑色五叶草 第二季 ver=497e334e src=8 hit=3 empty=3 timeout=0 fail=0 busy=0 isolated=2 auth=0 n=3 ms=1957

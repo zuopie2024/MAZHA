@@ -1,0 +1,55 @@
+sid,source,label,dur_ms,status,count,keyword,log
+2,玩偶,"👽玩偶哥哥┃4K弹幕",446,hasResults,1,"黑色五叶草 第二季",A_try1.log
+2,奶酪,"🧀奶酪┃秒播",566,empty,0,"黑色五叶草 第二季",A_try1.log
+2,海绵,"🐬海绵┃不卡",663,empty,0,"黑色五叶草 第二季",A_try1.log
+2,Dm84,"🚌巴士┃动漫",1068,hasResults,1,"黑色五叶草 第二季",A_try1.log
+2,光影,"🌞光影┃不卡",2243,empty,0,"黑色五叶草 第二季",A_try1.log
+2,视界,"🌸茉莉┃多线",9001,timeout,0,"黑色五叶草 第二季",A_try1.log
+3,奶酪,"🧀奶酪┃秒播",293,empty,0,"黑色五叶草 第二季",A_try1.log
+3,视界,"🌸茉莉┃多线",294,busy,0,"黑色五叶草 第二季",A_try1.log
+3,海绵,"🐬海绵┃不卡",404,empty,0,"黑色五叶草 第二季",A_try1.log
+3,玩偶,"👽玩偶哥哥┃4K弹幕",416,hasResults,1,"黑色五叶草 第二季",A_try1.log
+3,Dm84,"🚌巴士┃动漫",819,hasResults,1,"黑色五叶草 第二季",A_try1.log
+3,光影,"🌞光影┃不卡",1961,empty,0,"黑色五叶草 第二季",A_try1.log
+4,奶酪,"🧀奶酪┃秒播",322,empty,0,"黑色五叶草 第二季",A_try2.log
+4,视界,"🌸茉莉┃多线",421,hasResults,2,"黑色五叶草 第二季",A_try2.log
+4,玩偶,"👽玩偶哥哥┃4K弹幕",453,hasResults,1,"黑色五叶草 第二季",A_try2.log
+4,海绵,"🐬海绵┃不卡",575,empty,0,"黑色五叶草 第二季",A_try2.log
+4,Dm84,"🚌巴士┃动漫",927,hasResults,1,"黑色五叶草 第二季",A_try2.log
+4,光影,"🌞光影┃不卡",1991,empty,0,"黑色五叶草 第二季",A_try2.log
+5,奶酪,"🧀奶酪┃秒播",277,empty,0,"黑色五叶草 第二季",A_try3.log
+5,视界,"🌸茉莉┃多线",389,hasResults,2,"黑色五叶草 第二季",A_try3.log
+5,海绵,"🐬海绵┃不卡",392,empty,0,"黑色五叶草 第二季",A_try3.log
+5,玩偶,"👽玩偶哥哥┃4K弹幕",513,hasResults,1,"黑色五叶草 第二季",A_try3.log
+5,Dm84,"🚌巴士┃动漫",916,hasResults,1,"黑色五叶草 第二季",A_try3.log
+5,光影,"🌞光影┃不卡",1949,empty,0,"黑色五叶草 第二季",A_try3.log
+6,奶酪,"🧀奶酪┃秒播",287,empty,0,"黑色五叶草 第二季",B_reuse.log
+6,视界,"🌸茉莉┃多线",396,hasResults,1,"黑色五叶草 第二季",B_reuse.log
+6,海绵,"🐬海绵┃不卡",445,empty,0,"黑色五叶草 第二季",B_reuse.log
+6,玩偶,"👽玩偶哥哥┃4K弹幕",664,hasResults,1,"黑色五叶草 第二季",B_reuse.log
+6,Dm84,"🚌巴士┃动漫",901,hasResults,1,"黑色五叶草 第二季",B_reuse.log
+6,光影,"🌞光影┃不卡",1957,empty,0,"黑色五叶草 第二季",B_reuse.log
+7,奶酪,"🧀奶酪┃秒播",326,empty,0,"救下蛟龙我坐拥整片大海",F_rapid_switch.log
+7,视界,"🌸茉莉┃多线",430,hasResults,1,"救下蛟龙我坐拥整片大海",F_rapid_switch.log
+7,海绵,"🐬海绵┃不卡",446,empty,0,"救下蛟龙我坐拥整片大海",F_rapid_switch.log
+7,玩偶,"👽玩偶哥哥┃4K弹幕",541,hasResults,1,"救下蛟龙我坐拥整片大海",F_rapid_switch.log
+7,Dm84,"🚌巴士┃动漫",991,empty,0,"救下蛟龙我坐拥整片大海",F_rapid_switch.log
+7,光影,"🌞光影┃不卡",2358,hasResults,1,"救下蛟龙我坐拥整片大海",F_rapid_switch.log
+8,奶酪,"🧀奶酪┃秒播",382,empty,0,"救下蛟龙我坐拥整片大海",F_rapid_switch.log
+8,视界,"🌸茉莉┃多线",480,hasResults,1,"救下蛟龙我坐拥整片大海",F_rapid_switch.log
+8,玩偶,"👽玩偶哥哥┃4K弹幕",480,hasResults,1,"救下蛟龙我坐拥整片大海",F_rapid_switch.log
+8,海绵,"🐬海绵┃不卡",489,empty,0,"救下蛟龙我坐拥整片大海",F_rapid_switch.log
+8,Dm84,"🚌巴士┃动漫",974,empty,0,"救下蛟龙我坐拥整片大海",F_rapid_switch.log
+8,光影,"🌞光影┃不卡",2267,hasResults,1,"救下蛟龙我坐拥整片大海",F_rapid_switch.log
+9,玩偶,"👽玩偶哥哥┃4K弹幕",438,hasResults,1,"救下蛟龙我坐拥整片大海",H_isolated.log
+9,视界,"🌸茉莉┃多线",572,empty,0,"救下蛟龙我坐拥整片大海",H_isolated.log
+9,海绵,"🐬海绵┃不卡",590,empty,0,"救下蛟龙我坐拥整片大海",H_isolated.log
+9,奶酪,"🧀奶酪┃秒播",663,empty,0,"救下蛟龙我坐拥整片大海",H_isolated.log
+9,Dm84,"🚌巴士┃动漫",1325,empty,0,"救下蛟龙我坐拥整片大海",H_isolated.log
+9,光影,"🌞光影┃不卡",2502,hasResults,1,"救下蛟龙我坐拥整片大海",H_isolated.log
+1,奶酪,"🧀奶酪┃秒播",311,empty,0,"黑色五叶草 第二季",step_A1_search1.log
+1,视界,"🌸茉莉┃多线",423,hasResults,2,"黑色五叶草 第二季",step_A1_search1.log
+1,玩偶,"👽玩偶哥哥┃4K弹幕",454,hasResults,1,"黑色五叶草 第二季",step_A1_search1.log
+1,海绵,"🐬海绵┃不卡",569,empty,0,"黑色五叶草 第二季",step_A1_search1.log
+1,Dm84,"🚌巴士┃动漫",932,hasResults,1,"黑色五叶草 第二季",step_A1_search1.log
+1,光影,"🌞光影┃不卡",8647,empty,0,"黑色五叶草 第二季",step_A1_search1.log
