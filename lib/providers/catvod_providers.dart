@@ -246,6 +246,16 @@ const Set<String> kAggregateFirstBatch = {
   'dr_兔小贝',
 };
 
+/// 质量隔离名单（SOURCE-P2-05-R1 结论）。
+///
+/// 这两站在 P2-04 探针里是 E1 级确定性异常（新6V `ArrayIndexOutOfBoundsException`、
+/// AiDj「搜索空响应」），继续让它们参与普通聚合只会污染结果与耗时。**配置层白名单保持不变**
+/// —— 用户仍可手动进入这些源，只是不再进聚合。
+const Map<String, String> kAggregateQualityIsolated = {
+  '新6V': 'E1 异常：搜索 ArrayIndexOutOfBoundsException',
+  'AiDj': 'E1 异常：搜索空响应（deviceId/installId）',
+};
+
 /// 参与聚合的站源描述（只含 `searchable=1` 且在本批白名单里的）。
 final aggregateSourcesProvider = Provider<List<SourceDescriptor>>((ref) {
   final sites = ref.watch(searchableSitesProvider);
@@ -255,6 +265,7 @@ final aggregateSourcesProvider = Provider<List<SourceDescriptor>>((ref) {
         SourceDescriptor(
           site: site,
           requiresLogin: (site.ext ?? '').contains('Cloud-drive'),
+          isolatedReason: kAggregateQualityIsolated[site.key],
         ),
   ];
 });

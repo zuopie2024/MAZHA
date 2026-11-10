@@ -20,6 +20,16 @@ enum SourceSearchStatus {
 
   /// 站点自己要求登录/授权（网盘类），不是协调器故障。
   needsAuth,
+
+  /// 同源上一次调用还没真正结束（Java 侧 abandoned 占用），本次请求被立即拒绝。
+  ///
+  /// 与 [timeout]/[failed] 区分开：这不是"没搜到"，也不是普通异常。
+  busy,
+
+  /// 质量隔离：配置里仍启用，但按 P2-05-R1 的质量结论**不参与**普通聚合搜索。
+  ///
+  /// 与 [notParticipating] 区分开：未参与是"没进本批"，质量隔离是"被明确排除"。
+  qualityIsolated,
 }
 
 /// 单个站源的搜索状态快照。
@@ -132,6 +142,12 @@ class SearchSession {
     if (count(SourceSearchStatus.needsAuth) > 0) {
       parts.add('${count(SourceSearchStatus.needsAuth)} 需授权');
     }
+    if (count(SourceSearchStatus.busy) > 0) {
+      parts.add('${count(SourceSearchStatus.busy)} 源忙');
+    }
+    if (count(SourceSearchStatus.qualityIsolated) > 0) {
+      parts.add('${count(SourceSearchStatus.qualityIsolated)} 质量隔离');
+    }
     if (count(SourceSearchStatus.notParticipating) > 0) {
       parts.add('${count(SourceSearchStatus.notParticipating)} 未参与');
     }
@@ -163,10 +179,21 @@ class SearchGroup {
 /// 参与聚合搜索的站源描述。带上原始 [TvBoxSite]，结果才能自证来源。
 @immutable
 class SourceDescriptor {
-  const SourceDescriptor({required this.site, required this.requiresLogin});
+  const SourceDescriptor({
+    required this.site,
+    required this.requiresLogin,
+    this.isolatedReason,
+  });
 
   final TvBoxSite site;
   final bool requiresLogin;
+
+  /// 非空表示"质量隔离"：配置里启用、但不参与普通聚合搜索。
+  ///
+  /// 白名单（配置层）与质量准入（质量层）是两件事，这里只表达质量层结论。
+  final String? isolatedReason;
+
+  bool get isolated => isolatedReason != null;
 
   String get key => site.key;
   String get name => site.name;
@@ -290,7 +317,10 @@ class AggregateSearchCoordinator {
         d.key: SourceSearchState(
           sourceKey: d.key,
           sourceName: d.name,
-          status: SourceSearchStatus.searching,
+          status: d.isolated
+              ? SourceSearchStatus.qualityIsolated
+              : SourceSearchStatus.searching,
+          errorType: d.isolatedReason ?? '',
         ),
     };
     final hits = <AggregateHit>[];
@@ -341,7 +371,9 @@ class AggregateSearchCoordinator {
       unawaited(controller.close());
     });
 
-    final queue = Queue<SourceDescriptor>.of(sources);
+    final queue = Queue<SourceDescriptor>.of(
+      sources.where((d) => !d.isolated),
+    );
     Future<void> worker() async {
       while (queue.isNotEmpty) {
         if (!alive() || budgetExpired) {
@@ -349,6 +381,10 @@ class AggregateSearchCoordinator {
         }
         final d = queue.removeFirst();
         final t0 = watch.elapsedMilliseconds;
+        _log(
+          'AGG request sid=$sessionId src=${d.key} kw=${_clip(keyword)} '
+          'budget_ms=${perSourceTimeout.inMilliseconds}',
+        );
         try {
           final vods = await search(d.key, keyword).timeout(perSourceTimeout);
           if (!alive()) {
@@ -382,6 +418,11 @@ class AggregateSearchCoordinator {
           if (!alive()) {
             return;
           }
+          final waited = watch.elapsedMilliseconds - t0;
+          _log(
+            'AGG fg_wait sid=$sessionId src=${d.key} waited=${waited}ms '
+            'budget_ms=${perSourceTimeout.inMilliseconds} result=timeout',
+          );
           states[d.key] = states[d.key]!.copyWith(
             status: SourceSearchStatus.timeout,
             durationMs: watch.elapsedMilliseconds - t0,
@@ -390,9 +431,10 @@ class AggregateSearchCoordinator {
           if (!alive()) {
             return;
           }
+          final busy = _isBusyError(error);
           states[d.key] = states[d.key]!.copyWith(
-            status: SourceSearchStatus.failed,
-            errorType: error.runtimeType.toString(),
+            status: busy ? SourceSearchStatus.busy : SourceSearchStatus.failed,
+            errorType: busy ? 'SourceBusy' : error.runtimeType.toString(),
             durationMs: watch.elapsedMilliseconds - t0,
           );
         }
@@ -438,6 +480,8 @@ class AggregateSearchCoordinator {
         'empty=${s.where((x) => x.status == SourceSearchStatus.empty).length} '
         'timeout=${s.where((x) => x.status == SourceSearchStatus.timeout).length} '
         'fail=${s.where((x) => x.status == SourceSearchStatus.failed).length} '
+        'busy=${s.where((x) => x.status == SourceSearchStatus.busy).length} '
+        'isolated=${s.where((x) => x.status == SourceSearchStatus.qualityIsolated).length} '
         'auth=${s.where((x) => x.status == SourceSearchStatus.needsAuth).length} '
         'n=${hits.length} ms=${watch.elapsedMilliseconds}',
       );
@@ -450,4 +494,10 @@ class AggregateSearchCoordinator {
 
   static String _clip(String value) =>
       value.length <= 40 ? value : '${value.substring(0, 40)}…';
+
+  /// 是否为"源站忙"（Java 调度器在 abandoned 同 key 上直接拒绝的新请求）。
+  ///
+  /// 原生侧抛的是 `IllegalStateException`/`PlatformException`，消息以
+  /// `源站忙：上一次请求仍在执行` 开头（见 `SpiderTaskScheduler.BUSY_MESSAGE`）。
+  static bool _isBusyError(Object error) => error.toString().contains('源站忙');
 }

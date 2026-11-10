@@ -276,11 +276,18 @@ class _SearchViewState extends ConsumerState<SearchView> {
       final failed = session
           .count(SourceSearchStatus.timeout) +
           session.count(SourceSearchStatus.failed);
+      final busy = session.count(SourceSearchStatus.busy);
+      final isolated = session.count(SourceSearchStatus.qualityIsolated);
+      final notes = <String>[
+        if (failed > 0) '$failed 个源超时或失败',
+        if (busy > 0) '$busy 个源正忙（上一次请求还没结束）',
+        if (isolated > 0) '$isolated 个源因质量问题未参与本次搜索',
+      ];
       return NullStatus(
         label: '没有结果',
-        description: failed > 0
-            ? '「$keyword」没有命中；其中 $failed 个源超时或失败，不代表这些源没有这部片'
-            : '「$keyword」在参与聚合的 ${session.sources.length} 个源都没搜到，换个词再试',
+        description: notes.isEmpty
+            ? '「$keyword」在参与聚合的 ${session.sources.length - isolated} 个源都没搜到，换个词再试'
+            : '「$keyword」没有命中；其中 ${notes.join('，')}，不代表这些源没有这部片',
       );
     }
     // 上面一排「有结果的源」分类签，下面海报墙（保持原有视觉结构）

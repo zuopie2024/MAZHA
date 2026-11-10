@@ -22,6 +22,9 @@ public final class SpiderTaskSchedulerSelfTest {
         parallelAcrossKeys();
         cancelBackgroundDropsQueue();
         yieldWhenForegroundWaiting();
+        busyAfterAbandoned();
+        queuedSameKeyDroppedOnAbandon();
+        abandonedClearedAfterFinish();
         System.out.println("all " + passed + " assertions passed");
     }
 
@@ -114,19 +117,23 @@ public final class SpiderTaskSchedulerSelfTest {
         check(System.currentTimeMillis() - start < 3000, "超时没有把调用方拖住");
 
         CountDownLatch secondRan = new CountDownLatch(1);
-        Thread second = new Thread(() -> silent(() -> {
+        boolean secondBusy = false;
+        long t1 = System.currentTimeMillis();
+        try {
+            // SOURCE-P2-05-R2：超时后同 key 的调用不再排队等旧任务，而是立即 busy。
             scheduler.call("slow", true, () -> {
                 secondRan.countDown();
                 return "second";
             }, 5);
-        }));
-        second.start();
-        Thread.sleep(300);
-        check(secondRan.getCount() == 1, "前一任务未结束时，同站第二个调用不得开始");
+        } catch (SpiderTaskScheduler.BusyException expected) {
+            secondBusy = true;
+        }
+        check(secondBusy, "旧任务占用期间，同站调用立即得到 busy");
+        check(System.currentTimeMillis() - t1 < 300, "busy 没有排队等待旧任务");
+        check(secondRan.getCount() == 1, "被拒绝的调用没有执行");
 
         release.countDown();
-        second.join(4000);
-        check(secondRan.getCount() == 0, "前一任务结束后，第二个调用才开始");
+        Thread.sleep(300);
         check(log.stream().anyMatch(l -> l.contains("orphan=1")), "超时任务被标记 orphan=1");
     }
 
@@ -205,6 +212,99 @@ public final class SpiderTaskSchedulerSelfTest {
         running.join(3000);
         Thread.sleep(1600);
         check(!scheduler.yieldToForeground(), "前台结束 1.5s 后探针可继续");
+    }
+
+    // 7) abandoned 期间同 key 新请求立即 busy，不排队陪跑（SOURCE-P2-05-R2）
+    private static void busyAfterAbandoned() throws Exception {
+        List<String> log = Collections.synchronizedList(new ArrayList<>());
+        SpiderTaskScheduler scheduler = new SpiderTaskScheduler(4, log::add);
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch started = new CountDownLatch(1);
+
+        Thread slow = new Thread(() -> silent(() -> scheduler.call("slow", true, () -> {
+            started.countDown();
+            release.await();
+            return "slow";
+        }, 1)));
+        slow.start();
+        started.await(2, java.util.concurrent.TimeUnit.SECONDS);
+        Thread.sleep(1200); // 等旧调用 1s 预算到点、key 进入 abandoned
+
+        long t0 = System.currentTimeMillis();
+        boolean busy = false;
+        try {
+            scheduler.call("slow", true, () -> "fast", 5);
+        } catch (SpiderTaskScheduler.BusyException expected) {
+            busy = true;
+        }
+        long cost = System.currentTimeMillis() - t0;
+        check(busy, "abandoned 期间同 key 新请求抛 BusyException");
+        check(cost < 300, "busy 立即返回，实测 " + cost + "ms");
+
+        release.countDown();
+        slow.join(4000);
+        check(log.stream().anyMatch(l -> l.contains("SPIDER busy key=slow")), "日志记到 SPIDER busy");
+    }
+
+    // 8) 已排队的同 key 请求在超时发生时被丢弃为 busy，不再执行
+    private static void queuedSameKeyDroppedOnAbandon() throws Exception {
+        List<String> log = Collections.synchronizedList(new ArrayList<>());
+        SpiderTaskScheduler scheduler = new SpiderTaskScheduler(4, log::add);
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch started = new CountDownLatch(1);
+        AtomicInteger secondRan = new AtomicInteger();
+
+        Thread first = new Thread(() -> silent(() -> scheduler.call("dup", true, () -> {
+            started.countDown();
+            release.await();
+            return "first";
+        }, 1)));
+        first.start();
+        started.await(2, java.util.concurrent.TimeUnit.SECONDS);
+
+        boolean busy = false;
+        try {
+            // 同 key 第二次：此时旧任务仍在跑但还没到 1s 预算，会先入队
+            scheduler.call("dup", true, () -> {
+                secondRan.incrementAndGet();
+                return "second";
+            }, 2);
+        } catch (SpiderTaskScheduler.BusyException expected) {
+            busy = true;
+        }
+
+        check(busy, "排队中的同 key 请求在旧任务超时后被以 busy 结束");
+        check(secondRan.get() == 0, "被丢弃的请求从未执行");
+        release.countDown();
+        first.join(4000);
+    }
+
+    // 9) 旧任务真正结束后，abandoned 标记清除、同 key 可以重新执行
+    private static void abandonedClearedAfterFinish() throws Exception {
+        List<String> log = Collections.synchronizedList(new ArrayList<>());
+        SpiderTaskScheduler scheduler = new SpiderTaskScheduler(4, log::add);
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch started = new CountDownLatch(1);
+
+        Thread slow = new Thread(() -> silent(() -> scheduler.call("reuse", true, () -> {
+            started.countDown();
+            release.await();
+            return "slow";
+        }, 1)));
+        slow.start();
+        started.await(2, java.util.concurrent.TimeUnit.SECONDS);
+        Thread.sleep(1200); // 让 1s 预算到点、标记 abandoned
+        check(scheduler.snapshot().contains("abandoned=[reuse]"), "快照显示 abandoned key");
+
+        release.countDown();
+        slow.join(4000);
+        Thread.sleep(200);
+        String snapshot = scheduler.snapshot();
+        check(snapshot.contains("abandoned=[]"), "旧任务结束后 abandoned 清空：" + snapshot);
+        check(log.stream().anyMatch(l -> l.contains("SPIDER released key=reuse")), "记到 key 释放");
+
+        String value = scheduler.call("reuse", true, () -> "again", 5);
+        check("again".equals(value), "释放后同 key 可正常执行");
     }
 
     private static int indexOfFirst(List<String> log, String prefix) {

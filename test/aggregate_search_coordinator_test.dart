@@ -19,6 +19,10 @@ TvBoxSite site(String key, {String? ext}) => TvBoxSite(
 SourceDescriptor desc(String key, {bool requiresLogin = false}) =>
     SourceDescriptor(site: site(key), requiresLogin: requiresLogin);
 
+/// 质量隔离的源：配置里启用，但不参与普通聚合搜索。
+SourceDescriptor isolatedDesc(String key, {String reason = 'E1 异常'}) =>
+    SourceDescriptor(site: site(key), requiresLogin: false, isolatedReason: reason);
+
 Vod vod(String id, String name, {String year = '', String remarks = ''}) => Vod(
   vodId: id,
   vodName: name,
@@ -352,6 +356,119 @@ void main() {
         expect(lower.contains('password'), isFalse);
         expect(lower.contains('stoken'), isFalse);
       }
+    });
+  });
+
+  group('异常隔离（SOURCE-P2-05-R2）', () {
+    test('同源 abandoned 的 busy 错误映射成 busy，不是 empty/failed', () async {
+      final coordinator = AggregateSearchCoordinator(
+        search: (siteKey, keyword) async {
+          if (siteKey == 'A') {
+            throw StateError('源站忙：上一次请求仍在执行，请稍后重试');
+          }
+          return <Vod>[];
+        },
+        concurrency: 2,
+        perSourceTimeout: const Duration(seconds: 2),
+        overallBudget: const Duration(seconds: 5),
+        logger: (_) {},
+      );
+      final session = await coordinator
+          .run(
+            keyword: 'x',
+            configVersion: 'v',
+            sources: [desc('A'), desc('B')],
+          )
+          .lastWhere((s) => s.done);
+
+      final a = session.sources.firstWhere((s) => s.sourceKey == 'A');
+      final b = session.sources.firstWhere((s) => s.sourceKey == 'B');
+      expect(a.status, SourceSearchStatus.busy);
+      expect(a.errorType, 'SourceBusy');
+      expect(b.status, SourceSearchStatus.empty);
+      expect(session.statusSummary.contains('源忙'), isTrue);
+    });
+
+    test('质量隔离源不参与搜索、不发请求，状态为 qualityIsolated', () async {
+      final called = <String>[];
+      final coordinator = AggregateSearchCoordinator(
+        search: (siteKey, keyword) async {
+          called.add(siteKey);
+          return [vod('$siteKey-1', '片')];
+        },
+        concurrency: 4,
+        perSourceTimeout: const Duration(seconds: 2),
+        overallBudget: const Duration(seconds: 5),
+        logger: (_) {},
+      );
+      final session = await coordinator
+          .run(
+            keyword: 'x',
+            configVersion: 'v',
+            sources: [
+              desc('A'),
+              isolatedDesc('新6V'),
+              isolatedDesc('AiDj'),
+            ],
+          )
+          .lastWhere((s) => s.done);
+
+      expect(called, ['A']);
+      expect(session.count(SourceSearchStatus.qualityIsolated), 2);
+      expect(session.count(SourceSearchStatus.empty), 0);
+      expect(session.count(SourceSearchStatus.failed), 0);
+      expect(session.hits.length, 1);
+      expect(session.statusSummary.contains('质量隔离'), isTrue);
+    });
+
+    test('全部源都被隔离时不报错，也没有命中', () async {
+      final coordinator = AggregateSearchCoordinator(
+        search: (siteKey, keyword) async => [vod('1', '片')],
+        logger: (_) {},
+      );
+      final session = await coordinator
+          .run(
+            keyword: 'x',
+            configVersion: 'v',
+            sources: [isolatedDesc('新6V'), isolatedDesc('AiDj')],
+          )
+          .lastWhere((s) => s.done);
+
+      expect(session.hits, isEmpty);
+      expect(session.done, isTrue);
+      expect(session.count(SourceSearchStatus.qualityIsolated), 2);
+      expect(session.count(SourceSearchStatus.searching), 0);
+    });
+
+    test('15 秒整体预算到点后会话结束，慢源不再拖住 UI', () async {
+      final coordinator = AggregateSearchCoordinator(
+        search: (siteKey, keyword) {
+          if (siteKey == 'slow') {
+            return Future<List<Vod>>.delayed(
+              const Duration(seconds: 30),
+              () => [vod('1', '慢片')],
+            );
+          }
+          return Future<List<Vod>>.value([vod('2', '快片')]);
+        },
+        concurrency: 4,
+        perSourceTimeout: const Duration(seconds: 20),
+        overallBudget: const Duration(seconds: 1),
+        logger: (_) {},
+      );
+      final watch = Stopwatch()..start();
+      final session = await coordinator
+          .run(
+            keyword: 'x',
+            configVersion: 'v',
+            sources: [desc('slow'), desc('fast')],
+          )
+          .lastWhere((s) => s.done);
+      watch.stop();
+
+      expect(watch.elapsed.inMilliseconds < 5000, isTrue);
+      expect(session.count(SourceSearchStatus.timeout), 1);
+      expect(session.count(SourceSearchStatus.hasResults), 1);
     });
   });
 }

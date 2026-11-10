@@ -73,6 +73,15 @@ public final class CatVodEngine {
             new SpiderTaskScheduler(6, 1, line -> Log.i(TAG, line));
 
     /**
+     * 前台等待预算（秒）。SOURCE-P2-05-R2：与 Dart 侧单源 9 s 对齐。
+     *
+     * <p>取 10 s 而不是 9 s，是让 Dart 侧先到点、由 UI 给出明确状态；Java 侧晚 1 s 把这次调用
+     * 标记为 abandoned（任务继续跑、key 继续保持占用），随后同 key 的新请求立即得到 busy，
+     * 不再排到 orphan 后面干等 12～29 秒。
+     */
+    private static final int FOREGROUND_BUDGET_SECONDS = 10;
+
+    /**
      * spider 专用线程，**必须带 Looper**。
      *
      * 加固壳会在自己代码里 `new Handler().post(...)` 去弹 Toast；跑在没有 Looper 的线程上
@@ -726,7 +735,7 @@ public final class CatVodEngine {
     }
 
     public String home(String key) throws Exception {
-        String raw = withTimeout(key, true, () -> spider(key).homeContent(true), 25);
+        String raw = withTimeout(key, true, () -> spider(key).homeContent(true), FOREGROUND_BUDGET_SECONDS);
         if (raw != null) {
             int classAt = raw.indexOf("\"class\"");
             int listAt = raw.indexOf("\"list\"");
@@ -756,7 +765,8 @@ public final class CatVodEngine {
                 : new HashMap<>(filters);
         try {
             String raw = withTimeout(key, true,
-                    () -> spider(key).categoryContent(tid, page, quick, extend), 25);
+                    () -> spider(key).categoryContent(tid, page, quick, extend),
+                    FOREGROUND_BUDGET_SECONDS);
             Log.i(TAG, "category[" + key + "] tid=" + tid + " pg=" + page
                     + " quick=" + quick + " extend=" + extend + " -> " + (raw == null
                     ? "null"
@@ -769,7 +779,7 @@ public final class CatVodEngine {
     }
 
     public String detail(String key, List<String> ids) throws Exception {
-        String raw = withTimeout(key, true, () -> spider(key).detailContent(ids), 25);
+        String raw = withTimeout(key, true, () -> spider(key).detailContent(ids), FOREGROUND_BUDGET_SECONDS);
         String patched = fillMissingPlayUrl(raw, ids, siteRootOf(key));
         Log.i(TAG, "detail[" + key + "] ids=" + ids + " -> " + (raw == null
                 ? "null"
@@ -898,10 +908,12 @@ public final class CatVodEngine {
     }
 
     public String search(String key, String keyword, boolean quick) throws Exception {
-        String first = withTimeout(key, true, () -> spider(key).searchContent(keyword, quick), 25);
+        String first = withTimeout(key, true,
+                () -> spider(key).searchContent(keyword, quick), FOREGROUND_BUDGET_SECONDS);
         // 很多源 quick=true 时只回首页命中，空结果时按 TVBox 的做法再要一次全量
         if (isEmptySearch(first) && quick) {
-            String second = withTimeout(key, true, () -> spider(key).searchContent(keyword, false), 25);
+            String second = withTimeout(key, true,
+                    () -> spider(key).searchContent(keyword, false), FOREGROUND_BUDGET_SECONDS);
             if (!isEmptySearch(second)) {
                 Log.i(TAG, "search retry(quick=false) hit: " + key);
                 return second;
@@ -939,7 +951,7 @@ public final class CatVodEngine {
             String raw = withTimeout(key, true,
                     () -> spider(key).playerContent(flag, id,
                             vipFlags == null ? new ArrayList<>() : vipFlags),
-                    25);
+                    FOREGROUND_BUDGET_SECONDS);
             Log.i(TAG, "player[" + key + "] -> " + (raw == null
                     ? "null"
                     : raw.length() + "B: " + raw.substring(0, Math.min(300, raw.length()))));

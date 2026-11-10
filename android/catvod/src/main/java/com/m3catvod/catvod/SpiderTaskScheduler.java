@@ -31,6 +31,20 @@ final class SpiderTaskScheduler {
         void log(String line);
     }
 
+    /**
+     * 同 key 的上一次调用已超时放弃、但任务仍在跑：新请求**立即**失败，不再排队。
+     *
+     * <p>这是 SOURCE-P2-05-R2 的修复点：旧实现里新请求会排在 abandoned 任务后面，实测要多等
+     * 12～29 秒。这里只改"新请求的行为"，不碰旧任务的互斥占用，也不强杀旧任务。
+     */
+    static final class BusyException extends Exception {
+        BusyException(String message) {
+            super(message);
+        }
+    }
+
+    static final String BUSY_MESSAGE = "源站忙：上一次请求仍在执行，请稍后重试";
+
     private static final class Task {
         final String key;
         final boolean foreground;
@@ -58,6 +72,9 @@ final class SpiderTaskScheduler {
     private volatile boolean backgroundCancelled;
     private volatile long lastForegroundAt;
 
+    /** 已放弃等待、但任务仍在跑的 key：新请求直接 busy，不再排队。 */
+    private final Set<String> abandonedKeys = ConcurrentHashMap.newKeySet();
+
     SpiderTaskScheduler(int maxRunning, Logger logger) {
         this(maxRunning, 1, logger);
     }
@@ -70,14 +87,30 @@ final class SpiderTaskScheduler {
 
     String call(String key, boolean foreground, Callable<String> callable, int seconds)
             throws Exception {
-        Task task = submit(key, foreground, callable);
+        final String effectiveKey = key == null ? "" : key;
+        synchronized (this) {
+            if (abandonedKeys.contains(effectiveKey)) {
+                log("SPIDER busy key=" + effectiveKey + " prio=" + priorityOf(foreground)
+                        + " reason=abandoned-running since_abandon="
+                        + (System.currentTimeMillis() - lastForegroundAt) + "ms");
+                throw new BusyException(BUSY_MESSAGE);
+            }
+        }
+        Task task = submit(effectiveKey, foreground, callable);
         try {
             return task.future.get(seconds, TimeUnit.SECONDS);
         } catch (TimeoutException timeout) {
-            task.abandoned = true;
-            log("SPIDER timeout key=" + key + " prio=" + priorityOf(foreground)
+            int dropped;
+            synchronized (this) {
+                task.abandoned = true;
+                abandonedKeys.add(effectiveKey);
+                // 已经排在后面的同 key 请求不必再陪跑：立刻以 busy 结束。
+                dropped = failQueuedLocked(effectiveKey);
+            }
+            log("SPIDER timeout key=" + effectiveKey + " prio=" + priorityOf(foreground)
                     + " wait=" + (System.currentTimeMillis() - task.submittedAt) + "ms budget="
-                    + seconds + "s (任务不会被强杀，key 保持占用直到真正结束)");
+                    + seconds + "s queued_dropped=" + dropped
+                    + " (任务不会被强杀，key 保持占用直到真正结束)");
             throw new IllegalStateException("源站 " + seconds + " 秒没有响应（站点可能已宕机或换域名）");
         } catch (ExecutionException error) {
             Throwable cause = error.getCause() == null ? error : error.getCause();
@@ -108,6 +141,27 @@ final class SpiderTaskScheduler {
             dispatchLocked();
         }
         return task;
+    }
+
+    /**
+     * 把某个 key 尚在排队的请求立刻以 busy 结束（不触碰正在跑的任务）。
+     *
+     * @return 被丢弃的排队请求数
+     */
+    private int failQueuedLocked(String key) {
+        int dropped = 0;
+        for (ArrayDeque<Task> queue : java.util.List.of(foregroundQueue, backgroundQueue)) {
+            java.util.Iterator<Task> iterator = queue.iterator();
+            while (iterator.hasNext()) {
+                Task candidate = iterator.next();
+                if (key.equals(candidate.key)) {
+                    iterator.remove();
+                    candidate.future.completeExceptionally(new BusyException(BUSY_MESSAGE));
+                    dropped++;
+                }
+            }
+        }
+        return dropped;
     }
 
     private void dispatchLocked() {
@@ -164,8 +218,10 @@ final class SpiderTaskScheduler {
             task.future.completeExceptionally(error);
         } finally {
             long cost = System.currentTimeMillis() - start;
+            boolean wasAbandoned;
             synchronized (this) {
                 runningKeys.remove(task.key);
+                wasAbandoned = abandonedKeys.remove(task.key);
                 running.decrementAndGet();
                 if (!task.foreground) {
                     runningBackground.decrementAndGet();
@@ -175,6 +231,9 @@ final class SpiderTaskScheduler {
             log("SPIDER done key=" + task.key + " prio=" + priorityOf(task.foreground)
                     + " run=" + cost + "ms slot=" + slot + " result=" + outcome
                     + (task.abandoned ? " orphan=1" : ""));
+            if (wasAbandoned) {
+                log("SPIDER released key=" + task.key + " after_abandon=1 run=" + cost + "ms");
+            }
         }
     }
 
@@ -252,6 +311,7 @@ final class SpiderTaskScheduler {
             return "SPIDER snapshot fg=" + foregroundQueue.size() + " bg=" + backgroundQueue.size()
                     + " running=" + running.get() + " running_bg=" + runningBackground.get()
                     + " bg_limit=" + backgroundLimit + " keys=" + runningKeys
+                    + " abandoned=" + abandonedKeys
                     + " bg_cancelled=" + backgroundCancelled;
         }
     }
