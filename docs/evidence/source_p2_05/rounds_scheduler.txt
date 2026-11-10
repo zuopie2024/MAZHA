@@ -1,0 +1,839 @@
+### ROUND 1
+SPIDER bg resume
+SPIDER snapshot fg=0 bg=0 running=0 running_bg=0 bg_limit=1 keys=[] bg_cancelled=false
+SPIDER queue key=YGP prio=bg fg=0 bg=1 running=0
+SPIDER start key=YGP prio=bg wait=0ms thread=spider-YGP-1
+SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=1
+SPIDER start key=玩偶 prio=fg wait=0ms thread=spider-玩偶-2
+SPIDER done key=YGP prio=bg run=315ms slot=1 result=ok
+SPIDER yield reason=fg-recent since_fg=310ms
+SPIDER yield reason=fg-recent since_fg=612ms
+SPIDER queue key=剧圈 prio=bg fg=0 bg=1 running=1
+SPIDER start key=剧圈 prio=bg wait=0ms thread=spider-剧圈-3
+SPIDER done key=玩偶 prio=fg run=1136ms slot=2 result=ok
+SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=1
+SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=2
+SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-4
+SPIDER queue key=玩偶 prio=fg fg=2 bg=0 running=2
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+SPIDER done key=玩偶 prio=fg run=281ms slot=4 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+SPIDER start key=玩偶 prio=fg wait=282ms thread=spider-玩偶-5
+SPIDER done key=玩偶 prio=fg run=293ms slot=5 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+SPIDER start key=玩偶 prio=fg wait=570ms thread=spider-玩偶-6
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+SPIDER start key=玩偶 prio=fg wait=801ms thread=spider-玩偶-7
+SPIDER done key=玩偶 prio=fg run=230ms slot=6 result=ok
+SPIDER done key=玩偶 prio=fg run=262ms slot=7 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+SPIDER start key=玩偶 prio=fg wait=787ms thread=spider-玩偶-8
+SPIDER done key=玩偶 prio=fg run=305ms slot=8 result=ok
+SPIDER start key=玩偶 prio=fg wait=798ms thread=spider-玩偶-9
+SPIDER done key=玩偶 prio=fg run=259ms slot=9 result=ok
+SPIDER start key=玩偶 prio=fg wait=826ms thread=spider-玩偶-10
+SPIDER done key=玩偶 prio=fg run=269ms slot=10 result=ok
+SPIDER start key=玩偶 prio=fg wait=833ms thread=spider-玩偶-11
+SPIDER done key=玩偶 prio=fg run=507ms slot=11 result=ok
+SPIDER timeout key=剧圈 prio=bg wait=8000ms budget=8s (任务不会被强杀，key 保持占用直到真正结束)
+SPIDER queue key=MTV prio=bg fg=0 bg=1 running=1
+SPIDER queue key=玩偶 prio=fg fg=1 bg=1 running=1
+SPIDER queue key=光影 prio=fg fg=1 bg=1 running=2
+SPIDER queue key=海绵 prio=fg fg=1 bg=1 running=3
+SPIDER queue key=奶酪 prio=fg fg=1 bg=1 running=4
+SPIDER start key=海绵 prio=fg wait=1ms thread=spider-海绵-14
+SPIDER start key=奶酪 prio=fg wait=1ms thread=spider-奶酪-15
+SPIDER start key=玩偶 prio=fg wait=2ms thread=spider-玩偶-12
+SPIDER start key=光影 prio=fg wait=3ms thread=spider-光影-13
+SPIDER done key=玩偶 prio=fg run=829ms slot=12 result=ok
+SPIDER queue key=视界 prio=fg fg=1 bg=1 running=4
+SPIDER start key=视界 prio=fg wait=0ms thread=spider-视界-16
+SPIDER done key=海绵 prio=fg run=850ms slot=14 result=ok
+SPIDER queue key=新6V prio=fg fg=1 bg=1 running=4
+SPIDER start key=新6V prio=fg wait=1ms thread=spider-新6V-17
+SPIDER done key=奶酪 prio=fg run=986ms slot=15 result=ok
+SPIDER queue key=AiDj prio=fg fg=1 bg=1 running=4
+SPIDER start key=AiDj prio=fg wait=1ms thread=spider-AiDj-18
+SPIDER done key=视界 prio=fg run=301ms slot=16 result=ok
+SPIDER queue key=Dm84 prio=fg fg=1 bg=1 running=4
+SPIDER start key=Dm84 prio=fg wait=1ms thread=spider-Dm84-19
+SPIDER done key=AiDj prio=fg run=156ms slot=18 result=error:Exception
+SPIDER done key=新6V prio=fg run=1391ms slot=17 result=error:ArrayIndexOutOfBoundsException
+SPIDER done key=光影 prio=fg run=3363ms slot=13 result=ok
+SPIDER timeout key=MTV prio=bg wait=8001ms budget=8s (任务不会被强杀，key 保持占用直到真正结束)
+SPIDER queue key=UC prio=bg fg=0 bg=2 running=2
+SPIDER timeout key=UC prio=bg wait=8001ms budget=8s (任务不会被强杀，key 保持占用直到真正结束)
+SPIDER queue key=风云 prio=bg fg=0 bg=3 running=2
+### ROUND 2
+SPIDER queue key=玩偶 prio=fg fg=1 bg=3 running=2
+SPIDER queue key=玩偶 prio=fg fg=1 bg=3 running=3
+SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-20
+SPIDER queue key=玩偶 prio=fg fg=2 bg=3 running=3
+SPIDER done key=玩偶 prio=fg run=314ms slot=20 result=ok
+SPIDER queue key=玩偶 prio=fg fg=2 bg=3 running=3
+SPIDER start key=玩偶 prio=fg wait=315ms thread=spider-玩偶-21
+SPIDER done key=玩偶 prio=fg run=271ms slot=21 result=ok
+SPIDER queue key=玩偶 prio=fg fg=2 bg=3 running=3
+SPIDER start key=玩偶 prio=fg wait=587ms thread=spider-玩偶-22
+SPIDER done key=玩偶 prio=fg run=298ms slot=22 result=ok
+SPIDER queue key=玩偶 prio=fg fg=2 bg=3 running=3
+SPIDER start key=玩偶 prio=fg wait=571ms thread=spider-玩偶-23
+SPIDER done key=玩偶 prio=fg run=238ms slot=23 result=ok
+SPIDER queue key=玩偶 prio=fg fg=2 bg=3 running=3
+SPIDER start key=玩偶 prio=fg wait=539ms thread=spider-玩偶-24
+SPIDER done key=玩偶 prio=fg run=282ms slot=24 result=ok
+SPIDER queue key=玩偶 prio=fg fg=2 bg=3 running=3
+SPIDER start key=玩偶 prio=fg wait=522ms thread=spider-玩偶-25
+SPIDER done key=玩偶 prio=fg run=258ms slot=25 result=ok
+SPIDER start key=玩偶 prio=fg wait=543ms thread=spider-玩偶-26
+SPIDER done key=玩偶 prio=fg run=261ms slot=26 result=ok
+SPIDER start key=玩偶 prio=fg wait=521ms thread=spider-玩偶-27
+SPIDER done key=玩偶 prio=fg run=520ms slot=27 result=ok
+SPIDER timeout key=风云 prio=bg wait=8000ms budget=8s (任务不会被强杀，key 保持占用直到真正结束)
+SPIDER queue key=YpanSo prio=bg fg=0 bg=4 running=2
+SPIDER queue key=玩偶 prio=fg fg=1 bg=4 running=2
+SPIDER queue key=光影 prio=fg fg=1 bg=4 running=3
+SPIDER queue key=海绵 prio=fg fg=1 bg=4 running=4
+SPIDER start key=海绵 prio=fg wait=1ms thread=spider-海绵-30
+SPIDER start key=玩偶 prio=fg wait=2ms thread=spider-玩偶-28
+SPIDER start key=光影 prio=fg wait=2ms thread=spider-光影-29
+SPIDER done key=玩偶 prio=fg run=390ms slot=28 result=ok
+SPIDER queue key=奶酪 prio=fg fg=1 bg=4 running=4
+SPIDER start key=奶酪 prio=fg wait=1ms thread=spider-奶酪-31
+SPIDER done key=海绵 prio=fg run=431ms slot=30 result=ok
+SPIDER queue key=视界 prio=fg fg=1 bg=4 running=4
+SPIDER start key=视界 prio=fg wait=0ms thread=spider-视界-32
+SPIDER done key=视界 prio=fg run=91ms slot=32 result=ok
+SPIDER queue key=新6V prio=fg fg=1 bg=4 running=4
+SPIDER start key=新6V prio=fg wait=0ms thread=spider-新6V-33
+SPIDER done key=奶酪 prio=fg run=272ms slot=31 result=ok
+SPIDER queue key=AiDj prio=fg fg=1 bg=4 running=4
+SPIDER start key=AiDj prio=fg wait=1ms thread=spider-AiDj-34
+SPIDER done key=AiDj prio=fg run=115ms slot=34 result=error:Exception
+SPIDER queue key=Dm84 prio=fg fg=1 bg=4 running=4
+SPIDER done key=新6V prio=fg run=1214ms slot=33 result=error:ArrayIndexOutOfBoundsException
+SPIDER done key=光影 prio=fg run=1760ms slot=29 result=ok
+SPIDER timeout key=Dm84 prio=fg wait=25002ms budget=25s (任务不会被强杀，key 保持占用直到真正结束)
+SPIDER timeout key=YpanSo prio=bg wait=8001ms budget=8s (任务不会被强杀，key 保持占用直到真正结束)
+SPIDER yield reason=fg-queued since_fg=5535ms
+SPIDER yield reason=fg-queued since_fg=14218ms
+### ROUND 3
+SPIDER done key=Dm84 prio=fg run=37029ms slot=19 result=ok orphan=1
+SPIDER start key=Dm84 prio=fg wait=15622ms thread=spider-Dm84-35
+SPIDER queue key=玩偶 prio=fg fg=1 bg=4 running=2
+SPIDER queue key=玩偶 prio=fg fg=1 bg=4 running=3
+SPIDER queue key=玩偶 prio=fg fg=2 bg=4 running=3
+SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-36
+SPIDER done key=玩偶 prio=fg run=269ms slot=36 result=ok
+SPIDER queue key=玩偶 prio=fg fg=2 bg=4 running=3
+SPIDER start key=玩偶 prio=fg wait=270ms thread=spider-玩偶-37
+SPIDER done key=玩偶 prio=fg run=274ms slot=37 result=ok
+SPIDER queue key=玩偶 prio=fg fg=2 bg=4 running=3
+SPIDER start key=玩偶 prio=fg wait=544ms thread=spider-玩偶-38
+SPIDER done key=玩偶 prio=fg run=274ms slot=38 result=ok
+SPIDER start key=玩偶 prio=fg wait=550ms thread=spider-玩偶-39
+SPIDER queue key=玩偶 prio=fg fg=2 bg=4 running=3
+SPIDER done key=玩偶 prio=fg run=234ms slot=39 result=ok
+SPIDER start key=玩偶 prio=fg wait=510ms thread=spider-玩偶-40
+SPIDER queue key=玩偶 prio=fg fg=2 bg=4 running=3
+SPIDER done key=玩偶 prio=fg run=274ms slot=40 result=ok
+SPIDER queue key=玩偶 prio=fg fg=2 bg=4 running=3
+SPIDER start key=玩偶 prio=fg wait=510ms thread=spider-玩偶-41
+SPIDER done key=玩偶 prio=fg run=260ms slot=41 result=ok
+SPIDER start key=玩偶 prio=fg wait=534ms thread=spider-玩偶-42
+SPIDER done key=玩偶 prio=fg run=244ms slot=42 result=ok
+SPIDER start key=玩偶 prio=fg wait=505ms thread=spider-玩偶-43
+SPIDER done key=玩偶 prio=fg run=512ms slot=43 result=ok
+SPIDER queue key=玩偶 prio=fg fg=1 bg=4 running=2
+SPIDER queue key=光影 prio=fg fg=1 bg=4 running=3
+SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-44
+SPIDER queue key=海绵 prio=fg fg=1 bg=4 running=4
+SPIDER start key=光影 prio=fg wait=0ms thread=spider-光影-45
+SPIDER start key=海绵 prio=fg wait=1ms thread=spider-海绵-46
+SPIDER done key=玩偶 prio=fg run=453ms slot=44 result=ok
+SPIDER queue key=奶酪 prio=fg fg=1 bg=4 running=4
+SPIDER start key=奶酪 prio=fg wait=1ms thread=spider-奶酪-47
+SPIDER done key=海绵 prio=fg run=489ms slot=46 result=ok
+SPIDER queue key=视界 prio=fg fg=1 bg=4 running=4
+SPIDER start key=视界 prio=fg wait=0ms thread=spider-视界-48
+SPIDER done key=视界 prio=fg run=124ms slot=48 result=ok
+SPIDER queue key=新6V prio=fg fg=1 bg=4 running=4
+SPIDER start key=新6V prio=fg wait=1ms thread=spider-新6V-49
+SPIDER done key=奶酪 prio=fg run=278ms slot=47 result=ok
+SPIDER queue key=AiDj prio=fg fg=1 bg=4 running=4
+SPIDER start key=AiDj prio=fg wait=0ms thread=spider-AiDj-50
+SPIDER done key=AiDj prio=fg run=75ms slot=50 result=error:Exception
+SPIDER queue key=Dm84 prio=fg fg=1 bg=4 running=4
+SPIDER queue key=高中教育 prio=bg fg=1 bg=5 running=4
+SPIDER done key=新6V prio=fg run=1209ms slot=49 result=error:ArrayIndexOutOfBoundsException
+SPIDER done key=光影 prio=fg run=2238ms slot=45 result=ok
+SPIDER timeout key=Dm84 prio=fg wait=25001ms budget=25s (任务不会被强杀，key 保持占用直到真正结束)
+SPIDER timeout key=高中教育 prio=bg wait=8001ms budget=8s (任务不会被强杀，key 保持占用直到真正结束)
+SPIDER yield reason=fg-queued since_fg=8553ms
+### ROUND 4
+SPIDER queue key=玩偶 prio=fg fg=2 bg=5 running=2
+SPIDER queue key=玩偶 prio=fg fg=2 bg=5 running=3
+SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-51
+SPIDER queue key=玩偶 prio=fg fg=3 bg=5 running=3
+SPIDER done key=玩偶 prio=fg run=263ms slot=51 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=5 running=3
+SPIDER start key=玩偶 prio=fg wait=265ms thread=spider-玩偶-52
+SPIDER done key=玩偶 prio=fg run=266ms slot=52 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=5 running=3
+SPIDER start key=玩偶 prio=fg wait=531ms thread=spider-玩偶-53
+SPIDER done key=玩偶 prio=fg run=301ms slot=53 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=5 running=3
+SPIDER start key=玩偶 prio=fg wait=569ms thread=spider-玩偶-54
+SPIDER done key=玩偶 prio=fg run=235ms slot=54 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=5 running=3
+SPIDER start key=玩偶 prio=fg wait=538ms thread=spider-玩偶-55
+SPIDER done key=玩偶 prio=fg run=273ms slot=55 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=5 running=3
+SPIDER start key=玩偶 prio=fg wait=510ms thread=spider-玩偶-56
+SPIDER done key=玩偶 prio=fg run=273ms slot=56 result=ok
+SPIDER start key=玩偶 prio=fg wait=547ms thread=spider-玩偶-57
+SPIDER done key=玩偶 prio=fg run=254ms slot=57 result=ok
+SPIDER start key=玩偶 prio=fg wait=528ms thread=spider-玩偶-58
+SPIDER done key=玩偶 prio=fg run=511ms slot=58 result=ok
+SPIDER queue key=玩偶 prio=fg fg=2 bg=5 running=2
+SPIDER queue key=光影 prio=fg fg=2 bg=5 running=3
+SPIDER queue key=海绵 prio=fg fg=2 bg=5 running=4
+SPIDER start key=玩偶 prio=fg wait=0ms thread=spider-玩偶-59
+SPIDER start key=光影 prio=fg wait=1ms thread=spider-光影-60
+SPIDER start key=海绵 prio=fg wait=1ms thread=spider-海绵-61
+SPIDER done key=海绵 prio=fg run=463ms slot=61 result=ok
+SPIDER queue key=奶酪 prio=fg fg=2 bg=5 running=4
+SPIDER start key=奶酪 prio=fg wait=0ms thread=spider-奶酪-62
+SPIDER done key=玩偶 prio=fg run=627ms slot=59 result=ok
+SPIDER queue key=视界 prio=fg fg=2 bg=5 running=4
+SPIDER start key=视界 prio=fg wait=1ms thread=spider-视界-63
+SPIDER done key=视界 prio=fg run=100ms slot=63 result=ok
+SPIDER queue key=新6V prio=fg fg=2 bg=5 running=4
+SPIDER start key=新6V prio=fg wait=1ms thread=spider-新6V-64
+SPIDER done key=奶酪 prio=fg run=272ms slot=62 result=ok
+SPIDER queue key=AiDj prio=fg fg=2 bg=5 running=4
+SPIDER start key=AiDj prio=fg wait=0ms thread=spider-AiDj-65
+SPIDER done key=AiDj prio=fg run=81ms slot=65 result=error:Exception
+SPIDER queue key=Dm84 prio=fg fg=2 bg=5 running=4
+SPIDER done key=光影 prio=fg run=1871ms slot=60 result=ok
+SPIDER done key=新6V prio=fg run=1210ms slot=64 result=error:ArrayIndexOutOfBoundsException
+SPIDER queue key=push_agent prio=bg fg=2 bg=6 running=2
+SPIDER timeout key=Dm84 prio=fg wait=25001ms budget=25s (任务不会被强杀，key 保持占用直到真正结束)
+SPIDER done key=Dm84 prio=fg run=34891ms slot=35 result=ok orphan=1
+SPIDER start key=Dm84 prio=fg wait=28813ms thread=spider-Dm84-66
+SPIDER done key=Dm84 prio=fg run=417ms slot=66 result=ok orphan=1
+SPIDER start key=Dm84 prio=fg wait=5487ms thread=spider-Dm84-67
+SPIDER done key=Dm84 prio=fg run=392ms slot=67 result=ok
+SPIDER timeout key=push_agent prio=bg wait=8001ms budget=8s (任务不会被强杀，key 保持占用直到真正结束)
+SPIDER queue key=Aid prio=bg fg=0 bg=7 running=1
+### ROUND 5
+SPIDER queue key=玩偶 prio=fg fg=1 bg=7 running=1
+SPIDER queue key=玩偶 prio=fg fg=1 bg=7 running=2
+SPIDER queue key=玩偶 prio=fg fg=2 bg=7 running=2
+SPIDER queue key=玩偶 prio=fg fg=3 bg=7 running=2
+SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-68
+SPIDER done key=玩偶 prio=fg run=316ms slot=68 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=7 running=2
+SPIDER start key=玩偶 prio=fg wait=317ms thread=spider-玩偶-69
+SPIDER done key=玩偶 prio=fg run=445ms slot=69 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=7 running=2
+SPIDER start key=玩偶 prio=fg wait=763ms thread=spider-玩偶-70
+SPIDER done key=玩偶 prio=fg run=274ms slot=70 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=7 running=2
+SPIDER start key=玩偶 prio=fg wait=1038ms thread=spider-玩偶-71
+SPIDER done key=玩偶 prio=fg run=242ms slot=71 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=7 running=2
+SPIDER start key=玩偶 prio=fg wait=963ms thread=spider-玩偶-72
+SPIDER timeout key=Aid prio=bg wait=8000ms budget=8s (任务不会被强杀，key 保持占用直到真正结束)
+SPIDER yield reason=fg-queued since_fg=20ms
+SPIDER done key=玩偶 prio=fg run=272ms slot=72 result=ok
+SPIDER start key=玩偶 prio=fg wait=790ms thread=spider-玩偶-73
+SPIDER done key=玩偶 prio=fg run=258ms slot=73 result=ok
+SPIDER start key=玩偶 prio=fg wait=773ms thread=spider-玩偶-74
+SPIDER done key=玩偶 prio=fg run=255ms slot=74 result=ok
+SPIDER start key=玩偶 prio=fg wait=785ms thread=spider-玩偶-75
+SPIDER done key=玩偶 prio=fg run=512ms slot=75 result=ok
+SPIDER queue key=玩偶 prio=fg fg=1 bg=7 running=1
+SPIDER queue key=光影 prio=fg fg=1 bg=7 running=2
+SPIDER start key=光影 prio=fg wait=0ms thread=spider-光影-77
+SPIDER queue key=海绵 prio=fg fg=1 bg=7 running=3
+SPIDER queue key=奶酪 prio=fg fg=1 bg=7 running=4
+SPIDER start key=奶酪 prio=fg wait=1ms thread=spider-奶酪-79
+SPIDER start key=玩偶 prio=fg wait=2ms thread=spider-玩偶-76
+SPIDER start key=海绵 prio=fg wait=2ms thread=spider-海绵-78
+SPIDER done key=奶酪 prio=fg run=359ms slot=79 result=ok
+SPIDER queue key=视界 prio=fg fg=1 bg=7 running=4
+SPIDER start key=视界 prio=fg wait=1ms thread=spider-视界-80
+SPIDER done key=玩偶 prio=fg run=448ms slot=76 result=ok
+SPIDER queue key=新6V prio=fg fg=1 bg=7 running=4
+SPIDER start key=新6V prio=fg wait=1ms thread=spider-新6V-81
+SPIDER done key=海绵 prio=fg run=484ms slot=78 result=ok
+SPIDER queue key=AiDj prio=fg fg=1 bg=7 running=4
+SPIDER start key=AiDj prio=fg wait=1ms thread=spider-AiDj-82
+SPIDER done key=视界 prio=fg run=128ms slot=80 result=ok
+SPIDER queue key=Dm84 prio=fg fg=1 bg=7 running=4
+SPIDER start key=Dm84 prio=fg wait=0ms thread=spider-Dm84-83
+SPIDER done key=AiDj prio=fg run=65ms slot=82 result=error:Exception
+SPIDER done key=Dm84 prio=fg run=431ms slot=83 result=ok
+SPIDER done key=新6V prio=fg run=1386ms slot=81 result=error:ArrayIndexOutOfBoundsException
+SPIDER done key=光影 prio=fg run=2246ms slot=77 result=ok
+SPIDER done key=剧圈 prio=bg run=103903ms slot=3 result=ok orphan=1
+SPIDER start key=MTV prio=bg wait=95579ms thread=spider-MTV-84
+SPIDER done key=MTV prio=bg run=1ms slot=84 result=ok orphan=1
+SPIDER start key=UC prio=bg wait=87569ms thread=spider-UC-85
+SPIDER done key=UC prio=bg run=8ms slot=85 result=ok orphan=1
+SPIDER start key=风云 prio=bg wait=79522ms thread=spider-风云-86
+SPIDER done key=风云 prio=bg run=52ms slot=86 result=ok orphan=1
+SPIDER start key=YpanSo prio=bg wait=71568ms thread=spider-YpanSo-87
+SPIDER done key=YpanSo prio=bg run=1ms slot=87 result=ok orphan=1
+SPIDER start key=高中教育 prio=bg wait=46850ms thread=spider-高中教育-88
+SPIDER done key=高中教育 prio=bg run=0ms slot=88 result=ok orphan=1
+SPIDER start key=push_agent prio=bg wait=22486ms thread=spider-push_agent-89
+SPIDER done key=push_agent prio=bg run=0ms slot=89 result=ok orphan=1
+SPIDER start key=Aid prio=bg wait=14483ms thread=spider-Aid-90
+SPIDER done key=Aid prio=bg run=1ms slot=90 result=ok orphan=1
+SPIDER queue key=BpanSo prio=bg fg=0 bg=1 running=0
+SPIDER start key=BpanSo prio=bg wait=1ms thread=spider-BpanSo-91
+SPIDER done key=BpanSo prio=bg run=3ms slot=91 result=ok
+SPIDER queue key=BpanSo prio=bg fg=0 bg=1 running=0
+SPIDER start key=BpanSo prio=bg wait=0ms thread=spider-BpanSo-92
+SPIDER done key=BpanSo prio=bg run=0ms slot=92 result=ok
+SPIDER queue key=alllive prio=bg fg=0 bg=1 running=0
+SPIDER start key=alllive prio=bg wait=1ms thread=spider-alllive-93
+SPIDER done key=alllive prio=bg run=5ms slot=93 result=ok
+SPIDER queue key=alllive prio=bg fg=0 bg=1 running=0
+SPIDER start key=alllive prio=bg wait=1ms thread=spider-alllive-94
+SPIDER done key=alllive prio=bg run=1032ms slot=94 result=error:JSONException
+SPIDER queue key=有声小说 prio=bg fg=0 bg=1 running=0
+SPIDER start key=有声小说 prio=bg wait=1ms thread=spider-有声小说-95
+SPIDER done key=有声小说 prio=bg run=8ms slot=95 result=ok
+SPIDER queue key=有声小说 prio=bg fg=0 bg=1 running=0
+SPIDER start key=有声小说 prio=bg wait=1ms thread=spider-有声小说-96
+SPIDER done key=有声小说 prio=bg run=1318ms slot=96 result=ok
+SPIDER queue key=有声小说 prio=bg fg=0 bg=1 running=0
+SPIDER start key=有声小说 prio=bg wait=0ms thread=spider-有声小说-97
+SPIDER done key=有声小说 prio=bg run=394ms slot=97 result=error:JSONException
+SPIDER queue key=有声小说 prio=bg fg=0 bg=1 running=0
+SPIDER start key=有声小说 prio=bg wait=0ms thread=spider-有声小说-98
+SPIDER done key=有声小说 prio=bg run=1899ms slot=98 result=ok
+SPIDER queue key=有声小说 prio=bg fg=0 bg=1 running=0
+SPIDER start key=有声小说 prio=bg wait=1ms thread=spider-有声小说-99
+SPIDER done key=有声小说 prio=bg run=2ms slot=99 result=ok
+SPIDER queue key=MTV1 prio=bg fg=0 bg=1 running=0
+SPIDER start key=MTV1 prio=bg wait=0ms thread=spider-MTV1-100
+SPIDER done key=MTV1 prio=bg run=453ms slot=100 result=ok
+SPIDER queue key=MTV1 prio=bg fg=0 bg=1 running=0
+SPIDER start key=MTV1 prio=bg wait=1ms thread=spider-MTV1-101
+SPIDER done key=MTV1 prio=bg run=83ms slot=101 result=ok
+SPIDER queue key=MTV1 prio=bg fg=0 bg=1 running=0
+SPIDER start key=MTV1 prio=bg wait=0ms thread=spider-MTV1-102
+SPIDER done key=MTV1 prio=bg run=0ms slot=102 result=ok
+SPIDER queue key=MTV1 prio=bg fg=0 bg=1 running=0
+SPIDER start key=MTV1 prio=bg wait=0ms thread=spider-MTV1-103
+SPIDER done key=MTV1 prio=bg run=1094ms slot=103 result=ok
+SPIDER queue key=MTV1 prio=bg fg=0 bg=1 running=0
+SPIDER start key=MTV1 prio=bg wait=0ms thread=spider-MTV1-104
+SPIDER done key=MTV1 prio=bg run=201ms slot=104 result=ok
+SPIDER queue key=比特 prio=bg fg=0 bg=1 running=0
+SPIDER start key=比特 prio=bg wait=1ms thread=spider-比特-105
+SPIDER done key=比特 prio=bg run=1567ms slot=105 result=ok
+SPIDER queue key=文采 prio=bg fg=0 bg=1 running=0
+SPIDER start key=文采 prio=bg wait=2ms thread=spider-文采-106
+### ROUND 6
+SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=1
+SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=2
+SPIDER queue key=玩偶 prio=fg fg=2 bg=0 running=2
+SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-107
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+SPIDER done key=玩偶 prio=fg run=338ms slot=107 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+SPIDER start key=玩偶 prio=fg wait=339ms thread=spider-玩偶-108
+SPIDER done key=玩偶 prio=fg run=285ms slot=108 result=ok
+SPIDER start key=玩偶 prio=fg wait=626ms thread=spider-玩偶-109
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+SPIDER done key=玩偶 prio=fg run=283ms slot=109 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+SPIDER start key=玩偶 prio=fg wait=909ms thread=spider-玩偶-110
+SPIDER done key=玩偶 prio=fg run=233ms slot=110 result=ok
+SPIDER start key=玩偶 prio=fg wait=804ms thread=spider-玩偶-111
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+SPIDER done key=玩偶 prio=fg run=273ms slot=111 result=ok
+SPIDER start key=玩偶 prio=fg wait=787ms thread=spider-玩偶-112
+SPIDER done key=玩偶 prio=fg run=259ms slot=112 result=ok
+SPIDER start key=玩偶 prio=fg wait=766ms thread=spider-玩偶-113
+SPIDER done key=玩偶 prio=fg run=254ms slot=113 result=ok
+SPIDER start key=玩偶 prio=fg wait=786ms thread=spider-玩偶-114
+SPIDER done key=玩偶 prio=fg run=509ms slot=114 result=ok
+SPIDER timeout key=文采 prio=bg wait=8001ms budget=8s (任务不会被强杀，key 保持占用直到真正结束)
+SPIDER yield reason=fg-recent since_fg=1432ms
+SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=1
+SPIDER queue key=光影 prio=fg fg=1 bg=0 running=2
+SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-115
+SPIDER queue key=海绵 prio=fg fg=1 bg=0 running=3
+SPIDER queue key=奶酪 prio=fg fg=1 bg=0 running=4
+SPIDER start key=海绵 prio=fg wait=1ms thread=spider-海绵-117
+SPIDER start key=光影 prio=fg wait=1ms thread=spider-光影-116
+SPIDER start key=奶酪 prio=fg wait=1ms thread=spider-奶酪-118
+SPIDER done key=奶酪 prio=fg run=300ms slot=118 result=ok
+SPIDER queue key=视界 prio=fg fg=1 bg=0 running=4
+SPIDER start key=视界 prio=fg wait=1ms thread=spider-视界-119
+SPIDER done key=视界 prio=fg run=98ms slot=119 result=ok
+SPIDER queue key=新6V prio=fg fg=1 bg=0 running=4
+SPIDER start key=新6V prio=fg wait=1ms thread=spider-新6V-120
+SPIDER done key=玩偶 prio=fg run=408ms slot=115 result=ok
+SPIDER queue key=AiDj prio=fg fg=1 bg=0 running=4
+SPIDER start key=AiDj prio=fg wait=1ms thread=spider-AiDj-121
+SPIDER done key=AiDj prio=fg run=95ms slot=121 result=error:Exception
+SPIDER queue key=Dm84 prio=fg fg=1 bg=0 running=4
+SPIDER start key=Dm84 prio=fg wait=1ms thread=spider-Dm84-122
+SPIDER done key=海绵 prio=fg run=620ms slot=117 result=ok
+SPIDER done key=Dm84 prio=fg run=385ms slot=122 result=ok
+SPIDER done key=新6V prio=fg run=1468ms slot=120 result=error:ArrayIndexOutOfBoundsException
+SPIDER done key=光影 prio=fg run=1898ms slot=116 result=ok
+SPIDER queue key=吃瓜 prio=bg fg=0 bg=1 running=1
+SPIDER timeout key=吃瓜 prio=bg wait=8001ms budget=8s (任务不会被强杀，key 保持占用直到真正结束)
+SPIDER queue key=厂长 prio=bg fg=0 bg=2 running=1
+### ROUND 7
+SPIDER queue key=玩偶 prio=fg fg=1 bg=2 running=1
+SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-123
+SPIDER queue key=玩偶 prio=fg fg=1 bg=2 running=2
+SPIDER queue key=玩偶 prio=fg fg=2 bg=2 running=2
+SPIDER queue key=玩偶 prio=fg fg=3 bg=2 running=2
+SPIDER done key=玩偶 prio=fg run=297ms slot=123 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=2 running=2
+SPIDER start key=玩偶 prio=fg wait=294ms thread=spider-玩偶-124
+SPIDER done key=玩偶 prio=fg run=278ms slot=124 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=2 running=2
+SPIDER start key=玩偶 prio=fg wait=573ms thread=spider-玩偶-125
+SPIDER done key=玩偶 prio=fg run=291ms slot=125 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=2 running=2
+SPIDER start key=玩偶 prio=fg wait=865ms thread=spider-玩偶-126
+SPIDER done key=玩偶 prio=fg run=247ms slot=126 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=2 running=2
+SPIDER start key=玩偶 prio=fg wait=818ms thread=spider-玩偶-127
+SPIDER done key=玩偶 prio=fg run=275ms slot=127 result=ok
+SPIDER start key=玩偶 prio=fg wait=815ms thread=spider-玩偶-128
+SPIDER done key=玩偶 prio=fg run=257ms slot=128 result=ok
+SPIDER start key=玩偶 prio=fg wait=780ms thread=spider-玩偶-129
+SPIDER done key=玩偶 prio=fg run=253ms slot=129 result=ok
+SPIDER start key=玩偶 prio=fg wait=787ms thread=spider-玩偶-130
+SPIDER done key=玩偶 prio=fg run=495ms slot=130 result=ok
+SPIDER done key=文采 prio=bg run=30337ms slot=106 result=error:JSONException orphan=1
+SPIDER start key=吃瓜 prio=bg wait=14004ms thread=spider-吃瓜-131
+SPIDER done key=吃瓜 prio=bg run=735ms slot=131 result=ok orphan=1
+SPIDER start key=厂长 prio=bg wait=6736ms thread=spider-厂长-132
+SPIDER timeout key=厂长 prio=bg wait=8001ms budget=8s (任务不会被强杀，key 保持占用直到真正结束)
+SPIDER queue key=斗鱼js prio=bg fg=0 bg=1 running=1
+SPIDER done key=厂长 prio=bg run=1617ms slot=132 result=ok orphan=1
+SPIDER start key=斗鱼js prio=bg wait=214ms thread=spider-斗鱼js-133
+SPIDER done key=斗鱼js prio=bg run=7ms slot=133 result=ok
+SPIDER queue key=斗鱼js prio=bg fg=0 bg=1 running=0
+SPIDER start key=斗鱼js prio=bg wait=1ms thread=spider-斗鱼js-134
+SPIDER done key=斗鱼js prio=bg run=1ms slot=134 result=ok
+SPIDER queue key=Bili prio=bg fg=0 bg=1 running=0
+SPIDER start key=Bili prio=bg wait=0ms thread=spider-Bili-135
+SPIDER queue key=奶酪 prio=bg fg=0 bg=1 running=1
+SPIDER done key=Bili prio=bg run=1ms slot=135 result=ok
+SPIDER start key=奶酪 prio=bg wait=0ms thread=spider-奶酪-136
+SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=1
+SPIDER queue key=光影 prio=fg fg=1 bg=0 running=2
+SPIDER queue key=海绵 prio=fg fg=1 bg=0 running=3
+SPIDER queue key=奶酪 prio=fg fg=1 bg=0 running=4
+SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-137
+SPIDER start key=光影 prio=fg wait=1ms thread=spider-光影-138
+SPIDER start key=海绵 prio=fg wait=1ms thread=spider-海绵-139
+SPIDER done key=奶酪 prio=bg run=697ms slot=136 result=ok
+SPIDER start key=奶酪 prio=fg wait=350ms thread=spider-奶酪-140
+SPIDER yield reason=fg-recent since_fg=366ms
+SPIDER queue key=奶酪 prio=bg fg=0 bg=1 running=4
+SPIDER done key=玩偶 prio=fg run=368ms slot=137 result=ok
+SPIDER queue key=视界 prio=fg fg=1 bg=1 running=3
+SPIDER start key=视界 prio=fg wait=2ms thread=spider-视界-141
+SPIDER done key=海绵 prio=fg run=425ms slot=139 result=ok
+SPIDER queue key=新6V prio=fg fg=1 bg=1 running=3
+SPIDER start key=新6V prio=fg wait=1ms thread=spider-新6V-142
+SPIDER done key=视界 prio=fg run=101ms slot=141 result=ok
+SPIDER queue key=AiDj prio=fg fg=1 bg=1 running=3
+SPIDER start key=AiDj prio=fg wait=0ms thread=spider-AiDj-143
+SPIDER done key=AiDj prio=fg run=85ms slot=143 result=error:Exception
+SPIDER queue key=Dm84 prio=fg fg=1 bg=1 running=3
+SPIDER start key=Dm84 prio=fg wait=1ms thread=spider-Dm84-144
+SPIDER done key=奶酪 prio=fg run=270ms slot=140 result=ok
+SPIDER start key=奶酪 prio=bg wait=255ms thread=spider-奶酪-145
+SPIDER done key=奶酪 prio=bg run=273ms slot=145 result=ok
+SPIDER yield reason=fg-recent since_fg=340ms
+SPIDER done key=Dm84 prio=fg run=437ms slot=144 result=ok
+SPIDER yield reason=fg-recent since_fg=642ms
+SPIDER queue key=奥特 prio=bg fg=0 bg=1 running=2
+SPIDER start key=奥特 prio=bg wait=1ms thread=spider-奥特-146
+SPIDER done key=新6V prio=fg run=1208ms slot=142 result=error:ArrayIndexOutOfBoundsException
+SPIDER done key=光影 prio=fg run=2138ms slot=138 result=ok
+SPIDER timeout key=奥特 prio=bg wait=8001ms budget=8s (任务不会被强杀，key 保持占用直到真正结束)
+SPIDER queue key=光影 prio=bg fg=0 bg=1 running=1
+SPIDER done key=奥特 prio=bg run=15047ms slot=146 result=ok orphan=1
+SPIDER start key=光影 prio=bg wait=7046ms thread=spider-光影-147
+### ROUND 8
+SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=1
+SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-148
+SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=2
+SPIDER queue key=玩偶 prio=fg fg=2 bg=0 running=2
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+SPIDER done key=玩偶 prio=fg run=269ms slot=148 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+SPIDER start key=玩偶 prio=fg wait=268ms thread=spider-玩偶-149
+SPIDER done key=光影 prio=bg run=883ms slot=147 result=ok
+SPIDER yield reason=fg-queued since_fg=104ms
+SPIDER queue key=光影 prio=bg fg=3 bg=1 running=1
+SPIDER start key=光影 prio=bg wait=1ms thread=spider-光影-150
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+SPIDER done key=玩偶 prio=fg run=275ms slot=149 result=ok
+SPIDER start key=玩偶 prio=fg wait=544ms thread=spider-玩偶-151
+SPIDER done key=玩偶 prio=fg run=279ms slot=151 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+SPIDER start key=玩偶 prio=fg wait=822ms thread=spider-玩偶-152
+SPIDER done key=玩偶 prio=fg run=241ms slot=152 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+SPIDER start key=玩偶 prio=fg wait=796ms thread=spider-玩偶-153
+SPIDER done key=玩偶 prio=fg run=282ms slot=153 result=ok
+SPIDER start key=玩偶 prio=fg wait=803ms thread=spider-玩偶-154
+SPIDER done key=玩偶 prio=fg run=267ms slot=154 result=ok
+SPIDER start key=玩偶 prio=fg wait=792ms thread=spider-玩偶-155
+SPIDER done key=玩偶 prio=fg run=252ms slot=155 result=ok
+SPIDER start key=玩偶 prio=fg wait=803ms thread=spider-玩偶-156
+SPIDER done key=玩偶 prio=fg run=508ms slot=156 result=ok
+SPIDER done key=光影 prio=bg run=2126ms slot=150 result=ok
+SPIDER yield reason=fg-recent since_fg=1436ms
+SPIDER queue key=dr_兔小贝 prio=bg fg=0 bg=1 running=0
+SPIDER start key=dr_兔小贝 prio=bg wait=1ms thread=spider-dr_兔小贝-157
+SPIDER done key=dr_兔小贝 prio=bg run=1ms slot=157 result=ok
+SPIDER queue key=dr_兔小贝 prio=bg fg=0 bg=1 running=0
+SPIDER start key=dr_兔小贝 prio=bg wait=0ms thread=spider-dr_兔小贝-158
+SPIDER done key=dr_兔小贝 prio=bg run=1ms slot=158 result=ok
+SPIDER queue key=dr_兔小贝 prio=bg fg=0 bg=1 running=0
+SPIDER start key=dr_兔小贝 prio=bg wait=0ms thread=spider-dr_兔小贝-159
+SPIDER done key=dr_兔小贝 prio=bg run=0ms slot=159 result=ok
+SPIDER queue key=dr_兔小贝 prio=bg fg=0 bg=1 running=0
+SPIDER start key=dr_兔小贝 prio=bg wait=1ms thread=spider-dr_兔小贝-160
+SPIDER done key=dr_兔小贝 prio=bg run=0ms slot=160 result=ok
+SPIDER queue key=dr_兔小贝 prio=bg fg=0 bg=1 running=0
+SPIDER start key=dr_兔小贝 prio=bg wait=0ms thread=spider-dr_兔小贝-161
+SPIDER done key=dr_兔小贝 prio=bg run=1ms slot=161 result=ok
+SPIDER queue key=seed prio=bg fg=0 bg=1 running=0
+SPIDER start key=seed prio=bg wait=0ms thread=spider-seed-162
+SPIDER done key=seed prio=bg run=2133ms slot=162 result=ok
+SPIDER queue key=seed prio=bg fg=0 bg=1 running=0
+SPIDER start key=seed prio=bg wait=0ms thread=spider-seed-163
+SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=1
+SPIDER queue key=光影 prio=fg fg=1 bg=0 running=2
+SPIDER start key=玩偶 prio=fg wait=0ms thread=spider-玩偶-164
+SPIDER queue key=海绵 prio=fg fg=1 bg=0 running=3
+SPIDER start key=光影 prio=fg wait=0ms thread=spider-光影-165
+SPIDER queue key=奶酪 prio=fg fg=1 bg=0 running=4
+SPIDER start key=海绵 prio=fg wait=1ms thread=spider-海绵-166
+SPIDER start key=奶酪 prio=fg wait=2ms thread=spider-奶酪-167
+SPIDER done key=奶酪 prio=fg run=280ms slot=167 result=ok
+SPIDER queue key=视界 prio=fg fg=1 bg=0 running=4
+SPIDER start key=视界 prio=fg wait=1ms thread=spider-视界-168
+SPIDER done key=seed prio=bg run=561ms slot=163 result=ok
+SPIDER yield reason=fg-recent since_fg=69ms
+SPIDER queue key=seed prio=bg fg=0 bg=1 running=4
+SPIDER start key=seed prio=bg wait=0ms thread=spider-seed-169
+SPIDER done key=seed prio=bg run=0ms slot=169 result=ok
+SPIDER yield reason=fg-recent since_fg=70ms
+SPIDER queue key=seed prio=bg fg=0 bg=1 running=4
+SPIDER start key=seed prio=bg wait=1ms thread=spider-seed-170
+SPIDER done key=seed prio=bg run=0ms slot=170 result=ok
+SPIDER yield reason=fg-recent since_fg=71ms
+SPIDER done key=视界 prio=fg run=95ms slot=168 result=ok
+SPIDER queue key=新6V prio=fg fg=1 bg=0 running=3
+SPIDER start key=新6V prio=fg wait=1ms thread=spider-新6V-171
+SPIDER done key=玩偶 prio=fg run=382ms slot=164 result=ok
+SPIDER queue key=AiDj prio=fg fg=1 bg=0 running=3
+SPIDER start key=AiDj prio=fg wait=1ms thread=spider-AiDj-172
+SPIDER done key=AiDj prio=fg run=86ms slot=172 result=error:Exception
+SPIDER queue key=Dm84 prio=fg fg=1 bg=0 running=3
+SPIDER start key=Dm84 prio=fg wait=1ms thread=spider-Dm84-173
+SPIDER done key=海绵 prio=fg run=594ms slot=166 result=ok
+SPIDER yield reason=fg-recent since_fg=185ms
+SPIDER queue key=Dm84 prio=bg fg=0 bg=1 running=3
+SPIDER done key=Dm84 prio=fg run=424ms slot=173 result=ok
+SPIDER start key=Dm84 prio=bg wait=241ms thread=spider-Dm84-174
+SPIDER done key=新6V prio=fg run=1185ms slot=171 result=error:ArrayIndexOutOfBoundsException
+SPIDER done key=光影 prio=fg run=1756ms slot=165 result=ok
+SPIDER done key=Dm84 prio=bg run=2287ms slot=174 result=ok
+SPIDER queue key=Dm84 prio=bg fg=0 bg=1 running=0
+SPIDER start key=Dm84 prio=bg wait=1ms thread=spider-Dm84-175
+SPIDER done key=Dm84 prio=bg run=418ms slot=175 result=ok
+SPIDER queue key=Dm84 prio=bg fg=0 bg=1 running=0
+SPIDER start key=Dm84 prio=bg wait=1ms thread=spider-Dm84-176
+SPIDER done key=Dm84 prio=bg run=0ms slot=176 result=ok
+SPIDER queue key=Dm84 prio=bg fg=0 bg=1 running=0
+SPIDER start key=Dm84 prio=bg wait=1ms thread=spider-Dm84-177
+SPIDER done key=Dm84 prio=bg run=424ms slot=177 result=ok
+SPIDER queue key=Dm84 prio=bg fg=0 bg=1 running=0
+SPIDER start key=Dm84 prio=bg wait=1ms thread=spider-Dm84-178
+SPIDER done key=Dm84 prio=bg run=107ms slot=178 result=ok
+SPIDER queue key=ZPan prio=bg fg=0 bg=1 running=0
+SPIDER start key=ZPan prio=bg wait=0ms thread=spider-ZPan-179
+SPIDER done key=ZPan prio=bg run=1ms slot=179 result=ok
+SPIDER queue key=多多 prio=bg fg=0 bg=1 running=0
+SPIDER start key=多多 prio=bg wait=1ms thread=spider-多多-180
+SPIDER done key=多多 prio=bg run=1885ms slot=180 result=ok
+SPIDER queue key=多多 prio=bg fg=0 bg=1 running=0
+SPIDER start key=多多 prio=bg wait=0ms thread=spider-多多-181
+SPIDER done key=多多 prio=bg run=10ms slot=181 result=ok
+SPIDER queue key=多多 prio=bg fg=0 bg=1 running=0
+SPIDER start key=多多 prio=bg wait=0ms thread=spider-多多-182
+SPIDER done key=多多 prio=bg run=0ms slot=182 result=ok
+SPIDER queue key=多多 prio=bg fg=0 bg=1 running=0
+SPIDER start key=多多 prio=bg wait=1ms thread=spider-多多-183
+SPIDER done key=多多 prio=bg run=955ms slot=183 result=ok
+SPIDER queue key=多多 prio=bg fg=0 bg=1 running=0
+SPIDER start key=多多 prio=bg wait=1ms thread=spider-多多-184
+SPIDER done key=多多 prio=bg run=482ms slot=184 result=error:Exception
+SPIDER queue key=立播 prio=bg fg=0 bg=1 running=0
+SPIDER start key=立播 prio=bg wait=1ms thread=spider-立播-185
+SPIDER timeout key=立播 prio=bg wait=8001ms budget=8s (任务不会被强杀，key 保持占用直到真正结束)
+SPIDER queue key=少儿教育 prio=bg fg=0 bg=1 running=1
+### ROUND 9
+SPIDER queue key=玩偶 prio=fg fg=1 bg=1 running=1
+SPIDER queue key=玩偶 prio=fg fg=1 bg=1 running=2
+SPIDER queue key=玩偶 prio=fg fg=2 bg=1 running=2
+SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-186
+SPIDER queue key=玩偶 prio=fg fg=3 bg=1 running=2
+SPIDER done key=玩偶 prio=fg run=288ms slot=186 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=1 running=2
+SPIDER start key=玩偶 prio=fg wait=290ms thread=spider-玩偶-187
+SPIDER done key=玩偶 prio=fg run=441ms slot=187 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=1 running=2
+SPIDER start key=玩偶 prio=fg wait=732ms thread=spider-玩偶-188
+SPIDER done key=玩偶 prio=fg run=282ms slot=188 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=1 running=2
+SPIDER start key=玩偶 prio=fg wait=1015ms thread=spider-玩偶-189
+SPIDER queue key=玩偶 prio=fg fg=3 bg=1 running=2
+SPIDER start key=玩偶 prio=fg wait=988ms thread=spider-玩偶-190
+SPIDER done key=玩偶 prio=fg run=262ms slot=189 result=ok
+SPIDER done key=玩偶 prio=fg run=280ms slot=190 result=ok
+SPIDER start key=玩偶 prio=fg wait=826ms thread=spider-玩偶-191
+SPIDER done key=玩偶 prio=fg run=261ms slot=191 result=ok
+SPIDER start key=玩偶 prio=fg wait=806ms thread=spider-玩偶-192
+SPIDER done key=玩偶 prio=fg run=249ms slot=192 result=ok
+SPIDER start key=玩偶 prio=fg wait=793ms thread=spider-玩偶-193
+SPIDER done key=玩偶 prio=fg run=506ms slot=193 result=ok
+SPIDER queue key=玩偶 prio=fg fg=1 bg=1 running=1
+SPIDER queue key=光影 prio=fg fg=1 bg=1 running=2
+SPIDER start key=玩偶 prio=fg wait=0ms thread=spider-玩偶-194
+SPIDER queue key=海绵 prio=fg fg=1 bg=1 running=3
+SPIDER queue key=奶酪 prio=fg fg=1 bg=1 running=4
+SPIDER start key=光影 prio=fg wait=1ms thread=spider-光影-195
+SPIDER start key=海绵 prio=fg wait=0ms thread=spider-海绵-196
+SPIDER start key=奶酪 prio=fg wait=0ms thread=spider-奶酪-197
+SPIDER done key=立播 prio=bg run=15297ms slot=185 result=ok orphan=1
+SPIDER start key=少儿教育 prio=bg wait=6998ms thread=spider-少儿教育-198
+SPIDER done key=少儿教育 prio=bg run=1ms slot=198 result=ok
+SPIDER yield reason=fg-recent since_fg=205ms
+SPIDER done key=奶酪 prio=fg run=354ms slot=197 result=ok
+SPIDER queue key=视界 prio=fg fg=1 bg=0 running=3
+SPIDER start key=视界 prio=fg wait=0ms thread=spider-视界-199
+SPIDER done key=玩偶 prio=fg run=457ms slot=194 result=ok
+SPIDER queue key=新6V prio=fg fg=1 bg=0 running=3
+SPIDER start key=新6V prio=fg wait=1ms thread=spider-新6V-200
+SPIDER done key=视界 prio=fg run=124ms slot=199 result=ok
+SPIDER queue key=AiDj prio=fg fg=1 bg=0 running=3
+SPIDER start key=AiDj prio=fg wait=1ms thread=spider-AiDj-201
+SPIDER done key=海绵 prio=fg run=498ms slot=196 result=ok
+SPIDER queue key=Dm84 prio=fg fg=1 bg=0 running=3
+SPIDER start key=Dm84 prio=fg wait=1ms thread=spider-Dm84-202
+SPIDER yield reason=fg-recent since_fg=7ms
+SPIDER queue key=JPan prio=bg fg=0 bg=1 running=4
+SPIDER start key=JPan prio=bg wait=0ms thread=spider-JPan-203
+SPIDER yield reason=fg-recent since_fg=8ms
+SPIDER done key=JPan prio=bg run=1ms slot=203 result=ok
+SPIDER done key=AiDj prio=fg run=88ms slot=201 result=error:Exception
+SPIDER done key=Dm84 prio=fg run=396ms slot=202 result=ok
+SPIDER yield reason=fg-recent since_fg=435ms
+SPIDER queue key=Biliych prio=bg fg=0 bg=1 running=2
+SPIDER start key=Biliych prio=bg wait=1ms thread=spider-Biliych-204
+SPIDER done key=Biliych prio=bg run=0ms slot=204 result=ok
+SPIDER yield reason=fg-recent since_fg=437ms
+SPIDER yield reason=fg-recent since_fg=738ms
+SPIDER queue key=海绵 prio=bg fg=0 bg=1 running=2
+SPIDER start key=海绵 prio=bg wait=1ms thread=spider-海绵-205
+SPIDER done key=海绵 prio=bg run=224ms slot=205 result=ok
+SPIDER yield reason=fg-recent since_fg=965ms
+SPIDER queue key=海绵 prio=bg fg=0 bg=1 running=2
+SPIDER start key=海绵 prio=bg wait=1ms thread=spider-海绵-206
+SPIDER done key=新6V prio=fg run=1213ms slot=200 result=error:ArrayIndexOutOfBoundsException
+SPIDER done key=海绵 prio=bg run=393ms slot=206 result=ok
+SPIDER yield reason=fg-recent since_fg=1362ms
+SPIDER queue key=海绵 prio=bg fg=0 bg=1 running=1
+SPIDER start key=海绵 prio=bg wait=0ms thread=spider-海绵-207
+SPIDER done key=海绵 prio=bg run=0ms slot=207 result=ok
+SPIDER yield reason=fg-recent since_fg=1363ms
+SPIDER queue key=海绵 prio=bg fg=0 bg=1 running=1
+SPIDER start key=海绵 prio=bg wait=1ms thread=spider-海绵-208
+SPIDER done key=海绵 prio=bg run=235ms slot=208 result=ok
+SPIDER queue key=海绵 prio=bg fg=0 bg=1 running=1
+SPIDER start key=海绵 prio=bg wait=1ms thread=spider-海绵-209
+SPIDER queue key=看球 prio=bg fg=0 bg=1 running=1
+SPIDER done key=海绵 prio=bg run=4ms slot=209 result=ok
+SPIDER start key=看球 prio=bg wait=0ms thread=spider-看球-210
+SPIDER done key=看球 prio=bg run=4ms slot=210 result=ok
+SPIDER queue key=视界 prio=bg fg=0 bg=1 running=1
+SPIDER start key=视界 prio=bg wait=0ms thread=spider-视界-211
+SPIDER queue key=视界 prio=bg fg=0 bg=1 running=2
+SPIDER done key=视界 prio=bg run=1ms slot=211 result=ok
+SPIDER start key=视界 prio=bg wait=0ms thread=spider-视界-212
+SPIDER done key=光影 prio=fg run=2223ms slot=195 result=ok
+SPIDER done key=视界 prio=bg run=120ms slot=212 result=ok
+SPIDER queue key=视界 prio=bg fg=0 bg=1 running=0
+SPIDER start key=视界 prio=bg wait=1ms thread=spider-视界-213
+SPIDER done key=视界 prio=bg run=101ms slot=213 result=ok
+SPIDER queue key=视界 prio=bg fg=0 bg=1 running=0
+SPIDER start key=视界 prio=bg wait=1ms thread=spider-视界-214
+SPIDER done key=视界 prio=bg run=95ms slot=214 result=ok
+SPIDER queue key=视界 prio=bg fg=0 bg=1 running=0
+SPIDER start key=视界 prio=bg wait=1ms thread=spider-视界-215
+SPIDER done key=视界 prio=bg run=119ms slot=215 result=ok
+SPIDER queue key=点我切源 prio=bg fg=0 bg=1 running=0
+SPIDER start key=点我切源 prio=bg wait=1ms thread=spider-点我切源-216
+SPIDER done key=点我切源 prio=bg run=434ms slot=216 result=ok
+SPIDER queue key=点我切源 prio=bg fg=0 bg=1 running=0
+SPIDER start key=点我切源 prio=bg wait=1ms thread=spider-点我切源-217
+SPIDER done key=点我切源 prio=bg run=371ms slot=217 result=ok
+SPIDER queue key=点我切源 prio=bg fg=0 bg=1 running=0
+SPIDER start key=点我切源 prio=bg wait=1ms thread=spider-点我切源-218
+SPIDER done key=点我切源 prio=bg run=0ms slot=218 result=ok
+SPIDER queue key=点我切源 prio=bg fg=0 bg=1 running=0
+SPIDER start key=点我切源 prio=bg wait=0ms thread=spider-点我切源-219
+SPIDER done key=点我切源 prio=bg run=1ms slot=219 result=ok
+SPIDER queue key=cc prio=bg fg=0 bg=1 running=0
+SPIDER start key=cc prio=bg wait=1ms thread=spider-cc-220
+SPIDER done key=cc prio=bg run=0ms slot=220 result=error:NullPointerException
+SPIDER queue key=玩偶 prio=bg fg=0 bg=1 running=0
+SPIDER start key=玩偶 prio=bg wait=0ms thread=spider-玩偶-221
+SPIDER done key=玩偶 prio=bg run=395ms slot=221 result=ok
+SPIDER queue key=玩偶 prio=bg fg=0 bg=1 running=0
+SPIDER start key=玩偶 prio=bg wait=1ms thread=spider-玩偶-222
+SPIDER done key=玩偶 prio=bg run=269ms slot=222 result=ok
+SPIDER queue key=玩偶 prio=bg fg=0 bg=1 running=0
+SPIDER start key=玩偶 prio=bg wait=0ms thread=spider-玩偶-223
+SPIDER done key=玩偶 prio=bg run=379ms slot=223 result=ok
+SPIDER queue key=玩偶 prio=bg fg=0 bg=1 running=0
+SPIDER start key=玩偶 prio=bg wait=0ms thread=spider-玩偶-224
+SPIDER done key=玩偶 prio=bg run=452ms slot=224 result=ok
+SPIDER queue key=玩偶 prio=bg fg=0 bg=1 running=0
+SPIDER start key=玩偶 prio=bg wait=1ms thread=spider-玩偶-225
+SPIDER done key=玩偶 prio=bg run=0ms slot=225 result=error:ArrayIndexOutOfBoundsException
+SPIDER queue key=MDrive prio=bg fg=0 bg=1 running=0
+SPIDER start key=MDrive prio=bg wait=0ms thread=spider-MDrive-226
+SPIDER done key=MDrive prio=bg run=3ms slot=226 result=ok
+SPIDER queue key=荐片 prio=bg fg=0 bg=1 running=0
+SPIDER start key=荐片 prio=bg wait=1ms thread=spider-荐片-227
+SPIDER done key=荐片 prio=bg run=2ms slot=227 result=ok
+SPIDER queue key=荐片 prio=bg fg=0 bg=1 running=0
+SPIDER start key=荐片 prio=bg wait=0ms thread=spider-荐片-228
+SPIDER done key=荐片 prio=bg run=208ms slot=228 result=error:JsonSyntaxException
+SPIDER queue key=新6V prio=bg fg=0 bg=1 running=0
+SPIDER start key=新6V prio=bg wait=1ms thread=spider-新6V-229
+SPIDER done key=新6V prio=bg run=1341ms slot=229 result=ok
+SPIDER queue key=新6V prio=bg fg=0 bg=1 running=0
+SPIDER start key=新6V prio=bg wait=1ms thread=spider-新6V-230
+SPIDER done key=新6V prio=bg run=680ms slot=230 result=ok
+SPIDER queue key=新6V prio=bg fg=0 bg=1 running=0
+SPIDER start key=新6V prio=bg wait=0ms thread=spider-新6V-231
+SPIDER done key=新6V prio=bg run=524ms slot=231 result=error:ArrayIndexOutOfBoundsException
+SPIDER queue key=新6V prio=bg fg=0 bg=1 running=0
+SPIDER start key=新6V prio=bg wait=0ms thread=spider-新6V-232
+SPIDER done key=新6V prio=bg run=285ms slot=232 result=ok
+SPIDER queue key=新6V prio=bg fg=0 bg=1 running=0
+SPIDER start key=新6V prio=bg wait=1ms thread=spider-新6V-233
+SPIDER done key=新6V prio=bg run=0ms slot=233 result=ok
+SPIDER queue key=热播 prio=bg fg=0 bg=1 running=0
+SPIDER start key=热播 prio=bg wait=0ms thread=spider-热播-234
+SPIDER done key=热播 prio=bg run=3ms slot=234 result=ok
+SPIDER queue key=虎牙js prio=bg fg=0 bg=1 running=0
+SPIDER start key=虎牙js prio=bg wait=1ms thread=spider-虎牙js-235
+SPIDER done key=虎牙js prio=bg run=1ms slot=235 result=ok
+SPIDER queue key=虎牙js prio=bg fg=0 bg=1 running=0
+SPIDER start key=虎牙js prio=bg wait=0ms thread=spider-虎牙js-236
+SPIDER done key=虎牙js prio=bg run=0ms slot=236 result=ok
+SPIDER queue key=抠搜 prio=bg fg=0 bg=1 running=0
+SPIDER start key=抠搜 prio=bg wait=1ms thread=spider-抠搜-237
+SPIDER done key=抠搜 prio=bg run=0ms slot=237 result=ok
+SPIDER queue key=AiDj prio=bg fg=0 bg=1 running=0
+SPIDER start key=AiDj prio=bg wait=0ms thread=spider-AiDj-238
+SPIDER done key=AiDj prio=bg run=686ms slot=238 result=ok
+SPIDER queue key=AiDj prio=bg fg=0 bg=1 running=0
+SPIDER start key=AiDj prio=bg wait=1ms thread=spider-AiDj-239
+SPIDER done key=AiDj prio=bg run=377ms slot=239 result=ok
+SPIDER queue key=AiDj prio=bg fg=0 bg=1 running=0
+SPIDER start key=AiDj prio=bg wait=0ms thread=spider-AiDj-240
+SPIDER done key=AiDj prio=bg run=84ms slot=240 result=error:Exception
+SPIDER queue key=AiDj prio=bg fg=0 bg=1 running=0
+SPIDER start key=AiDj prio=bg wait=1ms thread=spider-AiDj-241
+SPIDER done key=AiDj prio=bg run=290ms slot=241 result=ok
+SPIDER queue key=AiDj prio=bg fg=0 bg=1 running=0
+SPIDER start key=AiDj prio=bg wait=1ms thread=spider-AiDj-242
+SPIDER done key=AiDj prio=bg run=7ms slot=242 result=ok
+SPIDER queue key=瓜子 prio=bg fg=0 bg=1 running=0
+SPIDER start key=瓜子 prio=bg wait=0ms thread=spider-瓜子-243
+SPIDER done key=瓜子 prio=bg run=0ms slot=243 result=ok
+SPIDER queue key=瓜子 prio=bg fg=0 bg=1 running=0
+SPIDER start key=瓜子 prio=bg wait=1ms thread=spider-瓜子-244
+SPIDER done key=瓜子 prio=bg run=1ms slot=244 result=ok
+SPIDER queue key=小学课堂 prio=bg fg=0 bg=1 running=0
+SPIDER start key=小学课堂 prio=bg wait=0ms thread=spider-小学课堂-245
+SPIDER done key=小学课堂 prio=bg run=1ms slot=245 result=ok
+SPIDER queue key=初中课堂 prio=bg fg=0 bg=1 running=0
+SPIDER start key=初中课堂 prio=bg wait=1ms thread=spider-初中课堂-246
+SPIDER done key=初中课堂 prio=bg run=1ms slot=246 result=ok
+### ROUND 10
+SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=0
+SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=1
+SPIDER queue key=玩偶 prio=fg fg=2 bg=0 running=1
+SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-247
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=1
+SPIDER done key=玩偶 prio=fg run=320ms slot=247 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=1
+SPIDER start key=玩偶 prio=fg wait=321ms thread=spider-玩偶-248
+SPIDER done key=玩偶 prio=fg run=283ms slot=248 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=1
+SPIDER start key=玩偶 prio=fg wait=605ms thread=spider-玩偶-249
+SPIDER done key=玩偶 prio=fg run=236ms slot=249 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=1
+SPIDER start key=玩偶 prio=fg wait=842ms thread=spider-玩偶-250
+SPIDER done key=玩偶 prio=fg run=261ms slot=250 result=ok
+SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=1
+SPIDER start key=玩偶 prio=fg wait=782ms thread=spider-玩偶-251
+SPIDER done key=玩偶 prio=fg run=268ms slot=251 result=ok
+SPIDER start key=玩偶 prio=fg wait=768ms thread=spider-玩偶-252
+SPIDER done key=玩偶 prio=fg run=261ms slot=252 result=ok
+SPIDER start key=玩偶 prio=fg wait=792ms thread=spider-玩偶-253
+SPIDER done key=玩偶 prio=fg run=246ms slot=253 result=ok
+SPIDER start key=玩偶 prio=fg wait=776ms thread=spider-玩偶-254
+SPIDER done key=玩偶 prio=fg run=510ms slot=254 result=ok
+SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=0
+SPIDER queue key=光影 prio=fg fg=1 bg=0 running=1
+SPIDER queue key=海绵 prio=fg fg=1 bg=0 running=2
+SPIDER queue key=奶酪 prio=fg fg=1 bg=0 running=3
+SPIDER start key=海绵 prio=fg wait=1ms thread=spider-海绵-257
+SPIDER start key=光影 prio=fg wait=2ms thread=spider-光影-256
+SPIDER start key=玩偶 prio=fg wait=2ms thread=spider-玩偶-255
+SPIDER start key=奶酪 prio=fg wait=2ms thread=spider-奶酪-258
+SPIDER done key=奶酪 prio=fg run=358ms slot=258 result=ok
+SPIDER queue key=视界 prio=fg fg=1 bg=0 running=3
+SPIDER start key=视界 prio=fg wait=1ms thread=spider-视界-259
+SPIDER done key=视界 prio=fg run=99ms slot=259 result=ok
+SPIDER queue key=新6V prio=fg fg=1 bg=0 running=3
+SPIDER start key=新6V prio=fg wait=2ms thread=spider-新6V-260
+SPIDER done key=玩偶 prio=fg run=463ms slot=255 result=ok
+SPIDER queue key=AiDj prio=fg fg=1 bg=0 running=3
+SPIDER start key=AiDj prio=fg wait=0ms thread=spider-AiDj-261
+SPIDER done key=海绵 prio=fg run=524ms slot=257 result=ok
+SPIDER queue key=Dm84 prio=fg fg=1 bg=0 running=3
+SPIDER start key=Dm84 prio=fg wait=1ms thread=spider-Dm84-262
+SPIDER done key=AiDj prio=fg run=76ms slot=261 result=error:Exception
+SPIDER done key=Dm84 prio=fg run=399ms slot=262 result=ok
+SPIDER done key=新6V prio=fg run=1311ms slot=260 result=error:ArrayIndexOutOfBoundsException
+SPIDER done key=光影 prio=fg run=1801ms slot=256 result=ok

@@ -1,0 +1,41 @@
+SOURCE-P2-05 调度器指标（窗口 = 10 轮真机回归 + 同一次 App 启动触发的后台探针）
+来源：docs/evidence/source_p2_05/rounds_10.log（逐轮 dump，每轮后清空 logcat）
+
+starts_total    = 262
+starts_fg       = 161
+starts_bg       = 101
+yields          = 25          (后台探针为前台让路)
+timeouts        = 16
+orphan_done     = 16          (与 timeouts 一一对应)
+same_key_concurrent_start = 0 (同 key 串行，无违例)
+
+timeout_by_key_and_prio
+  bg 剧圈        wait=8000ms  budget=8s
+  bg MTV         wait=8001ms  budget=8s
+  bg UC          wait=8001ms  budget=8s
+  bg 风云        wait=8000ms  budget=8s
+  bg YpanSo      wait=8001ms  budget=8s
+  bg 高中教育    wait=8001ms  budget=8s
+  bg push_agent  wait=8001ms  budget=8s
+  bg Aid         wait=8000ms  budget=8s
+  bg 文采        wait=8001ms  budget=8s
+  bg 吃瓜        wait=8001ms  budget=8s
+  bg 厂长        wait=8001ms  budget=8s
+  bg 奥特        wait=8001ms  budget=8s
+  bg 立播        wait=8001ms  budget=8s
+  fg Dm84        wait=25002ms budget=25s
+  fg Dm84        wait=25001ms budget=25s
+  fg Dm84        wait=25001ms budget=25s
+
+wait_stats
+  fg: n=161 min=0ms avg=598ms max=28813ms
+  bg: n=101 min=0ms avg=4491ms max=95579ms
+
+final_snapshot
+  SPIDER snapshot fg=0 bg=0 running=0 running_bg=0 bg_limit=1 keys=[] bg_cancelled=false
+
+解读
+- 后台 13 次超时全部是探针阶段（预算 8 s），说明探针期确有不响应站点，符合 P2-04 的 E2 结论。
+- 前台 3 次超时全部是 Dm84，且都发生在后台探针并行期；Dart 侧单源 9 s 预算先到期，
+  用户侧只看到「1 源超时」，原生侧跑到 25 s 后才放弃等待并置 orphan=1。
+- 收尾 keys=[] 说明没有 key 被永久占用，调度器无遗留任务；orphan 计数与 timeout 完全一致。
