@@ -1,0 +1,87 @@
+SOURCE-P2-05-R1｜25 秒超时完整调用链（只读审计，未修改任何参数）
+
+日志形态：SPIDER timeout key=Dm84 prio=fg wait=25001ms budget=25s
+来源：docs/evidence/source_p2_05/rounds_10.log（r3/r4）与 source_p2_05_r1/dm84_keywords.log
+
+────────────────────────────────────────
+一、Dart 侧（自 UI 到 MethodChannel）
+────────────────────────────────────────
+1) lib/ui/search/search_view.dart
+   - `_submit(keyword)` → 设置关键词并 watch `searchSessionProvider`
+   - 命中点击：`_openHit` / `_chooseSource`（`:118` / `:140`），与超时无关
+
+2) lib/providers/catvod_providers.dart
+   - `searchSessionProvider`（`:272-276`）：`StreamProvider.autoDispose.family`，
+     关键词变化即新建会话
+   - `aggregateCoordinatorProvider`（`:263-268`）：
+     `AggregateSearchCoordinator(search: (k, kw) => repo.search(siteKey: k, keyword: kw))`
+     —— 未传 quick ⇒ `quick = false`
+
+3) lib/catvod/aggregate_search_coordinator.dart
+   - 单源预算：`:234` `this.perSourceTimeout = const Duration(seconds: 9)`
+   - 整体预算：`:235` `this.overallBudget = const Duration(seconds: 15)`
+   - 单源执行：`:353` `final vods = await search(d.key, keyword).timeout(perSourceTimeout);`
+     → **9 s 到期即把该源记为 timeout，Dart 侧不再等待**
+   - 整体看门狗：`:318` `final budgetTimer = Timer(overallBudget, …)`
+     → 15 s 到点把仍在 searching 的源标 timeout 并收尾
+
+4) lib/catvod/catvod_repository.dart
+   - `:766-772` `Future<List<Vod>> search({required siteKey, required keyword, bool quick = false})`
+     → `await _api.search(siteKey: siteKey, keyword: keyword, quick: quick)`
+
+5) lib/catvod/catvod_api.dart
+   - `:84-89` `Future<String> search({...})`
+     → `_channel.invokeMethod<String>('search', {...})`（channel: `com.m3catvod/catvod`）
+
+────────────────────────────────────────
+二、原生侧（MethodChannel → Spider）
+────────────────────────────────────────
+6) android/app/src/main/kotlin/com/m3catvod/CatVodBridge.kt
+   - `:74-75` `"search" -> runAsync(result) { engine.search(...) }`
+     （runAsync = 在后台线程执行，主线程不阻塞）
+
+7) android/catvod/src/main/java/com/m3catvod/catvod/CatVodEngine.java
+   - `:900` `public String search(String key, String keyword, boolean quick)`
+   - `:901` `String first = withTimeout(key, true, () -> spider(key).searchContent(keyword, quick), 25);`
+     → **前台优先级 true、预算 25 s**
+   - `:713-716` `private String withTimeout(String key, boolean foreground, Callable<String> task, int seconds)`
+     → `return scheduler.call(key, foreground, task, seconds);`
+   - 探针调用同函数但 `foreground=false`、预算 8 s（home/category/search/detail）/10 s（player）
+   - `:325` `probeSites()`；`:398/:442/:478/:510/:543` 每阶段前 `yieldStage()`（`:721-726`）
+
+8) android/catvod/src/main/java/com/m3catvod/catvod/SpiderTaskScheduler.java
+   - `:71-73` `String call(key, foreground, callable, seconds)` → `submit(...)` 入队
+   - `:75` `return task.future.get(seconds, TimeUnit.SECONDS);` ← 这里就是 25 s 的等待点
+   - `:76-81` `catch (TimeoutException)`：
+       `task.abandoned = true;`
+       `log("SPIDER timeout key=… prio=… wait=…ms budget=…s (任务不会被强杀，key 保持占用直到真正结束)");`
+       `throw new IllegalStateException("源站 " + seconds + " 秒没有响应（站点可能已宕机或换域名）");`
+   - `:113-130` `dispatchLocked()`：`runningKeys.add(next.key)`；`spider-<key>-<slot>` 线程
+   - `:132-152` `pollRunnableLocked()/pollFrom()`：**同一 key 只要还在 runningKeys 里就不会被派发**
+   - `:154-179` `execute()`：`SPIDER start … wait=…`；`finally` 释放 key；`orphan=1` 标注该任务已放弃等待
+   - `:136-141` 后台槽位限制 `backgroundLimit`（本版本 = 1）
+
+────────────────────────────────────────
+三、时间关系（实测）
+────────────────────────────────────────
+- Dart 9 s：用户侧在 9.0 s 就已经放弃该源（`dur=9001ms status=timeout`）。
+- 原生 25 s：`future.get(25s)` 到期，`SPIDER timeout … wait=25001ms budget=25`。
+- 任务真实结束：`SPIDER done key=Dm84 … run=30595ms / 33162ms / 30892ms … orphan=1`
+  ⇒ **任务在 30~33 s 才真正返回，比 25 s 预算多 5~8 s**。
+- 由于 `pollFrom` 跳过 runningKeys，Dm84 的**下一次调用**会排队等这条 30 s 的调用结束：
+  实测 `SPIDER start key=Dm84 prio=fg wait=15622ms`、`wait=28813ms`、`wait=12239ms`。
+
+是否突破聚合 9 s 预算：**是**（原生继续跑，Dart 已放弃）。
+是否突破整体 15 s 预算：**是**（r3 的 fg wait 15.6 s、r4 的 28.8 s 均发生在 15 s 预算之外的时间轴上；
+但 Dart 侧 15 s 看门狗到点即收尾，用户不会等这么久，代价是该 key 在原生侧仍被占用）。
+是否产生 orphan：**是**，每次 25 s 超时都对应一条 `orphan=1` 的 done 记录。
+是否影响其他站源：**不直接**。`runningKeys` 只锁同一 key；`backgroundLimit=1` 只限制后台；
+其他站源不受 Dm84 排队影响（r3/r4 其他源 fg wait 均在 1 s 内）。
+
+────────────────────────────────────────
+四、与"探针并行"的因果关系（关键结论）
+────────────────────────────────────────
+在**完全没有后台任务**（两份 sweep 日志 `bg starts = 0`）的情况下，Dm84 依然出现
+`run=30595ms`、`run=33162ms`、`run=30892ms` 的三次 30 s 级调用，并且同样触发 25 s 预算超时。
+⇒ 25 s 超时与 orphan 的**直接原因在 Dm84 自身**（上游响应 30 s 级），
+   探针只可能在时间上叠加，不是必要条件。

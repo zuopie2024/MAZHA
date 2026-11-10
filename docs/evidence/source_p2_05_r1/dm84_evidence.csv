@@ -1,0 +1,11 @@
+source_log,block,sid,source_key,source_name,keyword,config_version,quick_search_called,normal_search_called,duration_ms,status,result_count
+dm84_keywords.log,TAP #1 x=210 09:49:14,16,Dm84,🚌巴士┃动漫,走马上任,497e334e,no (repo.search quick=false),yes,9001,timeout,0
+dm84_keywords.log,TAP #3 x=920 09:49:55,17,Dm84,🚌巴士┃动漫,黑色五叶草 第二季,497e334e,no (repo.search quick=false),yes,9001,timeout,0
+dm84_keywords.log,TAP #4 x=1160 09:50:16,18,Dm84,🚌巴士┃动漫,新人教练金软景2,497e334e,no (repo.search quick=false),yes,9000,timeout,0
+dm84_keywords.log,TAP #5 x=210 09:50:37,19,Dm84,🚌巴士┃动漫,新人教练金软景2,497e334e,no (repo.search quick=false),yes,9001,timeout,0
+dm84_keywords.log,TAP #6 x=660 09:50:58,20,Dm84,🚌巴士┃动漫,黑色五叶草 第二季,497e334e,no (repo.search quick=false),yes,6343,hasResults,1
+dm84_keywords.log,TAP #7 x=920 09:51:18,21,Dm84,🚌巴士┃动漫,救下蛟龙我坐拥整片大海,497e334e,no (repo.search quick=false),yes,895,empty,0
+dm84_keywords.log,TAP #8 x=1160 09:51:39,22,Dm84,🚌巴士┃动漫,走马上任,497e334e,no (repo.search quick=false),yes,1525,empty,0
+dm84_detail.log,SEARCH TRY 1 09:53:18,24,Dm84,🚌巴士┃动漫,救下蛟龙我坐拥整片大海,497e334e,no (repo.search quick=false),yes,9001,timeout,0
+dm84_detail.log,SEARCH TRY 2 09:53:40,25,Dm84,🚌巴士┃动漫,走马上任,497e334e,no (repo.search quick=false),yes,9001,timeout,0
+dm84_detail.log,SEARCH TRY 3 09:54:01,26,Dm84,🚌巴士┃动漫,黑色五叶草 第二季,497e334e,no (repo.search quick=false),yes,2961,hasResults,1

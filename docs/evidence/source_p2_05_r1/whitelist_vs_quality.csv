@@ -1,0 +1,13 @@
+site_key,site_name,in_kAggregateFirstBatch,searchable,actually_participating,p2_05_search_status,p2_05_hits,detail_backref,detail_result,r1_class,evidence_gap
+玩偶,👽玩偶哥哥┃4K弹幕,yes,1,yes,hasResults,4/4 轮命中,PASS,/voddetail/132147.html 854B,A,"无"
+视界,🌸茉莉┃多线,yes,1,yes,hasResults,4/4 轮命中,PASS,53693 1105B,A,"无"
+光影,🌞光影┃不卡,yes,1,yes,mixed(empty/hasResults),1 命中/多轮空,NOT_TESTED,未点击,A,"慢源 1.8~2.3s；命中不稳定"
+奶酪,🧀奶酪┃秒播,yes,1,yes,empty,0/3 轮,PASS(P2-04),P2-04 detail 通过,A,"本轮 0 命中，需补关键词证据"
+Dm84,🚌巴士┃动漫,yes,1,yes,mixed(timeout/hasResults/empty),黑叶 2 次命中/6 次尝试,PASS,6287.html 910B + 线路1 播放到 206,C,"低可靠：9s 超时频繁、命中依赖关键词"
+海绵,🐬海绵┃不卡,yes,1,yes,mixed,1 命中/多轮空,PASS,175331 1624B,C,"C 类却仍在白名单"
+新6V,🧲新6V┃磁力,yes,1,yes,failed,0,NOT_TESTED,—,E1,"E1 却仍在白名单，每轮贡献 1 个失败"
+AiDj,❤️AI剧┃弹幕,yes,1,yes,failed,0,NOT_TESTED,—,E1,"E1 却仍在白名单，每轮贡献 1 个失败"
+多多,多多,no,0,no,notParticipating,0,NOT_TESTED,—,F,"不在白名单（正确）"
+MTV1,MTV1,no,0,no,notParticipating,0,NOT_TESTED,—,C,"不在白名单"
+吃瓜,吃瓜,no,0,no,notParticipating,0,NOT_TESTED,—,C,"不在白名单"
+dr_兔小贝,兔小贝,no,0,no,notParticipating,0,NOT_TESTED,—,C,"不在白名单"

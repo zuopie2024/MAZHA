@@ -1,0 +1,116 @@
+﻿# SOURCE-P2-05-R1 Dm84 搜索→来源表→详情→播放取证
+### SEARCH TRY 1 09:53:18
+--------- beginning of main
+11-10 09:53:38.249  2583  2631 I M3CatVod: SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=0
+11-10 09:53:38.249  2583 17806 I M3CatVod: SPIDER start key=玩偶 prio=fg wait=0ms thread=spider-玩偶-498
+11-10 09:53:38.252  2583  3077 I M3CatVod: SPIDER queue key=光影 prio=fg fg=1 bg=0 running=1
+11-10 09:53:38.252  2583 17807 I M3CatVod: SPIDER start key=光影 prio=fg wait=0ms thread=spider-光影-499
+11-10 09:53:38.253  2583  2995 I M3CatVod: SPIDER queue key=海绵 prio=fg fg=1 bg=0 running=2
+11-10 09:53:38.253  2583  2871 I M3CatVod: SPIDER queue key=奶酪 prio=fg fg=1 bg=0 running=3
+11-10 09:53:38.254  2583 17809 I M3CatVod: SPIDER start key=奶酪 prio=fg wait=1ms thread=spider-奶酪-501
+11-10 09:53:38.254  2583 17808 I M3CatVod: SPIDER start key=海绵 prio=fg wait=1ms thread=spider-海绵-500
+11-10 09:53:38.543  2583 17809 I M3CatVod: SPIDER done key=奶酪 prio=fg run=289ms slot=501 result=ok
+11-10 09:53:38.544  2583  2871 I M3CatVod: SPIDER queue key=视界 prio=fg fg=1 bg=0 running=3
+11-10 09:53:38.544  2583 17810 I M3CatVod: SPIDER start key=视界 prio=fg wait=0ms thread=spider-视界-502
+11-10 09:53:38.546  2583  2583 I flutter : AGG search sid=24 src=奶酪(🧀奶酪┃秒播) kw=救下蛟龙我坐拥整片大海 ver=497e334e dur=301ms status=empty n=0
+11-10 09:53:38.663  2583 17810 I M3CatVod: SPIDER done key=视界 prio=fg run=119ms slot=502 result=ok
+11-10 09:53:38.664  2583  2871 I M3CatVod: SPIDER queue key=新6V prio=fg fg=1 bg=0 running=3
+11-10 09:53:38.664  2583  2583 I flutter : AGG search sid=24 src=视界(🌸茉莉┃多线) kw=救下蛟龙我坐拥整片大海 ver=497e334e dur=420ms status=empty n=0
+11-10 09:53:38.664  2583 17811 I M3CatVod: SPIDER start key=新6V prio=fg wait=0ms thread=spider-新6V-503
+11-10 09:53:38.692  2583 17808 I M3CatVod: SPIDER done key=海绵 prio=fg run=438ms slot=500 result=ok
+11-10 09:53:38.692  2583  2995 I M3CatVod: SPIDER queue key=AiDj prio=fg fg=1 bg=0 running=3
+11-10 09:53:38.692  2583  2583 I flutter : AGG search sid=24 src=海绵(🐬海绵┃不卡) kw=救下蛟龙我坐拥整片大海 ver=497e334e dur=448ms status=empty n=0
+11-10 09:53:38.692  2583 17816 I M3CatVod: SPIDER start key=AiDj prio=fg wait=0ms thread=spider-AiDj-504
+11-10 09:53:38.769  2583 17806 I M3CatVod: SPIDER done key=玩偶 prio=fg run=519ms slot=498 result=ok
+11-10 09:53:38.769  2583  2631 I M3CatVod: SPIDER queue key=Dm84 prio=fg fg=1 bg=0 running=3
+11-10 09:53:38.769  2583 17817 I M3CatVod: SPIDER start key=Dm84 prio=fg wait=0ms thread=spider-Dm84-505
+11-10 09:53:38.770  2583  2583 I flutter : AGG search sid=24 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=救下蛟龙我坐拥整片大海 ver=497e334e dur=526ms status=hasResults n=1
+11-10 09:53:38.780  2583 17816 I M3CatVod: SPIDER done key=AiDj prio=fg run=88ms slot=504 result=error:Exception
+11-10 09:53:38.789  2583  2583 I flutter : AGG search sid=24 src=AiDj(❤️AI剧┃弹幕) kw=救下蛟龙我坐拥整片大海 ver=497e334e dur=244ms status=failed n=0 err=PlatformException
+11-10 09:53:39.874  2583 17811 I M3CatVod: SPIDER done key=新6V prio=fg run=1210ms slot=503 result=error:ArrayIndexOutOfBoundsException
+11-10 09:53:39.875  2583  2583 I flutter : AGG search sid=24 src=新6V(🧲新6V┃磁力) kw=救下蛟龙我坐拥整片大海 ver=497e334e dur=1631ms status=failed n=0 err=PlatformException
+11-10 09:53:40.283  2583 17807 I M3CatVod: SPIDER done key=光影 prio=fg run=2031ms slot=499 result=ok
+11-10 09:53:40.284  2583  2583 I flutter : AGG search sid=24 src=光影(🌞光影┃不卡) kw=救下蛟龙我坐拥整片大海 ver=497e334e dur=2040ms status=hasResults n=1
+11-10 09:53:47.666  2583  2583 I flutter : AGG search sid=24 src=Dm84(🚌巴士┃动漫) kw=救下蛟龙我坐拥整片大海 ver=497e334e dur=9001ms status=timeout n=0
+11-10 09:53:47.666  2583  2583 I flutter : AGG summary sid=24 kw=救下蛟龙我坐拥整片大海 ver=497e334e src=8 hit=2 empty=3 timeout=1 fail=2 auth=0 n=2 ms=9422
+### SEARCH TRY 2 09:53:40
+--------- beginning of main
+11-10 09:54:00.045  2583  3077 I M3CatVod: SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=1
+11-10 09:54:00.045  2583  2995 I M3CatVod: SPIDER queue key=光影 prio=fg fg=1 bg=0 running=2
+11-10 09:54:00.046  2583  2871 I M3CatVod: SPIDER queue key=海绵 prio=fg fg=1 bg=0 running=3
+11-10 09:54:00.046  2583 17953 I M3CatVod: SPIDER start key=光影 prio=fg wait=1ms thread=spider-光影-515
+11-10 09:54:00.046  2583 17951 I M3CatVod: SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-514
+11-10 09:54:00.046  2583 17954 I M3CatVod: SPIDER start key=海绵 prio=fg wait=1ms thread=spider-海绵-516
+11-10 09:54:00.456  2583 17954 I M3CatVod: SPIDER done key=海绵 prio=fg run=410ms slot=516 result=ok
+11-10 09:54:00.456  2583  2871 I M3CatVod: SPIDER queue key=奶酪 prio=fg fg=1 bg=0 running=3
+11-10 09:54:00.456  2583  2583 I flutter : AGG search sid=25 src=海绵(🐬海绵┃不卡) kw=走马上任 ver=497e334e dur=417ms status=hasResults n=1
+11-10 09:54:00.456  2583 17955 I M3CatVod: SPIDER start key=奶酪 prio=fg wait=0ms thread=spider-奶酪-517
+11-10 09:54:00.477  2583 17951 I M3CatVod: SPIDER done key=玩偶 prio=fg run=431ms slot=514 result=ok
+11-10 09:54:00.477  2583  3077 I M3CatVod: SPIDER queue key=视界 prio=fg fg=1 bg=0 running=3
+11-10 09:54:00.477  2583  2583 I flutter : AGG search sid=25 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=走马上任 ver=497e334e dur=438ms status=hasResults n=2
+11-10 09:54:00.477  2583 17956 I M3CatVod: SPIDER start key=视界 prio=fg wait=0ms thread=spider-视界-518
+11-10 09:54:00.567  2583 17956 I M3CatVod: SPIDER done key=视界 prio=fg run=90ms slot=518 result=ok
+11-10 09:54:00.568  2583  3077 I M3CatVod: SPIDER queue key=新6V prio=fg fg=1 bg=0 running=3
+11-10 09:54:00.568  2583  2583 I flutter : AGG search sid=25 src=视界(🌸茉莉┃多线) kw=走马上任 ver=497e334e dur=529ms status=hasResults n=2
+11-10 09:54:00.569  2583 17957 I M3CatVod: SPIDER start key=新6V prio=fg wait=1ms thread=spider-新6V-519
+11-10 09:54:00.765  2583 17955 I M3CatVod: SPIDER done key=奶酪 prio=fg run=309ms slot=517 result=ok
+11-10 09:54:00.766  2583  2871 I M3CatVod: SPIDER queue key=AiDj prio=fg fg=1 bg=0 running=3
+11-10 09:54:00.767  2583  2583 I flutter : AGG search sid=25 src=奶酪(🧀奶酪┃秒播) kw=走马上任 ver=497e334e dur=728ms status=hasResults n=1
+11-10 09:54:00.767  2583 17967 I M3CatVod: SPIDER start key=AiDj prio=fg wait=1ms thread=spider-AiDj-520
+11-10 09:54:00.836  2583 17967 I M3CatVod: SPIDER done key=AiDj prio=fg run=69ms slot=520 result=error:Exception
+11-10 09:54:00.836  2583  2871 I M3CatVod: SPIDER queue key=Dm84 prio=fg fg=1 bg=0 running=3
+11-10 09:54:00.837  2583  2583 I flutter : AGG search sid=25 src=AiDj(❤️AI剧┃弹幕) kw=走马上任 ver=497e334e dur=380ms status=failed n=0 err=PlatformException
+11-10 09:54:02.028  2583 17953 I M3CatVod: SPIDER done key=光影 prio=fg run=1982ms slot=515 result=ok
+11-10 09:54:02.030  2583  2583 I flutter : AGG search sid=25 src=光影(🌞光影┃不卡) kw=走马上任 ver=497e334e dur=1990ms status=hasResults n=1
+11-10 09:54:02.121  2583 17957 I M3CatVod: SPIDER done key=新6V prio=fg run=1552ms slot=519 result=error:ArrayIndexOutOfBoundsException
+11-10 09:54:02.122  2583  2583 I flutter : AGG search sid=25 src=新6V(🧲新6V┃磁力) kw=走马上任 ver=497e334e dur=2083ms status=failed n=0 err=PlatformException
+11-10 09:54:03.770  2583  2631 I M3CatVod: SPIDER timeout key=Dm84 prio=fg wait=25001ms budget=25s (任务不会被强杀，key 保持占用直到真正结束)
+11-10 09:54:09.479  2583  2583 I flutter : AGG search sid=25 src=Dm84(🚌巴士┃动漫) kw=走马上任 ver=497e334e dur=9001ms status=timeout n=0
+11-10 09:54:09.479  2583  2583 I flutter : AGG summary sid=25 kw=走马上任 ver=497e334e src=8 hit=5 empty=0 timeout=1 fail=2 auth=0 n=7 ms=9440
+11-10 09:54:09.661  2583 17817 I M3CatVod: SPIDER done key=Dm84 prio=fg run=30892ms slot=505 result=ok orphan=1
+11-10 09:54:09.662  2583 18003 I M3CatVod: SPIDER start key=Dm84 prio=fg wait=8826ms thread=spider-Dm84-521
+11-10 09:54:15.227  2583 18003 I M3CatVod: SPIDER done key=Dm84 prio=fg run=5565ms slot=521 result=ok
+### SEARCH TRY 3 09:54:01
+--------- beginning of main
+11-10 09:54:21.771  2583  2995 I M3CatVod: SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=0
+11-10 09:54:21.772  2583  3077 I M3CatVod: SPIDER queue key=光影 prio=fg fg=1 bg=0 running=1
+11-10 09:54:21.772  2583  2631 I M3CatVod: SPIDER queue key=海绵 prio=fg fg=1 bg=0 running=2
+11-10 09:54:21.772  2583  2871 I M3CatVod: SPIDER queue key=奶酪 prio=fg fg=1 bg=0 running=3
+11-10 09:54:21.773  2583 18117 I M3CatVod: SPIDER start key=海绵 prio=fg wait=1ms thread=spider-海绵-532
+11-10 09:54:21.773  2583 18118 I M3CatVod: SPIDER start key=奶酪 prio=fg wait=1ms thread=spider-奶酪-533
+11-10 09:54:21.774  2583 18115 I M3CatVod: SPIDER start key=玩偶 prio=fg wait=3ms thread=spider-玩偶-530
+11-10 09:54:21.774  2583 18116 I M3CatVod: SPIDER start key=光影 prio=fg wait=2ms thread=spider-光影-531
+11-10 09:54:22.075  2583 18118 I M3CatVod: SPIDER done key=奶酪 prio=fg run=301ms slot=533 result=ok
+11-10 09:54:22.075  2583  2871 I M3CatVod: SPIDER queue key=视界 prio=fg fg=1 bg=0 running=3
+11-10 09:54:22.075  2583  2583 I flutter : AGG search sid=26 src=奶酪(🧀奶酪┃秒播) kw=黑色五叶草 第二季 ver=497e334e dur=314ms status=empty n=0
+11-10 09:54:22.075  2583 18172 I M3CatVod: SPIDER start key=视界 prio=fg wait=0ms thread=spider-视界-534
+11-10 09:54:22.168  2583 18172 I M3CatVod: SPIDER done key=视界 prio=fg run=93ms slot=534 result=ok
+11-10 09:54:22.168  2583  2871 I M3CatVod: SPIDER queue key=新6V prio=fg fg=1 bg=0 running=3
+11-10 09:54:22.169  2583  2583 I flutter : AGG search sid=26 src=视界(🌸茉莉┃多线) kw=黑色五叶草 第二季 ver=497e334e dur=408ms status=hasResults n=2
+11-10 09:54:22.170  2583 18173 I M3CatVod: SPIDER start key=新6V prio=fg wait=2ms thread=spider-新6V-535
+11-10 09:54:22.174  2583 18115 I M3CatVod: SPIDER done key=玩偶 prio=fg run=400ms slot=530 result=ok
+11-10 09:54:22.174  2583  2995 I M3CatVod: SPIDER queue key=AiDj prio=fg fg=1 bg=0 running=3
+11-10 09:54:22.175  2583  2583 I flutter : AGG search sid=26 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=黑色五叶草 第二季 ver=497e334e dur=414ms status=hasResults n=1
+11-10 09:54:22.175  2583 18179 I M3CatVod: SPIDER start key=AiDj prio=fg wait=1ms thread=spider-AiDj-536
+11-10 09:54:22.253  2583 18179 I M3CatVod: SPIDER done key=AiDj prio=fg run=77ms slot=536 result=error:Exception
+11-10 09:54:22.253  2583  2995 I M3CatVod: SPIDER queue key=Dm84 prio=fg fg=1 bg=0 running=3
+11-10 09:54:22.254  2583 18192 I M3CatVod: SPIDER start key=Dm84 prio=fg wait=1ms thread=spider-Dm84-537
+11-10 09:54:22.254  2583  2583 I flutter : AGG search sid=26 src=AiDj(❤️AI剧┃弹幕) kw=黑色五叶草 第二季 ver=497e334e dur=179ms status=failed n=0 err=PlatformException
+11-10 09:54:22.294  2583 18117 I M3CatVod: SPIDER done key=海绵 prio=fg run=521ms slot=532 result=ok
+11-10 09:54:22.294  2583  2583 I flutter : AGG search sid=26 src=海绵(🐬海绵┃不卡) kw=黑色五叶草 第二季 ver=497e334e dur=533ms status=empty n=0
+11-10 09:54:23.539  2583 18116 I M3CatVod: SPIDER done key=光影 prio=fg run=1765ms slot=531 result=ok
+11-10 09:54:23.540  2583  2583 I flutter : AGG search sid=26 src=光影(🌞光影┃不卡) kw=黑色五叶草 第二季 ver=497e334e dur=1779ms status=empty n=0
+11-10 09:54:23.716  2583 18173 I M3CatVod: SPIDER done key=新6V prio=fg run=1546ms slot=535 result=error:ArrayIndexOutOfBoundsException
+11-10 09:54:23.717  2583  2583 I flutter : AGG search sid=26 src=新6V(🧲新6V┃磁力) kw=黑色五叶草 第二季 ver=497e334e dur=1956ms status=failed n=0 err=PlatformException
+11-10 09:54:25.128  2583 18192 I M3CatVod: SPIDER done key=Dm84 prio=fg run=2874ms slot=537 result=ok
+11-10 09:54:25.130  2583  2583 I flutter : AGG search sid=26 src=Dm84(🚌巴士┃动漫) kw=黑色五叶草 第二季 ver=497e334e dur=2961ms status=hasResults n=1
+11-10 09:54:25.130  2583  2583 I flutter : AGG summary sid=26 kw=黑色五叶草 第二季 ver=497e334e src=8 hit=3 empty=3 timeout=0 fail=2 auth=0 n=4 ms=3369
+### DETAIL OPEN
+
+### DETAIL RESULT
+11-10 09:55:10.369  2583  2631 I M3CatVod: detail[Dm84] ids=[6287.html] -> 910B: {"list":[{"type_name":"奇幻,冒险,热血,战斗","vod_id":"6287.html","vod_name":"黑色五叶草 第二季","vod_pic":"https://p.qpic.cn/music_cover/PiajxSqBRaEKia1eoHwIziaXgtlPNT4qE9zr6WamkIaJokFlodNR8p00w/600","vod_remarks":"第6话","vod_year":"2026","vod_area":"日本","vod_actor":"梶原岳人,岛崎信长,优木加奈,诹访部顺一,下野纮,冈本信彦,小山力也,铃木达央,小仓唯,福山润,室元气,村濑步,日野聪,安野希世乃,水树奈奈,松田健一郎,斋贺光希,高桥未奈美,绿川光,佐仓绫音,森川智之,皆川纯子,西明日香,鸟海浩辅,小西克幸,小野大辅,小林优,伊濑茉莉也,浪川大辅,花江夏树","
+### DETAIL RAW TAIL
+6287.html] -> 910B: {"list":[{"type_name":"奇幻,冒险,热血,战斗","vod_id":"6287.html","vod_name":"黑色五叶草 第二季","vod_pic":"https://p.qpic.cn/music_cover/PiajxSqBRaEKia1eoHwIziaXgtlPNT4qE9zr6WamkIaJokFlodNR8p00w/600","vod_remarks":"第6话","vod_year":"2026","vod_area":"日本","vod_actor":"梶原岳人,岛崎信长,优木加奈,诹访部顺一,下野纮,冈本信彦,小山力也,铃木达央,小仓唯,福山润,室元气,村濑步,日野聪,安野希世乃,水树奈奈,松田健一郎,斋贺光希,高桥未奈美,绿川光,佐仓绫音,森川智之,皆川纯子,西明日香,鸟海浩辅,小西克幸,小野大辅,小林优,伊濑茉莉也,浪川大辅,花江夏树","
+### PLAYER
+11-10 09:55:46.759  2583  3077 I M3CatVod: player[Dm84] flag=线路1 id=/p/6287-1-6.html vip=[]
+11-10 09:55:52.956  2583  3077 I M3CatVod: player[Dm84] -> 473B: {"header":"{\"Accept\":\"text/html,application/xhtml+xml,application/xml;q\\u003d0.9,image/avif,image/webp,image/apng,*/*;q\\u003d0.8,application/signed-exchange;v\\u003db3;q\\u003d0.7\",\"User-Agent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.

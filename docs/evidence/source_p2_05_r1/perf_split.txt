@@ -1,0 +1,19 @@
+# per-round scheduler split (source: docs/evidence/source_p2_05/rounds_10.log)
+
+r 1 probe=parallel starts=19  fg(n=17 avg=  289ms max=   833ms) bg(n=2  avg=    0ms max=     0ms) timeouts=3 orphans_done=0
+r 2 probe=idle     starts=15  fg(n=15 avg=  240ms max=   587ms) bg(n=0  avg=    0ms max=     0ms) timeouts=3 orphans_done=0
+r 3 probe=idle     starts=16  fg(n=16 avg= 1191ms max= 15622ms) bg(n=0  avg=    0ms max=     0ms) timeouts=2 orphans_done=1
+r 4 probe=idle     starts=17  fg(n=17 avg= 2223ms max= 28813ms) bg(n=0  avg=    0ms max=     0ms) timeouts=2 orphans_done=2
+r 5 probe=parallel starts=39  fg(n=16 avg=  340ms max=  1038ms) bg(n=23 avg=18177ms max= 95579ms) timeouts=1 orphans_done=8
+r 6 probe=idle     starts=16  fg(n=16 avg=  314ms max=   909ms) bg(n=0  avg=    0ms max=     0ms) timeouts=2 orphans_done=0
+r 7 probe=parallel starts=25  fg(n=16 avg=  331ms max=   865ms) bg(n=9  avg= 3140ms max= 14004ms) timeouts=2 orphans_done=4
+r 8 probe=parallel starts=38  fg(n=16 avg=  302ms max=   822ms) bg(n=22 avg=   12ms max=   241ms) timeouts=1 orphans_done=0
+r 9 probe=parallel starts=61  fg(n=16 avg=  341ms max=  1015ms) bg(n=45 avg=  156ms max=  6998ms) timeouts=0 orphans_done=1
+r10 probe=idle     starts=16  fg(n=16 avg=  306ms max=   842ms) bg(n=0  avg=    0ms max=     0ms) timeouts=0 orphans_done=0
+
+probe-parallel rounds: [1, 5, 7, 8, 9]  fg_avg/max=(321, 341)
+probe-idle     rounds: [2, 3, 4, 6, 10]  fg_avg/max=(855, 2223)
+note: rounds are classified by presence of background (probe) starts inside that dump window;
+      an idle round can still inherit an orphan Dm84 call started in an earlier round.
+
+dm84_evidence.csv rows: 10
