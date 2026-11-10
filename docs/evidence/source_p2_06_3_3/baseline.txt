@@ -1,0 +1,18 @@
+﻿# P2-06-3-3 baseline (2026-11-10)
+HEAD=8948f46058646f39152f1ea50a69359cf8cb1300
+branch=main
+dirty_files=1
+apk_bytes=17043715
+apk_sha256=8AEEE68DCE0B2F2F2AF0E1EDAD1BD7309FB49F86935BFA0A3E7316F46E673D48
+device_model=SM-W9025
+device_android=15
+versionName=0.1.0
+lastUpdateTime=2026-11-10 14:11:01
+app_pid=31724
+--- listening ports ---
+LISTEN      0      128          *:10001                    *:*                   users:(("com.m3catvod",pid=31724,fd=420))
+LISTEN      0      50           *:6678                     *:*                   users:(("com.m3catvod",pid=31724,fd=330))
+--- 9978 probe ---
+9978 http=000
+--- config fingerprint (device prefs) ---
+prefs_key_present=True

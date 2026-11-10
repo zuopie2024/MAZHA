@@ -1,0 +1,11 @@
+## sj_master.m3u8 (97 chars) base=https://vip.ffzy-plays.com/20261003/59027_0107d843/index.m3u8
+   stats={'variant': 1, 'segment': 0, 'attr': 0, 'skipped': 0, 'proxied_passthrough': 0}
+   first_rewritten_line=http://127.0.0.1:49321/proxy?do=m3u8&url=https%3A%2F%2Fvip.ffzy-plays.com%2F20261003%2F59027_0107d843%2F3000k%2Fhls%2Fmixed.m3u8
+
+## gy_master.m3u8 (100 chars) base=https://v14.wsyzym3u8.com/202610/18/Tdg7dHu7SM27/video/index.m3u8
+   stats={'variant': 1, 'segment': 0, 'attr': 0, 'skipped': 0, 'proxied_passthrough': 0}
+   first_rewritten_line=http://127.0.0.1:49321/proxy?do=m3u8&url=https%3A%2F%2Fv14.wsyzym3u8.com%2F202610%2F18%2FTdg7dHu7SM27%2Fvideo%2F2000k_1080%2Fhls%2Findex.m3u8
+
+## sj_sub.m3u8 (33659 chars) base=https://vip.ffzy-plays.com/20261003/59027_0107d843/3000k/hls/mixed.m3u8
+   stats={'variant': 0, 'segment': 363, 'attr': 0, 'skipped': 0, 'proxied_passthrough': 0}
+   first_rewritten_line=http://127.0.0.1:49321/proxy?do=segment&url=https%3A%2F%2Fvip.ffzy-plays.com%2F20261003%2F59027_0107d843%2F3000k%2Fhls%2F00ce0c23d470b0dd3996775bf9fcdfd6.ts%3Fhash%3Dbf5bc365d6302391547aadbd5730773a
