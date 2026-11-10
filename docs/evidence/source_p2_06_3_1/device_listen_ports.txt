@@ -1,0 +1,9 @@
+﻿State       Recv-Q Send-Q Local Address:Port               Peer Address:Port              
+LISTEN      0      64     10.72.225.176:5060               0.0.0.0:*                   users:((".sec.imsservice",pid=4001,fd=252))
+LISTEN      0      128    0.0.0.0:19732              0.0.0.0:*                   users:(("com.tencent.mm",pid=14658,fd=957))
+LISTEN      0      64      [2408:8417:310:63:7dc5:3413:e9b1:6dc7]:5060                  [::]:*                   users:((".sec.imsservice",pid=4001,fd=258))
+LISTEN      0      50           *:41275                    *:*                   users:(("id.proxyhandler",pid=5141,fd=101))
+LISTEN      0      128          *:10001                    *:*                   users:(("com.m3catvod",pid=31724,fd=420))
+LISTEN      0      50           *:6678                     *:*                   users:(("com.m3catvod",pid=31724,fd=330))
+LISTEN      0      50           *:37313                    *:*                   users:(("gle.android.gms",pid=6190,fd=353))
+LISTEN      0      64        [::]:6100                  [::]:*                   users:((".sec.imsservice",pid=4001,fd=235))

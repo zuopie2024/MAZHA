@@ -1,0 +1,30 @@
+﻿--------- beginning of main
+11-10 17:09:29.611 31724 31724 I flutter : ROUTECTX stage=DETAIL site=光影 track=UNKNOWN fp= flag=wsym3u8 resolver=NONE
+11-10 17:09:29.620 31724 31724 I flutter : PLAYER page create site=光影 flag=wsym3u8 vod.len=11 ep.len=2 id.len=65
+11-10 17:09:29.624 31724 32029 I M3CatVod: player[光影] flag=wsym3u8 id=https://v14.wsyzym3u8.com/202610/18/Tdg7dHu7SM27/video/index.m3u8 vip=[]
+11-10 17:09:29.624 31724 32029 I M3CatVod: SPIDER queue key=光影 prio=fg fg=1 bg=0 running=0
+11-10 17:09:29.625 31724  5007 I M3CatVod: SPIDER start key=光影 prio=fg wait=1ms thread=spider-光影-124
+11-10 17:09:29.719 31724  5007 I M3CatVod: SPIDER done key=光影 prio=fg run=94ms slot=124 result=ok
+11-10 17:09:29.719 31724 32029 I M3CatVod: player[光影] -> 287B: {"parse":0,"url":"http:\/\/127.0.0.1:6678\/proxy?do=m3u8&url=https%3A%2F%2Fv14.wsyzym3u8.com%2F202610%2F18%2FTdg7dHu7SM27%2Fvideo%2Findex.m3u8","danmaku":"http:\/\/127.0.0.1:6678\/proxy?do=danmu&act=&url=https%3A%2F%2Fv14.wsyzym3u8.com%2F202610%2F18%2FTdg7dHu7SM27%2Fvideo%2Findex.m3u8"}
+11-10 17:09:29.730 31724 31724 I flutter : PLAY probe skip 127.0.0.1: DioException [connection error]: The connection errored: Connection closed before full header was received This indicates an error which most likely cannot be solved by the library.
+11-10 17:09:29.730 31724 31724 I flutter : Error: HttpException: Connection closed before full header was received, uri = http://127.0.0.1:6678/proxy?do=m3u8&url=https%3A%2F%2Fv14.wsyzym3u8.com%2F202610%2F18%2FTdg7dHu7SM27%2Fvideo%2Findex.m3u8
+11-10 17:09:29.730 31724 31724 I flutter : PLAYER flag=wsym3u8 url.len=121 jx= parse=0
+11-10 17:09:29.730 31724 31724 I flutter : AGG playback sid=光影 level=playUrlReturned state=candidate
+11-10 17:09:29.737 31724 31724 I flutter : ROUTECTX stage=PLAY site=光影 track=UNKNOWN fp= flag=wsym3u8 resolver=NONE url.len=121 parse=0
+11-10 17:09:29.737 31724 31724 I flutter : PLAYER stage create site=光影 track=UNKNOWN fp=- flag=wsym3u8 ep.len=2 id.len=65 url.len=121
+11-10 17:09:29.738 31724 31724 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=UNKNOWN(none)@no-folding-feature:window-fallback layout=C(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge
+11-10 17:09:29.738 31724 31724 I flutter : PLAYER orient apply=landscape policy=follow folded=false
+11-10 17:09:29.755 31724 31724 I flutter : PLAYER watch miss site=光影 flag=wsym3u8 url.len=65
+11-10 17:09:29.755 31724 31724 I flutter : PLAYER watch site=光影 flag=wsym3u8 state=unwatched pos=0 dur=0
+11-10 17:09:29.755 31724 31724 I flutter : PLAYER watch bulk site=光影 flag=wsym3u8 hits=0
+11-10 17:09:29.755 31724 31724 I flutter : PLAYER watch map flag=wsym3u8 entries=0 watched=0
+11-10 17:09:29.811 31724 31724 I flutter : PLAYER posture FLAT src=window-manager features=1 max=707x822 disp=0 onLargest=null displays=1 hinge=-
+11-10 17:09:29.824 31724 31724 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=FLAT(window-manager) layout=C(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-10 17:09:29.837 31724 31724 I flutter : PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=FLAT(window-manager) layout=D(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-10 17:09:29.845 31724 31724 I flutter : PLAYER posture FLAT src=window-manager features=1 max=822x707 disp=0 onLargest=null displays=1 hinge=-
+11-10 17:09:32.739 31724 31724 I flutter : PLAYER wait t=3s
+11-10 17:09:32.793 31724 31724 I flutter : PLAYER phase initializing -> failed err=Video player had error wx: Source error
+11-10 17:09:32.799 31724 31724 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error wx: Source error, null, null)
+11-10 17:09:32.799 31724 31724 I flutter : PLAYER init detail 
+11-10 17:09:32.799 31724 31724 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error wx: Source error, null, null)
+11-10 17:09:32.799 31724 31724 I flutter : PLAYER init detail 

@@ -1,0 +1,2 @@
+﻿http://127.0.0.1:6678/proxy?do=m3u8&url=https%3A%2F%2Fvip.ffzy-plays.com%2F20261003%2F59027_0107d843%2Findex.m3u8
+http://127.0.0.1:6678/proxy?do=m3u8&url=https%3A%2F%2Fvip.ffzy-plays.com%2F20261003%2F59027_0107d843%2Findex.m3u8&headers=VXNlci1BZ2VudDpNb3ppbGxhLzUuMCAoV2luZG93cyBOVCAxMC4wOyBXaW42NDsgeDY0KSBBcHBsZVdlYktpdC81MzcuMzYgKEtIVE1MLCBsaWtlIEdlY2tvKSBDaHJvbWUvMTIwLjAgU2FmYXJpLzUzNy4zNg==

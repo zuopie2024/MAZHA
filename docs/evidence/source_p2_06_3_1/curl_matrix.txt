@@ -1,0 +1,39 @@
+﻿# SOURCE-P2-06-3-1 curl 证据矩阵（设备侧 curl 8.8.0，2026-11-10）
+## A1 视界 master
+code=200 type=application/vnd.apple.mpegurl size=97
+#EXTM3U
+#EXT-X-STREAM-INF:PROGRAM-ID=1,BANDWIDTH=800000,RESOLUTION=1920x1080
+3000k/hls/mixed.m3u8
+## A2 视界 sub
+code=200 type=application/vnd.apple.mpegurl size=33659
+## A3 视界 segment
+code=200 type=video/mp2t size=1788068
+range code=206 size=1024
+## A4 光影 master
+code=200 type=application/vnd.apple.mpegurl size=102
+## A5 光影 sub
+code=200 type=application/vnd.apple.mpegurl size=560196
+## A6 光影 segment
+code=200 type=video/mp2t size=420556
+## D1 proxy do=ck
+code=200 type=text/plain; charset=utf-8
+## D2 proxy do=m3u8 光影（app 生成的同一条 URL）
+> User-Agent: curl/8.8.0-DEV
+
+> Accept: */*
+
+> 
+
+* Request completely sent off
+* Empty reply from server
+* Closing connection
+## D3 proxy do=m3u8 视界（把 -1 换成 6678 做对照）
+> User-Agent: curl/8.8.0-DEV
+
+> Accept: */*
+
+> 
+
+* Request completely sent off
+* Empty reply from server
+* Closing connection
