@@ -116,8 +116,13 @@ class _SearchViewState extends ConsumerState<SearchView> {
 
   /// 从结果进入原站详情：参数**只取结果自身**，不读全局当前站源。
   void _openHit(AggregateHit hit) {
-    final version = ref.read(subscriptionProvider).value?.configVersion ?? '';
+    final version = ref.read(configVersionProvider);
     if (isHitStale(hit, version)) {
+      // 只记一行诊断：命中的版本与当前版本都留档，便于核对"谁变了"。
+      debugPrint(
+        'AGG stale hit=${hit.identity} ver_hit=${hit.configVersion} '
+        'ver_now=$version',
+      );
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         const SnackBar(content: Text('订阅已更新，这条结果已失效，请重新搜索')),
       );

@@ -8,6 +8,7 @@ import 'package:m3_catvod/catvod/catvod_api.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
+import 'package:m3_catvod/config/config_fingerprint.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
 
@@ -139,10 +140,13 @@ final subscriptionProvider = FutureProvider<TvBoxConfig?>((ref) async {
     return null;
   }
   final disabled = ref.watch(subscriptionListProvider).disabledSites;
+  // 指纹与下面的有效配置同源：内容段看全量，启用段看过滤后的集合。
+  final fingerprint = fingerprintOf(config, disabledSites: disabled);
+  _logFingerprintIfChanged(fingerprint);
   if (disabled.isEmpty) {
     // 护栏 A：配置一加载就核对隔离名单（不是等用户点搜索才核对）。
     auditIsolationKeys(
-      configVersion: config.configVersion,
+      configVersion: fingerprint.version,
       siteKeys: config.sites.map((site) => site.key),
     );
     return config;
@@ -161,13 +165,50 @@ final subscriptionProvider = FutureProvider<TvBoxConfig?>((ref) async {
           lives: config.lives,
           hosts: config.hosts,
         );
-  // 注意：核对用的是**当前有效配置**（已去掉被禁用的站点），与 configVersion 的输入一致。
+  // 注意：核对用的是**当前有效配置**（已去掉被禁用的站点），与指纹的输入一致。
   auditIsolationKeys(
-    configVersion: effective.configVersion,
+    configVersion: fingerprint.version,
     siteKeys: effective.sites.map((site) => site.key),
   );
   return effective;
 });
+
+/// 当前生效配置的指纹（SOURCE-P2-06-1）。
+///
+/// 与 [subscriptionProvider] 同源（`parsedConfigProvider` + 停用集合），但把
+/// 「订阅内容」与「启用集合」拆成两段：`ext/type/api/...` 变了 → `content` 变；
+/// 只是禁用/启用某个站点 → 只有 `enabled` 变。两者都进 `version`，所以都让旧结果失效。
+final configFingerprintProvider = Provider<ConfigFingerprint?>((ref) {
+  final config = ref.watch(parsedConfigProvider).value?.config;
+  if (config == null) {
+    return null;
+  }
+  final disabled = ref.watch(subscriptionListProvider).disabledSites;
+  return fingerprintOf(config, disabledSites: disabled);
+});
+
+/// 聚合结果 stale 判定用的版本串（`AggregateHit.configVersion` 与它比较）。
+final configVersionProvider = Provider<String>((ref) {
+  return ref.watch(configFingerprintProvider)?.version ?? '';
+});
+
+ConfigFingerprint? _lastFingerprint;
+
+/// 指纹变化时打一行（同一版本只打一次，避免刷屏但保留可追踪证据）。
+void _logFingerprintIfChanged(ConfigFingerprint fingerprint) {
+  if (_lastFingerprint?.version == fingerprint.version) {
+    return;
+  }
+  final kind = fingerprint.changeKindFrom(_lastFingerprint);
+  _lastFingerprint = fingerprint;
+  debugPrint('AGG config ${fingerprint.describe()} changed=$kind');
+}
+
+/// 仅测试用：清掉指纹日志的去重状态。
+@visibleForTesting
+void resetFingerprintLogForTest() {
+  _lastFingerprint = null;
+}
 
 /// 可搜索的站点（搜索页只挑 `searchable=1` 的源）。
 final searchableSitesProvider = Provider<List<TvBoxSite>>((ref) {
@@ -231,7 +272,7 @@ final aggregateSearchProvider =
         return const [];
       }
       final coordinator = ref.watch(aggregateCoordinatorProvider);
-      final version = ref.watch(subscriptionProvider).value?.configVersion ?? '';
+      final version = ref.watch(configVersionProvider);
       final session = await coordinator
           .run(keyword: trimmed, configVersion: version, sources: sources)
           .lastWhere((s) => s.done, orElse: () => throw StateError('search-cancelled'));
@@ -346,7 +387,7 @@ final aggregateCoordinatorProvider = Provider<AggregateSearchCoordinator>((ref) 
 final searchSessionProvider =
     StreamProvider.autoDispose.family<SearchSession, String>((ref, keyword) {
       final sources = ref.watch(aggregateSourcesProvider);
-      final version = ref.watch(subscriptionProvider).value?.configVersion ?? '';
+      final version = ref.watch(configVersionProvider);
       final coordinator = ref.watch(aggregateCoordinatorProvider);
       final trimmed = keyword.trim();
       if (trimmed.isEmpty || sources.isEmpty) {
