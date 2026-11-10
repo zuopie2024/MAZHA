@@ -153,7 +153,7 @@ public final class ProxyRuntime {
             failureReason = "";
             startCount++;
             lastStartAtMs = System.currentTimeMillis();
-            ProxyServer candidate = new ProxyServer(bindHost, log);
+            ProxyServer candidate = new ProxyServer(bindHost, log, this);
             try {
                 int bound;
                 try {

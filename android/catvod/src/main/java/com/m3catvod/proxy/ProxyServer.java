@@ -42,14 +42,16 @@ public final class ProxyServer {
 
     private final String bindHost;
     private final ProxyRuntime.LogSink log;
+    private final ProxyRuntime runtime;
     private ServerSocket serverSocket;
     private Thread acceptThread;
     private ThreadPoolExecutor workers;
     private volatile boolean running;
 
-    ProxyServer(String bindHost, ProxyRuntime.LogSink log) {
+    ProxyServer(String bindHost, ProxyRuntime.LogSink log, ProxyRuntime runtime) {
         this.bindHost = bindHost;
         this.log = log;
+        this.runtime = runtime;
     }
 
     /**
@@ -186,7 +188,24 @@ public final class ProxyServer {
 
             Map<String, String> params = parseQuery(target);
             doValue = params.containsKey("do") ? params.get("do") : "-";
-            ProxyDispatch.Result result = ProxyDispatch.handle(params);
+
+            // 客户端断开（读返回 -1 / 连接异常）时取消上游请求，避免清单请求挂住线程
+            ProxyDispatch.CancelToken token = new ProxyDispatch.CancelToken();
+            Thread watcher = new Thread(() -> {
+                try {
+                    while (in.read() >= 0) {
+                        // 客户端不会再发数据；读到 -1 说明对端已关闭
+                    }
+                } catch (Exception ignored) {
+                    // 连接被重置 / socket 已关闭
+                } finally {
+                    token.cancel();
+                }
+            }, "app-proxy-client-watch");
+            watcher.setDaemon(true);
+            watcher.start();
+
+            ProxyDispatch.Result result = ProxyDispatch.handle(params, token, runtime);
             write(socket, result, "HEAD".equals(method));
             log.log("PROXY request " + ProxySecurity.describeForLog(params)
                     + " status=" + result.status
@@ -276,12 +295,18 @@ public final class ProxyServer {
                 return "OK";
             case 400:
                 return "Bad Request";
+            case 403:
+                return "Forbidden";
             case 405:
                 return "Method Not Allowed";
+            case 413:
+                return "Payload Too Large";
             case 431:
                 return "Request Header Fields Too Large";
             case 501:
                 return "Not Implemented";
+            case 502:
+                return "Bad Gateway";
             case 503:
                 return "Service Unavailable";
             default:

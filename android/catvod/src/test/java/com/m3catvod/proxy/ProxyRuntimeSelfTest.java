@@ -16,7 +16,7 @@ import java.util.Map;
  * Batch A 的 JVM 自检（不依赖 Android，可直接 javac/java 跑）。
  *
  * <p>覆盖任务书第十节的 13 项：正常启动 / 端口冲突回退 / 启动失败无 URL / 幂等 /
- * 停止后无 URL / 重启 / 未知 do 400 / m3u8+segment 501 / jar+drive 未注册 /
+ * 停止后无 URL / 重启 / 未知 do 400 / m3u8 已实现（无 url → 400）/ segment 501 / jar+drive 未注册 /
  * 只绑回环 / 头大小限制 / MP4 直连不受影响 / 不干扰外部端口。
  */
 public final class ProxyRuntimeSelfTest {
@@ -161,9 +161,12 @@ public final class ProxyRuntimeSelfTest {
         int port = freePort();
         ProxyRuntime runtime = new ProxyRuntime();
         runtime.start(port);
-        Response hls = get(port, "/proxy?do=m3u8&url=https%3A%2F%2Fexample.com%2Fa.m3u8");
-        eq("m3u8 status", 501, hls.status);
-        check("m3u8 explicit", hls.body.contains("hls_proxy") && hls.body.contains("batch A"));
+        // Batch B1：do=m3u8 已实现；缺 url 时必须是明确的 400，而不是 501
+        Response hls = get(port, "/proxy?do=m3u8");
+        eq("m3u8 missing url status", 400, hls.status);
+        check("m3u8 missing url body", hls.body.contains("missing url"));
+        Response hlsBlocked = get(port, "/proxy?do=m3u8&url=http%3A%2F%2F169.254.169.254%2Flatest");
+        eq("m3u8 blocked metadata status", 403, hlsBlocked.status);
         Response segment = get(port, "/proxy?do=segment&url=https%3A%2F%2Fexample.com%2Fb.ts");
         eq("segment status", 501, segment.status);
         check("segment explicit", segment.body.contains("segment_proxy"));
@@ -184,8 +187,8 @@ public final class ProxyRuntimeSelfTest {
         eq("do=drive status", 501, get(port, "/proxy?do=drive&url=x").status);
         eq("do=danmu status", 501, get(port, "/proxy?do=danmu&url=x").status);
         eq("jar not implemented flag", false, ProxyDispatch.capabilityImplemented("jar"));
-        eq("m3u8 registered but not implemented", true,
-                ProxyDispatch.capabilityRegistered("m3u8") && !ProxyDispatch.capabilityImplemented("m3u8"));
+        eq("m3u8 registered and implemented", true,
+                ProxyDispatch.capabilityRegistered("m3u8") && ProxyDispatch.capabilityImplemented("m3u8"));
         runtime.stop();
     }
 
