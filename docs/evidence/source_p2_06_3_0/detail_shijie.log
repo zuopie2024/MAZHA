@@ -1,0 +1,6 @@
+﻿--------- beginning of main
+11-10 16:48:00.805 21312 21558 I M3CatVod: SPIDER queue key=视界 prio=fg fg=1 bg=0 running=0
+11-10 16:48:00.806 21312 26223 I M3CatVod: SPIDER start key=视界 prio=fg wait=1ms thread=spider-视界-140
+11-10 16:48:01.003 21312 26223 I M3CatVod: SPIDER done key=视界 prio=fg run=197ms slot=140 result=ok
+11-10 16:48:01.004 21312 21558 I M3CatVod: detail[视界] ids=[94088] -> 65327B: {"list":[{"vod_id":"94088","vod_name":"伟大的长征","vod_pic":"https:\/\/vcover-vt-pic.puui.qpic.cn\/vcover_vt_pic\/0\/mzc00200p1ilkw31791453823568\/260","vod_remarks":"更新至55集","vod_year":"2026","vod_area":"大陆","vod_actor":"于和伟,曹磊,何政军,王劲松,吴健,李泓良,郭广平,朱刚日尧,万茜,啜妮,张晚意,张桐,黄晓明,陈永胜,刘奕铁,林家川,史彭元,李乃文,成泰燊","vod_director":"张永新","vod_content":"<p>&nbsp;该剧以全景式展现红军长征这一波澜壮阔的历史画卷，呈现一个个有血有肉有温度的革命故事，弘扬伟大的长征精神。\n1934年，日本帝国
+11-10 16:48:01.007 21312 21312 I flutter : AGG detail sid=视界 vod=94088 ok=true detail_ok=true detail_fails=0 state=candidate reason=awaiting_detail_verified

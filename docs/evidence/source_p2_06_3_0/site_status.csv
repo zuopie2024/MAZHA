@@ -1,0 +1,49 @@
+﻿siteKey,name,type,api,searchable,quickSearch,ext_present,class_prev,health_state,probe_home,probe_search,probe_detail,probe_player,status,reason,evidence
+YGP,🚀荐影┃预告片,3,csp_YGPGuard,0,0,0,E,no_record,FAIL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,BLOCKED,探针 home FAIL（上游异常/无数据）,probe_sites.csv
+剧圈,🐻剧圈┃多线,3,csp_AppSxGuard,1,1,1,E,no_record,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,BLOCKED,探针 home BLOCKED（8 s 预算内无响应；R3 已证明 8 s 超时≠站源死亡）,probe_sites.csv
+MTV,🎶明星┃MV,3,csp_BiliGuard,0,0,1,D,no_record,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,BLOCKED,探针 home BLOCKED（8 s 预算内无响应；R3 已证明 8 s 超时≠站源死亡）,probe_sites.csv
+UC,🌈优汐┃搜搜,3,csp_UuSsGuard,1,1,1,B,no_record,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,BLOCKED,探针 home BLOCKED（8 s 预算超时）；ext 含 Cloud-drive 认证标记；不在白名单,"probe_sites.csv, b_class_auth.csv"
+风云,☁️风云┃多线,3,csp_FyGuard,1,1,1,C,no_record,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,BLOCKED,探针 home BLOCKED,probe_sites.csv
+YpanSo,🐌盘她┃夸父,3,csp_YpanSoGuard,1,1,1,B,no_record,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,BLOCKED,探针 home PARTIAL、category PARTIAL；ext 含 Cloud-drive；未登录无法进入搜索；不在白名单,"probe_sites.csv, b_class_auth.csv"
+高中教育,📚高中┃课堂,3,csp_BiliGuard,0,0,1,D,no_record,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PARTIAL（首页只返回部分结构），下游未执行,probe_sites.csv
+push_agent,🛴手机┃推送,3,csp_PushGuard,0,0,1,D,no_record,PASS,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PASS；下游阶段受 8 s 预算与站源结构限制，未形成完整详情/播放证据,probe_sites.csv
+Aid,🚑急救┃教学,3,csp_FirstAidGuard,0,0,0,D,no_record,PARTIAL,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PARTIAL（首页只返回部分结构），下游未执行,probe_sites.csv
+BpanSo,🐞盘他┃嘟嘟,3,csp_BpanSoGuard,1,1,1,B,no_record,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,BLOCKED,探针 home PARTIAL、category PARTIAL；ext 含 Cloud-drive；不在白名单,"probe_sites.csv, b_class_auth.csv"
+alllive,🎮一直播┃直播,3,csp_AllliveGuard,0,0,1,D,no_record,PASS,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PASS；下游阶段受 8 s 预算与站源结构限制，未形成完整详情/播放证据,probe_sites.csv
+有声小说,🎧有声┃小说,3,csp_YueTingGuard,0,0,0,D,no_record,PASS,FAIL,PASS,PARTIAL,PARTIAL,探针 home PASS；下游阶段受 8 s 预算与站源结构限制，未形成完整详情/播放证据,probe_sites.csv
+MTV1,🎙️易听┃音乐,3,csp_MusicGuard,0,0,0,D,no_record,PASS,PARTIAL,PASS,PARTIAL,PARTIAL,探针 home PASS；下游阶段受 8 s 预算与站源结构限制，未形成完整详情/播放证据,probe_sites.csv
+比特,🍄比特┃不卡,3,csp_BttwooGuard,1,1,0,C,no_record,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PARTIAL → 下游未执行；不在白名单，无单站搜索入口,probe_sites.csv
+文采,💮文采┃秒播,3,csp_JpysGuard,1,1,0,E,no_record,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,BLOCKED,探针 home BLOCKED（8 s 预算内无响应；R3 已证明 8 s 超时≠站源死亡）,probe_sites.csv
+吃瓜,🏐吃瓜┃看球,3,csp_LiveGzGuard,0,0,0,D,no_record,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,BLOCKED,探针 home BLOCKED（8 s 预算内无响应；R3 已证明 8 s 超时≠站源死亡）,probe_sites.csv
+厂长,📔厂长┃不卡,3,csp_NewCzGuard,1,1,0,E,no_record,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,BLOCKED,探针 home BLOCKED（8 s 预算内无响应；R3 已证明 8 s 超时≠站源死亡）,probe_sites.csv
+斗鱼js,🐟斗鱼┃直播,3,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,1,0,1,D,no_record,PASS,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PASS；下游阶段受 8 s 预算与站源结构限制，未形成完整详情/播放证据,probe_sites.csv
+Bili,🅱哔哔合集┃弹幕,3,csp_BiliGuard,1,0,1,D,no_record,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PARTIAL（首页只返回部分结构），下游未执行,probe_sites.csv
+奶酪,🧀奶酪┃秒播,3,csp_T4Guard,1,1,1,A,candidate,PASS,PASS,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,聚合 kw1 空/441ms、kw2 空/268ms；详情与播放无 vodId 可回源 → NOT_TESTED,"round1_black_clover.log, round2_jiaolong.log, probe_p2_06_3_0.log"
+奥特,🏝奥特┃多线,3,csp_AueteGuard,1,1,0,E,no_record,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,BLOCKED,探针 home BLOCKED（8 s 预算内无响应；R3 已证明 8 s 超时≠站源死亡）,probe_sites.csv
+光影,🌞光影┃不卡,3,csp_T4Guard,1,1,1,A,candidate,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,聚合 kw1 空/2382ms、kw2 命中 n=1/2286ms；详情 vod=148963 1725B ok；player 返回 m3u8 代理 URL 但 PLAYER init Source error（未起播）,"round1_black_clover.log, round2_jiaolong.log, detail_guangying.log, player_guangying.log"
+dr_兔小贝,📚儿童┃启蒙,3,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,0,0,1,D,no_record,PASS,PARTIAL,PASS,PARTIAL,PARTIAL,探针 home PASS；下游阶段受 8 s 预算与站源结构限制，未形成完整详情/播放证据,probe_sites.csv
+seed,💡聚剧┃四盘,3,csp_SeedhubGuard,1,1,1,E,no_record,PASS,PARTIAL,FAIL,NOT_APPLICABLE,PARTIAL,探针 home PASS；下游阶段受 8 s 预算与站源结构限制，未形成完整详情/播放证据,probe_sites.csv
+Dm84,🚌巴士┃动漫,3,csp_Dm84Guard,1,1,0,C,candidate,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,聚合 kw1 命中 n=1/747ms、kw2 空/832ms；另有 2.1 详情 6287.html + mp4 直链起播成功证据；今日探针 home 8 s 超时,"round1_black_clover.log, round2_jiaolong.log, docs/evidence/source_p2_06_2_1/round_playback_dm84.log"
+ZPan,🎈盘搜┃四盘,3,csp_S_zpsGuard,1,0,1,E,no_record,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,BLOCKED,探针 home BLOCKED（8 s 预算内无响应；R3 已证明 8 s 超时≠站源死亡）,probe_sites.csv
+多多,🏀多多┃回放,3,csp_DoubaoGuard,0,0,0,D,no_record,PASS,PARTIAL,PASS,FAIL,PARTIAL,探针 home PASS；下游阶段受 8 s 预算与站源结构限制，未形成完整详情/播放证据,probe_sites.csv
+立播,🌟立播┃不卡,3,csp_LibvioGuard,1,1,1,B,no_record,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,BLOCKED,探针 home BLOCKED（8 s 预算超时）；ext 含 Cloud-drive；不在白名单,"probe_sites.csv, b_class_auth.csv"
+少儿教育,📚少儿┃教育,3,csp_BiliGuard,0,0,1,D,no_record,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PARTIAL（首页只返回部分结构），下游未执行,probe_sites.csv
+JPan,🦋易搜┃四盘,3,csp_S_zpsGuard,1,0,1,E,no_record,PASS,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PASS；下游阶段受 8 s 预算与站源结构限制，未形成完整详情/播放证据,probe_sites.csv
+Biliych,🅱哔哔演唱会┃弹幕,3,csp_BiliGuard,0,0,1,D,no_record,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PARTIAL（首页只返回部分结构），下游未执行,probe_sites.csv
+海绵,🐬海绵┃不卡,3,csp_HmysGuard,1,1,0,C,candidate,PASS,PARTIAL,PASS,PARTIAL,PARTIAL,聚合 kw1 空/1172ms、kw2 空/711ms；探针 home/category PASS、search PARTIAL、detail PASS、player PARTIAL,"round1_black_clover.log, round2_jiaolong.log, probe_sites.csv"
+看球,⚽八八┃看球,3,csp_KanqiuGuard,0,0,0,D,no_record,PASS,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PASS；下游阶段受 8 s 预算与站源结构限制，未形成完整详情/播放证据,probe_sites.csv
+视界,🌸茉莉┃多线,3,csp_App99Guard,1,1,1,A,candidate,PASS,PASS,PASS,PARTIAL,PARTIAL,聚合 kw1 命中 n=1/587ms、kw2 空；详情 vod=94088 65327B ok；player 返回 m3u8 URL 但 PLAYER init Source error（未起播）,"round1_black_clover.log, round2_jiaolong.log, detail_shijie.log, player_shijie.log"
+点我切源,豆豆┃片单 <兼容安卓4>,3,csp_DouDouGuard,0,0,0,E,no_record,PASS,PARTIAL,FAIL,NOT_APPLICABLE,PARTIAL,探针 home PASS；下游阶段受 8 s 预算与站源结构限制，未形成完整详情/播放证据,probe_sites.csv
+cc,请勿信视频中任何广告,3,csp_XPathGuard,1,0,0,E,no_record,FAIL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,BLOCKED,探针 home FAIL（上游异常/无数据）,probe_sites.csv
+玩偶,👽玩偶哥哥┃4K弹幕,3,csp_WoGGGuard,1,1,1,A,verified,PASS,PASS,PARTIAL,FAIL,PARTIAL,聚合 kw1 命中 n=1/494ms、kw2 命中 n=1/436ms；详情 /voddetail/134272.html 459B ok；搜索与详情 PASS；播放链依赖夸克授权，未确认 → 起播 BLOCKED,"round1_black_clover.log, round2_jiaolong.log, detail_open.log"
+MDrive,🗂我的云盘┃配置,3,csp_MyDriveGuard,1,0,1,B,no_record,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,BLOCKED,探针 home BLOCKED；ext 含 Cloud-drive；不在白名单,"probe_sites.csv, b_class_auth.csv"
+荐片,🥝荐片┃多线,3,csp_JPJGuard,1,1,0,C,no_record,PASS,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PASS、category FAIL → search 未执行；不在白名单,probe_sites.csv
+糯米,🍓糯米┃秒播,3,csp_NmyswvGuard,1,1,0,E,no_record,NOT_TESTED,NOT_TESTED,NOT_TESTED,NOT_TESTED,NOT_TESTED,探针整站 NOT_TESTED（类加载失败历史），本轮同样未测,probe_sites.csv
+新6V,🧲新6V┃磁力,3,csp_SixVGuard,1,1,1,E,no_record,PASS,FAIL,PASS,PARTIAL,PARTIAL,质量隔离（搜索 ArrayIndexOutOfBounds 历史）；探针 home/category PASS、search FAIL,probe_sites.csv
+热播,📺热播┃多线,3,csp_AppTTGuard,1,1,1,E,no_record,FAIL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,BLOCKED,探针 home FAIL（上游异常/无数据）,probe_sites.csv
+虎牙js,🐯虎牙┃直播,3,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,1,0,1,D,no_record,PASS,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PASS；下游阶段受 8 s 预算与站源结构限制，未形成完整详情/播放证据,probe_sites.csv
+抠搜,🌶️抠抠┃搜搜,3,csp_KkSsGuard,1,1,1,D,no_record,PASS,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PASS；下游阶段受 8 s 预算与站源结构限制，未形成完整详情/播放证据,probe_sites.csv
+AiDj,❤️AI剧┃弹幕,3,csp_AiDjGuard,1,1,1,E,no_record,PASS,FAIL,PASS,PARTIAL,PARTIAL,质量隔离（搜索空响应历史）；探针 home/category PASS、search FAIL,probe_sites.csv
+瓜子,👀瓜子┃不卡,3,csp_AppgzGuard,1,1,0,D,no_record,PASS,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PASS；下游阶段受 8 s 预算与站源结构限制，未形成完整详情/播放证据,probe_sites.csv
+小学课堂,📚小学┃课堂,3,csp_BiliGuard,0,0,1,D,no_record,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PARTIAL（首页只返回部分结构），下游未执行,probe_sites.csv
+初中课堂,📚初中┃课堂,3,csp_BiliGuard,0,0,1,D,no_record,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PARTIAL,探针 home PARTIAL（首页只返回部分结构），下游未执行,probe_sites.csv

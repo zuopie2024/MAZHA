@@ -1,0 +1,30 @@
+﻿--------- beginning of main
+11-10 16:48:18.564 21312 21312 I flutter : ROUTECTX stage=DETAIL site=视界 track=UNKNOWN fp= flag=FF有广 resolver=NONE
+11-10 16:48:18.579 21312 21312 I flutter : PLAYER page create site=视界 flag=FF有广 vod.len=5 ep.len=4 id.len=81
+11-10 16:48:18.585 21312 21359 I M3CatVod: player[视界] flag=FF有广 id=https://super.ffzy-online6.com/20261010/42924_c4c99ae0/index.m3u8@ffm3u8@伟大的长征@01 vip=[]
+11-10 16:48:18.585 21312 21359 I M3CatVod: SPIDER queue key=视界 prio=fg fg=1 bg=0 running=0
+11-10 16:48:18.585 21312 26339 I M3CatVod: SPIDER start key=视界 prio=fg wait=0ms thread=spider-视界-141
+11-10 16:48:18.638 21312 26339 I M3CatVod: SPIDER done key=视界 prio=fg run=53ms slot=141 result=ok
+11-10 16:48:18.638 21312 21359 I M3CatVod: player[视界] -> 934B: {"parse":0,"playUrl":"","danmaku":"http:\/\/127.0.0.1:6678\/proxy?do=danmu&act=&url=http%3A%2F%2F127.0.0.1%3A6678%2Fproxy%3Fdo%3Dm3u8%26url%3Dhttps%253A%252F%252Fsuper.ffzy-online6.com%252F20261010%252F42924_c4c99ae0%252Findex.m3u8%26headers%3DVXNlci1BZ2VudDpNb3ppbGxhJTJGNS4wKyUyOFdpbmRvd3MrTlQrMTAu
+11-10 16:48:18.653 21312 21312 I flutter : PLAY probe skip 127.0.0.1: DioException [connection error]: The connection errored: Connection closed before full header was received This indicates an error which most likely cannot be solved by the library.
+11-10 16:48:18.653 21312 21312 I flutter : Error: HttpException: Connection closed before full header was received, uri = http://127.0.0.1:6678/proxy?do=m3u8&url=https%3A%2F%2Fsuper.ffzy-online6.com%2F20261010%2F42924_c4c99ae0%2Findex.m3u8&headers=VXNlci1BZ2VudDpNb3ppbGxhJTJGNS4wKyUyOFdpbmRvd3MrTlQrMTAuMCUzQitXaW42NCUzQit4NjQlMjkrQXBwbGVXZWJLaXQlMkY1MzcuMzYrJTI4S0hUTUwlMkMrbGlrZStHZWNrbyUyOStDaHJvbWUlMkYxMjIuMC42Mjk5Ljk1K1NhZmFyaSUyRjUzNy4zNg==
+11-10 16:48:18.653 21312 21312 I flutter : PLAYER flag=FF有广 url.len=326 jx= parse=0
+11-10 16:48:18.653 21312 21312 I flutter : AGG playback sid=视界 level=playUrlReturned state=candidate
+11-10 16:48:18.662 21312 21312 I flutter : ROUTECTX stage=PLAY site=视界 track=UNKNOWN fp= flag=FF有广 resolver=NONE url.len=326 parse=0
+11-10 16:48:18.662 21312 21312 I flutter : PLAYER stage create site=视界 track=UNKNOWN fp=- flag=FF有广 ep.len=4 id.len=81 url.len=326
+11-10 16:48:18.663 21312 21312 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=UNKNOWN(none)@no-folding-feature:window-fallback layout=C(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge
+11-10 16:48:18.663 21312 21312 I flutter : PLAYER orient apply=landscape policy=follow folded=false
+11-10 16:48:18.691 21312 21312 I flutter : PLAYER watch miss site=视界 flag=FF有广 url.len=81
+11-10 16:48:18.691 21312 21312 I flutter : PLAYER watch site=视界 flag=FF有广 state=unwatched pos=0 dur=0
+11-10 16:48:18.691 21312 21312 I flutter : PLAYER watch bulk site=视界 flag=FF有广 hits=0
+11-10 16:48:18.691 21312 21312 I flutter : PLAYER watch map flag=FF有广 entries=0 watched=0
+11-10 16:48:18.768 21312 21312 I flutter : PLAYER posture FLAT src=window-manager features=1 max=707x822 disp=0 onLargest=null displays=1 hinge=-
+11-10 16:48:18.784 21312 21312 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=FLAT(window-manager) layout=C(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-10 16:48:18.814 21312 21312 I flutter : PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=FLAT(window-manager) layout=D(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-10 16:48:18.879 21312 21312 I flutter : PLAYER posture FLAT src=window-manager features=1 max=822x707 disp=0 onLargest=null displays=1 hinge=-
+11-10 16:48:21.664 21312 21312 I flutter : PLAYER wait t=3s
+11-10 16:48:21.734 21312 21312 I flutter : PLAYER phase initializing -> failed err=Video player had error wx: Source error
+11-10 16:48:21.742 21312 21312 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error wx: Source error, null, null)
+11-10 16:48:21.742 21312 21312 I flutter : PLAYER init detail 
+11-10 16:48:21.742 21312 21312 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error wx: Source error, null, null)
+11-10 16:48:21.742 21312 21312 I flutter : PLAYER init detail 

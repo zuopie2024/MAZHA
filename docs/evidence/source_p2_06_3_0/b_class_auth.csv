@@ -1,0 +1,6 @@
+﻿siteKey,name,api,searchable,quickSearch,ext_present,ext_len,cloud_markers,requires_login_hint,probe_home,probe_search,probe_detail,probe_player,in_whitelist
+UC,🌈优汐┃搜搜,csp_UuSsGuard,1,1,1,40,Cloud-drive|cloud,1,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,0
+YpanSo,🐌盘她┃夸父,csp_YpanSoGuard,1,1,1,40,Cloud-drive|cloud,1,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,0
+BpanSo,🐞盘他┃嘟嘟,csp_BpanSoGuard,1,1,1,40,Cloud-drive|cloud,1,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,0
+MDrive,🗂我的云盘┃配置,csp_MyDriveGuard,1,0,1,40,Cloud-drive|cloud,1,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,0
+立播,🌟立播┃不卡,csp_LibvioGuard,1,1,1,77,Cloud-drive|cloud,1,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,0

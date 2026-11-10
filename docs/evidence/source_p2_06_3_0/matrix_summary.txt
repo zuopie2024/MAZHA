@@ -1,0 +1,7 @@
+sites=48
+searchable=31 quick=24 filter=0 ext=30 json_ext=19
+by_type={'3': 48}
+prev_class={'A': 4, 'B': 5, 'C': 5, 'D': 20, 'E': 14}
+health={'candidate': 5, 'no_record': 42, 'verified': 1}
+health_records=6 manual=0 quality_isolated=2
+api_shared_sites=14

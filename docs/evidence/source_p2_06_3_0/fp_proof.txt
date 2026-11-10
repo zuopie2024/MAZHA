@@ -1,0 +1,8 @@
+sites=48
+lives=6 parses=0
+fp_all=fp2:caa8f73927f82eec8974a3ad47428ecd
+fp_effective=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 (disabled={"seed"})
+content_all=caa8f73927f82eec8974a3ad47428ecd enabled_all=caa8f73927f82eec8974a3ad47428ecd
+content_eff=caa8f73927f82eec8974a3ad47428ecd enabled_eff=9032d8ac0dc3b8187ef620096ed412b0
+enabled_sites=47
+same_content=true

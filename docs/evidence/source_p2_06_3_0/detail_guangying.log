@@ -1,0 +1,6 @@
+﻿--------- beginning of main
+11-10 16:46:35.862 21312 21514 I M3CatVod: SPIDER queue key=光影 prio=fg fg=1 bg=0 running=0
+11-10 16:46:35.862 21312 25573 I M3CatVod: SPIDER start key=光影 prio=fg wait=0ms thread=spider-光影-124
+11-10 16:46:36.246 21312 25573 I M3CatVod: SPIDER done key=光影 prio=fg run=384ms slot=124 result=ok
+11-10 16:46:36.247 21312 21514 I M3CatVod: detail[光影] ids=[148963] -> 1725B: {"code":1,"msg":"数据列表","page":1,"pagecount":1,"limit":"20","total":1,"list":[{"vod_id":148963,"type_id":69,"type_id_1":54,"group_id":0,"vod_name":"救下蛟龙我坐拥整片大海","vod_sub":"","vod_en":"jiuxiajiaolongwozuoyongzhengpiandahai","vod_status":1,"vod_letter":"J","vod_color":"","vod_tag":"","vod_class":"","vod_pic":"https:\/\/img1.wsyzy.org\/upload\/vod\/20261019-1\/2114ee971a4898a8e76ba5769213145e.jpg","vo
+11-10 16:46:36.248 21312 21312 I flutter : AGG detail sid=光影 vod=148963 ok=true detail_ok=true detail_fails=0 state=candidate reason=search_hits_incomplete(4)
