@@ -1,0 +1,8 @@
+﻿11-10 12:20:44.513 14247 14247 I flutter : AGG config ver=3f2d72b0.c22a73a8 content=3f2d72b0 enabled=c22a73a8 sites=48 enabled_sites=47 changed=enabled
+11-10 12:20:45.414 14247 14247 I flutter : AGG search sid=5 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=救下蛟龙我坐拥整片大海 ver=3f2d72b0.c22a73a8 dur=900ms status=hasResults n=1
+11-10 12:20:45.616 14247 14247 I flutter : AGG search sid=5 src=海绵(🐬海绵┃不卡) kw=救下蛟龙我坐拥整片大海 ver=3f2d72b0.c22a73a8 dur=1102ms status=empty n=0
+11-10 12:20:45.674 14247 14247 I flutter : AGG search sid=5 src=奶酪(🧀奶酪┃秒播) kw=救下蛟龙我坐拥整片大海 ver=3f2d72b0.c22a73a8 dur=1160ms status=empty n=0
+11-10 12:20:45.938 14247 14247 I flutter : AGG search sid=5 src=视界(🌸茉莉┃多线) kw=救下蛟龙我坐拥整片大海 ver=3f2d72b0.c22a73a8 dur=1424ms status=hasResults n=3
+11-10 12:20:46.029 14247 14247 I flutter : AGG search sid=5 src=Dm84(🚌巴士┃动漫) kw=救下蛟龙我坐拥整片大海 ver=3f2d72b0.c22a73a8 dur=1515ms status=empty n=0
+11-10 12:20:49.251 14247 14247 I flutter : AGG search sid=5 src=光影(🌞光影┃不卡) kw=救下蛟龙我坐拥整片大海 ver=3f2d72b0.c22a73a8 dur=4737ms status=hasResults n=1
+11-10 12:20:49.251 14247 14247 I flutter : AGG summary sid=5 kw=救下蛟龙我坐拥整片大海 ver=3f2d72b0.c22a73a8 src=8 hit=3 empty=3 timeout=0 fail=0 busy=0 isolated=2 auth=0 n=5 ms=4737

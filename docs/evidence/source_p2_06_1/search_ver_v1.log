@@ -1,0 +1,13 @@
+﻿11-10 12:18:10.828 14247 14247 I flutter : AGG request sid=1 src=玩偶 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:18:10.828 14247 14247 I flutter : AGG request sid=1 src=光影 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:18:10.828 14247 14247 I flutter : AGG request sid=1 src=海绵 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:18:10.828 14247 14247 I flutter : AGG request sid=1 src=奶酪 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:18:10.828 14247 14247 I flutter : AGG request sid=1 src=视界 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:18:10.828 14247 14247 I flutter : AGG request sid=1 src=Dm84 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:18:11.300 14247 14247 I flutter : AGG search sid=1 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=救下蛟龙我坐拥整片大海 ver=3f2d72b0.c22a73a8 dur=472ms status=hasResults n=1
+11-10 12:18:11.359 14247 14247 I flutter : AGG search sid=1 src=奶酪(🧀奶酪┃秒播) kw=救下蛟龙我坐拥整片大海 ver=3f2d72b0.c22a73a8 dur=531ms status=empty n=0
+11-10 12:18:11.524 14247 14247 I flutter : AGG search sid=1 src=海绵(🐬海绵┃不卡) kw=救下蛟龙我坐拥整片大海 ver=3f2d72b0.c22a73a8 dur=696ms status=empty n=0
+11-10 12:18:11.686 14247 14247 I flutter : AGG search sid=1 src=视界(🌸茉莉┃多线) kw=救下蛟龙我坐拥整片大海 ver=3f2d72b0.c22a73a8 dur=858ms status=empty n=0
+11-10 12:18:12.558 14247 14247 I flutter : AGG search sid=1 src=Dm84(🚌巴士┃动漫) kw=救下蛟龙我坐拥整片大海 ver=3f2d72b0.c22a73a8 dur=1729ms status=empty n=0
+11-10 12:18:14.789 14247 14247 I flutter : AGG search sid=1 src=光影(🌞光影┃不卡) kw=救下蛟龙我坐拥整片大海 ver=3f2d72b0.c22a73a8 dur=3961ms status=empty n=0
+11-10 12:18:14.789 14247 14247 I flutter : AGG summary sid=1 kw=救下蛟龙我坐拥整片大海 ver=3f2d72b0.c22a73a8 src=8 hit=1 empty=5 timeout=0 fail=0 busy=0 isolated=2 auth=0 n=1 ms=3961
