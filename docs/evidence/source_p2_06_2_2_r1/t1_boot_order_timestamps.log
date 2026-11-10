@@ -1,0 +1,5 @@
+﻿11-10 16:20:54.563 I/flutter (13655): AGG health restore assumed_fp=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 (cold start)
+11-10 16:20:54.563 I/flutter (13655): AGG health restore ok v=1 schema_ok=true fp_match=true fp=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 auto=6 manual=0 dropped=0 pruned=0 records=6
+11-10 16:20:54.563 I/flutter (13655): AGG health boot reason=restored auto=6 manual=0 dropped=0 records=6
+11-10 16:20:55.771 I/flutter (13655): AGG config ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 content=caa8f73927f82eec8974a3ad47428ecd enabled=9032d8ac0dc3b8187ef620096ed412b0 sites=48 enabled_sites=47 changed=initial
+11-10 16:20:55.771 I/flutter (13655): AGG isolate ok ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 known=新6V,AiDj
