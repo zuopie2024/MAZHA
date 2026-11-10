@@ -1,0 +1,6 @@
+﻿11-10 18:06:19.419 27036 27230 I M3CatVod: player[视界] -> 926B: {"parse":0,"playUrl":"","danmaku":"http:\/\/127.0.0.1:9978\/proxy?do=danmu&act=&url=http%3A%2F%2F127.0.0.1%3A9978%2Fproxy%3Fdo%3Dm3u8%26url%3Dhttps%253A%252F%252Fvip.ffzy-plays.com%252F20261003%252F59027_0107d843%252Findex.m3u8%26headers%3DVXNlci1BZ2VudDpNb3ppbGxhJTJGNS4wKyUyOFdpbmRvd3MrTlQrMTAuMCUz
+11-10 18:06:19.432 27036 28141 I System.out: PROXY request do=m3u8 url_len=73 status=501 ms=2
+11-10 18:06:19.464 27036 28145 I System.out: PROXY request do=m3u8 url_len=73 status=501 ms=3
+11-10 18:06:19.470 27036 28133 I System.out: PROXY request do=m3u8 url_len=73 status=501 ms=3
+11-10 18:06:20.478 27036 28137 I System.out: PROXY request do=m3u8 url_len=73 status=501 ms=3
+11-10 18:06:22.487 27036 28141 I System.out: PROXY request do=m3u8 url_len=73 status=501 ms=3

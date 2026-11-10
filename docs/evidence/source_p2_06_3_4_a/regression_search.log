@@ -1,0 +1,16 @@
+﻿--------- beginning of main
+11-10 18:03:29.349 27036 27036 E flutter : [ERROR:flutter/lib/ui/window/platform_configuration.cc(475)] Reported frame time is older than the last one; clamping. 143759235198 < 143759251864 ~= 16666
+11-10 18:03:29.357 27036 27036 E flutter : [ERROR:flutter/lib/ui/window/platform_configuration.cc(475)] Reported frame time is older than the last one; clamping. 143759243531 < 143759251864 ~= 8333
+11-10 18:03:33.966 27036 27036 I flutter : AGG request sid=1 src=玩偶 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 18:03:33.967 27036 27036 I flutter : AGG request sid=1 src=视界 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 18:03:33.967 27036 27036 I flutter : AGG request sid=1 src=Dm84 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 18:03:33.967 27036 27036 I flutter : AGG request sid=1 src=光影 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 18:03:33.967 27036 27036 I flutter : AGG request sid=1 src=奶酪 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 18:03:33.967 27036 27036 I flutter : AGG request sid=1 src=海绵 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 18:03:34.270 27036 27036 I flutter : AGG search sid=1 src=视界(🌸茉莉┃多线) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=303ms status=empty n=0
+11-10 18:03:34.374 27036 27036 I flutter : AGG search sid=1 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=407ms status=hasResults n=1
+11-10 18:03:34.488 27036 27036 I flutter : AGG search sid=1 src=奶酪(🧀奶酪┃秒播) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=521ms status=empty n=0
+11-10 18:03:35.055 27036 27036 I flutter : AGG search sid=1 src=Dm84(🚌巴士┃动漫) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1088ms status=empty n=0
+11-10 18:03:35.075 27036 27036 I flutter : AGG search sid=1 src=海绵(🐬海绵┃不卡) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1108ms status=empty n=0
+11-10 18:03:37.349 27036 27036 I flutter : AGG search sid=1 src=光影(🌞光影┃不卡) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=3382ms status=empty n=0
+11-10 18:03:37.349 27036 27036 I flutter : AGG summary sid=1 kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=1 empty=5 timeout=0 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=1 ms=3383

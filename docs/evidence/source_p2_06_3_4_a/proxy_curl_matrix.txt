@@ -1,0 +1,9 @@
+﻿9978-ck | http://127.0.0.1:9978/proxy?do=ck | 200 text/plain; charset=utf-8 | body=ok
+9978-m3u8 | http://127.0.0.1:9978/proxy?do=m3u8&url=https%3A%2F%2Fexample.com%2Fa.m3u8 | 501 text/plain; charset=utf-8 | body=hls_proxy not implemented in batch A
+9978-segment | http://127.0.0.1:9978/proxy?do=segment&url=https%3A%2F%2Fexample.com%2Fb.ts | 501 text/plain; charset=utf-8 | body=segment_proxy not implemented in batch A
+9978-jar | http://127.0.0.1:9978/proxy?do=jar&siteKey=x | 501 text/plain; charset=utf-8 | body=jar_proxy not supported
+9978-drive | http://127.0.0.1:9978/proxy?do=drive&url=x | 501 text/plain; charset=utf-8 | body=drive_proxy not supported
+9978-unknown | http://127.0.0.1:9978/proxy?do=whatever | 400 text/plain; charset=utf-8 | body=unknown do: whatever
+9978-root | http://127.0.0.1:9978/ | 400 text/plain; charset=utf-8 | body=missing do
+6678-ck | http://127.0.0.1:6678/proxy?do=ck | 200 text/plain; charset=utf-8 | body=ok
+6678-m3u8 | http://127.0.0.1:6678/proxy?do=m3u8&url=https%3A%2F%2Fexample.com%2Fa.m3u8 | 000  | body=

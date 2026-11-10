@@ -1,0 +1,6 @@
+﻿11-10 18:06:19.417 27036 28137 I System.out: PROXY request do=ck url_len=0 status=200 ms=0
+11-10 18:06:19.432 27036 28141 I System.out: PROXY request do=m3u8 url_len=73 status=501 ms=2
+11-10 18:06:19.464 27036 28145 I System.out: PROXY request do=m3u8 url_len=73 status=501 ms=3
+11-10 18:06:19.470 27036 28133 I System.out: PROXY request do=m3u8 url_len=73 status=501 ms=3
+11-10 18:06:20.478 27036 28137 I System.out: PROXY request do=m3u8 url_len=73 status=501 ms=3
+11-10 18:06:22.487 27036 28141 I System.out: PROXY request do=m3u8 url_len=73 status=501 ms=3
