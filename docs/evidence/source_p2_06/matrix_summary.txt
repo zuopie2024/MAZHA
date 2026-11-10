@@ -1,0 +1,3 @@
+sites=48
+tiers=A=4 B=5 C=5 D=20 E=14 F=0
+r4_summary=PROBE_SUMMARY tested=48 pass=20 partial=5 blocked=18 fail=5 busy=0 busy_stages=0 elapsed_ms=183014
