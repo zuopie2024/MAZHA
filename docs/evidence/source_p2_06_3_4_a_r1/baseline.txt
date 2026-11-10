@@ -1,0 +1,10 @@
+﻿# baseline
+utc=2026-11-10T10:17:55Z
+dd74782 docs(source): SOURCE-P2-06-3-4-A 代理基础设施实施报告与真机证据
+aca9337 feat(proxy): 应用侧代理服务基础设施（生命周期/端口/能力/错误语义，P2-06-3-4-A）
+bdfbb38 docs(source): SOURCE-P2-06-3-3 公共代理最小修复设计与安全边界（设计阶段）
+status=[?? docs/evidence/source_p2_06_3_2/fallback_full_disasm.txt]
+HEAD=dd747829b8a562f63a0e15c1bd6ebc962128c0ce
+ACA9337_parent=bdfbb38 DD74782_parent=aca9337
+aca9337_in_history=True dd74782_in_history=True
+HEAD_is_dd74782=True

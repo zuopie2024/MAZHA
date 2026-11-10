@@ -1,0 +1,5 @@
+﻿android/catvod/src/main/java/com/m3catvod/proxy/ProxySecurity.java:43:    public static boolean headerAllowed(String name) {
+android/catvod/src/main/java/com/m3catvod/proxy/ProxySecurity.java:52:    public static String validateUpstream(String rawUrl) {
+android/catvod/src/main/java/com/m3catvod/proxy/ProxySecurity.java:68:    /** 字面量地址判定（不做 DNS 解析；需要解析时调用 {@link #validateResolved(String)}）。 */
+android/catvod/src/main/java/com/m3catvod/proxy/ProxySecurity.java:100:    public static String validateResolved(String rawUrl) {
+android/catvod/src/main/java/com/m3catvod/proxy/ProxySecurity.java:101:        String basic = validateUpstream(rawUrl);

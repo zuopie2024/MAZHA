@@ -1,0 +1,30 @@
+﻿# old init (bdfbb38 CatVodEngine.java:215-221)
+        // 内核里的 Proxy.getUrl() 依赖这个端口；只登记，不起服务。
+        try {
+            Proxy.set(9978);
+        } catch (Throwable t) {
+            Log.w(TAG, "Proxy.set failed: " + t);
+        }
+        loadGuardLibs();
+# new init (HEAD CatVodEngine.java:216-236)
+        // 搴旂敤渚т唬鐞嗭紙Batch A锛氱敓鍛藉懆鏈?+ 绔彛缁戝畾 + 鑳藉姏娉ㄥ唽锛屼笉鍋氫笂娓歌浆鍙戯級銆?
+        // 蹇呴』鍦?loadGuardLibs() 涔嬪墠璧锋潵锛歡uard 杩愯鏈熶細璇?Proxy.getUrl()銆?
+        // 澶辫触涓嶉樆濉炲紩鎿庯細鐩磋繛鎾斁涓庢櫘閫氭悳绱㈢户缁彲鐢紝鍙槸涓嶅啀鐢熸垚浠ｇ悊 URL銆?
+        try {
+            ProxyRuntime runtime = ProxyRuntime.get();
+            boolean ready = runtime.start();
+            if (ready) {
+                final int proxyPort = runtime.port();
+                Proxy.set(proxyPort);
+                Log.i(TAG, "PROXY runtime READY port=" + proxyPort
+                        + " preferred=" + ProxyRuntime.PREFERRED_PORT
+                        + (runtime.usedFallbackPort() ? " fallback=1" : " fallback=0")
+                        + " caps=" + runtime.capabilities());
+            } else {
+                Log.w(TAG, "PROXY runtime FAILED preferred=" + ProxyRuntime.PREFERRED_PORT
+                        + " reason=" + runtime.failureReason());
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "PROXY runtime start failed: " + t);
+        }
+        loadGuardLibs();

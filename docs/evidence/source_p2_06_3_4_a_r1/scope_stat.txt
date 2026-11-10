@@ -1,0 +1,28 @@
+﻿ .../main/java/com/github/catvod/spider/Proxy.java  |  32 +-
+ .../java/com/m3catvod/catvod/CatVodEngine.java     |  21 +-
+ .../java/com/m3catvod/proxy/ProxyDispatch.java     | 118 +++++++
+ .../main/java/com/m3catvod/proxy/ProxyRuntime.java | 267 +++++++++++++++
+ .../java/com/m3catvod/proxy/ProxySecurity.java     | 126 +++++++
+ .../main/java/com/m3catvod/proxy/ProxyServer.java  | 299 +++++++++++++++++
+ .../m3catvod/proxy/ProxyUnavailableException.java  |   9 +
+ .../com/m3catvod/proxy/ProxyRuntimeSelfTest.java   | 365 +++++++++++++++++++++
+ docs/SOURCE_P2_06_3_4_A_PROXY_RUNTIME.md           | 233 +++++++++++++
+ .../source_p2_06_3_4_a/ProxyRuntimeSelfTest.java   | 365 +++++++++++++++++++++
+ docs/evidence/source_p2_06_3_4_a/README.md         |  22 ++
+ docs/evidence/source_p2_06_3_4_a/boot_proxy.log    | 258 +++++++++++++++
+ .../source_p2_06_3_4_a/ports_after_player.txt      |   3 +
+ docs/evidence/source_p2_06_3_4_a/ports_listen.txt  |   2 +
+ .../source_p2_06_3_4_a/proxy_curl_matrix.txt       |   9 +
+ .../source_p2_06_3_4_a/proxy_runtime_log.txt       |   6 +
+ .../regression_dm84_playback.log                   |  47 +++
+ .../source_p2_06_3_4_a/regression_search.log       |  16 +
+ .../regression_shijie_unrewritten.log              |  26 ++
+ .../evidence/source_p2_06_3_4_a/selftest_probe.txt |   1 +
+ .../evidence/source_p2_06_3_4_a/selftest_proxy.txt |  58 ++++
+ .../source_p2_06_3_4_a/selftest_scheduler.txt      |  31 ++
+ .../source_p2_06_3_4_a/shijie_legacy_url.txt       |   6 +
+ .../source_p2_06_3_4_a/ui_after_poster.png         | Bin 0 -> 685327 bytes
+ .../evidence/source_p2_06_3_4_a/ui_dm84_player.png | Bin 0 -> 629021 bytes
+ .../source_p2_06_3_4_a/ui_search_chips.png         | Bin 0 -> 178994 bytes
+ .../source_p2_06_3_4_a/ui_sheet_shijie.png         | Bin 0 -> 690588 bytes
+ 27 files changed, 2304 insertions(+), 16 deletions(-)

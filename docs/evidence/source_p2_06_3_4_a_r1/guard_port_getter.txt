@@ -1,0 +1,19 @@
+﻿    #3              : (in Lcom/github/catvod/spider/۟ۧ۟۠ۤ;)
+      name          : '۟ۡۧۥۦ'
+      type          : '()I'
+      access        : 0x0009 (PUBLIC STATIC)
+      code          -
+      registers     : 2
+      ins           : 0
+      outs          : 0
+      insns size    : 7 16-bit code units
+184594:                                        |[184594] com.github.catvod.spider.۟ۧ۟۠ۤ.۟ۡۧۥۦ:()I
+1845a4: 1400 ac00 0000                         |0000: const v0, #float 2.41023e-43 // #000000ac
+1845aa: 6001 9707                              |0003: sget v1, Lcom/github/catvod/spider/ۣۨۨۨ;.ۣۧۤ۟:I // field@0797
+1845ae: b710                                   |0005: xor-int/2addr v0, v1
+1845b0: 0f00                                   |0006: return v0
+      catches       : (none)
+      positions     :
+      locals        :
+
+    #4              : (in Lcom/github/catvod/spider/۟ۧ۟۠ۤ;)

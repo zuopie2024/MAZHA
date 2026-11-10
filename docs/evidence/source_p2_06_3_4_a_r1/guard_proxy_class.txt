@@ -1,0 +1,82 @@
+﻿      type          : 'I'
+      access        : 0x000a (PRIVATE STATIC)
+      value         : -1
+0cbf8c:                                        |[0cbf8c] com.github.catvod.spider.Proxy.drivePort:()V
+0cbf9c: 6000 b400                              |0000: sget v0, Lcom/github/catvod/spider/Proxy;.yq:I // field@00b4
+0cbfa0: 1301 581b                              |0002: const/16 v1, #int 7000 // #1b58
+0cbfa4: 1302 151a                              |0004: const/16 v2, #int 6677 // #1a15
+0cbfa8: 3420 0500                              |0006: if-lt v0, v2, 000b // +0005
+0cbfac: 3510 0300                              |0008: if-ge v0, v1, 000b // +0003
+0cbfb0: 0e00                                   |000a: return-void
+0cbfb2: 3512 3f00                              |000b: if-ge v2, v1, 004a // +003f
+0cbfb6: 2200 6704                              |000d: new-instance v0, Ljava/lang/StringBuilder; // type@0467
+0cbfba: 7010 041a 0000                         |000f: invoke-direct {v0}, Ljava/lang/StringBuilder;.<init>:()V // method@1a04
+0cbfc0: 1a03 2810                              |0012: const-string v3, "http://127.0.0.1:" // string@1028
+0cbfc4: 6e20 101a 3000                         |0014: invoke-virtual {v0, v3}, Ljava/lang/StringBuilder;.append:(Ljava/lang/String;)Ljava/lang/StringBuilder; // method@1a10
+0cbfca: 6e20 0b1a 2000                         |0017: invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;.append:(I)Ljava/lang/StringBuilder; // method@1a0b
+0cbfd0: 1a03 9402                              |001a: const-string v3, "/proxy?do=drive" // string@0294
+0cbfd4: 6e20 101a 3000                         |001c: invoke-virtual {v0, v3}, Ljava/lang/StringBuilder;.append:(Ljava/lang/String;)Ljava/lang/StringBuilder; // method@1a10
+0cbfda: 6e10 1d1a 0000                         |001f: invoke-virtual {v0}, Ljava/lang/StringBuilder;.toString:()Ljava/lang/String; // method@1a1d
+0cbfe0: 0c00                                   |0022: move-result-object v0
+0cbfe2: 1203                                   |0023: const/4 v3, #int 0 // #0
+0cbfe4: 7140 920d 3033                         |0024: invoke-static {v0, v3, v3, v3}, Lcom/github/catvod/spider/merge/ak;.Gc:(Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;)Ljava/lang/String; // method@0d92
+0cbfea: 0c00                                   |0027: move-result-object v0
+0cbfec: 1a03 7611                              |0028: const-string v3, "ok" // string@1176
+0cbff0: 6e20 cb19 3000                         |002a: invoke-virtual {v0, v3}, Ljava/lang/String;.equals:(Ljava/lang/Object;)Z // method@19cb
+0cbff6: 0a00                                   |002d: move-result v0
+0cbff8: 3800 1900                              |002e: if-eqz v0, 0047 // +0019
+0cbffc: 2200 6704                              |0030: new-instance v0, Ljava/lang/StringBuilder; // type@0467
+0cc000: 7010 041a 0000                         |0032: invoke-direct {v0}, Ljava/lang/StringBuilder;.<init>:()V // method@1a04
+0cc006: 1a01 9e04                              |0035: const-string v1, "Found local server port " // string@049e
+0cc00a: 6e20 101a 1000                         |0037: invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;.append:(Ljava/lang/String;)Ljava/lang/StringBuilder; // method@1a10
+0cc010: 6e20 0b1a 2000                         |003a: invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;.append:(I)Ljava/lang/StringBuilder; // method@1a0b
+0cc016: 6e10 1d1a 0000                         |003d: invoke-virtual {v0}, Ljava/lang/StringBuilder;.toString:()Ljava/lang/String; // method@1a1d
+0cc01c: 0c00                                   |0040: move-result-object v0
+0cc01e: 7110 7d00 0000                         |0041: invoke-static {v0}, Lcom/github/catvod/crawler/SpiderDebug;.log:(Ljava/lang/String;)V // method@007d
+0cc024: 6702 b400                              |0044: sput v2, Lcom/github/catvod/spider/Proxy;.yq:I // field@00b4
+0cc028: 2804                                   |0046: goto 004a // +0004
+0cc02a: d802 0201                              |0047: add-int/lit8 v2, v2, #int 1 // #01
+0cc02e: 28c2                                   |0049: goto 000b // -003e
+0cc030: 0e00                                   |004a: return-void
+      catches       : (none)
+0cc044: 1200                                   |0000: const/4 v0, #int 0 // #0
+0cc046: 7110 6704 0000                         |0001: invoke-static {v0}, Lcom/github/catvod/spider/Proxy;.getOwnProxyUrl:(Ljava/lang/String;)Ljava/lang/String; // method@0467
+0cc04c: 0c00                                   |0004: move-result-object v0
+0cc04e: 1100                                   |0005: return-object v0
+      catches       : (none)
+      positions     :
+      locals        :
+
+    #3              : (in Lcom/github/catvod/spider/Proxy;)
+      name          : 'getOwnProxyUrl'
+      type          : '(Ljava/lang/String;)Ljava/lang/String;'
+      access        : 0x0009 (PUBLIC STATIC)
+      code          -
+      registers     : 3
+      ins           : 1
+      outs          : 2
+      insns size    : 48 16-bit code units
+0cc050:                                        |[0cc050] com.github.catvod.spider.Proxy.getOwnProxyUrl:(Ljava/lang/String;)Ljava/lang/String;
+0cc060: 7100 6504 0000                         |0000: invoke-static {}, Lcom/github/catvod/spider/Proxy;.drivePort:()V // method@0465
+0cc066: 1a00 2810                              |0003: const-string v0, "http://127.0.0.1:" // string@1028
+0cc06a: 3802 1800                              |0005: if-eqz v2, 001d // +0018
+0cc06e: 7110 4016 0000                         |0007: invoke-static {v0}, Lcom/github/catvod/spider/merge/zh;.yq:(Ljava/lang/String;)Ljava/lang/StringBuilder; // method@1640
+0cc074: 0c00                                   |000a: move-result-object v0
+0cc076: 6001 b400                              |000b: sget v1, Lcom/github/catvod/spider/Proxy;.yq:I // field@00b4
+0cc07a: 6e20 0b1a 1000                         |000d: invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;.append:(I)Ljava/lang/StringBuilder; // method@1a0b
+0cc080: 1a01 7902                              |0010: const-string v1, "/" // string@0279
+0cc084: 6e20 101a 1000                         |0012: invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;.append:(Ljava/lang/String;)Ljava/lang/StringBuilder; // method@1a10
+0cc08a: 6e20 101a 2000                         |0015: invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;.append:(Ljava/lang/String;)Ljava/lang/StringBuilder; // method@1a10
+0cc090: 6e10 1d1a 0000                         |0018: invoke-virtual {v0}, Ljava/lang/StringBuilder;.toString:()Ljava/lang/String; // method@1a1d
+0cc096: 0c02                                   |001b: move-result-object v2
+0cc098: 1102                                   |001c: return-object v2
+0cc09a: 7110 4016 0000                         |001d: invoke-static {v0}, Lcom/github/catvod/spider/merge/zh;.yq:(Ljava/lang/String;)Ljava/lang/StringBuilder; // method@1640
+0cc0a0: 0c02                                   |0020: move-result-object v2
+0cc0a2: 6000 b400                              |0021: sget v0, Lcom/github/catvod/spider/Proxy;.yq:I // field@00b4
+0cc0a6: 6e20 0b1a 0200                         |0023: invoke-virtual {v2, v0}, Ljava/lang/StringBuilder;.append:(I)Ljava/lang/StringBuilder; // method@1a0b
+0cc0ac: 1a00 9202                              |0026: const-string v0, "/proxy" // string@0292
+0cc0b0: 6e20 101a 0200                         |0028: invoke-virtual {v2, v0}, Ljava/lang/StringBuilder;.append:(Ljava/lang/String;)Ljava/lang/StringBuilder; // method@1a10
+0cc0b6: 6e10 1d1a 0200                         |002b: invoke-virtual {v2}, Ljava/lang/StringBuilder;.toString:()Ljava/lang/String; // method@1a1d
+0cc0bc: 0c02                                   |002e: move-result-object v2
+0cc0be: 1102                                   |002f: return-object v2
+      catches       : (none)

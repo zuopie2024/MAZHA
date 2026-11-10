@@ -1,0 +1,5 @@
+﻿site,apk,session,playerContent_shape,url_port,expected_receiver,http_result,player
+视界,8aeee68d (3-1),17:05,parse=0 danmaku=proxy(do=danmu)->proxy(do=m3u8) outer+inner,-1,none (invalid port),not possible,PLAYER init failed Source error
+视界,5cf88e1f (batch A),18:06,parse=0 danmaku=proxy(do=danmu)->proxy(do=m3u8) outer+inner,9978,app ProxyServer (pid 27036 fd154),501 hls_proxy not implemented,PLAYER init failed Source error
+光影,8aeee68d (3-1),17:08,parse=0 url=proxy(do=m3u8),6678,guard NanoHTTPD (merge.LX.B),empty reply (conn closed),PLAYER init failed Source error
+Dm84,5cf88e1f (batch A),18:07,parse=0 direct https mp4,none (direct),cdn groupvideo.photo.qq.com,206 video/mp4,PLAYER init ok 0:23:49.820 1920x1080

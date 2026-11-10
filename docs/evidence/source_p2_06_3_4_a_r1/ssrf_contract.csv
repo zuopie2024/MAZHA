@@ -1,0 +1,14 @@
+﻿requirement,status,evidence
+scheme_http_https_only,IMPLEMENTED_NOT_WIRED,ProxySecurity.java:60-61 (unsupported scheme); no production caller
+block_literal_loopback_private_linklocal_metadata,IMPLEMENTED_NOT_WIRED,ProxySecurity.java:69-81 + 83-94; tested in ProxyRuntimeSelfTest.java:270-275
+block_ipv4_mapped_ipv6_and_alt_notations,PARTIAL,isBlockedHost misses ::ffff:127.0.0.1 / 0.x / 100.64.0.0/10 / octal+decimal forms
+dns_resolved_target_check,IMPLEMENTED_NOT_WIRED,ProxySecurity.java:100-116 (getAllByName + isLoopback/isLinkLocal/isSiteLocal)
+revalidate_on_every_redirect,NOT_IMPLEMENTED,no upstream fetch in batch A; no redirect code
+disable_uncontrolled_auto_redirect,NOT_IMPLEMENTED,no HttpURLConnection usage yet; must set followRedirects(false) in batch B
+header_whitelist,IMPLEMENTED_NOT_WIRED,ProxySecurity.java:27-33 + 43-45; not used by any upstream client
+header_size_limit,IMPLEMENTED_AND_WIRED,ProxyServer.java:156/172/176 (431) + ProxySecurity.MAX_HEADER_BYTES=4096
+log_redaction,IMPLEMENTED_AND_WIRED,ProxySecurity.java:119-125 used at ProxyServer.java:191 (do + url_len only)
+connect_and_read_idle_timeouts,NOT_IMPLEMENTED,only ProxyServer.SOCKET_TIMEOUT_MS=5000 for client socket (ProxyServer.java:37/154)
+range_and_content_range_passthrough,NOT_IMPLEMENTED,batch A returns 501 for segment; no stream forwarding
+no_generic_url_proxy_surface,IMPLEMENTED,ProxyDispatch.java REGISTERED={direct,hls_proxy,segment_proxy}; unknown=400; unregistered=501
+public_ssrf_full_coverage,FAIL,initial-url validation only would not be sufficient; redirect+resolved+DNS-rebinding path absent
