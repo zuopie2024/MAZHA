@@ -281,11 +281,15 @@ class _SearchViewState extends ConsumerState<SearchView> {
       final failed = session
           .count(SourceSearchStatus.timeout) +
           session.count(SourceSearchStatus.failed);
+      final network = session.count(SourceSearchStatus.networkError);
+      final unknown = session.count(SourceSearchStatus.unknown);
       final busy = session.count(SourceSearchStatus.busy);
       final isolated = session.count(SourceSearchStatus.qualityIsolated);
       final unhealthy = session.count(SourceSearchStatus.unhealthy);
       final notes = <String>[
         if (failed > 0) '$failed 个源超时或失败',
+        if (network > 0) '$network 个源网络异常',
+        if (unknown > 0) '$unknown 个源结果无法判定（内核未回传错误）',
         if (busy > 0) '$busy 个源正忙（上一次请求还没结束）',
         if (unhealthy > 0) '$unhealthy 个源暂时不可用（最近连续超时或异常，已自动降级）',
         if (isolated > 0) '$isolated 个源因质量问题未参与本次搜索',

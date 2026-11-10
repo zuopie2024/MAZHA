@@ -12,6 +12,32 @@ DateTime t(int minutes) => DateTime.utc(2026, 11, 10, 12).add(
   Duration(minutes: minutes),
 );
 
+/// 让一个源真正走到 `verified`：**两种能力都要有**。
+///
+/// 搜索侧需要两个不同关键词命中（`kSearchDistinctKeywords`），详情侧需要一次真实
+/// 回源成功；只堆搜索成功次数永远进不了 verified——这正是 P2-06-2.1 的语义修正。
+void promoteToVerified(SourceHealthStore store, String key, {DateTime? now}) {
+  store.recordSearch(
+    key,
+    HealthOutcome.hasResults,
+    now: now,
+    keyword: 'kw-a',
+  );
+  store.recordSearch(
+    key,
+    HealthOutcome.hasResults,
+    now: now,
+    keyword: 'kw-b',
+  );
+  store.recordDetail(key, success: true, vodId: 'v1', now: now);
+  store.recordSearch(
+    key,
+    HealthOutcome.hasResults,
+    now: now,
+    keyword: 'kw-a',
+  );
+}
+
 void main() {
   group('降级：只有真实故障才计数', () {
     test('连续 3 次真实超时 → unhealthy，前两次不降级', () {
@@ -89,9 +115,9 @@ void main() {
 
     test('BUSY 不计失败：只留痕，不动计数与状态', () {
       final store = SourceHealthStore(configVersion: 'fp2:a.b');
-      store.recordSearch('视界', HealthOutcome.hasResults, now: t(0));
-      store.recordSearch('视界', HealthOutcome.hasResults, now: t(1));
+      promoteToVerified(store, '视界', now: t(0));
       expect(store.recordOf('视界').state, SourceHealthState.verified);
+      final hitsBefore = store.recordOf('视界').searchSuccessCount;
 
       for (var i = 2; i < 6; i++) {
         store.recordSearch('视界', HealthOutcome.busy, now: t(i));
@@ -100,7 +126,7 @@ void main() {
       expect(record.state, SourceHealthState.verified);
       expect(record.consecutiveTimeouts, 0);
       expect(record.consecutiveFailures, 0);
-      expect(record.searchSuccessCount, 2);
+      expect(record.searchSuccessCount, hitsBefore);
       expect(record.lastBusyAt, t(5));
     });
 
@@ -152,7 +178,7 @@ void main() {
       expect(record.unhealthySince, isNull);
     });
 
-    test('半开成功后连续成功，才逐级回到 verified', () {
+    test('半开成功后逐级恢复：仍需搜索两个关键词 + 一次详情才算 verified', () {
       final store = SourceHealthStore(configVersion: 'fp2:a.b');
       for (var i = 0; i < 3; i++) {
         store.recordSearch('Dm84', HealthOutcome.timeout, now: t(0));
@@ -162,7 +188,22 @@ void main() {
       expect(store.recordOf('Dm84').state, SourceHealthState.candidate);
 
       cursor += 10;
-      store.recordSearch('Dm84', HealthOutcome.hasResults, now: t(cursor));
+      store.recordDetail('Dm84', success: true, vodId: '6287.html', now: t(cursor));
+      store.recordSearch(
+        'Dm84',
+        HealthOutcome.hasResults,
+        now: t(cursor),
+        keyword: 'kw-a',
+      );
+      // 只有一个关键词命中：能力证据不足，仍在 candidate。
+      expect(store.recordOf('Dm84').state, SourceHealthState.candidate);
+
+      store.recordSearch(
+        'Dm84',
+        HealthOutcome.hasResults,
+        now: t(cursor + 1),
+        keyword: 'kw-b',
+      );
       expect(store.recordOf('Dm84').state, SourceHealthState.verified);
       expect(store.recordOf('Dm84').lastChangeReason, 'verified_by_success');
     });
@@ -232,8 +273,7 @@ void main() {
   group('配置变化与隔离', () {
     test('配置指纹变化 → 记录降级为 candidate、计数清零，人工隔离保留', () {
       final store = SourceHealthStore(configVersion: 'fp2:old');
-      store.recordSearch('玩偶', HealthOutcome.hasResults, now: t(0));
-      store.recordSearch('玩偶', HealthOutcome.hasResults, now: t(1));
+      promoteToVerified(store, '玩偶', now: t(0));
       expect(store.recordOf('玩偶').state, SourceHealthState.verified);
       store.recordSearch('视界', HealthOutcome.timeout, now: t(2));
       store.isolateManually('AiDj', '人工');
@@ -245,6 +285,10 @@ void main() {
       expect(wogg.consecutiveSuccesses, 0);
       expect(wogg.lastChangeReason, 'config_changed');
       expect(wogg.configVersion, 'fp2:new');
+      // 能力证据跟着配置作废：换了 ext/type 之后"以前能搜到/能开详情"不再成立。
+      expect(wogg.searchVerified, isFalse);
+      expect(wogg.detailVerified, isFalse);
+      expect(wogg.searchHitKeywords, isEmpty);
       expect(store.recordOf('视界').consecutiveTimeouts, 0);
       expect(store.recordOf('AiDj').manualIsolated, isTrue);
       expect(store.recordOf('AiDj').configVersion, 'fp2:new');
@@ -252,8 +296,7 @@ void main() {
 
     test('同一配置重复绑定 → 记录不动（不产生虚假的 config_changed）', () {
       final store = SourceHealthStore(configVersion: 'fp2:same');
-      store.recordSearch('玩偶', HealthOutcome.hasResults, now: t(0));
-      store.recordSearch('玩偶', HealthOutcome.hasResults, now: t(1));
+      promoteToVerified(store, '玩偶', now: t(0));
       store.bindConfigVersion('fp2:same', now: t(2));
       expect(store.recordOf('玩偶').state, SourceHealthState.verified);
       expect(store.recordOf('玩偶').lastChangeReason, 'verified_by_success');
@@ -294,8 +337,7 @@ void main() {
 
     test('排序：verified 在前、unhealthy 在最后，key 原样保留', () {
       final store = SourceHealthStore(configVersion: 'fp2:a.b');
-      store.recordSearch('玩偶', HealthOutcome.hasResults, now: t(0));
-      store.recordSearch('玩偶', HealthOutcome.hasResults, now: t(1));
+      promoteToVerified(store, '玩偶', now: t(0));
       for (var i = 0; i < 3; i++) {
         store.recordSearch('Dm84', HealthOutcome.timeout, now: t(2));
       }
@@ -312,6 +354,95 @@ void main() {
       expect(store.records.containsKey('/voddetail/134272.html'), isFalse);
       expect(store.records.containsKey('玩偶'), isTrue);
       expect(store.recordOf('玩偶').siteKey, '玩偶');
+    });
+  });
+
+  group('能力分层：搜索成功不等于站点可用（P2-06-2.1）', () {
+    test('两个不同关键词命中但没回过详情 → candidate，原因写明缺详情证据', () {
+      final store = SourceHealthStore(configVersion: 'fp2:a.b');
+      store.recordSearch('视界', HealthOutcome.hasResults, now: t(0), keyword: '飞虎');
+      store.recordSearch('视界', HealthOutcome.hasResults, now: t(1), keyword: '奥德赛');
+      final record = store.recordOf('视界');
+      expect(record.state, SourceHealthState.candidate);
+      expect(record.searchVerified, isTrue);
+      expect(record.detailVerified, isFalse);
+      expect(record.lastChangeReason, 'awaiting_detail_verified');
+    });
+
+    test('同一个关键词重复命中只算一次能力证据', () {
+      final store = SourceHealthStore(configVersion: 'fp2:a.b');
+      for (var i = 0; i < 4; i++) {
+        store.recordSearch(
+          '光影',
+          HealthOutcome.hasResults,
+          now: t(i),
+          keyword: '飞虎',
+        );
+      }
+      store.recordDetail('光影', success: true, vodId: '1', now: t(5));
+      final record = store.recordOf('光影');
+      expect(record.searchVerified, isFalse);
+      expect(record.state, SourceHealthState.candidate);
+      expect(record.lastChangeReason, startsWith('search_hits_incomplete'));
+    });
+
+    test('只有详情成功、没有搜索命中 → 仍然 candidate', () {
+      final store = SourceHealthStore(configVersion: 'fp2:a.b');
+      store.recordDetail('奶酪', success: true, vodId: '9', now: t(0));
+      final record = store.recordOf('奶酪');
+      expect(record.detailVerified, isTrue);
+      expect(record.searchVerified, isFalse);
+      expect(record.state, SourceHealthState.candidate);
+    });
+
+    test('NETWORK_ERROR 计入真实故障：连续 3 次 → unhealthy', () {
+      final store = SourceHealthStore(configVersion: 'fp2:a.b');
+      for (var i = 0; i < 3; i++) {
+        store.recordSearch('拼图', HealthOutcome.networkError, now: t(i));
+      }
+      final record = store.recordOf('拼图');
+      expect(record.state, SourceHealthState.unhealthy);
+      expect(record.networkErrorCount, 3);
+      expect(record.lastNetworkErrorAt, t(2));
+      expect(record.lastChangeReason, 'consecutive_network_errors(3)');
+    });
+
+    test('UNKNOWN 不冒充 EMPTY、也不冒充失败：只留痕', () {
+      final store = SourceHealthStore(configVersion: 'fp2:a.b');
+      store.recordSearch('dr_兔小贝', HealthOutcome.unknown, now: t(0));
+      store.recordSearch('dr_兔小贝', HealthOutcome.unknown, now: t(1));
+      final record = store.recordOf('dr_兔小贝');
+      expect(record.unknownCount, 2);
+      expect(record.lastUnknownAt, t(1));
+      expect(record.lastEmptyAt, isNull);
+      expect(record.consecutiveFailures, 0);
+      expect(record.consecutiveFaults, 0);
+      expect(record.state, SourceHealthState.candidate);
+    });
+
+    test('旧口径兼容：verified 但没有能力标记的记录降为 candidate 并留痕', () {
+      final store = SourceHealthStore(configVersion: 'fp2:a.b');
+      final record = store.recordOf('拼接');
+      record
+        ..state = SourceHealthState.verified
+        ..consecutiveSuccesses = 2;
+
+      final demoted = store.applyLegacyCompatibility(now: t(1));
+
+      expect(demoted, 1);
+      expect(record.state, SourceHealthState.candidate);
+      expect(record.legacyVerified, isTrue);
+      expect(record.lastChangeReason, 'legacy_verified_needs_detail');
+    });
+
+    test('播放等级上升不会把搜索能力一起抬高', () {
+      final store = SourceHealthStore(configVersion: 'fp2:a.b');
+      store.recordPlayback('玩偶', PlaybackLevel.playbackStarted, now: t(0));
+      final record = store.recordOf('玩偶');
+      expect(record.playback, PlaybackLevel.playbackStarted);
+      expect(record.searchVerified, isFalse);
+      expect(record.state, SourceHealthState.candidate);
+      expect(store.canParticipate('玩偶'), isTrue);
     });
   });
 }

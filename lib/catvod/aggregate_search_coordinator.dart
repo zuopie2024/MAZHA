@@ -37,6 +37,16 @@ enum SourceSearchStatus {
   /// 与 [qualityIsolated] 区分开：质量隔离是**静态**结论（名单写死），
   /// 这里是**运行期**结论（最近连续超时/异常），会随半开试探自动恢复。
   unhealthy,
+
+  /// 明确的网络错误（连接被拒、域名解析失败、断网、连接重置）。
+  ///
+  /// 与 [failed] 分开：它更像环境问题，且必须计入真实故障统计。
+  networkError,
+
+  /// 无法判定：内核把异常吞成了空结果，Dart 侧只看到"空"。
+  ///
+  /// 与 [empty] 分开：不能拿它冒充"站点说没这部片"，也不冒充 [failed]。
+  unknown,
 }
 
 /// 单个站源的搜索状态快照。
@@ -146,6 +156,12 @@ class SearchSession {
     if (count(SourceSearchStatus.failed) > 0) {
       parts.add('${count(SourceSearchStatus.failed)} 失败');
     }
+    if (count(SourceSearchStatus.networkError) > 0) {
+      parts.add('${count(SourceSearchStatus.networkError)} 网络异常');
+    }
+    if (count(SourceSearchStatus.unknown) > 0) {
+      parts.add('${count(SourceSearchStatus.unknown)} 原因未知');
+    }
     if (count(SourceSearchStatus.needsAuth) > 0) {
       parts.add('${count(SourceSearchStatus.needsAuth)} 需授权');
     }
@@ -207,6 +223,12 @@ class SourceDescriptor {
 
   String get key => site.key;
   String get name => site.name;
+
+  /// 站源类型（0 xml / 1 json / 3 csp 内置 / 4 js）。
+  ///
+  /// 只用于**结果分类**：JS 源的内核会把异常吞成 `"{}"`，
+  /// 因此它的"空结果"只能算 [SourceSearchStatus.unknown]，不能冒充 empty。
+  int get type => site.type;
 }
 
 /// 日志回调。默认走 `debugPrint`，测试可注入内存收集器。
@@ -271,8 +293,10 @@ class AggregateSearchCoordinator {
     this.perSourceTimeout = const Duration(seconds: 9),
     this.overallBudget = const Duration(seconds: 15),
     this.health,
+    DateTime Function()? clock,
     AggregateLogger? logger,
-  }) : _log = logger ?? _defaultLog;
+  }) : _log = logger ?? _defaultLog,
+       _clock = clock ?? DateTime.now;
 
   final Future<List<Vod>> Function(String siteKey, String keyword) search;
   final int concurrency;
@@ -285,6 +309,9 @@ class AggregateSearchCoordinator {
   /// 也不改变 Java 侧 BUSY 快速返回。
   final SourceHealthStore? health;
   final AggregateLogger _log;
+
+  /// 可注入时钟：默认 [DateTime.now]，测试用它把"24 小时半开"压缩成一次赋值。
+  final DateTime Function() _clock;
 
   int _sequence = 0;
   int? _active;
@@ -329,7 +356,7 @@ class AggregateSearchCoordinator {
     final watch = Stopwatch()..start();
     bool alive() => _active == sessionId && !controller.isClosed;
 
-    final now = DateTime.now();
+    final now = _clock();
     final blockedByHealth = <String, String>{};
     if (health != null) {
       for (final d in sources) {
@@ -434,9 +461,7 @@ class AggregateSearchCoordinator {
           final cost = watch.elapsedMilliseconds - t0;
           if (vods.isEmpty) {
             states[d.key] = states[d.key]!.copyWith(
-              status: d.requiresLogin
-                  ? SourceSearchStatus.needsAuth
-                  : SourceSearchStatus.empty,
+              status: _emptyStatusOf(d),
               durationMs: cost,
             );
           } else {
@@ -473,13 +498,27 @@ class AggregateSearchCoordinator {
             return;
           }
           final busy = _isBusyError(error);
+          final network = !busy && _isNetworkError(error);
           states[d.key] = states[d.key]!.copyWith(
-            status: busy ? SourceSearchStatus.busy : SourceSearchStatus.failed,
-            errorType: busy ? 'SourceBusy' : error.runtimeType.toString(),
+            status: busy
+                ? SourceSearchStatus.busy
+                : network
+                ? SourceSearchStatus.networkError
+                : SourceSearchStatus.failed,
+            errorType: busy
+                ? 'SourceBusy'
+                : network
+                ? 'NetworkError'
+                : error.runtimeType.toString(),
             durationMs: watch.elapsedMilliseconds - t0,
           );
         }
-        _recordHealth(sessionId, d.key, states[d.key]!.status);
+        _recordHealth(
+          sessionId,
+          d.key,
+          states[d.key]!.status,
+          keyword: keyword,
+        );
         final state = states[d.key]!;
         _log(
           'AGG search sid=$sessionId src=${d.key}(${d.name}) '
@@ -539,7 +578,12 @@ class AggregateSearchCoordinator {
   ///
   /// 口径与 P2-05-R2 的状态语义一一对应：EMPTY/BUSY/未参与/质量隔离不算失败，
   /// NEEDS_AUTH 进认证态，只有 TIMEOUT/FAILED 计入真实故障。
-  void _recordHealth(int sessionId, String siteKey, SourceSearchStatus status) {
+  void _recordHealth(
+    int sessionId,
+    String siteKey,
+    SourceSearchStatus status, {
+    String? keyword,
+  }) {
     final store = health;
     if (store == null) {
       return;
@@ -549,6 +593,8 @@ class AggregateSearchCoordinator {
       SourceSearchStatus.empty => HealthOutcome.empty,
       SourceSearchStatus.timeout => HealthOutcome.timeout,
       SourceSearchStatus.failed => HealthOutcome.failed,
+      SourceSearchStatus.networkError => HealthOutcome.networkError,
+      SourceSearchStatus.unknown => HealthOutcome.unknown,
       SourceSearchStatus.busy => HealthOutcome.busy,
       SourceSearchStatus.needsAuth => HealthOutcome.needsAuth,
       SourceSearchStatus.qualityIsolated => HealthOutcome.qualityIsolated,
@@ -559,7 +605,12 @@ class AggregateSearchCoordinator {
     if (outcome == null) {
       return;
     }
-    final changed = store.recordSearch(siteKey, outcome, now: DateTime.now());
+    final changed = store.recordSearch(
+      siteKey,
+      outcome,
+      now: _clock(),
+      keyword: keyword,
+    );
     if (!changed) {
       return;
     }
@@ -567,8 +618,27 @@ class AggregateSearchCoordinator {
     _log(
       'AGG health sid=$sessionId src=$siteKey state=${record.state.name} '
       'reason=${record.lastChangeReason} timeouts=${record.consecutiveTimeouts} '
-      'fails=${record.consecutiveFailures} faults=${record.consecutiveFaults}',
+      'fails=${record.consecutiveFailures} faults=${record.consecutiveFaults} '
+      'search_ok=${record.searchVerified} detail_ok=${record.detailVerified} '
+      'unknown=${record.unknownCount} net=${record.networkErrorCount}',
     );
+  }
+
+  /// 空结果该怎么归类。
+  ///
+  /// - 网盘类（`ext` 带 `Cloud-drive`）：空列表通常意味着"我的云盘没内容/没登录"，
+  ///   沿用既有口径记 [SourceSearchStatus.needsAuth]；
+  /// - JS 源（`type == 4`）：内核 `JsSpider.onJsThread(..., "{}")` 会把任何异常
+  ///   吞成 `{}`，Dart 侧只看到空 —— 只能记 [SourceSearchStatus.unknown]；
+  /// - 其余（Java `csp_*`）：内核正常返回空列表，记 [SourceSearchStatus.empty]。
+  static SourceSearchStatus _emptyStatusOf(SourceDescriptor d) {
+    if (d.requiresLogin) {
+      return SourceSearchStatus.needsAuth;
+    }
+    if (d.type == 4) {
+      return SourceSearchStatus.unknown;
+    }
+    return SourceSearchStatus.empty;
   }
 
   static String _clip(String value) =>
@@ -579,4 +649,31 @@ class AggregateSearchCoordinator {
   /// 原生侧抛的是 `IllegalStateException`/`PlatformException`，消息以
   /// `源站忙：上一次请求仍在执行` 开头（见 `SpiderTaskScheduler.BUSY_MESSAGE`）。
   static bool _isBusyError(Object error) => error.toString().contains('源站忙');
+
+  /// 是否为**明确**的网络错误。
+  ///
+  /// 只认这些可判定的信号；判不出来就落到 [SourceSearchStatus.failed]，
+  /// 绝不为了好看把它说成 empty。
+  static bool _isNetworkError(Object error) {
+    final text = error.toString();
+    const markers = <String>[
+      'SocketException',
+      'ClientException',
+      'Connection refused',
+      'Connection reset',
+      'Failed host lookup',
+      'Network is unreachable',
+      'No route to host',
+      'HandshakeException',
+      'NetworkException',
+      'ENETUNREACH',
+      'EHOSTUNREACH',
+    ];
+    for (final marker in markers) {
+      if (text.contains(marker)) {
+        return true;
+      }
+    }
+    return false;
+  }
 }

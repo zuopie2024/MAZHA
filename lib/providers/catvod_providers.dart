@@ -241,12 +241,33 @@ final categoryProvider = FutureProvider.family<CategoryContent, CategoryQuery>(
 /// 详情（封面/简介/集数）。
 typedef DetailQuery = ({String siteKey, String vodId});
 
-final detailProvider = FutureProvider.family<Vod?, DetailQuery>(
-  (ref, query) => ref
+final detailProvider = FutureProvider.family<Vod?, DetailQuery>((ref, query) {
+  final health = ref.watch(sourceHealthProvider);
+  return ref
       .watch(catVodRepositoryProvider)
       .detail(query.siteKey, query.vodId)
-      .timeout(const Duration(seconds: 20)),
-);
+      .timeout(const Duration(seconds: 20))
+      .then((vod) {
+        // 详情能力独立记：成功才算 DETAIL_VERIFIED，失败只累加 detailFailureCount，
+        // 不做"搜索成功就代表详情也行"的推断。
+        final ok = vod != null;
+        final changed = health.recordDetail(
+          query.siteKey,
+          success: ok,
+          vodId: query.vodId,
+        );
+        if (changed || !ok) {
+          final record = health.recordOf(query.siteKey);
+          debugPrint(
+            'AGG detail sid=${query.siteKey} vod=${query.vodId} ok=$ok '
+            'detail_ok=${record.detailVerified} '
+            'detail_fails=${record.detailFailureCount} '
+            'state=${record.state.name} reason=${record.lastChangeReason}',
+          );
+        }
+        return vod;
+      });
+});
 
 /// 搜索。
 typedef SearchQuery = ({String keyword, String siteKey});
@@ -442,8 +463,12 @@ final searchSessionProvider =
 /// 播放地址解析结果。
 typedef PlayerQuery = ({String siteKey, String flag, String id});
 
-final playerProvider = FutureProvider.family<PlayerContent, PlayerQuery>(
-  (ref, query) => ref
+final playerProvider = FutureProvider.family<PlayerContent, PlayerQuery>((
+  ref,
+  query,
+) {
+  final health = ref.watch(sourceHealthProvider);
+  return ref
       .watch(catVodRepositoryProvider)
       .player(siteKey: query.siteKey, flag: query.flag, id: query.id)
       .timeout(const Duration(seconds: 25))
@@ -452,6 +477,20 @@ final playerProvider = FutureProvider.family<PlayerContent, PlayerQuery>(
           'PLAYER flag=${query.flag} url.len=${content.url.length} '
           'jx=${content.jx} parse=${content.parse}',
         );
+        // 只有"拿到了可用的播放地址"才记 PLAY_URL_RETURNED；
+        // 真正的起播（PLAYER_PREPARED/PLAYBACK_STARTED）由播放器侧上报，
+        // 这里绝不因为 URL 回来了就当成能播。
+        if (content.url.trim().isNotEmpty) {
+          health.recordPlayback(
+            query.siteKey,
+            PlaybackLevel.playUrlReturned,
+          );
+          final record = health.recordOf(query.siteKey);
+          debugPrint(
+            'AGG playback sid=${query.siteKey} level=${record.playback.name} '
+            'state=${record.state.name}',
+          );
+        }
         return content;
-      }),
-);
+      });
+});

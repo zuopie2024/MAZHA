@@ -66,7 +66,7 @@ void _healthGroup() {
       expect(session.statusSummary, contains('1 暂时不可用'));
     });
 
-    test('搜索结果会回写健康度：命中 → verified，空结果只清计数', () async {
+    test('搜索结果会回写健康度：命中只证明搜索能力，详情验证后才 verified', () async {
       final store = SourceHealthStore(configVersion: 'v1');
       final coordinator = AggregateSearchCoordinator(
         search: (siteKey, keyword) async =>
@@ -74,13 +74,22 @@ void _healthGroup() {
         health: store,
         logger: (_) {},
       );
-      for (var round = 0; round < 2; round++) {
+      // 两个不同关键词命中：只拿到搜索能力，还不足以宣称站点可用。
+      for (final keyword in ['x', 'y']) {
         await coordinator
-            .run(keyword: 'x', configVersion: 'v1', sources: [desc('A'), desc('B')])
+            .run(keyword: keyword, configVersion: 'v1', sources: [desc('A'), desc('B')])
             .lastWhere((s) => s.done);
       }
+      expect(store.recordOf('A').searchVerified, isTrue);
+      expect(store.recordOf('A').detailVerified, isFalse);
+      expect(store.recordOf('A').state, SourceHealthState.candidate);
+
+      // 详情真的回源成功一次，再有一次命中，才升到 verified。
+      store.recordDetail('A', success: true, vodId: '1');
+      await coordinator
+          .run(keyword: 'x', configVersion: 'v1', sources: [desc('A')])
+          .lastWhere((s) => s.done);
       expect(store.recordOf('A').state, SourceHealthState.verified);
-      expect(store.recordOf('A').searchSuccessCount, 2);
       expect(store.recordOf('B').state, SourceHealthState.candidate);
       expect(store.recordOf('B').consecutiveTimeouts, 0);
     });
@@ -104,8 +113,11 @@ void _healthGroup() {
 
     test('排序：健康度高的源先跑（不改变并发与预算）', () async {
       final store = SourceHealthStore(configVersion: 'v1');
-      store.recordSearch('A', HealthOutcome.hasResults);
-      store.recordSearch('A', HealthOutcome.hasResults);
+      // verified 需要两种能力：两个不同关键词命中 + 一次详情成功。
+      store.recordSearch('A', HealthOutcome.hasResults, keyword: 'kw-a');
+      store.recordSearch('A', HealthOutcome.hasResults, keyword: 'kw-b');
+      store.recordDetail('A', success: true, vodId: 'v1');
+      store.recordSearch('A', HealthOutcome.hasResults, keyword: 'kw-a');
       expect(store.recordOf('A').state, SourceHealthState.verified);
 
       final order = <String>[];

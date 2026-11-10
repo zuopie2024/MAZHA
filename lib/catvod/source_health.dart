@@ -16,7 +16,14 @@
 /// - `BUSY` 不计失败（调度器占用，不是站点问题）；
 /// - `NOT_PARTICIPATING` / `QUALITY_ISOLATED` 不计失败；
 /// - `NEEDS_AUTH` 记认证态，不算运行故障；
-/// - `TIMEOUT` 计真实超时，`FAILED` 计真实执行异常。
+/// - `TIMEOUT` 计真实超时，`FAILED` 计真实执行异常；
+/// - `NETWORK_ERROR` 计真实故障（连接被拒/域名解析失败/断网这类**确定**的网络错误）；
+/// - `UNKNOWN` 不计成功也不计失败（内核把异常吞成空结果、无法判定原因时用）。
+///
+/// 能力分层（P2-06-2.1）：搜索、详情、播放是**三种独立能力**，
+/// [SourceHealthRecord.searchVerified] / [SourceHealthRecord.detailVerified] /
+/// [SourceHealthRecord.playback] 各记各的；
+/// 搜索命中再多也不会把详情或播放标成已验证，播放拿不到地址也不会反过来抹掉搜索能力。
 library;
 
 /// 站源准入状态。
@@ -60,12 +67,30 @@ const int kHealthRecoveryPromotions = 2;
 /// 降级后多久允许半开试探。
 const Duration kHealthHalfOpenAfter = Duration(hours: 24);
 
+/// 搜索能力验证：至少命中过这么多个**不同关键词**才算 `searchVerified`。
+const int kSearchDistinctKeywords = 2;
+
+/// 关键词记忆上限（只用于判定"不同关键词"，不无限增长）。
+const int kSearchHitKeywordMemory = 8;
+
 /// 一次搜索调用的结果分类（与 `SourceSearchStatus` 一一映射，但保持解耦）。
 enum HealthOutcome {
   hasResults,
   empty,
   timeout,
   failed,
+
+  /// 明确的网络错误（连接被拒绝、域名解析失败、断网、连接重置）。
+  ///
+  /// 与 [failed] 分开统计，因为它的处置动作不同：网络错误更像环境问题，
+  /// 既不代表站源坏了，也不能当成功；当前口径是**计入真实故障**。
+  networkError,
+
+  /// 无法判定（内核把异常吞成了空结果，Dart 侧只看到"空"）。
+  ///
+  /// 用它而不是伪造 [empty] 或 [failed]：不计成功、不计失败，只留痕。
+  unknown,
+
   busy,
   needsAuth,
   notParticipating,
@@ -87,6 +112,15 @@ class SourceHealthRecord {
     this.lastEmptyAt,
     this.lastBusyAt,
     this.lastNeedsAuthAt,
+    this.lastUnknownAt,
+    this.lastNetworkErrorAt,
+    this.searchVerified = false,
+    this.detailVerified = false,
+    this.legacyVerified = false,
+    this.unknownCount = 0,
+    this.networkErrorCount = 0,
+    this.detailFailureCount = 0,
+    Set<String>? searchHitKeywords,
     this.consecutiveTimeouts = 0,
     this.consecutiveFailures = 0,
     this.consecutiveFaults = 0,
@@ -97,7 +131,7 @@ class SourceHealthRecord {
     this.unhealthySince,
     this.lastChangeReason = 'initial',
     this.updatedAt,
-  });
+  }) : searchHitKeywords = searchHitKeywords ?? <String>{};
 
   final String siteKey;
 
@@ -115,8 +149,35 @@ class SourceHealthRecord {
   DateTime? lastEmptyAt;
   DateTime? lastBusyAt;
   DateTime? lastNeedsAuthAt;
+  DateTime? lastUnknownAt;
+  DateTime? lastNetworkErrorAt;
   DateTime? unhealthySince;
   DateTime? updatedAt;
+
+  /// 命中过结果的关键词集合（最多保留 [kSearchHitKeywordMemory] 个）。
+  ///
+  /// 用它把「随便命中一次」和「两个不同关键词都能命中」区分开：
+  /// 只有后者才算 [searchVerified]。
+  final Set<String> searchHitKeywords;
+
+  /// 搜索能力已验证：**至少两个不同关键词**都命中过真实结果。
+  bool searchVerified;
+
+  /// 详情能力已验证：至少一次真实详情回源成功（与搜索能力独立）。
+  bool detailVerified;
+
+  /// 旧口径兼容标记：P2-06-2 里 `verified` 只代表"两次搜索命中"，
+  /// 升级后这类记录会被降为 candidate，并在这里留痕，方便审计。
+  bool legacyVerified;
+
+  /// 无法判定原因的调用次数（内核吞异常留下的空结果）。
+  int unknownCount;
+
+  /// 明确网络错误次数。
+  int networkErrorCount;
+
+  /// 详情回源失败次数（只统计，不影响搜索准入）。
+  int detailFailureCount;
 
   int consecutiveTimeouts;
   int consecutiveFailures;
@@ -217,10 +278,15 @@ class SourceHealthStore {
         ..configVersion = version
         ..consecutiveTimeouts = 0
         ..consecutiveFailures = 0
+        ..consecutiveFaults = 0
         ..consecutiveSuccesses = 0
         ..unhealthySince = null
+        // 能力标记跟着配置走：`ext`/`type` 变了，"上次能搜到/能打开详情"就不再可信。
+        ..searchVerified = false
+        ..detailVerified = false
         ..lastChangeReason = 'config_changed'
         ..updatedAt = at;
+      record.searchHitKeywords.clear();
       if (record.manualIsolated) {
         continue;
       }
@@ -229,6 +295,32 @@ class SourceHealthStore {
         record.state = SourceHealthState.candidate;
       }
     }
+  }
+
+  /// 旧口径兼容：P2-06-2 的 `verified` 只代表「两次搜索命中」。
+  ///
+  /// 升级后这类记录不再等价于"站点可用"（详情能力未被验证过），因此统一降回
+  /// [SourceHealthState.candidate]，并用 [SourceHealthRecord.legacyVerified] 留痕。
+  /// 只对**确实没有**搜索/详情能力标记的历史记录生效，避免误伤新记录。
+  int applyLegacyCompatibility({DateTime? now}) {
+    final at = now ?? DateTime.now();
+    var demoted = 0;
+    for (final record in _records.values) {
+      final looksLegacy = record.state == SourceHealthState.verified &&
+          !record.searchVerified &&
+          !record.detailVerified;
+      if (!looksLegacy) {
+        continue;
+      }
+      record
+        ..legacyVerified = true
+        ..state = SourceHealthState.candidate
+        ..consecutiveSuccesses = 0
+        ..lastChangeReason = 'legacy_verified_needs_detail'
+        ..updatedAt = at;
+      demoted += 1;
+    }
+    return demoted;
   }
 
   SourceHealthRecord recordOf(String siteKey) => _records.putIfAbsent(
@@ -254,8 +346,14 @@ class SourceHealthStore {
 
   /// 记录一次搜索调用的结果，并推进状态机。
   ///
+  /// [keyword] 只用于判定「不同关键词」：同一个词连搜 100 次也不算搜索能力验证。
   /// 返回值是本次是否**发生了变化**，方便调用方决定要不要打日志。
-  bool recordSearch(String siteKey, HealthOutcome outcome, {DateTime? now}) {
+  bool recordSearch(
+    String siteKey,
+    HealthOutcome outcome, {
+    DateTime? now,
+    String? keyword,
+  }) {
     // 没参与就不是站点的表现：连记录都不碰（不留 updatedAt 痕迹）。
     if (outcome == HealthOutcome.notParticipating ||
         outcome == HealthOutcome.qualityIsolated) {
@@ -269,6 +367,14 @@ class SourceHealthStore {
 
     switch (outcome) {
       case HealthOutcome.hasResults:
+        final trimmed = keyword?.trim() ?? '';
+        if (trimmed.isNotEmpty &&
+            record.searchHitKeywords.length < kSearchHitKeywordMemory) {
+          record.searchHitKeywords.add(trimmed);
+        }
+        if (record.searchHitKeywords.length >= kSearchDistinctKeywords) {
+          record.searchVerified = true;
+        }
         record
           ..consecutiveTimeouts = 0
           ..consecutiveFailures = 0
@@ -313,6 +419,26 @@ class SourceHealthStore {
                 ? 'consecutive_failures(${record.consecutiveFailures})'
                 : 'consecutive_faults(${record.consecutiveFaults})';
         }
+      case HealthOutcome.networkError:
+        // 明确的网络错误：计入真实故障，但单独留一个可解释的原因。
+        record
+          ..networkErrorCount += 1
+          ..consecutiveFailures += 1
+          ..consecutiveFaults += 1
+          ..consecutiveSuccesses = 0
+          ..lastNetworkErrorAt = at;
+        if (record.consecutiveFaults >= kHealthFailureThreshold) {
+          record
+            ..state = SourceHealthState.unhealthy
+            ..unhealthySince = at
+            ..lastChangeReason = 'consecutive_network_errors('
+                '${record.networkErrorCount})';
+        }
+      case HealthOutcome.unknown:
+        // 内核吞了异常，Dart 侧只看到"空"：既不算成功也不算失败，只留痕。
+        record
+          ..unknownCount += 1
+          ..lastUnknownAt = at;
       case HealthOutcome.busy:
         // 调度器占用，与站点无关：只留痕，不动计数。
         record.lastBusyAt = at;
@@ -337,17 +463,30 @@ class SourceHealthStore {
     return record.state != before || record.lastChangeReason != beforeReason;
   }
 
-  /// 详情回源结果（只用于统计与展示，不改变搜索准入）。
-  bool recordDetail(String siteKey, {required bool success, DateTime? now}) {
+  /// 详情回源结果。
+  ///
+  /// 与搜索能力**分开**记：一次成功就把 [SourceHealthRecord.detailVerified] 置真，
+  /// 失败只累加 [SourceHealthRecord.detailFailureCount]，不影响搜索准入
+  /// （详情失败可能是单集数据坏，不代表这个源搜不动）。
+  bool recordDetail(
+    String siteKey, {
+    required bool success,
+    String? vodId,
+    DateTime? now,
+  }) {
     final record = recordOf(siteKey);
     final at = now ?? DateTime.now();
     record.updatedAt = at;
     if (success) {
       record
         ..detailSuccessCount += 1
+        ..detailVerified = true
         ..lastDetailSuccessAt = at;
       return true;
     }
+    record
+      ..detailFailureCount += 1
+      ..lastChangeReason = 'detail_failed${vodId == null ? '' : '($vodId)'}';
     return false;
   }
 
@@ -418,7 +557,14 @@ class SourceHealthStore {
           record.lastChangeReason = 'success_while_unhealthy';
         }
       case SourceHealthState.candidate:
-        if (record.consecutiveSuccesses >= kHealthRecoveryPromotions) {
+        // 升到 verified 必须有**两种能力**：搜索（两个不同关键词）与详情回源。
+        // 只靠搜索成功绝不足以宣称"这个源可用"——它可能详情一直解析不了。
+        if (!record.searchVerified) {
+          record.lastChangeReason =
+              'search_hits_incomplete(${record.consecutiveSuccesses})';
+        } else if (!record.detailVerified) {
+          record.lastChangeReason = 'awaiting_detail_verified';
+        } else if (record.consecutiveSuccesses >= kHealthRecoveryPromotions) {
           record
             ..state = SourceHealthState.verified
             ..lastChangeReason = 'verified_by_success';
