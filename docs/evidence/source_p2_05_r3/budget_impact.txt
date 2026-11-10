@@ -1,0 +1,21 @@
+entry,runs,min_ms,p50_ms,max_ms,over_9000ms
+category,101,203,275,755,0
+detail,2,522,1051,1051,0
+home,3,1136,1337,1357,0
+search/unlabeled,426,0,375,103903,14
+
+logs scanned: 14
+near-limit A_try1.log: search/unlabeled[视界] run=14328ms
+near-limit dm84_detail.log: search/unlabeled[Dm84] run=30892ms
+near-limit dm84_keywords.log: search/unlabeled[Dm84] run=30595ms
+near-limit dm84_keywords.log: search/unlabeled[Dm84] run=33162ms
+near-limit rounds_10.log: search/unlabeled[Dm84] run=37029ms
+near-limit rounds_10.log: search/unlabeled[Dm84] run=34891ms
+near-limit rounds_10.log: search/unlabeled[剧圈] run=103903ms
+near-limit rounds_10.log: search/unlabeled[文采] run=30337ms
+near-limit rounds_10.log: search/unlabeled[奥特] run=15047ms
+near-limit rounds_10.log: search/unlabeled[立播] run=15297ms
+near-limit scheduler_run.log: search/unlabeled[剧圈] run=23043ms
+near-limit scheduler_run.log: search/unlabeled[有声小说] run=20133ms
+near-limit scheduler_run.log: search/unlabeled[剧圈] run=10776ms
+near-limit scheduler_run.log: search/unlabeled[奥特] run=15058ms

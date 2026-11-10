@@ -1,0 +1,19 @@
+OLD = probe_run_2026-11-09.log: {'PASS': 25, 'PARTIAL': 13, 'BLOCKED': 5, 'FAIL': 5}
+NEW = probe_run_p2_05_r2.log: {'PASS': 25, 'PARTIAL': 11, 'BLOCKED': 8, 'FAIL': 4}
+changed sites: 5
+
+PARTIAL → BLOCKED:
+  MTV (🎶明星┃MV): old=PARTIAL/PARTIAL new=BLOCKED/BLOCKED | 源站 8 秒没有响应（站点可能已宕机或换域名）
+  UC (🌈优汐┃搜搜): old=PARTIAL/PARTIAL new=BLOCKED/BLOCKED | 源站 8 秒没有响应（站点可能已宕机或换域名）
+
+FAIL → 其他:
+  厂长 (📔厂长┃不卡): FAIL → BLOCKED | old_note= | new_note=源站 8 秒没有响应（站点可能已宕机或换域名）
+
+全部变化:
+  MTV (🎶明星┃MV): PARTIAL → BLOCKED | new_note=源站 8 秒没有响应（站点可能已宕机或换域名）
+  UC (🌈优汐┃搜搜): PARTIAL → BLOCKED | new_note=源站 8 秒没有响应（站点可能已宕机或换域名）
+  剧圈 (🐻剧圈┃多线): BLOCKED → PASS | new_note=category=BLOCKED; search=FAIL; detail=FAIL
+  厂长 (📔厂长┃不卡): FAIL → BLOCKED | new_note=源站 8 秒没有响应（站点可能已宕机或换域名）
+  吃瓜 (🏐吃瓜┃看球): PASS → BLOCKED | new_note=源站 8 秒没有响应（站点可能已宕机或换域名）
+
+新状态里含「没有响应」(预算型超时) 的变化站点数: 4
