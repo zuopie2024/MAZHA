@@ -1,0 +1,8 @@
+sites=48 searchable=24 quick=22 java=0 js=3 cloud_ext=8
+instantiate: {"FAIL": 1, "PASS": 47}
+init: {"NOT_TESTED": 1, "PASS": 47}
+home: {"BLOCKED": 13, "FAIL": 3, "NOT_TESTED": 1, "PARTIAL": 11, "PASS": 20}
+category: {"FAIL": 4, "NOT_APPLICABLE": 28, "NOT_TESTED": 1, "PARTIAL": 4, "PASS": 11}
+search: {"FAIL": 3, "NOT_APPLICABLE": 34, "NOT_TESTED": 1, "PARTIAL": 6, "PASS": 4}
+detail: {"FAIL": 2, "NOT_APPLICABLE": 37, "NOT_TESTED": 1, "PARTIAL": 1, "PASS": 7}
+player: {"FAIL": 2, "NOT_APPLICABLE": 39, "NOT_TESTED": 1, "PARTIAL": 6}

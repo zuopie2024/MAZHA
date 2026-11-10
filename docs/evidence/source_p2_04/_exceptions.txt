@@ -1,0 +1,28 @@
+YGP        home       FAIL      277   ms -                                |  | 返回为空
+剧圈         player     FAIL      2     ms -                                |  | PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;PL
+alllive    category   FAIL      154   ms org.json.JSONException           | End of input at character 0 of  | 
+有声小说       search     FAIL      393   ms org.json.JSONException           | Value �� of type java.lang.String cannot be converted to JSONObject | 
+文采         home       BLOCKED   8001  ms java.lang.IllegalStateException  | 源站 8 秒没有响应（站点可能已宕机或换域名） | 
+吃瓜         home       BLOCKED   8001  ms java.lang.IllegalStateException  | 源站 8 秒没有响应（站点可能已宕机或换域名） | 
+厂长         home       BLOCKED   8001  ms java.lang.IllegalStateException  | 源站 8 秒没有响应（站点可能已宕机或换域名） | 
+斗鱼js       category   FAIL      2     ms -                                |  | tid=yl
+奥特         home       BLOCKED   8002  ms java.lang.IllegalStateException  | 源站 8 秒没有响应（站点可能已宕机或换域名） | 
+seed       detail     FAIL      1     ms -                                |  | vod_id=/movies/130096/@folder
+Dm84       home       BLOCKED   8002  ms java.lang.IllegalStateException  | 源站 8 秒没有响应（站点可能已宕机或换域名） | 
+ZPan       home       BLOCKED   8001  ms java.lang.IllegalStateException  | 源站 8 秒没有响应（站点可能已宕机或换域名） | 
+多多         home       BLOCKED   8001  ms java.lang.IllegalStateException  | 源站 8 秒没有响应（站点可能已宕机或换域名） | 
+立播         home       BLOCKED   8001  ms java.lang.IllegalStateException  | 源站 8 秒没有响应（站点可能已宕机或换域名） | 
+少儿教育       home       BLOCKED   8002  ms java.lang.IllegalStateException  | 源站 8 秒没有响应（站点可能已宕机或换域名） | 
+JPan       home       BLOCKED   8001  ms java.lang.IllegalStateException  | 源站 8 秒没有响应（站点可能已宕机或换域名） | 
+Biliych    home       BLOCKED   8001  ms java.lang.IllegalStateException  | 源站 8 秒没有响应（站点可能已宕机或换域名） | 
+海绵         home       BLOCKED   8001  ms java.lang.IllegalStateException  | 源站 8 秒没有响应（站点可能已宕机或换域名） | 
+点我切源       detail     FAIL      2     ms -                                |  | vod_id=-1001
+cc         home       FAIL      9     ms java.lang.NullPointerException   | Attempt to read from field 'java.util.LinkedHashMap com.github.catvod.spider.mer | 
+玩偶         player     FAIL      1     ms java.lang.ArrayIndexOutOfBoundsE | length=1; index=1 | PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;PL
+MDrive     home       BLOCKED   4     ms -                                |  | 仅返回分类（1 个），无 vod_id
+荐片         category   FAIL      134   ms com.google.gson.JsonSyntaxExcept | java.lang.IllegalStateException: Expected BEGIN_OBJECT but was STRING at line 1  | 
+糯米         instantiate FAIL      2     ms java.lang.NoSuchMethodError      | No super method init(Landroid/content/Context;)V in class Lcom/github/catvod/cra | 
+新6V        search     FAIL      516   ms java.lang.ArrayIndexOutOfBoundsE | length=1; index=1 | 
+热播         home       FAIL      3     ms -                                |  | 返回为空
+虎牙js       category   FAIL      1     ms -                                |  | tid=8
+AiDj       search     FAIL      82    ms java.lang.Exception              | 搜索空响应(检查 deviceId/installId) | 

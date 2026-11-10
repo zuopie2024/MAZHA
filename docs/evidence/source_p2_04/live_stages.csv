@@ -1,0 +1,338 @@
+sourceKey,sourceName,api,type,stage,status,durationMs,returnLength,classCount,listCount,vodIdCount,exceptionType,exceptionMessage,note
+YGP,🚀荐影┃预告片,csp_YGPGuard,3,instantiate,PASS,1,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+YGP,🚀荐影┃预告片,csp_YGPGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+YGP,🚀荐影┃预告片,csp_YGPGuard,3,home,FAIL,277,0,0,0,0,,,返回为空
+YGP,🚀荐影┃预告片,csp_YGPGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+YGP,🚀荐影┃预告片,csp_YGPGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+YGP,🚀荐影┃预告片,csp_YGPGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+YGP,🚀荐影┃预告片,csp_YGPGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+剧圈,🐻剧圈┃多线,csp_AppSxGuard,3,instantiate,PASS,2,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+剧圈,🐻剧圈┃多线,csp_AppSxGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+剧圈,🐻剧圈┃多线,csp_AppSxGuard,3,home,PASS,3363,27659,5,139,139,,,首页有 139 条
+剧圈,🐻剧圈┃多线,csp_AppSxGuard,3,category,PASS,2656,4686,0,30,30,,,tid=1
+剧圈,🐻剧圈┃多线,csp_AppSxGuard,3,search,PARTIAL,1,11,0,0,0,,,keyword=空枪
+剧圈,🐻剧圈┃多线,csp_AppSxGuard,3,detail,PASS,7343,2002,0,1,1,,,vod_id=429040
+剧圈,🐻剧圈┃多线,csp_AppSxGuard,3,player,FAIL,2,0,0,0,0,,,PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+MTV,🎶明星┃MV,csp_BiliGuard,3,instantiate,PASS,343,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+MTV,🎶明星┃MV,csp_BiliGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+MTV,🎶明星┃MV,csp_BiliGuard,3,home,PARTIAL,2,2,0,0,0,,,返回空容器
+MTV,🎶明星┃MV,csp_BiliGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+MTV,🎶明星┃MV,csp_BiliGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+MTV,🎶明星┃MV,csp_BiliGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+MTV,🎶明星┃MV,csp_BiliGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+UC,🌈优汐┃搜搜,csp_UuSsGuard,3,instantiate,PASS,8,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+UC,🌈优汐┃搜搜,csp_UuSsGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+UC,🌈优汐┃搜搜,csp_UuSsGuard,3,home,PARTIAL,7,113,1,0,0,,,仅返回分类（1 个），无 vod_id
+UC,🌈优汐┃搜搜,csp_UuSsGuard,3,category,PARTIAL,1,11,0,0,0,,,tid=1
+UC,🌈优汐┃搜搜,csp_UuSsGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+UC,🌈优汐┃搜搜,csp_UuSsGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+UC,🌈优汐┃搜搜,csp_UuSsGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+风云,☁️风云┃多线,csp_FyGuard,3,instantiate,PASS,54,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+风云,☁️风云┃多线,csp_FyGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+风云,☁️风云┃多线,csp_FyGuard,3,home,PARTIAL,20,25,1,0,0,,,仅返回分类（1 个），无 vod_id
+风云,☁️风云┃多线,csp_FyGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+风云,☁️风云┃多线,csp_FyGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+风云,☁️风云┃多线,csp_FyGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+风云,☁️风云┃多线,csp_FyGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+YpanSo,🐌盘她┃夸父,csp_YpanSoGuard,3,instantiate,PASS,1,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+YpanSo,🐌盘她┃夸父,csp_YpanSoGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+YpanSo,🐌盘她┃夸父,csp_YpanSoGuard,3,home,PARTIAL,3,113,1,0,0,,,仅返回分类（1 个），无 vod_id
+YpanSo,🐌盘她┃夸父,csp_YpanSoGuard,3,category,PARTIAL,1,11,0,0,0,,,tid=1
+YpanSo,🐌盘她┃夸父,csp_YpanSoGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+YpanSo,🐌盘她┃夸父,csp_YpanSoGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+YpanSo,🐌盘她┃夸父,csp_YpanSoGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+高中教育,📚高中┃课堂,csp_BiliGuard,3,instantiate,PASS,102,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+高中教育,📚高中┃课堂,csp_BiliGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+高中教育,📚高中┃课堂,csp_BiliGuard,3,home,PARTIAL,2,2,0,0,0,,,返回空容器
+高中教育,📚高中┃课堂,csp_BiliGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+高中教育,📚高中┃课堂,csp_BiliGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+高中教育,📚高中┃课堂,csp_BiliGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+高中教育,📚高中┃课堂,csp_BiliGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+push_agent,🛴手机┃推送,csp_PushGuard,3,instantiate,PASS,0,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+push_agent,🛴手机┃推送,csp_PushGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+push_agent,🛴手机┃推送,csp_PushGuard,3,home,PASS,1,12,1,0,0,,,仅返回分类（1 个），无 vod_id
+push_agent,🛴手机┃推送,csp_PushGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+push_agent,🛴手机┃推送,csp_PushGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+push_agent,🛴手机┃推送,csp_PushGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+push_agent,🛴手机┃推送,csp_PushGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+Aid,🚑急救┃教学,csp_FirstAidGuard,3,instantiate,PASS,0,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+Aid,🚑急救┃教学,csp_FirstAidGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+Aid,🚑急救┃教学,csp_FirstAidGuard,3,home,PARTIAL,2,366,8,0,0,,,仅返回分类（8 个），无 vod_id
+Aid,🚑急救┃教学,csp_FirstAidGuard,3,category,PASS,451,3437,0,19,19,,,tid=jijiu|0
+Aid,🚑急救┃教学,csp_FirstAidGuard,3,search,PARTIAL,0,11,0,0,0,,,keyword=人工呼吸
+Aid,🚑急救┃教学,csp_FirstAidGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+Aid,🚑急救┃教学,csp_FirstAidGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+BpanSo,🐞盘他┃嘟嘟,csp_BpanSoGuard,3,instantiate,PASS,1,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+BpanSo,🐞盘他┃嘟嘟,csp_BpanSoGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+BpanSo,🐞盘他┃嘟嘟,csp_BpanSoGuard,3,home,PARTIAL,2,113,1,0,0,,,仅返回分类（1 个），无 vod_id
+BpanSo,🐞盘他┃嘟嘟,csp_BpanSoGuard,3,category,PARTIAL,1,11,0,0,0,,,tid=1
+BpanSo,🐞盘他┃嘟嘟,csp_BpanSoGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+BpanSo,🐞盘他┃嘟嘟,csp_BpanSoGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+BpanSo,🐞盘他┃嘟嘟,csp_BpanSoGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+alllive,🎮一直播┃直播,csp_AllliveGuard,3,instantiate,PASS,0,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+alllive,🎮一直播┃直播,csp_AllliveGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+alllive,🎮一直播┃直播,csp_AllliveGuard,3,home,PASS,3,1319,5,0,0,,,仅返回分类（5 个），无 vod_id
+alllive,🎮一直播┃直播,csp_AllliveGuard,3,category,FAIL,154,0,0,0,0,org.json.JSONException,End of input at character 0 of ,
+alllive,🎮一直播┃直播,csp_AllliveGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+alllive,🎮一直播┃直播,csp_AllliveGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+alllive,🎮一直播┃直播,csp_AllliveGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+有声小说,🎧有声┃小说,csp_YueTingGuard,3,instantiate,PASS,2,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+有声小说,🎧有声┃小说,csp_YueTingGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+有声小说,🎧有声┃小说,csp_YueTingGuard,3,home,PASS,7,1113,2,0,0,,,仅返回分类（2 个），无 vod_id
+有声小说,🎧有声┃小说,csp_YueTingGuard,3,category,PASS,1065,3252,0,20,20,,,tid=2
+有声小说,🎧有声┃小说,csp_YueTingGuard,3,search,FAIL,393,0,0,0,0,org.json.JSONException,Value �� of type java.lang.String cannot be converted to JSONObject,
+有声小说,🎧有声┃小说,csp_YueTingGuard,3,detail,PASS,1427,195610,0,1,1,,,vod_id=9783312385
+有声小说,🎧有声┃小说,csp_YueTingGuard,3,player,PARTIAL,3,65,0,0,0,,,PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+MTV1,🎙️易听┃音乐,csp_MusicGuard,3,instantiate,PASS,1,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+MTV1,🎙️易听┃音乐,csp_MusicGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+MTV1,🎙️易听┃音乐,csp_MusicGuard,3,home,PASS,521,4147,8,24,24,,,首页有 24 条
+MTV1,🎙️易听┃音乐,csp_MusicGuard,3,category,PASS,83,7267,0,30,30,,,tid=/list/new
+MTV1,🎙️易听┃音乐,csp_MusicGuard,3,search,PARTIAL,1,11,0,0,0,,,keyword=连麻Swimming
+MTV1,🎙️易听┃音乐,csp_MusicGuard,3,detail,PASS,242,2889,0,1,1,,,vod_id=/singer/yhwnmwyd.html
+MTV1,🎙️易听┃音乐,csp_MusicGuard,3,player,PARTIAL,880,369,0,0,0,,,PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+比特,🍄比特┃不卡,csp_BttwooGuard,3,instantiate,PASS,2,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+比特,🍄比特┃不卡,csp_BttwooGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+比特,🍄比特┃不卡,csp_BttwooGuard,3,home,PARTIAL,1170,35,1,0,0,,,仅返回分类（1 个），无 vod_id
+比特,🍄比特┃不卡,csp_BttwooGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+比特,🍄比特┃不卡,csp_BttwooGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+比特,🍄比特┃不卡,csp_BttwooGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+比特,🍄比特┃不卡,csp_BttwooGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+文采,💮文采┃秒播,csp_JpysGuard,3,instantiate,PASS,1,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+文采,💮文采┃秒播,csp_JpysGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+文采,💮文采┃秒播,csp_JpysGuard,3,home,BLOCKED,8001,0,0,0,0,java.lang.IllegalStateException,源站 8 秒没有响应（站点可能已宕机或换域名）,
+文采,💮文采┃秒播,csp_JpysGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+文采,💮文采┃秒播,csp_JpysGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+文采,💮文采┃秒播,csp_JpysGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+文采,💮文采┃秒播,csp_JpysGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+吃瓜,🏐吃瓜┃看球,csp_LiveGzGuard,3,instantiate,PASS,2,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+吃瓜,🏐吃瓜┃看球,csp_LiveGzGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+吃瓜,🏐吃瓜┃看球,csp_LiveGzGuard,3,home,BLOCKED,8001,0,0,0,0,java.lang.IllegalStateException,源站 8 秒没有响应（站点可能已宕机或换域名）,
+吃瓜,🏐吃瓜┃看球,csp_LiveGzGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+吃瓜,🏐吃瓜┃看球,csp_LiveGzGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+吃瓜,🏐吃瓜┃看球,csp_LiveGzGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+吃瓜,🏐吃瓜┃看球,csp_LiveGzGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+厂长,📔厂长┃不卡,csp_NewCzGuard,3,instantiate,PASS,7,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+厂长,📔厂长┃不卡,csp_NewCzGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+厂长,📔厂长┃不卡,csp_NewCzGuard,3,home,BLOCKED,8001,0,0,0,0,java.lang.IllegalStateException,源站 8 秒没有响应（站点可能已宕机或换域名）,
+厂长,📔厂长┃不卡,csp_NewCzGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+厂长,📔厂长┃不卡,csp_NewCzGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+厂长,📔厂长┃不卡,csp_NewCzGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+厂长,📔厂长┃不卡,csp_NewCzGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+斗鱼js,🐟斗鱼┃直播,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,instantiate,PASS,174,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+斗鱼js,🐟斗鱼┃直播,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+斗鱼js,🐟斗鱼┃直播,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,home,PASS,40,25938,9,0,0,,,仅返回分类（9 个），无 vod_id
+斗鱼js,🐟斗鱼┃直播,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,category,FAIL,2,2,0,0,0,,,tid=yl
+斗鱼js,🐟斗鱼┃直播,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+斗鱼js,🐟斗鱼┃直播,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+斗鱼js,🐟斗鱼┃直播,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+Bili,🅱哔哔合集┃弹幕,csp_BiliGuard,3,instantiate,PASS,359,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+Bili,🅱哔哔合集┃弹幕,csp_BiliGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+Bili,🅱哔哔合集┃弹幕,csp_BiliGuard,3,home,PARTIAL,2,2,0,0,0,,,返回空容器
+Bili,🅱哔哔合集┃弹幕,csp_BiliGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+Bili,🅱哔哔合集┃弹幕,csp_BiliGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+Bili,🅱哔哔合集┃弹幕,csp_BiliGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+Bili,🅱哔哔合集┃弹幕,csp_BiliGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+奶酪,🧀奶酪┃秒播,csp_T4Guard,3,instantiate,PASS,0,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+奶酪,🧀奶酪┃秒播,csp_T4Guard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+奶酪,🧀奶酪┃秒播,csp_T4Guard,3,home,PASS,576,90980,42,20,20,,,首页有 20 条
+奶酪,🧀奶酪┃秒播,csp_T4Guard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+奶酪,🧀奶酪┃秒播,csp_T4Guard,3,search,PASS,203,3946,1,1,1,,,keyword=妈妈发疯了
+奶酪,🧀奶酪┃秒播,csp_T4Guard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+奶酪,🧀奶酪┃秒播,csp_T4Guard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+奥特,🏝奥特┃多线,csp_AueteGuard,3,instantiate,PASS,1,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+奥特,🏝奥特┃多线,csp_AueteGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+奥特,🏝奥特┃多线,csp_AueteGuard,3,home,BLOCKED,8002,0,0,0,0,java.lang.IllegalStateException,源站 8 秒没有响应（站点可能已宕机或换域名）,
+奥特,🏝奥特┃多线,csp_AueteGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+奥特,🏝奥特┃多线,csp_AueteGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+奥特,🏝奥特┃多线,csp_AueteGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+奥特,🏝奥特┃多线,csp_AueteGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+光影,🌞光影┃不卡,csp_T4Guard,3,instantiate,PASS,0,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+光影,🌞光影┃不卡,csp_T4Guard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+光影,🌞光影┃不卡,csp_T4Guard,3,home,PASS,7762,33636,47,20,20,,,首页有 20 条
+光影,🌞光影┃不卡,csp_T4Guard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+光影,🌞光影┃不卡,csp_T4Guard,3,search,PASS,2170,1664,1,1,1,,,keyword=你先和她领证一年，我就不嫁了
+光影,🌞光影┃不卡,csp_T4Guard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+光影,🌞光影┃不卡,csp_T4Guard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+dr_兔小贝,📚儿童┃启蒙,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,instantiate,PASS,132,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+dr_兔小贝,📚儿童┃启蒙,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+dr_兔小贝,📚儿童┃启蒙,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,home,PASS,0,144,4,0,0,,,仅返回分类（4 个），无 vod_id
+dr_兔小贝,📚儿童┃启蒙,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,category,PASS,0,213,0,1,1,,,tid=2
+dr_兔小贝,📚儿童┃启蒙,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,search,PARTIAL,1,11,0,0,0,,,"keyword=无数据,防无限请求"
+dr_兔小贝,📚儿童┃启蒙,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,detail,PASS,0,274,0,1,1,,,vod_id=no_data
+dr_兔小贝,📚儿童┃启蒙,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,player,PARTIAL,1,48,0,0,0,,,PLAY_URL_RETURNED=true;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+seed,💡聚剧┃四盘,csp_SeedhubGuard,3,instantiate,PASS,1,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+seed,💡聚剧┃四盘,csp_SeedhubGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+seed,💡聚剧┃四盘,csp_SeedhubGuard,3,home,PASS,2601,8546,3,20,20,,,首页有 20 条
+seed,💡聚剧┃四盘,csp_SeedhubGuard,3,category,PASS,673,4221,0,20,20,,,tid=1
+seed,💡聚剧┃四盘,csp_SeedhubGuard,3,search,PARTIAL,0,11,0,0,0,,,keyword=生化危机：爆发夜 Resident Evil
+seed,💡聚剧┃四盘,csp_SeedhubGuard,3,detail,FAIL,1,0,0,0,0,,,vod_id=/movies/130096/@folder
+seed,💡聚剧┃四盘,csp_SeedhubGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+Dm84,🚌巴士┃动漫,csp_Dm84Guard,3,instantiate,PASS,0,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+Dm84,🚌巴士┃动漫,csp_Dm84Guard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+Dm84,🚌巴士┃动漫,csp_Dm84Guard,3,home,BLOCKED,8002,0,0,0,0,java.lang.IllegalStateException,源站 8 秒没有响应（站点可能已宕机或换域名）,
+Dm84,🚌巴士┃动漫,csp_Dm84Guard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+Dm84,🚌巴士┃动漫,csp_Dm84Guard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+Dm84,🚌巴士┃动漫,csp_Dm84Guard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+Dm84,🚌巴士┃动漫,csp_Dm84Guard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+ZPan,🎈盘搜┃四盘,csp_S_zpsGuard,3,instantiate,PASS,0,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+ZPan,🎈盘搜┃四盘,csp_S_zpsGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+ZPan,🎈盘搜┃四盘,csp_S_zpsGuard,3,home,BLOCKED,8001,0,0,0,0,java.lang.IllegalStateException,源站 8 秒没有响应（站点可能已宕机或换域名）,
+ZPan,🎈盘搜┃四盘,csp_S_zpsGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+ZPan,🎈盘搜┃四盘,csp_S_zpsGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+ZPan,🎈盘搜┃四盘,csp_S_zpsGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+ZPan,🎈盘搜┃四盘,csp_S_zpsGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+多多,🏀多多┃回放,csp_DoubaoGuard,3,instantiate,PASS,4,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+多多,🏀多多┃回放,csp_DoubaoGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+多多,🏀多多┃回放,csp_DoubaoGuard,3,home,BLOCKED,8001,0,0,0,0,java.lang.IllegalStateException,源站 8 秒没有响应（站点可能已宕机或换域名）,
+多多,🏀多多┃回放,csp_DoubaoGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+多多,🏀多多┃回放,csp_DoubaoGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+多多,🏀多多┃回放,csp_DoubaoGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+多多,🏀多多┃回放,csp_DoubaoGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+立播,🌟立播┃不卡,csp_LibvioGuard,3,instantiate,PASS,22,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+立播,🌟立播┃不卡,csp_LibvioGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+立播,🌟立播┃不卡,csp_LibvioGuard,3,home,BLOCKED,8001,0,0,0,0,java.lang.IllegalStateException,源站 8 秒没有响应（站点可能已宕机或换域名）,
+立播,🌟立播┃不卡,csp_LibvioGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+立播,🌟立播┃不卡,csp_LibvioGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+立播,🌟立播┃不卡,csp_LibvioGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+立播,🌟立播┃不卡,csp_LibvioGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+少儿教育,📚少儿┃教育,csp_BiliGuard,3,instantiate,PASS,368,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+少儿教育,📚少儿┃教育,csp_BiliGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+少儿教育,📚少儿┃教育,csp_BiliGuard,3,home,BLOCKED,8002,0,0,0,0,java.lang.IllegalStateException,源站 8 秒没有响应（站点可能已宕机或换域名）,
+少儿教育,📚少儿┃教育,csp_BiliGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+少儿教育,📚少儿┃教育,csp_BiliGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+少儿教育,📚少儿┃教育,csp_BiliGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+少儿教育,📚少儿┃教育,csp_BiliGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+JPan,🦋易搜┃四盘,csp_S_zpsGuard,3,instantiate,PASS,0,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+JPan,🦋易搜┃四盘,csp_S_zpsGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+JPan,🦋易搜┃四盘,csp_S_zpsGuard,3,home,BLOCKED,8001,0,0,0,0,java.lang.IllegalStateException,源站 8 秒没有响应（站点可能已宕机或换域名）,
+JPan,🦋易搜┃四盘,csp_S_zpsGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+JPan,🦋易搜┃四盘,csp_S_zpsGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+JPan,🦋易搜┃四盘,csp_S_zpsGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+JPan,🦋易搜┃四盘,csp_S_zpsGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+Biliych,🅱哔哔演唱会┃弹幕,csp_BiliGuard,3,instantiate,PASS,361,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+Biliych,🅱哔哔演唱会┃弹幕,csp_BiliGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+Biliych,🅱哔哔演唱会┃弹幕,csp_BiliGuard,3,home,BLOCKED,8001,0,0,0,0,java.lang.IllegalStateException,源站 8 秒没有响应（站点可能已宕机或换域名）,
+Biliych,🅱哔哔演唱会┃弹幕,csp_BiliGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+Biliych,🅱哔哔演唱会┃弹幕,csp_BiliGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+Biliych,🅱哔哔演唱会┃弹幕,csp_BiliGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+Biliych,🅱哔哔演唱会┃弹幕,csp_BiliGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+海绵,🐬海绵┃不卡,csp_HmysGuard,3,instantiate,PASS,0,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+海绵,🐬海绵┃不卡,csp_HmysGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+海绵,🐬海绵┃不卡,csp_HmysGuard,3,home,BLOCKED,8001,0,0,0,0,java.lang.IllegalStateException,源站 8 秒没有响应（站点可能已宕机或换域名）,
+海绵,🐬海绵┃不卡,csp_HmysGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+海绵,🐬海绵┃不卡,csp_HmysGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+海绵,🐬海绵┃不卡,csp_HmysGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+海绵,🐬海绵┃不卡,csp_HmysGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+看球,⚽八八┃看球,csp_KanqiuGuard,3,instantiate,PASS,1,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+看球,⚽八八┃看球,csp_KanqiuGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+看球,⚽八八┃看球,csp_KanqiuGuard,3,home,PASS,6066,830,4,0,0,,,仅返回分类（4 个），无 vod_id
+看球,⚽八八┃看球,csp_KanqiuGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+看球,⚽八八┃看球,csp_KanqiuGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+看球,⚽八八┃看球,csp_KanqiuGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+看球,⚽八八┃看球,csp_KanqiuGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+视界,🌸茉莉┃多线,csp_App99Guard,3,instantiate,PASS,0,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+视界,🌸茉莉┃多线,csp_App99Guard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+视界,🌸茉莉┃多线,csp_App99Guard,3,home,PASS,2,649,18,0,0,,,仅返回分类（18 个），无 vod_id
+视界,🌸茉莉┃多线,csp_App99Guard,3,category,PASS,140,3158,0,20,20,,,tid=20
+视界,🌸茉莉┃多线,csp_App99Guard,3,search,PASS,99,346,0,2,2,,,keyword=黑牢城
+视界,🌸茉莉┃多线,csp_App99Guard,3,detail,PASS,102,728,0,1,1,,,vod_id=94587
+视界,🌸茉莉┃多线,csp_App99Guard,3,player,PARTIAL,154,249,0,0,0,,,PLAY_URL_RETURNED=true;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+点我切源,豆豆┃片单 <兼容安卓4>,csp_DouDouGuard,3,instantiate,PASS,2,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+点我切源,豆豆┃片单 <兼容安卓4>,csp_DouDouGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+点我切源,豆豆┃片单 <兼容安卓4>,csp_DouDouGuard,3,home,PASS,419,10668,7,1,1,,,首页有 1 条
+点我切源,豆豆┃片单 <兼容安卓4>,csp_DouDouGuard,3,category,PASS,346,11066,0,20,20,,,tid=hot_gaia
+点我切源,豆豆┃片单 <兼容安卓4>,csp_DouDouGuard,3,search,PARTIAL,2,11,0,0,0,,,keyword=4K
+点我切源,豆豆┃片单 <兼容安卓4>,csp_DouDouGuard,3,detail,FAIL,2,11,0,0,0,,,vod_id=-1001
+点我切源,豆豆┃片单 <兼容安卓4>,csp_DouDouGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+cc,请勿信视频中任何广告,csp_XPathGuard,3,instantiate,PASS,1,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+cc,请勿信视频中任何广告,csp_XPathGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+cc,请勿信视频中任何广告,csp_XPathGuard,3,home,FAIL,9,0,0,0,0,java.lang.NullPointerException,Attempt to read from field 'java.util.LinkedHashMap com.github.catvod.spider.merge.j.a.h' on a null object reference in method 'java.lang.String com.github.catvod.spider.XPath.homeContent(boolean)',
+cc,请勿信视频中任何广告,csp_XPathGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+cc,请勿信视频中任何广告,csp_XPathGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+cc,请勿信视频中任何广告,csp_XPathGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+cc,请勿信视频中任何广告,csp_XPathGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+玩偶,👽玩偶哥哥┃4K弹幕,csp_WoGGGuard,3,instantiate,PASS,0,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+玩偶,👽玩偶哥哥┃4K弹幕,csp_WoGGGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+玩偶,👽玩偶哥哥┃4K弹幕,csp_WoGGGuard,3,home,PASS,398,55643,8,255,255,,,首页有 255 条
+玩偶,👽玩偶哥哥┃4K弹幕,csp_WoGGGuard,3,category,PASS,547,14930,0,70,70,,,tid=1
+玩偶,👽玩偶哥哥┃4K弹幕,csp_WoGGGuard,3,search,PASS,412,250,0,1,1,,,keyword=由你主动吻我吧
+玩偶,👽玩偶哥哥┃4K弹幕,csp_WoGGGuard,3,detail,PARTIAL,457,661,0,1,1,,,vod_id=/voddetail/132943.html
+玩偶,👽玩偶哥哥┃4K弹幕,csp_WoGGGuard,3,player,FAIL,1,0,0,0,0,java.lang.ArrayIndexOutOfBoundsException,length=1; index=1,PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+MDrive,🗂我的云盘┃配置,csp_MyDriveGuard,3,instantiate,PASS,3,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+MDrive,🗂我的云盘┃配置,csp_MyDriveGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+MDrive,🗂我的云盘┃配置,csp_MyDriveGuard,3,home,BLOCKED,4,93,1,0,0,,,仅返回分类（1 个），无 vod_id
+MDrive,🗂我的云盘┃配置,csp_MyDriveGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页不可用，未进入分类
+MDrive,🗂我的云盘┃配置,csp_MyDriveGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+MDrive,🗂我的云盘┃配置,csp_MyDriveGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+MDrive,🗂我的云盘┃配置,csp_MyDriveGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+荐片,🥝荐片┃多线,csp_JPJGuard,3,instantiate,PASS,0,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+荐片,🥝荐片┃多线,csp_JPJGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+荐片,🥝荐片┃多线,csp_JPJGuard,3,home,PASS,5,194,5,0,0,,,仅返回分类（5 个），无 vod_id
+荐片,🥝荐片┃多线,csp_JPJGuard,3,category,FAIL,134,0,0,0,0,com.google.gson.JsonSyntaxException,"java.lang.IllegalStateException: Expected BEGIN_OBJECT but was STRING at line 1 column 1 path $
+See https://github.com/google/gson/blob/main/Troubleshooting.md#unexpected-json-structure",
+荐片,🥝荐片┃多线,csp_JPJGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+荐片,🥝荐片┃多线,csp_JPJGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+荐片,🥝荐片┃多线,csp_JPJGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+糯米,🍓糯米┃秒播,csp_NmyswvGuard,3,instantiate,FAIL,2,0,0,0,0,java.lang.NoSuchMethodError,No super method init(Landroid/content/Context;)V in class Lcom/github/catvod/crawler/Spider; or its super classes (declaration of 'com.github.catvod.crawler.Spider' appears in /data/app/~~zdaiI-pi5ih9,
+糯米,🍓糯米┃秒播,csp_NmyswvGuard,3,init,NOT_TESTED,0,0,0,0,0,,,实例化失败，未进入 init
+糯米,🍓糯米┃秒播,csp_NmyswvGuard,3,home,NOT_TESTED,0,0,0,0,0,,,实例化失败
+糯米,🍓糯米┃秒播,csp_NmyswvGuard,3,category,NOT_TESTED,0,0,0,0,0,,,实例化失败
+糯米,🍓糯米┃秒播,csp_NmyswvGuard,3,search,NOT_TESTED,0,0,0,0,0,,,实例化失败
+糯米,🍓糯米┃秒播,csp_NmyswvGuard,3,detail,NOT_TESTED,0,0,0,0,0,,,实例化失败
+糯米,🍓糯米┃秒播,csp_NmyswvGuard,3,player,NOT_TESTED,0,0,0,0,0,,,实例化失败
+新6V,🧲新6V┃磁力,csp_SixVGuard,3,instantiate,PASS,0,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+新6V,🧲新6V┃磁力,csp_SixVGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+新6V,🧲新6V┃磁力,csp_SixVGuard,3,home,PASS,1362,3113,11,18,18,,,首页有 18 条
+新6V,🧲新6V┃磁力,csp_SixVGuard,3,category,PASS,693,2384,0,18,18,,,tid=/xijupian/
+新6V,🧲新6V┃磁力,csp_SixVGuard,3,search,FAIL,516,0,0,0,0,java.lang.ArrayIndexOutOfBoundsException,length=1; index=1,
+新6V,🧲新6V┃磁力,csp_SixVGuard,3,detail,PASS,307,601,0,1,1,,,vod_id=/dongzuopian/29599.html
+新6V,🧲新6V┃磁力,csp_SixVGuard,3,player,PARTIAL,2,50,0,0,0,,,PLAY_URL_RETURNED=true;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+热播,📺热播┃多线,csp_AppTTGuard,3,instantiate,PASS,4,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+热播,📺热播┃多线,csp_AppTTGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+热播,📺热播┃多线,csp_AppTTGuard,3,home,FAIL,3,0,0,0,0,,,返回为空
+热播,📺热播┃多线,csp_AppTTGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+热播,📺热播┃多线,csp_AppTTGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+热播,📺热播┃多线,csp_AppTTGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+热播,📺热播┃多线,csp_AppTTGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+虎牙js,🐯虎牙┃直播,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,instantiate,PASS,137,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+虎牙js,🐯虎牙┃直播,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+虎牙js,🐯虎牙┃直播,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,home,PASS,2,13530,4,0,0,,,仅返回分类（4 个），无 vod_id
+虎牙js,🐯虎牙┃直播,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,category,FAIL,1,2,0,0,0,,,tid=8
+虎牙js,🐯虎牙┃直播,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+虎牙js,🐯虎牙┃直播,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+虎牙js,🐯虎牙┃直播,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+抠搜,🌶️抠抠┃搜搜,csp_KkSsGuard,3,instantiate,PASS,8,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+抠搜,🌶️抠抠┃搜搜,csp_KkSsGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+抠搜,🌶️抠抠┃搜搜,csp_KkSsGuard,3,home,PASS,0,12,1,0,0,,,仅返回分类（1 个），无 vod_id
+抠搜,🌶️抠抠┃搜搜,csp_KkSsGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+抠搜,🌶️抠抠┃搜搜,csp_KkSsGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+抠搜,🌶️抠抠┃搜搜,csp_KkSsGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+抠搜,🌶️抠抠┃搜搜,csp_KkSsGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+AiDj,❤️AI剧┃弹幕,csp_AiDjGuard,3,instantiate,PASS,0,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+AiDj,❤️AI剧┃弹幕,csp_AiDjGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+AiDj,❤️AI剧┃弹幕,csp_AiDjGuard,3,home,PASS,765,10062,2,0,0,,,仅返回分类（2 个），无 vod_id
+AiDj,❤️AI剧┃弹幕,csp_AiDjGuard,3,category,PASS,415,5449,0,18,18,,,tid=genre|comic_series
+AiDj,❤️AI剧┃弹幕,csp_AiDjGuard,3,search,FAIL,82,0,0,0,0,java.lang.Exception,搜索空响应(检查 deviceId/installId),
+AiDj,❤️AI剧┃弹幕,csp_AiDjGuard,3,detail,PASS,431,3282,0,1,1,,,vod_id=7704290517135133758
+AiDj,❤️AI剧┃弹幕,csp_AiDjGuard,3,player,PARTIAL,20,264,0,0,0,,,PLAY_URL_RETURNED=true;PLAY_URL_RESOLVED=true;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+瓜子,👀瓜子┃不卡,csp_AppgzGuard,3,instantiate,PASS,1,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+瓜子,👀瓜子┃不卡,csp_AppgzGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+瓜子,👀瓜子┃不卡,csp_AppgzGuard,3,home,PASS,1,2959,4,0,0,,,仅返回分类（4 个），无 vod_id
+瓜子,👀瓜子┃不卡,csp_AppgzGuard,3,category,PARTIAL,4,0,0,0,0,,,tid=1
+瓜子,👀瓜子┃不卡,csp_AppgzGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+瓜子,👀瓜子┃不卡,csp_AppgzGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+瓜子,👀瓜子┃不卡,csp_AppgzGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+小学课堂,📚小学┃课堂,csp_BiliGuard,3,instantiate,PASS,265,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+小学课堂,📚小学┃课堂,csp_BiliGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+小学课堂,📚小学┃课堂,csp_BiliGuard,3,home,PARTIAL,3,2,0,0,0,,,返回空容器
+小学课堂,📚小学┃课堂,csp_BiliGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+小学课堂,📚小学┃课堂,csp_BiliGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+小学课堂,📚小学┃课堂,csp_BiliGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+小学课堂,📚小学┃课堂,csp_BiliGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路
+初中课堂,📚初中┃课堂,csp_BiliGuard,3,instantiate,PASS,152,0,0,0,0,,,engine.spider() 完成类加载与 ext 注入
+初中课堂,📚初中┃课堂,csp_BiliGuard,3,init,PASS,0,0,0,0,0,,,与 instantiate 同一次调用
+初中课堂,📚初中┃课堂,csp_BiliGuard,3,home,PARTIAL,2,2,0,0,0,,,返回空容器
+初中课堂,📚初中┃课堂,csp_BiliGuard,3,category,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的分类参数
+初中课堂,📚初中┃课堂,csp_BiliGuard,3,search,NOT_APPLICABLE,0,0,0,0,0,,,首页没有可用的搜索关键词
+初中课堂,📚初中┃课堂,csp_BiliGuard,3,detail,NOT_APPLICABLE,0,0,0,0,0,,,首页与分类都没有 vod_id，无法取详情
+初中课堂,📚初中┃课堂,csp_BiliGuard,3,player,NOT_APPLICABLE,0,0,0,0,0,,,详情没有可用的播放线路

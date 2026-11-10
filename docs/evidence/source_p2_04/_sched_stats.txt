@@ -1,0 +1,8 @@
+starts=166 yields=8 timeouts=13 orphan_done=13
+fg wait: n=69 min=0 avg=317 max=10199
+bg wait: n=97 min=0 avg=2770 max=45719
+same-key concurrent starts: 0 []
+timeouts by key: Counter({'Dm84': 2, '文采': 1, '吃瓜': 1, '厂长': 1, '奥特': 1, 'ZPan': 1, '多多': 1, '立播': 1, '少儿教育': 1, 'JPan': 1, 'Biliych': 1, '海绵': 1})
+orphan by key: Counter({'Dm84': 2, '文采': 1, '吃瓜': 1, '厂长': 1, '奥特': 1, 'ZPan': 1, '多多': 1, '立播': 1, '少儿教育': 1, 'JPan': 1, 'Biliych': 1, '海绵': 1})
+snapshots tail: SPIDER snapshot fg=0 bg=0 running=0 running_bg=0 bg_limit=1 keys=[] bg_cancelled=false
+keys still marked running at end: []
