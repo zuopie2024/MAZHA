@@ -1,0 +1,2 @@
+﻿device prefs line (redacted, only site keys):
+    <string name="flutter.site_disabled">VGhpcyBpcyB0aGUgcHJlZml4IGZvciBhIGxpc3Qu![&quot;seed&quot;]</string>

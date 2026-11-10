@@ -44,3 +44,21 @@
 - 玩偶的"搜索 → 聚合定位 → 详情 → 线路"四段在聚合链路下完整可用，路径式 ID 未被改写。
 - 玩偶播放卡在**夸克授权**（用户态问题，不是本轮代码问题），符合"不重新授权、不重构"的边界。
 - 巴士只拿到搜索层的部分证据，详情与播放如实标 NOT_TESTED。
+
+---
+
+## R1 补验修正（SOURCE-P2-04-R1）
+
+> 原始记录不删除，以下为复核后的补充结论。证据：`docs/evidence/source_p2_04_r1/{dm84_recheck.log,priority_source_test.log}`。
+
+| 站点 | 环节 | P2-04 | R1 | 说明 |
+| --- | --- | --- | --- | --- |
+| Dm84 | 首页 | BLOCKED（8 s） | **PASS 7,933 ms，36 条，4 个分类** | 首轮超时属上游波动 |
+| Dm84 | quickSearch | NOT_APPLICABLE | **PARTIAL：`八仙！` → `{"list":[]}` 0 条（2 ms）** | 搜索实现存在但未命中 |
+| Dm84 | 详情回源 | NOT_TESTED | **PASS：`vod_id=6343.html`，521 B，字段可解析** | 路径式 ID 保持原样 |
+| Dm84 | 线路/选集 | NOT_TESTED | NOT_TESTED | UI 取证失败（落到 Quark 网页视图、dump 陈旧） |
+| Dm84 | 播放 URL | NOT_TESTED | **PLAY_URL_RETURNED=false**（返回 346 B 头信息） | 四级状态见复核报告 §6 |
+| 玩偶 | 搜索/详情/线路 | PASS | PASS（R1 复跑 404 ms） | 与原始结论一致 |
+| 玩偶 | 播放 | BLOCKED（OAuth） | BLOCKED（未重新授权） | 仍需用户手动确认 |
+
+**分类影响**：Dm84 由 A 降为 C；详见 [SOURCE_P2_04_R1_REVIEW.md](SOURCE_P2_04_R1_REVIEW.md)。
