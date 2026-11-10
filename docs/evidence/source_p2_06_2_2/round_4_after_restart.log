@@ -1,0 +1,4 @@
+﻿11-10 14:11:42.848   395   395 I flutter : AGG health restore assumed_fp=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 (cold start)
+11-10 14:11:42.848   395   395 I flutter : AGG health restore ok v=1 schema_ok=true fp_match=true fp=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 auto=6 manual=0 dropped=0 pruned=0 records=6
+11-10 14:11:42.848   395   395 I flutter : AGG health boot reason=restored auto=6 manual=0 dropped=0 records=6
+11-10 14:12:08.915   395   395 I flutter : AGG summary sid=1 kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=2 empty=3 timeout=1 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=3 ms=9001

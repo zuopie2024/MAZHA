@@ -1,0 +1,4 @@
+﻿11-10 13:54:37.280 24808 24808 I flutter : AGG health restore deferred (fingerprint unknown, manual=0)
+11-10 13:54:37.280 24808 24808 I flutter : AGG health boot reason=deferred auto=0 manual=0 dropped=0 records=0
+11-10 13:54:38.546 24808 24808 I flutter : AGG config ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 content=caa8f73927f82eec8974a3ad47428ecd enabled=9032d8ac0dc3b8187ef620096ed412b0 sites=48 enabled_sites=47 changed=initial
+11-10 13:54:38.546 24808 24808 I flutter : AGG isolate ok ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 known=新6V,AiDj

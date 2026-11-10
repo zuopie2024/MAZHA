@@ -1,0 +1,4 @@
+﻿11-10 14:11:30.787 32178 32178 I flutter : AGG health sid=1 src=玩偶 state=candidate reason=awaiting_detail_verified timeouts=0 fails=0 faults=0 search_ok=true detail_ok=false unknown=0 net=0
+11-10 14:11:30.959 32178 32178 I flutter : AGG health sid=1 src=视界 state=candidate reason=awaiting_detail_verified timeouts=0 fails=0 faults=0 search_ok=true detail_ok=false unknown=0 net=0
+11-10 14:11:33.303 32178 32178 I flutter : AGG health sid=1 src=光影 state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-10 14:11:33.303 32178 32178 I flutter : AGG summary sid=1 kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=3 empty=3 timeout=0 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=3 ms=3377

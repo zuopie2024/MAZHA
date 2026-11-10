@@ -1,0 +1,17 @@
+﻿11-10 14:07:21.967 29925 29925 I flutter : AGG health rebind from= to=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 records=6 (degraded to candidate)
+11-10 14:07:21.968 29925 29925 I flutter : AGG request sid=1 src=Dm84 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 14:07:21.968 29925 29925 I flutter : AGG request sid=1 src=光影 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 14:07:21.968 29925 29925 I flutter : AGG request sid=1 src=奶酪 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 14:07:21.968 29925 29925 I flutter : AGG request sid=1 src=海绵 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 14:07:21.968 29925 29925 I flutter : AGG request sid=1 src=玩偶 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 14:07:21.968 29925 29925 I flutter : AGG request sid=1 src=视界 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 14:07:22.773 29925 29925 I flutter : AGG search sid=1 src=奶酪(🧀奶酪┃秒播) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=804ms status=empty n=0
+11-10 14:07:22.793 29925 29925 I flutter : AGG search sid=1 src=海绵(🐬海绵┃不卡) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=825ms status=empty n=0
+11-10 14:07:23.070 29925 29925 I flutter : AGG health sid=1 src=视界 state=candidate reason=search_hits_incomplete(2) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-10 14:07:23.070 29925 29925 I flutter : AGG search sid=1 src=视界(🌸茉莉┃多线) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1102ms status=hasResults n=1
+11-10 14:07:23.211 29925 29925 I flutter : AGG health sid=1 src=玩偶 state=candidate reason=search_hits_incomplete(2) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-10 14:07:23.212 29925 29925 I flutter : AGG search sid=1 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1243ms status=hasResults n=1
+11-10 14:07:24.415 29925 29925 I flutter : AGG search sid=1 src=光影(🌞光影┃不卡) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=2447ms status=empty n=0
+11-10 14:07:26.179 29925 29925 I flutter : AGG health sid=1 src=Dm84 state=candidate reason=search_hits_incomplete(2) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-10 14:07:26.179 29925 29925 I flutter : AGG search sid=1 src=Dm84(🚌巴士┃动漫) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=4211ms status=hasResults n=1
+11-10 14:07:26.179 29925 29925 I flutter : AGG summary sid=1 kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=3 empty=3 timeout=0 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=3 ms=4211

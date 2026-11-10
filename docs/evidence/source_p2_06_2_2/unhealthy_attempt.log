@@ -1,0 +1,10 @@
+﻿=== round 1
+AGG health sid=2 src=光影 state=candidate reason=search_hits_incomplete(2) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+AGG summary sid=2 kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=3 empty=2 timeout=0 fail=0 busy=1 isolated=2 unhealthy=0 auth=0 n=3 ms=2149
+=== round 2
+AGG summary sid=3 kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=2 empty=3 timeout=1 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=3 ms=9002
+=== round 3
+AGG health sid=4 src=光影 state=candidate reason=search_hits_incomplete(3) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+AGG summary sid=4 kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=2 empty=3 timeout=0 fail=0 busy=1 isolated=2 unhealthy=0 auth=0 n=2 ms=2359
+=== round 4
+AGG summary sid=5 kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=2 empty=3 timeout=0 fail=0 busy=1 isolated=2 unhealthy=0 auth=0 n=3 ms=1827
