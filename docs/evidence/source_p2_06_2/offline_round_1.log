@@ -1,0 +1,14 @@
+﻿11-10 12:45:08.578 23090 23090 I flutter : AGG request sid=5 src=Dm84 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 12:45:08.579 23090 23090 I flutter : AGG request sid=5 src=光影 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 12:45:08.579 23090 23090 I flutter : AGG request sid=5 src=玩偶 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 12:45:08.579 23090 23090 I flutter : AGG request sid=5 src=视界 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 12:45:08.579 23090 23090 I flutter : AGG request sid=5 src=奶酪 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 12:45:08.579 23090 23090 I flutter : AGG request sid=5 src=海绵 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 12:45:08.588 23090 23090 I flutter : AGG search sid=5 src=Dm84(🚌巴士┃动漫) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=9ms status=empty n=0
+11-10 12:45:08.588 23090 23090 I flutter : AGG search sid=5 src=光影(🌞光影┃不卡) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=9ms status=empty n=0
+11-10 12:45:08.590 23090 23090 I flutter : AGG health sid=5 src=玩偶 state=authRequired reason=needs_auth timeouts=0 fails=0 faults=0
+11-10 12:45:08.590 23090 23090 I flutter : AGG search sid=5 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=11ms status=needsAuth n=0
+11-10 12:45:08.591 23090 23090 I flutter : AGG search sid=5 src=海绵(🐬海绵┃不卡) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=12ms status=empty n=0
+11-10 12:45:08.593 23090 23090 I flutter : AGG search sid=5 src=奶酪(🧀奶酪┃秒播) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=14ms status=empty n=0
+11-10 12:45:08.593 23090 23090 I flutter : AGG search sid=5 src=视界(🌸茉莉┃多线) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=14ms status=empty n=0
+11-10 12:45:08.593 23090 23090 I flutter : AGG summary sid=5 kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=0 empty=5 timeout=0 fail=0 busy=0 isolated=2 unhealthy=0 auth=1 n=0 ms=14

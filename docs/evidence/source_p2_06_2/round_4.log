@@ -1,0 +1,14 @@
+﻿11-10 12:44:36.758 23090 23090 I flutter : AGG request sid=4 src=Dm84 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:44:36.758 23090 23090 I flutter : AGG request sid=4 src=玩偶 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:44:36.758 23090 23090 I flutter : AGG request sid=4 src=视界 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:44:36.758 23090 23090 I flutter : AGG request sid=4 src=光影 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:44:36.758 23090 23090 I flutter : AGG request sid=4 src=奶酪 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:44:36.758 23090 23090 I flutter : AGG request sid=4 src=海绵 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:44:36.886 23090 23090 I flutter : AGG search sid=4 src=视界(🌸茉莉┃多线) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=128ms status=hasResults n=1
+11-10 12:44:37.120 23090 23090 I flutter : AGG search sid=4 src=奶酪(🧀奶酪┃秒播) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=361ms status=empty n=0
+11-10 12:44:37.158 23090 23090 I flutter : AGG search sid=4 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=400ms status=hasResults n=1
+11-10 12:44:37.177 23090 23090 I flutter : AGG search sid=4 src=Dm84(🚌巴士┃动漫) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=418ms status=empty n=0
+11-10 12:44:37.496 23090 23090 I flutter : AGG search sid=4 src=海绵(🐬海绵┃不卡) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=737ms status=empty n=0
+11-10 12:44:39.022 23090 23090 I flutter : AGG health sid=4 src=光影 state=verified reason=verified_by_success timeouts=0 fails=0 faults=0
+11-10 12:44:39.022 23090 23090 I flutter : AGG search sid=4 src=光影(🌞光影┃不卡) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=2263ms status=hasResults n=1
+11-10 12:44:39.022 23090 23090 I flutter : AGG summary sid=4 kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=3 empty=3 timeout=0 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=3 ms=2263

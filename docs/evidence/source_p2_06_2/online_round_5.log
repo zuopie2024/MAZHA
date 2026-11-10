@@ -1,0 +1,14 @@
+﻿11-10 12:48:15.789 26864 26864 I flutter : AGG request sid=5 src=Dm84 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:48:15.789 26864 26864 I flutter : AGG request sid=5 src=光影 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:48:15.789 26864 26864 I flutter : AGG request sid=5 src=玩偶 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:48:15.789 26864 26864 I flutter : AGG request sid=5 src=视界 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:48:15.789 26864 26864 I flutter : AGG request sid=5 src=奶酪 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:48:15.789 26864 26864 I flutter : AGG request sid=5 src=海绵 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:48:15.966 26864 26864 I flutter : AGG search sid=5 src=视界(🌸茉莉┃多线) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=177ms status=empty n=0
+11-10 12:48:16.200 26864 26864 I flutter : AGG search sid=5 src=Dm84(🚌巴士┃动漫) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=411ms status=empty n=0
+11-10 12:48:16.204 26864 26864 I flutter : AGG search sid=5 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=415ms status=hasResults n=1
+11-10 12:48:16.271 26864 26864 I flutter : AGG search sid=5 src=奶酪(🧀奶酪┃秒播) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=482ms status=empty n=0
+11-10 12:48:16.577 26864 26864 I flutter : AGG search sid=5 src=海绵(🐬海绵┃不卡) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=788ms status=empty n=0
+11-10 12:48:17.954 26864 26864 I flutter : AGG health sid=5 src=光影 state=verified reason=search_ok timeouts=0 fails=0 faults=0
+11-10 12:48:17.954 26864 26864 I flutter : AGG search sid=5 src=光影(🌞光影┃不卡) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=2165ms status=hasResults n=1
+11-10 12:48:17.954 26864 26864 I flutter : AGG summary sid=5 kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=2 empty=4 timeout=0 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=2 ms=2165

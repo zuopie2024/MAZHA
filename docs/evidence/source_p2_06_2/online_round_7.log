@@ -1,0 +1,13 @@
+﻿11-10 12:48:48.959 26864 26864 I flutter : AGG request sid=7 src=Dm84 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:48:48.960 26864 26864 I flutter : AGG request sid=7 src=光影 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:48:48.960 26864 26864 I flutter : AGG request sid=7 src=玩偶 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:48:48.960 26864 26864 I flutter : AGG request sid=7 src=视界 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:48:48.960 26864 26864 I flutter : AGG request sid=7 src=奶酪 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:48:48.960 26864 26864 I flutter : AGG request sid=7 src=海绵 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:48:49.114 26864 26864 I flutter : AGG search sid=7 src=视界(🌸茉莉┃多线) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=154ms status=hasResults n=9
+11-10 12:48:49.356 26864 26864 I flutter : AGG search sid=7 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=397ms status=hasResults n=1
+11-10 12:48:49.406 26864 26864 I flutter : AGG search sid=7 src=奶酪(🧀奶酪┃秒播) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=446ms status=empty n=0
+11-10 12:48:49.720 26864 26864 I flutter : AGG search sid=7 src=海绵(🐬海绵┃不卡) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=760ms status=empty n=0
+11-10 12:48:50.901 26864 26864 I flutter : AGG search sid=7 src=Dm84(🚌巴士┃动漫) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1941ms status=empty n=0
+11-10 12:48:51.195 26864 26864 I flutter : AGG search sid=7 src=光影(🌞光影┃不卡) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=2235ms status=hasResults n=1
+11-10 12:48:51.196 26864 26864 I flutter : AGG summary sid=7 kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=3 empty=3 timeout=0 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=11 ms=2236

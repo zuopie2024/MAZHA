@@ -1,0 +1,16 @@
+﻿11-10 12:47:25.871 26864 26864 I flutter : AGG request sid=2 src=Dm84 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 12:47:25.871 26864 26864 I flutter : AGG request sid=2 src=光影 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 12:47:25.871 26864 26864 I flutter : AGG request sid=2 src=奶酪 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 12:47:25.871 26864 26864 I flutter : AGG request sid=2 src=海绵 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 12:47:25.871 26864 26864 I flutter : AGG request sid=2 src=玩偶 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 12:47:25.872 26864 26864 I flutter : AGG request sid=2 src=视界 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 12:47:26.201 26864 26864 I flutter : AGG search sid=2 src=奶酪(🧀奶酪┃秒播) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=330ms status=empty n=0
+11-10 12:47:26.261 26864 26864 I flutter : AGG health sid=2 src=Dm84 state=candidate reason=candidate_success(1) timeouts=0 fails=0 faults=0
+11-10 12:47:26.261 26864 26864 I flutter : AGG search sid=2 src=Dm84(🚌巴士┃动漫) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=389ms status=hasResults n=1
+11-10 12:47:26.276 26864 26864 I flutter : AGG search sid=2 src=海绵(🐬海绵┃不卡) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=405ms status=empty n=0
+11-10 12:47:26.357 26864 26864 I flutter : AGG health sid=2 src=视界 state=verified reason=verified_by_success timeouts=0 fails=0 faults=0
+11-10 12:47:26.357 26864 26864 I flutter : AGG search sid=2 src=视界(🌸茉莉┃多线) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=486ms status=hasResults n=4
+11-10 12:47:26.613 26864 26864 I flutter : AGG health sid=2 src=玩偶 state=verified reason=verified_by_success timeouts=0 fails=0 faults=0
+11-10 12:47:26.613 26864 26864 I flutter : AGG search sid=2 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=742ms status=hasResults n=1
+11-10 12:47:27.662 26864 26864 I flutter : AGG search sid=2 src=光影(🌞光影┃不卡) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1791ms status=empty n=0
+11-10 12:47:27.662 26864 26864 I flutter : AGG summary sid=2 kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=3 empty=3 timeout=0 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=6 ms=1791

@@ -1,0 +1,15 @@
+﻿11-10 12:47:42.561 26864 26864 I flutter : AGG request sid=3 src=玩偶 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:47:42.561 26864 26864 I flutter : AGG request sid=3 src=视界 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:47:42.561 26864 26864 I flutter : AGG request sid=3 src=Dm84 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:47:42.561 26864 26864 I flutter : AGG request sid=3 src=光影 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:47:42.561 26864 26864 I flutter : AGG request sid=3 src=奶酪 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:47:42.561 26864 26864 I flutter : AGG request sid=3 src=海绵 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:47:42.755 26864 26864 I flutter : AGG search sid=3 src=视界(🌸茉莉┃多线) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=193ms status=empty n=0
+11-10 12:47:42.995 26864 26864 I flutter : AGG search sid=3 src=Dm84(🚌巴士┃动漫) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=434ms status=empty n=0
+11-10 12:47:42.995 26864 26864 I flutter : AGG health sid=3 src=玩偶 state=verified reason=search_ok timeouts=0 fails=0 faults=0
+11-10 12:47:42.995 26864 26864 I flutter : AGG search sid=3 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=434ms status=hasResults n=1
+11-10 12:47:43.053 26864 26864 I flutter : AGG search sid=3 src=奶酪(🧀奶酪┃秒播) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=492ms status=empty n=0
+11-10 12:47:43.363 26864 26864 I flutter : AGG search sid=3 src=海绵(🐬海绵┃不卡) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=802ms status=empty n=0
+11-10 12:47:44.716 26864 26864 I flutter : AGG health sid=3 src=光影 state=verified reason=verified_by_success timeouts=0 fails=0 faults=0
+11-10 12:47:44.716 26864 26864 I flutter : AGG search sid=3 src=光影(🌞光影┃不卡) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=2155ms status=hasResults n=1
+11-10 12:47:44.716 26864 26864 I flutter : AGG summary sid=3 kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=2 empty=4 timeout=0 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=2 ms=2155

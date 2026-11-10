@@ -1,0 +1,24 @@
+﻿11-10 12:49:16.165 26864 26864 I flutter : AGG health rebind from=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 to=fp2:caa8f73927f82eec8974a3ad47428ecd.9500b1491519e58094c9473ca08ca25a records=6 (degraded to candidate)
+11-10 12:49:16.165 26864 26864 I flutter : AGG request sid=8 src=Dm84 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:49:16.165 26864 26864 I flutter : AGG request sid=8 src=光影 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:49:16.165 26864 26864 I flutter : AGG request sid=8 src=奶酪 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:49:16.165 26864 26864 I flutter : AGG request sid=8 src=海绵 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:49:16.165 26864 26864 I flutter : AGG request sid=8 src=玩偶 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:49:16.165 26864 26864 I flutter : AGG request sid=8 src=视界 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:49:16.166 26864 26864 I flutter : AGG config ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9500b1491519e58094c9473ca08ca25a content=caa8f73927f82eec8974a3ad47428ecd enabled=9500b1491519e58094c9473ca08ca25a sites=48 enabled_sites=46 changed=enabled
+11-10 12:49:16.166 26864 26864 I flutter : AGG isolate ok ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9500b1491519e58094c9473ca08ca25a known=新6V,AiDj
+11-10 12:49:16.166 26864 26864 I flutter : AGG request sid=9 src=Dm84 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:49:16.166 26864 26864 I flutter : AGG request sid=9 src=光影 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:49:16.166 26864 26864 I flutter : AGG request sid=9 src=奶酪 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:49:16.166 26864 26864 I flutter : AGG request sid=9 src=海绵 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:49:16.166 26864 26864 I flutter : AGG request sid=9 src=玩偶 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:49:16.166 26864 26864 I flutter : AGG request sid=9 src=视界 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 12:49:16.898 26864 26864 I flutter : AGG search sid=9 src=Dm84(🚌巴士┃动漫) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9500b1491519e58094c9473ca08ca25a dur=732ms status=empty n=0
+11-10 12:49:17.173 26864 26864 I flutter : AGG search sid=9 src=奶酪(🧀奶酪┃秒播) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9500b1491519e58094c9473ca08ca25a dur=1007ms status=empty n=0
+11-10 12:49:17.266 26864 26864 I flutter : AGG search sid=9 src=海绵(🐬海绵┃不卡) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9500b1491519e58094c9473ca08ca25a dur=1099ms status=empty n=0
+11-10 12:49:17.418 26864 26864 I flutter : AGG health sid=9 src=视界 state=candidate reason=candidate_success(1) timeouts=0 fails=0 faults=0
+11-10 12:49:17.418 26864 26864 I flutter : AGG search sid=9 src=视界(🌸茉莉┃多线) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9500b1491519e58094c9473ca08ca25a dur=1251ms status=hasResults n=11
+11-10 12:49:17.542 26864 26864 I flutter : AGG health sid=9 src=玩偶 state=candidate reason=candidate_success(1) timeouts=0 fails=0 faults=0
+11-10 12:49:17.542 26864 26864 I flutter : AGG search sid=9 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9500b1491519e58094c9473ca08ca25a dur=1376ms status=hasResults n=1
+11-10 12:49:18.480 26864 26864 I flutter : AGG search sid=9 src=光影(🌞光影┃不卡) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9500b1491519e58094c9473ca08ca25a dur=2314ms status=empty n=0
+11-10 12:49:18.480 26864 26864 I flutter : AGG summary sid=9 kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9500b1491519e58094c9473ca08ca25a src=8 hit=2 empty=4 timeout=0 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=12 ms=2314
