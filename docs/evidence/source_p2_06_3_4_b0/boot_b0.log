@@ -1,0 +1,114 @@
+﻿--------- beginning of main
+11-10 18:37:04.817 11111 11151 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(62)] Using the Impeller rendering backend (Vulkan).
+11-10 18:37:04.912 11111 11111 I flutter : AGG health restore assumed_fp=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 (cold start)
+11-10 18:37:04.912 11111 11111 I flutter : AGG health restore ok v=1 schema_ok=true fp_match=true fp=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 auto=6 manual=0 dropped=0 pruned=0 records=6
+11-10 18:37:04.912 11111 11111 I flutter : AGG health boot reason=restored auto=6 manual=0 dropped=0 records=6
+11-10 18:37:04.920 11111 11183 I M3CatVod: PROXY runtime READY port=9978 preferred=9978 fallback=0 caps=[direct, hls_proxy, segment_proxy]
+11-10 18:37:04.921 11111 11183 I M3CatVod: guard so load fail: libftyguard_v8.so :: UnsatisfiedLinkError JNI_ERR returned from JNI_OnLoad in "/data/app/~~-DWWA9NXe1VdJsKbO24pwg==/com.m3catvod-Sd_W-l_RaB41Yn3_mQAuTQ==/lib/arm64/libftyguard_v8.so"
+11-10 18:37:04.921 11111 11183 I M3CatVod: guard so load fail: libftyguard_v7.so :: UnsatisfiedLinkError dlopen failed: "/data/app/~~-DWWA9NXe1VdJsKbO24pwg==/com.m3catvod-Sd_W-l_RaB41Yn3_mQAuTQ==/lib/arm64/libftyguard_v7.so" is 32-bit instead of 64-bit
+11-10 18:37:04.943 11111 11183 I M3CatVod: spider Init.init(application) ok: android.app.Application
+11-10 18:37:04.944 11111 11183 I M3CatVod: Init surface: context(0) execute(1) get(0) getActivity(0) init(1) run(1) run(2) show(1) ۣ۟ۦۡۨ(1) ۣ۟ۤۧۧ(1) ۡ۠۟ۦ(0) ۢۥۦۦ(1) ۤ۟ۥۧ(1) ۥۥ۠۠(0) N=N=? SN=SN=? yq=yq=? short=[S@d2ffa35 
+11-10 18:37:04.944 11111 11183 I M3CatVod: fallback spider jar ready (685819 bytes)
+11-10 18:37:04.948 11111 11183 I M3CatVod: gao Init.init ok
+11-10 18:37:04.948 11111 11183 I M3CatVod: gao jar ready: 266777 bytes
+11-10 18:37:04.948 11111 11183 I M3CatVod: engine ready, cache=/data/user/0/com.m3catvod/files/catvod
+11-10 18:37:05.023 11111 11111 I flutter : GRIP anchor side=right compact=true dx=0.0
+11-10 18:37:05.024 11111 11111 I flutter : QUARKWEB host attached
+11-10 18:37:05.069 11111 11111 I flutter : GRIP anchor side=left compact=true dx=0.0
+11-10 18:37:05.513 11111 11111 I flutter : QUARKWEB host attached
+11-10 18:37:05.527 11111 11111 I flutter : QUARKWEB host attached
+11-10 18:37:06.103 11111 11111 I flutter : QUARKWEB host attached
+11-10 18:37:06.760 11111 11407 I M3CatVod: logger ready: com.orhanobut.logger.Logger
+11-10 18:37:06.848 11111 11407 I M3CatVod: spider Init.init(application) ok: android.app.Application
+11-10 18:37:06.848 11111 11407 I M3CatVod: Init surface: classLoader(0) context(0) deleteFilesWithFeature(2) generateRandomString(1) get(0) getSpider(1) init(1) loader(0) oOoOoOoOoOoOoO0o(1) proxyInvoke(1) oOo0oOo0Oo0oO0Oo=oOo0oOo0Oo0oO0Oo=? oOoOoOo0oOo0o0oO=oOoOoOo0oOo0o0oO=? oOoOoOoOoOoOoO0o=oOoOoOoOoOoOoO0o=? 
+11-10 18:37:06.849 11111 11407 I M3CatVod: seeded static context fields: 0
+11-10 18:37:06.849 11111 11407 I M3CatVod: seeded static context fields: 0
+11-10 18:37:06.849 11111 11407 I M3CatVod: spider jar ready: url=https://xiuxiu-pro-new.meitudata.com/posters/937f5abf1c7c4ff2f170d835c5c46c21.jpg md5=9d5f341aa5f3353b50cc3bc16b4f3e8a actual=9d5f341aa5f3353b50cc3bc16b4f3e8a size=1411181 bytes
+11-10 18:37:06.850 11111 11407 I M3CatVod: config hosts=4
+11-10 18:37:06.850 11111 11407 I M3CatVod: config loaded, sites=48
+11-10 18:37:06.850 11111 11407 I M3CatVod: SPIDER bg resume
+11-10 18:37:06.850 11111 11407 I M3CatVod: SPIDER snapshot fg=0 bg=0 running=0 running_bg=0 bg_limit=1 keys=[] abandoned=[] bg_cancelled=false
+11-10 18:37:06.851 11111 11111 I flutter : AGG config ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 content=caa8f73927f82eec8974a3ad47428ecd enabled=9032d8ac0dc3b8187ef620096ed412b0 sites=48 enabled_sites=47 changed=initial
+11-10 18:37:06.851 11111 11111 I flutter : AGG isolate ok ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 known=新6V,AiDj
+11-10 18:37:06.852 11111 11495 I M3CatVod: PROBE {"site_key":"YGP","site_name":"🚀荐影┃预告片","site_type":3,"api":"csp_YGPGuard","stage":"instantiate","status":"PASS","started_at":159561406,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"engine.spider() 完成类加载与 ext 注入","raw_preview":""}
+11-10 18:37:06.852 11111 11495 I M3CatVod: PROBE {"site_key":"YGP","site_name":"🚀荐影┃预告片","site_type":3,"api":"csp_YGPGuard","stage":"init","status":"PASS","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"与 instantiate 同一次调用","raw_preview":""}
+11-10 18:37:06.852 11111 11495 I M3CatVod: SPIDER queue key=YGP prio=bg fg=0 bg=1 running=0
+11-10 18:37:06.853 11111 11496 I M3CatVod: SPIDER start key=YGP prio=bg wait=1ms thread=spider-YGP-1
+11-10 18:37:06.860 11111 11514 I M3CatVod: SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=1
+11-10 18:37:06.861 11111 11516 I M3CatVod: SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-2
+11-10 18:37:06.861 11111 11516 I M3CatVod: ALIAS com.github.catvod.spider.WoGG -> com.github.catvod.spider.Wogg (gao)
+11-10 18:37:07.193 11111 11496 I M3CatVod: SPIDER done key=YGP prio=bg run=340ms slot=1 result=ok
+11-10 18:37:07.193 11111 11495 I M3CatVod: PROBE {"site_key":"YGP","site_name":"🚀荐影┃预告片","site_type":3,"api":"csp_YGPGuard","stage":"home","status":"FAIL","started_at":159561407,"duration_ms":341,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"返回为空","raw_preview":""}
+11-10 18:37:07.194 11111 11495 I M3CatVod: PROBE {"site_key":"YGP","site_name":"🚀荐影┃预告片","site_type":3,"api":"csp_YGPGuard","stage":"category","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"首页没有可用的分类参数","raw_preview":""}
+11-10 18:37:07.194 11111 11495 I M3CatVod: PROBE {"site_key":"YGP","site_name":"🚀荐影┃预告片","site_type":3,"api":"csp_YGPGuard","stage":"search","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"首页没有可用的搜索关键词","raw_preview":""}
+11-10 18:37:07.194 11111 11495 I M3CatVod: PROBE {"site_key":"YGP","site_name":"🚀荐影┃预告片","site_type":3,"api":"csp_YGPGuard","stage":"detail","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"首页与分类都没有 vod_id，无法取详情","raw_preview":""}
+11-10 18:37:07.194 11111 11495 I M3CatVod: PROBE {"site_key":"YGP","site_name":"🚀荐影┃预告片","site_type":3,"api":"csp_YGPGuard","stage":"player","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"详情没有可用的播放线路","raw_preview":""}
+11-10 18:37:07.194 11111 11495 I M3CatVod: SPIDER yield reason=fg-recent since_fg=334ms
+11-10 18:37:07.494 11111 11495 I M3CatVod: GUARD-EXT 🐻剧圈┃多线 api=csp_AppSxGuard ext=rfOX1voDIQhH8epBwpmIsuSluiuZl4+/lm1iJsy3HwNWMxpf9CY77fshI+kByoxy7DyPatUZ1jk0ty1p
+11-10 18:37:07.495 11111 11495 I M3CatVod: GUARD-EXT 🐻剧圈┃多线 api=csp_AppSxGuard ext=rfOX1voDIQhH8epBwpmIsuSluiuZl4+/lm1iJsy3HwNWMxpf9CY77fshI+kByoxy7DyPatUZ1jk0ty1p
+11-10 18:37:07.503 11111 11495 I M3CatVod: PROBE {"site_key":"剧圈","site_name":"🐻剧圈┃多线","site_type":3,"api":"csp_AppSxGuard","stage":"instantiate","status":"PASS","started_at":159562048,"duration_ms":9,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"engine.spider() 完成类加载与 ext 注入","raw_preview":""}
+11-10 18:37:07.503 11111 11495 I M3CatVod: PROBE {"site_key":"剧圈","site_name":"🐻剧圈┃多线","site_type":3,"api":"csp_AppSxGuard","stage":"init","status":"PASS","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"与 instantiate 同一次调用","raw_preview":""}
+11-10 18:37:07.503 11111 11495 I M3CatVod: SPIDER yield reason=fg-recent since_fg=643ms
+11-10 18:37:07.503 11111 11495 I M3CatVod: SPIDER queue key=剧圈 prio=bg fg=0 bg=1 running=1
+11-10 18:37:07.503 11111 11557 I M3CatVod: SPIDER start key=剧圈 prio=bg wait=0ms thread=spider-剧圈-3
+11-10 18:37:08.142 11111 11516 I M3CatVod: SPIDER done key=玩偶 prio=fg run=1281ms slot=2 result=ok
+11-10 18:37:08.142 11111 11514 I M3CatVod: home[玩偶] 55278B class: "class":[{"type_id":"1","type_name":"玩偶电影"},{"type_id":"2","type_name":"玩偶剧集"},{"type_id":"44","type_name":"臻彩视界"},{"type_id":"6","type_name":"短漫剧"},{"type_id":"3","type_name":"动漫"},{"type_id":"4","type_name":"综艺"},{"type_id":"46","type_name":"纪录片"},{"type_id" | list@ "list":[{"vod_id":"/voddetail/133099.html","vod_name":"尚公主（臻彩）","vod_pic":"/db.php?url=https://img3.doubanio.com/view/photo/s_ratio_poster/public/p2936873942.jpg","vod_remarks":"4K HDR 杜比视界"},{"vod_id
+11-10 18:37:08.143 11111 11111 I flutter : HOME[玩偶] rawLen=55278 keys=[class, list, parse, jx] classType=List<dynamic> classLen=8
+11-10 18:37:08.149 11111 11111 I flutter : STRIP start site= tid=
+11-10 18:37:08.150 11111 11111 I flutter : STRIP start site= tid=
+11-10 18:37:08.150 11111 11111 I flutter : STRIP start site= tid=
+11-10 18:37:08.151 11111 11111 I flutter : STRIP start site= tid=
+11-10 18:37:08.151 11111 11111 I flutter : STRIP start site= tid=
+11-10 18:37:08.152 11111 11111 I flutter : STRIP start site= tid=
+11-10 18:37:08.152 11111 11111 I flutter : STRIP start site= tid=
+11-10 18:37:08.153 11111 11111 I flutter : STRIP start site= tid=
+11-10 18:37:08.185 11111 11584 I M3CatVod: SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=1
+11-10 18:37:08.186 11111 11407 I M3CatVod: SPIDER queue key=玩偶 prio=fg fg=1 bg=0 running=2
+11-10 18:37:08.186 11111 11514 I M3CatVod: SPIDER queue key=玩偶 prio=fg fg=2 bg=0 running=2
+11-10 18:37:08.186 11111 11183 I M3CatVod: SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+11-10 18:37:08.186 11111 11585 I M3CatVod: SPIDER start key=玩偶 prio=fg wait=1ms thread=spider-玩偶-4
+11-10 18:37:08.496 11111 11584 I M3CatVod: category[玩偶] tid=1 pg=1 quick=false extend={} -> 14965B: {"list":[{"vod_id":"/voddetail/134324.html","vod_name":"咩咩黑羊","vod_pic":"https://gimg0.baidu.com/gimg/app=2001&n=0&g=0n&fmt=jpeg&src=wx2.sinaimg.cn/orj360/008E6OR8ly1iix6oh542tj30g20ne4i1.jpg","vod_remarks":"更新至HD"},{"vod_id":"/voddetail/80
+11-10 18:37:08.496 11111 11585 I M3CatVod: SPIDER done key=玩偶 prio=fg run=309ms slot=4 result=ok
+11-10 18:37:08.496 11111 11584 I M3CatVod: SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+11-10 18:37:08.496 11111 11615 I M3CatVod: SPIDER start key=玩偶 prio=fg wait=310ms thread=spider-玩偶-5
+11-10 18:37:08.497 11111 11111 I flutter : STRIP ok tid= items=
+11-10 18:37:09.162 11111 11407 I M3CatVod: category[玩偶] tid=44 pg=1 quick=false extend={} -> 13036B: {"list":[{"vod_id":"/voddetail/133647.html","vod_name":"走马上任（臻彩）","vod_pic":"/db.php?url=https://img1.doubanio.com/view/photo/s_ratio_poster/public/p2922760095.jpg","vod_remarks":"4K HDR 高码"},{"vod_id":"/voddetail/133967.html","vod_name":"玫
+11-10 18:37:09.162 11111 11615 I M3CatVod: SPIDER done key=玩偶 prio=fg run=666ms slot=5 result=ok
+11-10 18:37:09.162 11111 11407 I M3CatVod: SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+11-10 18:37:09.162 11111 11617 I M3CatVod: SPIDER start key=玩偶 prio=fg wait=976ms thread=spider-玩偶-6
+11-10 18:37:09.163 11111 11111 I flutter : STRIP ok tid= items=
+11-10 18:37:09.640 11111 11514 I M3CatVod: category[玩偶] tid=6 pg=1 quick=false extend={} -> 14970B: {"list":[{"vod_id":"/voddetail/134330.html","vod_name":"龙城岁月","vod_pic":"https://gimg0.baidu.com/gimg/app=2001&n=0&g=0n&fmt=jpeg&src=xl.xltupian.com/cover/8dc370db271ef582493a28ebc4b3684f.jpg","vod_remarks":"全集完结"},{"vod_id":"/voddetail/134
+11-10 18:37:09.640 11111 11617 I M3CatVod: SPIDER done key=玩偶 prio=fg run=478ms slot=6 result=ok
+11-10 18:37:09.640 11111 11514 I M3CatVod: SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+11-10 18:37:09.640 11111 11619 I M3CatVod: SPIDER start key=玩偶 prio=fg wait=1454ms thread=spider-玩偶-7
+11-10 18:37:09.641 11111 11111 I flutter : STRIP ok tid= items=
+11-10 18:37:10.132 11111 11183 I M3CatVod: category[玩偶] tid=2 pg=1 quick=false extend={} -> 15669B: {"list":[{"vod_id":"/voddetail/134319.html","vod_name":"魔鬼的计谋：死亡重启","vod_pic":"https://gimg0.baidu.com/gimg/app=2001&n=0&g=0n&fmt=jpeg&src=p.bfvp26.com/upload/vod/20261110-1/6ad6d67d1dfbebc77ed0c6685bbf4634.webp","vod_remarks":"更新至第5集"},{"v
+11-10 18:37:10.133 11111 11701 I M3CatVod: SPIDER start key=玩偶 prio=fg wait=1637ms thread=spider-玩偶-8
+11-10 18:37:10.133 11111 11183 I M3CatVod: SPIDER queue key=玩偶 prio=fg fg=3 bg=0 running=2
+11-10 18:37:10.133 11111 11111 I flutter : STRIP ok tid= items=
+11-10 18:37:10.134 11111 11619 I M3CatVod: SPIDER done key=玩偶 prio=fg run=492ms slot=7 result=ok
+11-10 18:37:10.429 11111 11584 I M3CatVod: category[玩偶] tid=3 pg=1 quick=false extend={} -> 15884B: {"list":[{"vod_id":"/voddetail/128792.html","vod_name":"万古神帝","vod_pic":"https://gimg0.baidu.com/gimg/app=2001&n=0&g=0n&fmt=jpeg&src=p.bfvp26.com/upload/vod/20260721-1/f6d1c7ffe1763dd37f61baa06d37ebe8.webp","vod_remarks":"更新至第35集"},{"vod_id
+11-10 18:37:10.429 11111 11701 I M3CatVod: SPIDER done key=玩偶 prio=fg run=296ms slot=8 result=ok
+11-10 18:37:10.429 11111 11704 I M3CatVod: SPIDER start key=玩偶 prio=fg wait=1267ms thread=spider-玩偶-9
+11-10 18:37:10.430 11111 11111 I flutter : STRIP ok tid= items=
+11-10 18:37:10.924 11111 11407 I M3CatVod: category[玩偶] tid=4 pg=1 quick=false extend={} -> 16267B: {"list":[{"vod_id":"/voddetail/134323.html","vod_name":"夏日的星星","vod_pic":"https://gimg0.baidu.com/gimg/app=2001&n=0&g=0n&fmt=jpeg&src=p.bfvp26.com/upload/vod/20261110-1/3000c45a561c4f2d1435be5126fd4472.webp","vod_remarks":"更新至20261110"},{"v
+11-10 18:37:10.924 11111 11704 I M3CatVod: SPIDER done key=玩偶 prio=fg run=495ms slot=9 result=ok
+11-10 18:37:10.925 11111 11111 I flutter : STRIP ok tid= items=
+11-10 18:37:10.928 11111 11779 I M3CatVod: SPIDER start key=玩偶 prio=fg wait=1288ms thread=spider-玩偶-10
+11-10 18:37:11.448 11111 11514 I M3CatVod: category[玩偶] tid=46 pg=1 quick=false extend={} -> 14817B: {"list":[{"vod_id":"/voddetail/134293.html","vod_name":"止水之询","vod_pic":"https://gimg0.baidu.com/gimg/app=2001&n=0&g=0n&fmt=jpeg&src=p.bfvp26.com/upload/vod/20261110-1/5efed1f2fc8bc25cfb8e2c05dbedae6e.webp","vod_remarks":"更新至HD"},{"vod_id":
+11-10 18:37:11.448 11111 11779 I M3CatVod: SPIDER done key=玩偶 prio=fg run=520ms slot=10 result=ok
+11-10 18:37:11.448 11111 11794 I M3CatVod: SPIDER start key=玩偶 prio=fg wait=1315ms thread=spider-玩偶-11
+11-10 18:37:11.449 11111 11111 I flutter : STRIP ok tid= items=
+11-10 18:37:12.032 11111 11794 I M3CatVod: SPIDER done key=玩偶 prio=fg run=584ms slot=11 result=ok
+11-10 18:37:12.032 11111 11183 I M3CatVod: category[玩偶] tid=5 pg=1 quick=false extend={} -> 15155B: {"list":[{"vod_id":"/voddetail/131387.html","vod_name":"张国荣 張國榮 ETERNAL","vod_pic":"/db.php?url=https://img1.doubanio.com/view/photo/s_ratio_poster/public/p2638008998.jpg","vod_remarks":"全期"},{"vod_id":"/voddetail/127766.html","vod_name":"姚
+11-10 18:37:12.033 11111 11111 I flutter : STRIP ok tid= items=
+11-10 18:37:15.505 11111 11495 I M3CatVod: SPIDER timeout key=剧圈 prio=bg wait=8002ms budget=8s queued_dropped=0 (任务不会被强杀，key 保持占用直到真正结束)
+11-10 18:37:15.506 11111 11495 I M3CatVod: PROBE {"site_key":"剧圈","site_name":"🐻剧圈┃多线","site_type":3,"api":"csp_AppSxGuard","stage":"home","status":"BLOCKED","started_at":159562057,"duration_ms":8002,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"java.lang.IllegalStateException","exception_message":"源站 8 秒没有响应（站点可能已宕机或换域名）","note":"","raw_preview":""}
+11-10 18:37:15.506 11111 11495 I M3CatVod: PROBE {"site_key":"剧圈","site_name":"🐻剧圈┃多线","site_type":3,"api":"csp_AppSxGuard","stage":"category","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"首页没有可用的分类参数","raw_preview":""}
+11-10 18:37:15.507 11111 11495 I M3CatVod: PROBE {"site_key":"剧圈","site_name":"🐻剧圈┃多线","site_type":3,"api":"csp_AppSxGuard","stage":"search","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"首页没有可用的搜索关键词","raw_preview":""}
+11-10 18:37:15.507 11111 11495 I M3CatVod: PROBE {"site_key":"剧圈","site_name":"🐻剧圈┃多线","site_type":3,"api":"csp_AppSxGuard","stage":"detail","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"首页与分类都没有 vod_id，无法取详情","raw_preview":""}
+11-10 18:37:15.507 11111 11495 I M3CatVod: PROBE {"site_key":"剧圈","site_name":"🐻剧圈┃多线","site_type":3,"api":"csp_AppSxGuard","stage":"player","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"详情没有可用的播放线路","raw_preview":""}
+11-10 18:37:15.508 11111 11495 I M3CatVod: adaptExt Bili -> json url
+11-10 18:37:15.867 11111 11495 I M3CatVod: PROBE {"site_key":"MTV","site_name":"🎶明星┃MV","site_type":3,"api":"csp_BiliGuard","stage":"instantiate","status":"PASS","started_at":159570061,"duration_ms":360,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"engine.spider() 完成类加载与 ext 注入","raw_preview":""}
+11-10 18:37:15.867 11111 11495 I M3CatVod: PROBE {"site_key":"MTV","site_name":"🎶明星┃MV","site_type":3,"api":"csp_BiliGuard","stage":"init","status":"PASS","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"与 instantiate 同一次调用","raw_preview":""}
+11-10 18:37:15.867 11111 11495 I M3CatVod: SPIDER queue key=MTV prio=bg fg=0 bg=1 running=1

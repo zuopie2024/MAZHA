@@ -1,0 +1,11 @@
+﻿11-10 18:38:32.320 11111 11111 I flutter : PLAYER flag=线路1 url.len=142 jx=0 parse=0
+11-10 18:38:32.963 11111 11111 I flutter : PLAYER init ok dur=0:23:49.828000 size=1920x1080 aspect=1.7777777777777777
+11-10 18:39:03.211 11111 11495 I M3CatVod: PROBE {"site_key":"视界","site_name":"🌸茉莉┃多线","site_type":3,"api":"csp_App99Guard","stage":"player","status":"PARTIAL","started_at":159677750,"duration_ms":15,"return_length":251,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"PLAY_URL_RETURNED=true;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED","raw_preview":"{\"parse\":0,\"playUrl\":\"\",\"danmaku\":\"http:\\/\\/127.0.0.1:9978\\/proxy?do=danmu&act=&url=94602\",\"url\":\"94602\",\"header\":{\"User-Agent\":\"Mozilla\\/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit\\/537.36 (KHTML, like Gecko) Chrome\\/…"}
+11-10 18:39:08.804 11111 11495 I M3CatVod: GUARD-EXT ❤️AI剧┃弹幕 api=csp_AiDjGuard ext={"type":"video","name":"短剧","danMu":false}
+11-10 18:39:08.805 11111 11495 I M3CatVod: GUARD-EXT ❤️AI剧┃弹幕 api=csp_AiDjGuard ext={"type":"video","name":"短剧","danMu":false}
+11-10 18:39:31.057 11111 11183 I M3CatVod: player[视界] -> 926B: {"parse":0,"playUrl":"","danmaku":"http:\/\/127.0.0.1:9978\/proxy?do=danmu&act=&url=http%3A%2F%2F127.0.0.1%3A9978%2Fproxy%3Fdo%3Dm3u8%26url%3Dhttps%253A%252F%252Fvip.ffzy-plays.com%252F20261003%252F59027_0107d843%252Findex.m3u8%26headers%3DVXNlci1BZ2VudDpNb3ppbGxhJTJGNS4wKyUyOFdpbmRvd3MrTlQrMTAuMCUz
+11-10 18:39:31.070 11111 11111 I flutter : PLAYER flag=FF有广 url.len=322 jx= parse=0
+11-10 18:39:34.144 11111 11111 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error wx: Source error, null, null)
+11-10 18:39:34.144 11111 11111 I flutter : PLAYER init detail 
+11-10 18:39:34.144 11111 11111 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error wx: Source error, null, null)
+11-10 18:39:34.144 11111 11111 I flutter : PLAYER init detail 

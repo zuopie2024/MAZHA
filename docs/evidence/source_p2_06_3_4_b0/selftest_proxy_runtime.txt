@@ -1,0 +1,58 @@
+﻿PROXY ready label=app port=50476 preferred=50476 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+PROXY request do=ck url_len=0 status=200 ms=11
+PROXY release label=app port=50476
+PROXY stopped label=app port=-1
+PROXY bind fallback label=app preferred=50478 reason=BindException
+PROXY ready label=app port=50479 preferred=50478 fallback=1 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+PROXY request do=ck url_len=0 status=200 ms=0
+PROXY release label=app port=50479
+PROXY stopped label=app port=-1
+PROXY bind fallback label=app preferred=19979 reason=BindException
+PROXY failed label=app preferred=19979 reason=BindException: Cannot assign requested address: bind
+PROXY stopped label=app port=-1
+PROXY ready label=app port=50481 preferred=50481 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+PROXY reuse label=app state=READY port=50481
+PROXY reuse label=app state=READY port=50481
+PROXY request do=ck url_len=0 status=200 ms=1
+PROXY release label=app port=50481
+PROXY stopped label=app port=-1
+PROXY ready label=app port=50483 preferred=50483 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+PROXY release label=app port=50483
+PROXY stopped label=app port=-1
+PROXY ready label=app port=50485 preferred=50485 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+PROXY release label=app port=50485
+PROXY stopped label=app port=-1
+PROXY ready label=app port=50485 preferred=50485 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+PROXY request do=ck url_len=0 status=200 ms=1
+PROXY release label=app port=50485
+PROXY stopped label=app port=-1
+PROXY ready label=app port=50487 preferred=50487 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+PROXY request do=whatever url_len=0 status=400 ms=1
+PROXY request do=- url_len=0 status=400 ms=1
+PROXY release label=app port=50487
+PROXY stopped label=app port=-1
+PROXY ready label=app port=50490 preferred=50490 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+PROXY request do=m3u8 url_len=34 status=501 ms=1
+PROXY request do=segment url_len=32 status=501 ms=0
+PROXY release label=app port=50490
+PROXY stopped label=app port=-1
+PROXY ready label=app port=50493 preferred=50493 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+PROXY request do=jar url_len=0 status=501 ms=0
+PROXY request do=drive url_len=1 status=501 ms=0
+PROXY request do=danmu url_len=1 status=501 ms=0
+PROXY release label=app port=50493
+PROXY stopped label=app port=-1
+PROXY ready label=app port=50497 preferred=50497 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+PROXY release label=app port=50497
+PROXY stopped label=app port=-1
+PROXY ready label=app port=50498 preferred=50498 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+PROXY release label=app port=50498
+PROXY stopped label=app port=-1
+PROXY ready label=app port=50500 preferred=50500 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+PROXY release label=app port=50500
+PROXY stopped label=app port=-1
+PROXY ready label=app port=50502 preferred=50502 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+PROXY release label=app port=50502
+PROXY stopped label=app port=-1
+----
+all 88 assertions passed

@@ -1,0 +1,6 @@
+﻿9978_ck status=200 body=ok
+9978_m3u8 status=501 body=hls_proxy not implemented in batch A
+9978_segment status=501 body=segment_proxy not implemented in batch A
+9978_unknown status=400 body=unknown do: whatever
+9978_missing status=400 body=missing do
+6678_ck status=200 body=ok

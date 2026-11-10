@@ -1,0 +1,3 @@
+﻿LISTEN      0      128          *:10001                    *:*                   users:(("com.m3catvod",pid=11111,fd=676))
+LISTEN      0      50           *:6678                     *:*                   users:(("com.m3catvod",pid=11111,fd=313))
+LISTEN      0      16      [::ffff:127.0.0.1]:9978                     *:*                   users:(("com.m3catvod",pid=11111,fd=154))

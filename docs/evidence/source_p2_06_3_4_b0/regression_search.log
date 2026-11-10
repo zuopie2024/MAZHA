@@ -1,0 +1,15 @@
+﻿--------- beginning of main
+11-10 18:37:36.362 11111 11111 I flutter : AGG request sid=1 src=玩偶 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 18:37:36.363 11111 11111 I flutter : AGG request sid=1 src=视界 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 18:37:36.363 11111 11111 I flutter : AGG request sid=1 src=Dm84 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 18:37:36.363 11111 11111 I flutter : AGG request sid=1 src=光影 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 18:37:36.363 11111 11111 I flutter : AGG request sid=1 src=奶酪 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 18:37:36.363 11111 11111 I flutter : AGG request sid=1 src=海绵 kw=黑色五叶草 第二季 budget_ms=9000
+11-10 18:37:36.769 11111 11111 I flutter : AGG search sid=1 src=视界(🌸茉莉┃多线) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=406ms status=hasResults n=2
+11-10 18:37:37.090 11111 11111 I flutter : AGG search sid=1 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=728ms status=hasResults n=1
+11-10 18:37:37.468 11111 11111 I flutter : AGG search sid=1 src=奶酪(🧀奶酪┃秒播) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1106ms status=empty n=0
+11-10 18:37:37.599 11111 11111 I flutter : AGG health sid=1 src=Dm84 state=candidate reason=search_hits_incomplete(6) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=true unknown=0 net=0
+11-10 18:37:37.599 11111 11111 I flutter : AGG search sid=1 src=Dm84(🚌巴士┃动漫) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1236ms status=hasResults n=1
+11-10 18:37:37.878 11111 11111 I flutter : AGG search sid=1 src=海绵(🐬海绵┃不卡) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1516ms status=empty n=0
+11-10 18:37:40.264 11111 11111 I flutter : AGG search sid=1 src=光影(🌞光影┃不卡) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=3902ms status=empty n=0
+11-10 18:37:40.265 11111 11111 I flutter : AGG summary sid=1 kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=3 empty=3 timeout=0 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=4 ms=3902
