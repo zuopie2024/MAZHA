@@ -1,0 +1,7 @@
+﻿11-10 13:28:24.686 11119 11119 I flutter : AGG detail sid=Dm84 vod=6287.html ok=true detail_ok=true detail_fails=0 state=candidate reason=search_hits_incomplete(1)
+11-10 13:28:33.552 11119 11492 I M3CatVod: player[Dm84] flag=线路1 id=/p/6287-1-6.html vip=[]
+11-10 13:28:33.959 11119 11492 I M3CatVod: player[Dm84] -> 473B: {"header":"{\"Accept\":\"text/html,application/xhtml+xml,application/xml;q\\u003d0.9,image/avif,image/webp,image/apng,*/*;q\\u003d0.8,application/signed-exchange;v\\u003db3;q\\u003d0.7\",\"User-Agent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.
+11-10 13:28:34.975 11119 11119 I flutter : PLAY probe groupvideo.photo.qq.com status=206 type=video/mp4
+11-10 13:28:34.975 11119 11119 I flutter : PLAYER flag=线路1 url.len=142 jx=0 parse=0
+11-10 13:28:34.975 11119 11119 I flutter : AGG playback sid=Dm84 level=playUrlReturned state=candidate
+11-10 13:28:35.757 11119 11119 I flutter : PLAYER init ok dur=0:23:49.828000 size=1920x1080 aspect=1.7777777777777777

@@ -1,0 +1,14 @@
+﻿11-10 13:27:02.721 11119 11119 I flutter : AGG request sid=1 src=Dm84 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 13:27:02.721 11119 11119 I flutter : AGG request sid=1 src=光影 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 13:27:02.721 11119 11119 I flutter : AGG request sid=1 src=奶酪 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 13:27:02.721 11119 11119 I flutter : AGG request sid=1 src=海绵 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 13:27:02.721 11119 11119 I flutter : AGG request sid=1 src=玩偶 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 13:27:02.721 11119 11119 I flutter : AGG request sid=1 src=视界 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-10 13:27:03.239 11119 11119 I flutter : AGG search sid=1 src=奶酪(🧀奶酪┃秒播) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=518ms status=empty n=0
+11-10 13:27:03.373 11119 11119 I flutter : AGG search sid=1 src=海绵(🐬海绵┃不卡) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=651ms status=empty n=0
+11-10 13:27:03.651 11119 11119 I flutter : AGG health sid=1 src=玩偶 state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-10 13:27:03.651 11119 11119 I flutter : AGG search sid=1 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=930ms status=hasResults n=1
+11-10 13:27:03.669 11119 11119 I flutter : AGG search sid=1 src=视界(🌸茉莉┃多线) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=948ms status=empty n=0
+11-10 13:27:03.847 11119 11119 I flutter : AGG search sid=1 src=Dm84(🚌巴士┃动漫) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1126ms status=empty n=0
+11-10 13:27:06.036 11119 11119 I flutter : AGG search sid=1 src=光影(🌞光影┃不卡) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=3315ms status=empty n=0
+11-10 13:27:06.036 11119 11119 I flutter : AGG summary sid=1 kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=1 empty=5 timeout=0 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=1 ms=3315
