@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/app.dart';
 import 'package:m3_catvod/common/poster_palette.dart';
 import 'package:m3_catvod/catvod/catvod_api.dart';
+import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/config/app_config.dart';
 import 'package:m3_catvod/dev/legacy_probe.dart';
 import 'package:m3_catvod/dev/kernel_selftest.dart';
@@ -53,6 +54,16 @@ void main(List<String> args) {
       await container.read(appearanceProvider.notifier).load();
       await container.read(playbackSettingsProvider.notifier).load();
       await container.read(watchHistoryProvider.notifier).load();
+
+      // 站源健康度（SOURCE-P2-06-2.2）：必须在首批搜索之前恢复，
+      // 否则上次运行判定为 unhealthy 的源会在冷启动第一轮又被放进来。
+      final health = container.read(sourceHealthProvider);
+      await health.restore();
+      debugPrint(
+        'AGG health boot reason=${health.lastRestoreReason} '
+        'auto=${health.restoredAutoCount} manual=${health.restoredManualCount} '
+        'dropped=${health.droppedAutoCount} records=${health.recordCount}',
+      );
 
       // CatVodSpider 内核：只有 Android 有 native 侧，其它平台走纯 UI 预览
       if (defaultTargetPlatform == TargetPlatform.android) {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/aggregate_models.dart';
 import 'package:m3_catvod/catvod/aggregate_search_coordinator.dart';
 import 'package:m3_catvod/catvod/source_health.dart';
+import 'package:m3_catvod/catvod/health_persistence.dart';
 import 'package:m3_catvod/catvod/catvod_api.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart';
@@ -384,6 +385,10 @@ void resetIsolationAuditForTest() {
 
 /// 参与聚合的站源描述（只含 `searchable=1` 且在本批白名单里的）。
 final aggregateSourcesProvider = Provider<List<SourceDescriptor>>((ref) {
+  // 冷启动时指纹是异步算出来的：这里"看到"指纹的那一刻把待恢复的自动健康度
+  // 补上（`restore()` 在 fingerprint 未知时会挂起自动段）。放在这里是因为
+  // 任何一次聚合搜索都必然先读这个 provider —— 比依赖 ref.listen 的时序更硬。
+  ref.read(sourceHealthProvider).bindConfigVersion(ref.watch(configVersionProvider));
   final sites = ref.watch(searchableSitesProvider);
   return [
     for (final site in sites)
@@ -396,6 +401,13 @@ final aggregateSourcesProvider = Provider<List<SourceDescriptor>>((ref) {
   ];
 });
 
+/// 健康度落盘通道（SOURCE-P2-06-2.2）。
+///
+/// 生产走 SharedPreferences 单键；测试可 override 成 [MemoryHealthPersistence]。
+final healthPersistenceProvider = Provider<HealthPersistence>((ref) {
+  return SharedPrefsHealthPersistence();
+});
+
 /// 站源健康度仓库（SOURCE-P2-06-2）。
 ///
 /// 独立于 UI 与 Spider 内核：只决定「谁参与聚合、按什么顺序跑」。配置指纹一变
@@ -404,16 +416,23 @@ final aggregateSourcesProvider = Provider<List<SourceDescriptor>>((ref) {
 final sourceHealthProvider = Provider<SourceHealthStore>((ref) {
   // 单实例跨配置变化存活：记录要留着，只是在指纹变化时降级重算，
   // 不是整份丢掉（否则"连续超时"这种跨会话证据永远累积不起来）。
-  final store = SourceHealthStore();
+  //
+  // 落盘（SOURCE-P2-06-2.2）：启动时由 main() 在 runApp 之前 `await restore()`，
+  // 让首批聚合搜索就能用上"上次运行留下的 unhealthy"；之后每次变更节流写盘。
+  final store = SourceHealthStore(
+    persistence: ref.watch(healthPersistenceProvider),
+  );
   ref.listen<String>(configVersionProvider, (previous, next) {
-    if (previous != null && previous != next) {
-      // 配置指纹变化就是把旧健康记录作废的时刻：留一行可追踪证据。
+    final before = store.configVersion;
+    store.bindConfigVersion(next);
+    // 只有"Store 手上的指纹真的被换掉了"才是降级时刻；冷启动从 '' 到 fp2
+    // 只是补上已知值，如果恢复时已采用磁盘指纹，这里其实什么都没变。
+    if (next.isNotEmpty && before != next) {
       debugPrint(
-        'AGG health rebind from=$previous to=$next '
+        'AGG health rebind from=$before to=$next '
         'records=${store.recordCount} (degraded to candidate)',
       );
     }
-    store.bindConfigVersion(next);
   }, fireImmediately: true);
   return store;
 });

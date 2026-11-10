@@ -26,6 +26,12 @@
 /// 搜索命中再多也不会把详情或播放标成已验证，播放拿不到地址也不会反过来抹掉搜索能力。
 library;
 
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:m3_catvod/catvod/health_persistence.dart';
+
 /// 站源准入状态。
 ///
 /// 与「静态能力」分开：一个 `searchable=1` 的站点也可能是 [unhealthy]。
@@ -107,6 +113,8 @@ class SourceHealthRecord {
     this.state = SourceHealthState.candidate,
     this.manualIsolated = false,
     this.manualReason,
+    this.manualIsolatedAt,
+    this.manualSource,
     this.lastSearchSuccessAt,
     this.lastDetailSuccessAt,
     this.lastEmptyAt,
@@ -143,6 +151,12 @@ class SourceHealthRecord {
   /// 人工隔离（优先级最高，自动恢复不得解除）。
   bool manualIsolated;
   String? manualReason;
+
+  /// 人工隔离发生时间（与自动健康度的时间戳分开存，配置变化也不清）。
+  DateTime? manualIsolatedAt;
+
+  /// 人工隔离的来源标识（当前只有 `operator`，将来接入界面/外部策略时用它区分）。
+  String? manualSource;
 
   DateTime? lastSearchSuccessAt;
   DateTime? lastDetailSuccessAt;
@@ -246,13 +260,476 @@ class SourceHealthStore {
   SourceHealthStore({
     this.configVersion = '',
     Map<String, SourceHealthRecord>? records,
-  }) {
+    HealthPersistence? persistence,
+    DateTime Function()? clock,
+    void Function(String line)? logger,
+    // 命名参数不能以下划线开头，只能在初始化列表里赋给私有字段。
+    // ignore: prefer_initializing_formals
+  }) : _persistence = persistence,
+       _clock = clock ?? DateTime.now,
+       _log = logger {
     if (records != null) {
       _records.addAll(records);
     }
   }
 
   final Map<String, SourceHealthRecord> _records = <String, SourceHealthRecord>{};
+
+  /// 落盘通道（为空则纯内存，测试与"不持久化"场景都走这条）。
+  final HealthPersistence? _persistence;
+
+  /// 可注入时钟：半开窗口、时间回拨判定都用它，测试不依赖真实时间。
+  final DateTime Function() _clock;
+
+  /// 诊断日志出口（生产环境打到 flutter tag，便于 logcat 采集）。
+  final void Function(String line)? _log;
+
+  Timer? _saveTimer;
+  bool _restoring = false;
+
+  /// 最近一次恢复的概要（冷启动日志与真机核对用）。
+  int restoreCount = 0;
+  int restoredManualCount = 0;
+  int restoredAutoCount = 0;
+  int droppedAutoCount = 0;
+  DateTime? lastRestoreAt;
+  String lastRestoreReason = 'not_restored';
+
+  bool get persistenceEnabled => _persistence != null;
+
+  void _logLine(String line) {
+    if (_log != null) {
+      _log(line);
+    } else {
+      debugPrint(line);
+    }
+  }
+
+  /// 冷启动恢复：读盘 → 校验版本/指纹 → 应用人工隔离 → 应用自动健康度。
+  ///
+  /// 任何异常都只降级（当作没有记录），**不向外抛**：启动路径上不能因为
+  /// 一份坏掉的偏好文件而白屏。
+  Future<void> restore() async {
+    final persistence = _persistence;
+    if (persistence == null) {
+      lastRestoreReason = 'no_persistence';
+      return;
+    }
+    String? raw;
+    try {
+      raw = await persistence.load();
+    } catch (error) {
+      lastRestoreReason = 'load_failed';
+      _logLine('AGG health restore failed: ${error.runtimeType} (degraded)');
+      return;
+    }
+    if (raw == null || raw.isEmpty) {
+      lastRestoreReason = 'empty';
+      _logLine('AGG health restore empty (first run)');
+      return;
+    }
+    // 冷启动时真实指纹还没算出来（订阅要异步解析，甚至要走网络）。这里先采用
+    // **磁盘里记的指纹**，让上次判定为 unhealthy 的源立刻生效；等真实指纹到达，
+    // [bindConfigVersion] 再比对：相同则原样保留，不同则按"配置已变更"降级。
+    final stored = _fingerprintOfPayload(raw);
+    if (configVersion.isEmpty && stored != null && stored.startsWith('fp2:')) {
+      configVersion = stored;
+      _logLine('AGG health restore assumed_fp=$stored (cold start)');
+    }
+    restoreFromJson(raw);
+  }
+
+  /// 从 payload 里读出指纹（读不到返回 null，不做任何猜测）。
+  static String? _fingerprintOfPayload(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) {
+        return null;
+      }
+      final value = decoded['fingerprint']?.toString();
+      return value == null || value.isEmpty ? null : value;
+    } catch (_) {
+      return null;
+    }
+  }
+
+
+  int _applyManualSection(Map section, DateTime at) {
+    var manual = 0;
+    section.forEach((key, value) {
+      if (value is! Map) {
+        return;
+      }
+      final siteKey = key.toString();
+      recordOf(siteKey)
+        ..manualIsolated = true
+        ..manualReason = value['r']?.toString()
+        ..manualIsolatedAt = _parseTime(value['at'])
+        ..manualSource = value['src']?.toString() ?? 'operator'
+        ..lastChangeReason = 'manual_isolated'
+        ..updatedAt = at;
+      manual += 1;
+    });
+    restoredManualCount = manual;
+    return manual;
+  }
+
+  /// 从一段 JSON 恢复。返回恢复的自动记录条数（人工隔离另外统计）。
+  ///
+  /// 规则：
+  /// - 数据版本不认识 / JSON 损坏 → 自动段整段丢弃，人工段能读就保留；
+  /// - 指纹不同（或不是 `fp2:`）→ 自动段丢弃，人工段保留；
+  /// - 指纹相同 → 恢复，但要做时间异常修正与过期清理。
+  int restoreFromJson(String raw, {DateTime? now}) {
+    final at = now ?? _clock();
+    _restoring = true;
+    try {
+      Map<String, dynamic> payload;
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is! Map<String, dynamic>) {
+          throw const FormatException('payload is not an object');
+        }
+        payload = decoded;
+      } catch (error) {
+        lastRestoreReason = 'corrupt';
+        restoreCount = 0;
+        restoredManualCount = 0;
+        restoredAutoCount = 0;
+        droppedAutoCount = 0;
+        _logLine(
+          'AGG health restore failed: corrupt payload '
+          '(${error.runtimeType}, ${raw.length}B) → 当作无记录',
+        );
+        return 0;
+      }
+
+      final version = payload['v'];
+      final storedFingerprint = (payload['fingerprint'] ?? '').toString();
+      final schemaOk = version == kHealthSchemaVersion;
+      final fingerprintOk =
+          storedFingerprint.startsWith('fp2:') &&
+          storedFingerprint == configVersion;
+
+      // ① 人工隔离：与指纹、版本无关，能解析就保留。
+      final manualSection = payload['manual'];
+      final manual = manualSection is Map
+          ? _applyManualSection(manualSection, at)
+          : 0;
+
+      // ② 自动健康度：只有"版本对 + 指纹对"才恢复。
+      var auto = 0;
+      var dropped = 0;
+      final autoSection = payload['auto'];
+      if (autoSection is Map) {
+        if (!schemaOk || !fingerprintOk) {
+          dropped = autoSection.length;
+        } else {
+          autoSection.forEach((key, value) {
+            if (value is! Map) {
+              dropped += 1;
+              return;
+            }
+            final siteKey = key.toString();
+            try {
+              _applyAuto(recordOf(siteKey), value, at);
+              auto += 1;
+            } catch (_) {
+              dropped += 1;
+            }
+          });
+        }
+      }
+
+      restoreCount = auto + manual;
+      restoredManualCount = manual;
+      restoredAutoCount = auto;
+      droppedAutoCount = dropped;
+      lastRestoreAt = at;
+      lastRestoreReason = schemaOk
+          ? (fingerprintOk ? 'restored' : 'fingerprint_changed')
+          : 'schema_mismatch';
+
+      _sanitizeTimes(at);
+      final pruned = prune(now: at);
+      _logLine(
+        'AGG health restore ${fingerprintOk ? 'ok' : 'auto_dropped'} '
+        'v=${version ?? '?'} schema_ok=$schemaOk '
+        'fp_match=$fingerprintOk fp=$storedFingerprint '
+        'auto=$auto manual=$manual dropped=$dropped pruned=$pruned '
+        'records=${_records.length}',
+      );
+      return auto;
+    } finally {
+      _restoring = false;
+    }
+  }
+
+  /// 序列化成可落盘的 JSON（不含任何凭据；只有状态、计数、时间戳与关键词）。
+  String toJson({DateTime? now}) {
+    final at = now ?? _clock();
+    final manual = <String, dynamic>{};
+    final auto = <String, dynamic>{};
+    for (final record in _records.values) {
+      if (record.manualIsolated) {
+        manual[record.siteKey] = <String, dynamic>{
+          'r': record.manualReason,
+          'at': _writeTime(record.manualIsolatedAt),
+          'src': record.manualSource ?? 'operator',
+        };
+      }
+      // 人工隔离的站点也存自动段：解除隔离后还要继续用这些计数。
+      auto[record.siteKey] = <String, dynamic>{
+        'st': record.state.name,
+        'up': _writeTime(record.updatedAt),
+        'ls': _writeTime(record.lastSearchSuccessAt),
+        'ld': _writeTime(record.lastDetailSuccessAt),
+        'le': _writeTime(record.lastEmptyAt),
+        'lb': _writeTime(record.lastBusyAt),
+        'ln': _writeTime(record.lastNeedsAuthAt),
+        'lu': _writeTime(record.lastUnknownAt),
+        'lne': _writeTime(record.lastNetworkErrorAt),
+        'us': _writeTime(record.unhealthySince),
+        'kw': record.searchHitKeywords.toList(growable: false),
+        'sv': record.searchVerified,
+        'dv': record.detailVerified,
+        'lg': record.legacyVerified,
+        'uc': record.unknownCount,
+        'nec': record.networkErrorCount,
+        'df': record.detailFailureCount,
+        'ct': record.consecutiveTimeouts,
+        'cf': record.consecutiveFailures,
+        'cfa': record.consecutiveFaults,
+        'cs': record.consecutiveSuccesses,
+        'soc': record.searchSuccessCount,
+        'doc': record.detailSuccessCount,
+        'pb': record.playback.index,
+        'rs': record.lastChangeReason,
+      };
+    }
+    return jsonEncode(<String, dynamic>{
+      'v': kHealthSchemaVersion,
+      'fingerprint': configVersion,
+      'savedAt': at.millisecondsSinceEpoch,
+      'manual': manual,
+      'auto': auto,
+    });
+  }
+
+  /// 立即落盘（节流窗口内的写入会合并到这里）。
+  Future<void> flush() async {
+    final persistence = _persistence;
+    if (persistence == null) {
+      return;
+    }
+
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    final payload = toJson();
+    try {
+      await persistence.save(payload);
+    } catch (error) {
+      // 写失败只留日志：内存里的 unhealthy 绝不能被"写盘失败"改回健康。
+      _logLine(
+        'AGG health persist failed: ${error.runtimeType} '
+        '(kept in memory, bytes=${payload.length})',
+      );
+    }
+  }
+
+  /// 清理过期/超额记录（人工隔离一律保留）。
+  ///
+  /// 返回被清掉的条数。策略：先删超过 [kHealthRecordTtl] 未更新的自动记录，
+  /// 再按"最久没更新"从非人工记录里裁到 [kHealthRecordLimit] 条。
+  int prune({DateTime? now}) {
+    final at = now ?? _clock();
+    var removed = 0;
+    _records.removeWhere((key, record) {
+      if (record.manualIsolated) {
+        return false;
+      }
+      final updated = record.updatedAt;
+      if (updated == null) {
+        // 从没更新过的空记录没有保留价值（等于占位）。
+        removed += 1;
+        return true;
+      }
+      if (at.difference(updated) > kHealthRecordTtl) {
+        removed += 1;
+        return true;
+      }
+      return false;
+    });
+    if (_records.length > kHealthRecordLimit) {
+      final removable = _records.values
+          .where((r) => !r.manualIsolated)
+          .toList()
+        ..sort((a, b) {
+          final at1 = a.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          final at2 = b.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          return at1.compareTo(at2);
+        });
+      var excess = _records.length - kHealthRecordLimit;
+      for (final record in removable) {
+        if (excess <= 0) {
+          break;
+        }
+        _records.remove(record.siteKey);
+        removed += 1;
+        excess -= 1;
+      }
+    }
+    return removed;
+  }
+
+  /// 时间异常兜底：未来时间戳、缺失的 `unhealthySince` 都要修正成"保守值"，
+  /// 保证时间回拨不会让站点提前恢复。
+  void _sanitizeTimes(DateTime at) {
+    var clamped = 0;
+    final horizon = at.add(const Duration(minutes: 1));
+    for (final record in _records.values) {
+      DateTime? fix(DateTime? value) {
+        if (value == null) {
+          return null;
+        }
+        if (value.isAfter(horizon)) {
+          clamped += 1;
+          return at;
+        }
+        return value;
+      }
+
+      record
+        ..updatedAt = fix(record.updatedAt)
+        ..lastSearchSuccessAt = fix(record.lastSearchSuccessAt)
+        ..lastDetailSuccessAt = fix(record.lastDetailSuccessAt)
+        ..lastEmptyAt = fix(record.lastEmptyAt)
+        ..lastBusyAt = fix(record.lastBusyAt)
+        ..lastNeedsAuthAt = fix(record.lastNeedsAuthAt)
+        ..lastUnknownAt = fix(record.lastUnknownAt)
+        ..lastNetworkErrorAt = fix(record.lastNetworkErrorAt)
+        ..unhealthySince = fix(record.unhealthySince)
+        ..manualIsolatedAt = fix(record.manualIsolatedAt);
+      if (record.state == SourceHealthState.unhealthy &&
+          record.unhealthySince == null) {
+        // 不健康的记录必须有起算点，否则"满 24 h"会立刻成立。
+        record
+          ..unhealthySince = at
+          ..lastChangeReason = 'unhealthy_since_repaired';
+        clamped += 1;
+      }
+    }
+    if (clamped > 0) {
+      _logLine('AGG health restore clock_anomaly clamped=$clamped');
+    }
+  }
+
+  void _applyAuto(
+    SourceHealthRecord record,
+    Map value,
+    DateTime at,
+  ) {
+    record
+      ..state = _stateByName(value['st']?.toString())
+      ..updatedAt = _parseTime(value['up'])
+      ..lastSearchSuccessAt = _parseTime(value['ls'])
+      ..lastDetailSuccessAt = _parseTime(value['ld'])
+      ..lastEmptyAt = _parseTime(value['le'])
+      ..lastBusyAt = _parseTime(value['lb'])
+      ..lastNeedsAuthAt = _parseTime(value['ln'])
+      ..lastUnknownAt = _parseTime(value['lu'])
+      ..lastNetworkErrorAt = _parseTime(value['lne'])
+      ..unhealthySince = _parseTime(value['us'])
+      ..searchVerified = value['sv'] == true
+      ..detailVerified = value['dv'] == true
+      ..legacyVerified = value['lg'] == true
+      ..unknownCount = _readInt(value['uc'])
+      ..networkErrorCount = _readInt(value['nec'])
+      ..detailFailureCount = _readInt(value['df'])
+      ..consecutiveTimeouts = _readInt(value['ct'])
+      ..consecutiveFailures = _readInt(value['cf'])
+      ..consecutiveFaults = _readInt(value['cfa'])
+      ..consecutiveSuccesses = _readInt(value['cs'])
+      ..searchSuccessCount = _readInt(value['soc'])
+      ..detailSuccessCount = _readInt(value['doc'])
+      ..lastChangeReason = value['rs']?.toString() ?? 'restored';
+    final keywords = value['kw'];
+    record.searchHitKeywords
+      ..clear()
+      ..addAll(
+        keywords is List
+            ? keywords
+                  .map((e) => e.toString())
+                  .where((e) => e.isNotEmpty)
+                  .take(kSearchHitKeywordMemory)
+            : const <String>[],
+      );
+    final playbackIndex = _readInt(value['pb']);
+    record.playback = playbackIndex >= 0 && playbackIndex < PlaybackLevel.values.length
+        ? PlaybackLevel.values[playbackIndex]
+        : PlaybackLevel.notTested;
+    // 人工隔离的记录：自动段恢复后状态仍由人工隔离主导（canParticipateAt 里判）。
+    if (record.manualIsolated) {
+      record.lastChangeReason = 'manual_isolated';
+    }
+    // 兜底：恢复出 verified 但没有能力证据的历史记录，降为 candidate。
+    if (record.state == SourceHealthState.verified &&
+        !record.searchVerified &&
+        !record.detailVerified) {
+      record
+        ..legacyVerified = true
+        ..state = SourceHealthState.candidate
+        ..lastChangeReason = 'legacy_verified_needs_detail';
+    }
+    record.updatedAt ??= at;
+  }
+
+  static String? _writeTime(DateTime? value) =>
+      value?.millisecondsSinceEpoch.toString();
+
+  static DateTime? _parseTime(Object? value) {
+    if (value is int) {
+      return DateTime.fromMillisecondsSinceEpoch(value);
+    }
+    if (value is String) {
+      final parsed = int.tryParse(value);
+      if (parsed != null) {
+        return DateTime.fromMillisecondsSinceEpoch(parsed);
+      }
+    }
+    return null;
+  }
+
+  static int _readInt(Object? value) {
+    if (value is int) {
+      return value;
+    }
+    if (value is String) {
+      return int.tryParse(value) ?? 0;
+    }
+    return 0;
+  }
+
+  static SourceHealthState _stateByName(String? name) {
+    for (final state in SourceHealthState.values) {
+      if (state.name == name) {
+        return state;
+      }
+    }
+    return SourceHealthState.candidate;
+  }
+
+  /// 有变化就排队落盘（[kHealthSaveDebounce] 内多次变化只写一次）。
+  void _touch() {
+    if (_persistence == null || _restoring) {
+      return;
+    }
+
+    _saveTimer?.cancel();
+    _saveTimer = Timer(kHealthSaveDebounce, () {
+      unawaited(flush());
+    });
+  }
 
   /// 当前绑定的配置指纹（[bindConfigVersion] 会改写它）。
   String configVersion;
@@ -268,6 +745,10 @@ class SourceHealthStore {
   /// 版本不同 → 所有记录回到 [SourceHealthState.candidate]、计数清零、原因记
   /// `config_changed`；**人工隔离保持原样**。版本相同 → 什么都不做。
   void bindConfigVersion(String version, {DateTime? now}) {
+    // 指纹还没算出来（订阅未解析完）：这不是"配置变了"，不能拿它当降级依据。
+    if (version.isEmpty) {
+      return;
+    }
     if (version == configVersion) {
       return;
     }
@@ -295,6 +776,8 @@ class SourceHealthStore {
         record.state = SourceHealthState.candidate;
       }
     }
+
+    _touch();
   }
 
   /// 旧口径兼容：P2-06-2 的 `verified` 只代表「两次搜索命中」。
@@ -319,6 +802,9 @@ class SourceHealthStore {
         ..lastChangeReason = 'legacy_verified_needs_detail'
         ..updatedAt = at;
       demoted += 1;
+    }
+    if (demoted > 0) {
+      _touch();
     }
     return demoted;
   }
@@ -460,9 +946,11 @@ class SourceHealthStore {
         break;
     }
 
-    return record.state != before || record.lastChangeReason != beforeReason;
+    final changed = record.state != before || record.lastChangeReason != beforeReason;
+    // 计数变化也要落盘（否则重启后连续超时清零，降级判定被架空）。
+    _touch();
+    return changed;
   }
-
   /// 详情回源结果。
   ///
   /// 与搜索能力**分开**记：一次成功就把 [SourceHealthRecord.detailVerified] 置真，
@@ -482,11 +970,13 @@ class SourceHealthStore {
         ..detailSuccessCount += 1
         ..detailVerified = true
         ..lastDetailSuccessAt = at;
+      _touch();
       return true;
     }
     record
       ..detailFailureCount += 1
       ..lastChangeReason = 'detail_failed${vodId == null ? '' : '($vodId)'}';
+    _touch();
     return false;
   }
 
@@ -498,17 +988,28 @@ class SourceHealthStore {
     }
     record
       ..playback = level
-      ..updatedAt = now ?? DateTime.now();
+      ..updatedAt = now ?? _clock();
+    _touch();
     return true;
   }
 
   /// 人工隔离（优先级最高）。自动恢复不会解除它。
-  void isolateManually(String siteKey, String reason, {DateTime? now}) {
+  ///
+  /// [source] 只用于追溯"谁下的手"（当前只有 `operator`），不参与任何判定。
+  void isolateManually(
+    String siteKey,
+    String reason, {
+    DateTime? now,
+    String source = 'operator',
+  }) {
     recordOf(siteKey)
       ..manualIsolated = true
       ..manualReason = reason
+      ..manualIsolatedAt = now ?? _clock()
+      ..manualSource = source
       ..lastChangeReason = 'manual_isolated'
-      ..updatedAt = now ?? DateTime.now();
+      ..updatedAt = now ?? _clock();
+    _touch();
   }
 
   /// 解除人工隔离；站点回到 [SourceHealthState.candidate]，需要重新验证。
@@ -516,12 +1017,15 @@ class SourceHealthStore {
     final record = recordOf(siteKey)
       ..manualIsolated = false
       ..manualReason = null
+      ..manualIsolatedAt = null
+      ..manualSource = null
       ..lastChangeReason = 'manual_released'
-      ..updatedAt = now ?? DateTime.now();
+      ..updatedAt = now ?? _clock();
     if (record.state != SourceHealthState.unhealthy) {
       record.state = SourceHealthState.candidate;
     }
     record.consecutiveSuccesses = 0;
+    _touch();
   }
 
   /// 半开窗口是否已到（只有到点之后才允许试探）。
