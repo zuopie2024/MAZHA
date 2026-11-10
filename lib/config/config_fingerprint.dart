@@ -1,4 +1,4 @@
-/// 订阅配置指纹（SOURCE-P2-06-1）。
+/// 订阅配置指纹（SOURCE-P2-06-1；哈希算法于 P2-06-2 升级为 SHA-256）。
 ///
 /// 解决的问题：旧的 `TvBoxConfig.configVersion` 只哈希 `key|api|searchable`，
 /// 于是 `ext`（网盘 cookie/线路参数）、`type`（源类型）、`quickSearch` 等
@@ -18,11 +18,30 @@
 ///   两者都参与 `version`：内容改了、或用户禁用/启用了站点，旧结果都会失效；
 ///   但日志里能区分是哪一种变化。
 /// - 不掺入 TMDB id、站源 key 之外的任何身份；`vodId` 不在配置层出现。
+///
+/// 算法沿革（SOURCE-P2-06-2）：v1 用 FNV-1a 32 位（8 个十六进制字符、无版本
+/// 前缀）。32 位对"本机几十次配置变更"够用，但对上游可控的 `ext` 文本不具备
+/// 抗碰撞性，且换算法时新旧串之间没有隔离标记。v2 改为 SHA-256 截断 128 bit，
+/// 版本串加 `fp2:` 前缀：旧串与新串永不可能相等，算法升级本身就等价于
+/// "全部旧结果失效"，不需要额外迁移分支，也不会让两种算法混用。
 library;
 
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
+
+/// 指纹算法标记。换算法就换前缀，旧版本串永远不可能等于新版本串。
+///
+/// v1（SOURCE-P2-06-1）是 FNV-1a 32 位、无前缀、8 个十六进制字符；
+/// v2（SOURCE-P2-06-2）是 SHA-256（截断到 128 bit）、前缀 `fp2:`。
+const String kConfigFingerprintPrefix = 'fp2';
+
+/// SHA-256 摘要在版本串里保留的十六进制字符数（32 字符 = 128 bit）。
+///
+/// 128 bit 的生日界约 2^64：即使累积 10^6 份不同配置，
+/// 误判"同一配置"的概率也在 10^-8 量级；再长的串只会让日志难读。
+const int kFingerprintHexLength = 32;
 
 /// 一份配置的两段指纹。
 class ConfigFingerprint {
@@ -47,8 +66,12 @@ class ConfigFingerprint {
   /// 用于 stale 比较的版本串。
   ///
   /// 没有停用站点时退化成单个摘要（保持短小）；有停用时是 `content.enabled`，
-  /// 两段都参与比较。
-  String get version => hasDisabled ? '$content.$enabled' : content;
+  /// 两段都参与比较。前缀 `fp2:` 标明算法版本：旧版本串（无前缀、8 字符）
+  /// 与新串**永不可能相等**，因此升级算法本身就会让旧结果全部失效，
+  /// 不需要额外的迁移逻辑。
+  String get version => hasDisabled
+      ? '$kConfigFingerprintPrefix:$content.$enabled'
+      : '$kConfigFingerprintPrefix:$content';
 
   /// 日志用：只有摘要与计数，没有任何配置原文（`ext` 里的凭据不会出现在这里）。
   String describe() =>
@@ -85,14 +108,14 @@ ConfigFingerprint fingerprintOf(
   TvBoxConfig config, {
   Set<String> disabledSites = const <String>{},
 }) {
-  final shared = _Fnv1a32();
+  final shared = _Sha256Builder();
   _feedShared(shared, config);
 
   final sites = List<TvBoxSite>.of(config.sites)
     ..sort((a, b) => a.key.compareTo(b.key));
 
-  final content = _Fnv1a32()..absorb(shared);
-  final enabled = _Fnv1a32()..absorb(shared);
+  final content = _Sha256Builder()..absorb(shared);
+  final enabled = _Sha256Builder()..absorb(shared);
 
   var enabledCount = 0;
   for (final site in sites) {
@@ -111,7 +134,7 @@ ConfigFingerprint fingerprintOf(
   );
 }
 
-void _feedShared(_Fnv1a32 hash, TvBoxConfig config) {
+void _feedShared(_Sha256Builder hash, TvBoxConfig config) {
   hash.addField('spider', config.spider ?? '');
   final hosts = List<String>.of(config.hosts)..sort();
   hash.addField('hosts', hosts.join('\u0001'));
@@ -213,27 +236,45 @@ String canonicalJson(Object? value) {
   return jsonEncode(value.toString());
 }
 
-/// FNV-1a 32，可增量吸收（避免把含 `ext` 的整串配置物化成一个长字符串）。
-class _Fnv1a32 {
-  static const int _offsetBasis = 0x811c9dc5;
-  static const int _prime = 0x01000193;
+/// SHA-256，可增量吸收（避免把含 `ext` 的整串配置物化成一个长字符串）。
+///
+/// 用 `startChunkedConversion` 逐段喂 UTF-8 字节：`ext` 里的凭据只经过
+/// 哈希器，不落到任何中间字符串或日志。摘要截断到 [kFingerprintHexLength]。
+class _Sha256Builder {
+  _Sha256Builder() {
+    _input = sha256.startChunkedConversion(_sink);
+  }
 
-  int _hash = _offsetBasis;
+  final _DigestSink _sink = _DigestSink();
+  late final ByteConversionSink _input;
+  bool _closed = false;
 
   void addField(String name, String value) {
     addText('$name=$value\u0001');
   }
 
-  void addText(String value) {
-    for (final unit in value.codeUnits) {
-      _hash ^= unit;
-      _hash = (_hash * _prime) & 0xffffffff;
-    }
-  }
+  void addText(String value) => _input.add(utf8.encode(value));
 
   void absorbBytes(String bytes) => addText(bytes);
 
-  void absorb(_Fnv1a32 other) => addText(other.digest);
+  void absorb(_Sha256Builder other) => addText(other.digest);
 
-  String get digest => _hash.toRadixString(16).padLeft(8, '0');
+  String get digest {
+    if (!_closed) {
+      _input.close();
+      _closed = true;
+    }
+    return _sink.hex.substring(0, kFingerprintHexLength);
+  }
+}
+
+/// 收集 `sha256` 的 Digest，并转成小写十六进制。
+class _DigestSink implements Sink<Digest> {
+  String hex = '';
+
+  @override
+  void add(Digest data) => hex = data.toString();
+
+  @override
+  void close() {}
 }

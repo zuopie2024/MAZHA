@@ -204,8 +204,26 @@ void main() {
       final b = fingerprintOf(config(all));
       expect(b.changeKindFrom(a), 'none');
       expect(a.hasDisabled, isFalse);
-      expect(a.version, a.content);
-      expect(a.version.contains('.'), isFalse);
+      expect(a.version, 'fp2:${a.content}');
+      expect(a.version.split('.').length, 1);
+      expect(a.version, isNot('${a.content}.${a.enabled}'));
+    });
+
+    test('算法版本前缀：v2 串带 fp2:、分量 32 位十六进制，v1 串永不相等', () {
+      final a = fingerprintOf(config(all));
+      expect(a.version, startsWith('fp2:'));
+      expect(a.content.length, 32);
+      expect(a.enabled.length, 32);
+      expect(RegExp(r'^[0-9a-f]+$').hasMatch(a.content), isTrue);
+
+      final withDisabled = fingerprintOf(config(all), disabledSites: {'seed'});
+      expect(withDisabled.version, startsWith('fp2:'));
+      expect(withDisabled.version.contains('.'), isTrue);
+
+      // SOURCE-P2-06-1 真实产物（FNV-1a 32、无前缀）必须被判为不同版本。
+      const v1 = '3f2d72b0.c22a73a8';
+      expect(a.version == v1, isFalse);
+      expect(withDisabled.version == v1, isFalse);
     });
   });
 

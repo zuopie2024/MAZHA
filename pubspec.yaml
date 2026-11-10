@@ -28,6 +28,8 @@ dependencies:
   riverpod_annotation: ^4.0.7
 
   dio: ^5.11.1
+  # SOURCE-P2-06-2：配置指纹改用 SHA-256（crypto 已在依赖树中，仅提升为直接依赖）
+  crypto: ^3.0.7
   webview_flutter: ^4.13.0
   html: ^0.15.4
   intl: any
