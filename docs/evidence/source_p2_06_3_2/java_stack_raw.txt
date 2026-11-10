@@ -1,0 +1,309 @@
+﻿--------- beginning of system
+11-10 17:28:44.655  1129  1129 D io_stats: !@   8,0 r 20926219 306822276 w 5070062 78244060 d 912183 72101904 f 74311 386424 iot 3355996 0 th 0 0 0 pt 0 inp 0 0 141674.533
+11-10 17:28:44.656  1129  1129 D io_stats: !@ Read_top(KB): d.process.acore(9815) 44
+11-10 17:28:44.656  1129  1129 D io_stats: !@ Write_top(KB): kworker/u16:3(6514) 16 c.android.sdhms(9595) 4
+--------- beginning of main
+11-10 17:28:44.837 31724 31732 I com.m3catvod: Thread[2,tid=31732,WaitingInMainSignalCatcherLoop,Thread*=0xb4000072b556d6f0,peer=0x1400ed00,"Signal Catcher"]: reacting to signal 3
+11-10 17:28:44.838 31724 31732 I com.m3catvod: 
+11-10 17:28:44.906 13527 13527 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+11-10 17:28:44.909 13527 13527 I AndroidRuntime: Using default boot image
+11-10 17:28:44.909 13527 13527 I AndroidRuntime: Leaving lock profiling enabled
+11-10 17:28:44.910 13527 13527 D AndroidRuntime: addProductProperty not brand or 7
+11-10 17:28:44.911 13527 13527 I app_process: Using CollectorTypeCMC GC.
+11-10 17:28:44.912 13527 13527 E app_process: Error reading named image component header for /system/framework/boot.art, error: Failed to open oat file '/system/framework/arm64/boot-framework.oat' when validating it for image '/system/framework/boot-framework.art': In oat file '/system/framework/boot-framework.oat': dex file checksum 0xb546202e does not match checksum 0x088222af of external dex file '/system/framework/framework.jar!classes4.dex'
+11-10 17:28:44.912 13527 13527 E app_process: Could not create image space with image file '/system/framework/boot.art!/apex/com.android.art/etc/boot-image.prof!/system/etc/boot-image.prof:/system/framework/boot-framework-adservices.art'. Attempting to fall back to imageless running. Error was: Failed to open oat file '/system/framework/arm64/boot-framework.oat' when validating it for image '/system/framework/boot-framework.art': In oat file '/system/framework/boot-framework.oat': dex file checksum 0xb546202e does not match checksum 0x088222af of external dex file '/system/framework/framework.jar!classes4.dex'
+11-10 17:28:44.912 13527 13527 W app_process: Bump pointer space is not aligned to 2048KB. This can lead to longer stop-the-world pauses for compaction
+11-10 17:28:45.086 13527 13527 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+11-10 17:28:45.095 13527 13527 D nativeloader: Load libicu_jni.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+11-10 17:28:45.096 13527 13527 D app_process: u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/8/icu") succeeded. 
+11-10 17:28:45.096 13527 13527 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt75l.dat
+11-10 17:28:45.096 13527 13527 D nativeloader: Load libjavacore.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+11-10 17:28:45.097 13527 13527 D nativeloader: Load libopenjdk.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+11-10 17:28:45.192 13527 13527 E SemDvfsManager_JNI: SemDvfsManager: registerfunction enter
+11-10 17:28:45.192 13527 13527 E SemAffinityControl: SemAffinityControl: registerfunction enter
+11-10 17:28:45.194  1281  1281 I tombstoned: received crash request for pid 31724
+11-10 17:28:45.197 31724 31732 I com.m3catvod: Wrote stack traces to tombstoned
+11-10 17:28:45.198  1281  1281 E tombstoned: Traces for pid 31724 written to: trace_00
+11-10 17:28:45.224 13527 13527 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+11-10 17:28:45.224 13527 13527 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+11-10 17:28:45.241 13527 13527 D AndroidRuntime: Shutting down VM
+11-10 17:28:45.242 13170 13170 I Toast   : show: caller = a.gn.run:20 
+11-10 17:28:45.243 13170 13170 I Toast   : show: isDexDualMode = false
+11-10 17:28:45.243 13170 13170 I Toast   : show: contextDispId = 0 mCustomDisplayId = -1 focusedDisplayId = 0 isActivityContext = false
+11-10 17:28:45.247 13170 13186 W .huskydg.magisk: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/Shell/Shell.apk' with 1 weak references
+11-10 17:28:45.247  3036  3545 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.sendBroadcast:1315 com.android.server.notification.NotificationManagerService$17.enqueueToastForDex:512 com.android.server.notification.NotificationManagerService$17.enqueueTextToastForDex:16 android.app.INotificationManager$Stub.onTransact:4302 android.os.Binder.execTransactInternal:1536 
+11-10 17:28:45.249  1819  1885 I SurfaceFlinger: id=22687 createSurf, flag=84004, WindowToken{f93dbb0 type=2005 android.os.Binder@ea7e2f3}#22687
+11-10 17:28:45.256  1819  1819 I SurfaceFlinger: [WindowToken{f93dbb0 type=2005 android.os.Binder@ea7e2f3}#22687] attach to parent LayerHierarchy{RequestedLayerState{Leaf:18:23#31 parentId=30} 4 children}
+11-10 17:28:45.257  3960  3960 I AppIconSolution: return adaptive icon for io.github.huskydg.magisk, isNight = false
+11-10 17:28:45.261  3960  3960 V ToastPresenter: yOffset = 168
+11-10 17:28:45.261  3960  3960 V ToastPresenter: Text: Thel in android.widget.ToastPresenter@9f9e147
+11-10 17:28:45.261  3960  3960 I WindowManager: WindowManagerGlobal#addView, ty=2005, view=android.widget.LinearLayout{5f2bd74 V.E...... ......I. 0,0-0,0}, caller=android.view.WindowManagerImpl.addView:21 android.widget.ToastPresenter.addToastView:102 android.widget.ToastPresenter.show:147 
+11-10 17:28:45.264  3960  3960 I ViewRootImpl: dVRR is disabled
+11-10 17:28:45.265  1819  1819 I SurfaceFlinger: Layer [WindowToken{f93dbb0 type=2005 android.os.Binder@ea7e2f3}#22687] hidden!! flag(0)
+11-10 17:28:45.265  3960  4256 D NativeCustomFrequencyManager: [NativeCFMS] BpCustomFrequencyManager::BpCustomFrequencyManager()
+11-10 17:28:45.271  1700  1779 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 24987205  [1709 / 5359]    HINT :      list : [TID_LOW_LATENCY / 1] [TID / 4257] [TID / 4258] [TID / 3960] [TID / 4256] 
+11-10 17:28:45.271  3036  4671 D HintManagerService: SystemUI make new AppHintSession but force pause
+11-10 17:28:45.272  1700  1779 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 24987205  [1709 / 5359]    HINT :      list : [TID_LOW_LATENCY / 0] [TID / 4257] [TID / 4258] [TID / 3960] [TID / 4256] 
+11-10 17:28:45.272  3036  3537 D InputTransport: Input channel constructed: 'f0911ae', fd=1375
+11-10 17:28:45.272  3036  3537 D InputTransport: Input channel constructed: 'f0911ae', fd=1410
+11-10 17:28:45.273  3036  3537 D InputTransport: Input channel constructed: 'f0911ae', fd=1412
+11-10 17:28:45.273  1819  1885 I SurfaceFlinger: id=22688 createSurf, flag=84004, f0911ae Toast#22688
+11-10 17:28:45.273  3036  3537 D RestrictionPolicy: isScreenCaptureEnabled : ret=true userId=0
+11-10 17:28:45.274  3036  3537 D InputTransport: Input channel destroyed: 'f0911ae', fd=1412
+11-10 17:28:45.275  3960  3960 D InputTransport: Input channel constructed: 'f0911ae', fd=648
+11-10 17:28:45.276  3960  3960 I InsetsController: onStateChanged: host=Toast, from=android.view.ViewRootImpl.setView:600, state=InsetsState: {mDisplayFrame=Rect(0, 0 - 2160, 1856), mDisplayCutout=DisplayCutout{insets=Rect(0, 0 - 0, 0) waterfall=Insets{left=0, top=0, right=0, bottom=0} boundingRect={Bounds=[Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0)]} cutoutPathParserInfo={CutoutPathParserInfo{displayWidth=0 displayHeight=0 physicalDisplayWidth=0 physicalDisplayHeight=0 density={0.0} cutoutSpec={} rotation={0} scale={0.0} physicalPixelDisplaySizeRatio={0.0}}} sideOverrides=null}, mRoundedCorners=RoundedCorners{[RoundedCorner{position=TopLeft, radius=11, center=Point(11, 11)}, RoundedCorner{position=TopRight, radius=11, center=Point(2149, 11)}, RoundedCorner{position=BottomRight, radius=11, center=Point(2149, 1845)}, RoundedCorner{position=BottomLeft, radius=11, center=Point(11, 1845)}]}  mRoundedCornerFrame=Rect(0, 0 - 0, 0), mPrivacyIndicatorBounds=PrivacyIndicatorBounds {static bounds=Rect(2044, 0 - 2160, 63) rotation=1}, mDisplayShape=DisplayShape{ spec=1406003047 displayWidth=1856 displayHeight=2160 physicalPixelDisplaySizeRatio=1.0 rotation=1 offsetX=0 offsetY=0 scale=1.0}, mSources= { InsetsSource: {977c0001 mType=navigationBars mFrame=[0,1817][2160,1856] mVisible=false mFlags= mSideHint=BOTTOM mBoundingRects=null}, InsetsSource: {977c0004 mType=systemGestures mFrame=[0,0][78,1856] mVisible=true mFlags= mSideHint=LEFT mBoundingRects=null}, InsetsSource: {977c0005 mType=mandatorySystemGestures mFrame=[0,1772][2160,1856] mVisible=true mFlags= mSideHint=BOTTOM mBoundingRects=null}, InsetsSource: {977c0006 mType=tappableElement mFrame=[0,0][0,0] mVisible=true mFlags= mSideHint=NONE mBoundingRects=null}, InsetsSource: {977c0024 mType=systemGestures mFrame=[2082,0][2160,1856] mVisible=true mFlags= mSideHint=RIGHT mBoundingRects=null}, InsetsSource: {bd9a0000 mType=statusBars mFrame=[0,0][2160,63] mVisible=false mFlags= mSideHint=TOP mBoundingRects=null}, InsetsSource: {bd9a0005 mType=mandatorySystemGestures mFrame=[0,0][2160,63] mVisible=true mFlags= mSideHint=TOP mBoundingRects=null}, InsetsSource: {bd9a0006 mType=tappableElement mFrame=[0,0][2160,63] mVisible=true mFlags= mSideHint=TOP mBoundingRects=null}, InsetsSource: {3 mType=ime mFrame=[0,0][0,0] mVisible=false mFlags= mSideHint=NONE mBoundingRects=null}, InsetsSource: {372b0004 mType=systemGestures mFrame=[0,0][0,0] mVisible=false mFlags= mSideHint=NONE mBoundingRects=null}, InsetsSource: {372b0005 mType=mandatorySystemGestures mFrame=[0,0][0,0] mVisible=false mFlags= mSideHint=NONE mBoundingRects=null}, InsetsSource: {372b0006 mType=tappableElement mFrame=[0,0][0,0] mVisible=false mFlags= mSideHint=NONE mBoundingRects=null}, InsetsSource: {372b0024 mType=systemGestures mFrame=[0,0][0,0] mVisible=false mFlags= mSideHint=NONE mBoundingRects=null} }
+11-10 17:28:45.276  3960  3960 I VRI[Toast]@9cc329d: synced displayState. AttachInfo displayState=2
+11-10 17:28:45.278  3960  3960 I VRI[Toast]@9cc329d: setView = android.widget.LinearLayout@5f2bd74 IsHRR=false TM=true
+11-10 17:28:45.280 14842 16360 W Settings: Setting adb_enabled has moved from android.provider.Settings.Secure to android.provider.Settings.Global.
+11-10 17:28:45.281  1819  1819 I SurfaceFlinger: [f0911ae Toast#22688] attach to parent LayerHierarchy{RequestedLayerState{WindowToken{f93dbb0 type=2005 android.os.Binder@ea7e2f3}#22687 parentId=31 z=3} 1 children}
+11-10 17:28:45.282  3960  4256 D HWUI    : HWUI - treat SMPTE_170M as sRGB
+11-10 17:28:45.285  3036  3537 D CoreBackPreview: Window{f0911ae u0 Toast}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@83abd6b, mPriority=0, mIsAnimationCallback=false}
+11-10 17:28:45.285  3036  3545 V WindowManager: Relayout Window{f0911ae u0 Toast}: viewVisibility=0 req=696x116 ty=2005 d0
+11-10 17:28:45.286  1819  1886 I SurfaceFlinger: id=22689 createSurf, flag=44004, Toast$_3960#22689
+11-10 17:28:45.286  3036  3545 D WindowManager: makeSurface duration=1 name=Toast$_3960
+11-10 17:28:45.288  3036  3545 V WindowManager: Relayout hash=f0911ae, pid=3960, syncId=-1: mAttrs={(0,168)(wrapxwrap) gr=BOTTOM CENTER sim={adjust=pan} ty=TOAST fmt=TRANSLUCENT wanim=0x1030004 receive insets ignoring z-order
+11-10 17:28:45.288  3036  3545 V WindowManager:   fl=1000098
+11-10 17:28:45.288  3036  3545 V WindowManager:   pfl=30000000
+11-10 17:28:45.288  3036  3545 V WindowManager:   bhv=1
+11-10 17:28:45.288  3036  3545 V WindowManager:   fitTypes=20f
+11-10 17:28:45.288  3036  3545 V WindowManager:   fitIgnoreVis
+11-10 17:28:45.288  3036  3545 V WindowManager:   frameRateBoostOnTouch=true
+11-10 17:28:45.288  3036  3545 V WindowManager:   dvrrWindowFrameRateHint=true naviIconColor=0}
+11-10 17:28:45.289  3960  3960 I BufferQueueProducer: [](id:f780000032d,api:0,p:-1,c:3960) setDequeueTimeout:2077252342
+11-10 17:28:45.290  1819  1819 I SurfaceFlinger: Layer [f0911ae Toast#22688] hidden!! flag(0)
+11-10 17:28:45.290  1819  1819 I SurfaceFlinger: [Toast$_3960#22689] attach to parent LayerHierarchy{RequestedLayerState{f0911ae Toast#22688 parentId=22687} 1 children}
+11-10 17:28:45.290  3960  3960 I BLASTBufferQueue_Java: new BLASTBufferQueue, mName= VRI[Toast]@9cc329d mNativeObject= 0xb400007205686d90 sc.mNativeObject= 0xb40000712560b5d0 caller= android.view.ViewRootImpl.updateBlastSurfaceIfNeeded:71 android.view.ViewRootImpl.relayoutWindow:1201 android.view.ViewRootImpl.performTraversals:1329 android.view.ViewRootImpl.doTraversal:31 android.view.ViewRootImpl$TraversalRunnable.run:2 android.view.Choreographer$CallbackRecord.run:20 android.view.Choreographer$CallbackRecord.run:24 android.view.Choreographer.doCallbacks:114 android.view.Choreographer.doFrame:526 android.view.Choreographer$FrameDisplayEventReceiver.run:15 
+11-10 17:28:45.290  3960  3960 I BLASTBufferQueue_Java: update, w= 696 h= 116 mName = VRI[Toast]@9cc329d mNativeObject= 0xb400007205686d90 sc.mNativeObject= 0xb40000712560b5d0 format= -3 caller= android.graphics.BLASTBufferQueue.<init>:88 android.view.ViewRootImpl.updateBlastSurfaceIfNeeded:71 android.view.ViewRootImpl.relayoutWindow:1201 android.view.ViewRootImpl.performTraversals:1329 android.view.ViewRootImpl.doTraversal:31 android.view.ViewRootImpl$TraversalRunnable.run:2 
+11-10 17:28:45.291  3960  3960 W libc    : Access denied finding property "vendor.gpp.create_frc_extension"
+11-10 17:28:45.292  3960  3960 I VRI[Toast]@9cc329d: Relayout returned: old=(0,63,2160,1817) new=(732,1533,1428,1649) relayoutAsync=false req=(696,116)0 dur=5 res=0x3 s={true 0xb4000072256dd900} ch=true seqId=0
+11-10 17:28:45.293  3960  3960 I VRI[Toast]@9cc329d: performConfigurationChange setNightDimText nightDimLevel=0
+11-10 17:28:45.294  3960  3960 D VRI[Toast]@9cc329d: mThreadedRenderer.initialize() mSurface={isValid=true 0xb4000072256dd900} hwInitialized=true
+11-10 17:28:45.295  3960  3960 D VRI[Toast]@9cc329d: reportNextDraw android.view.ViewRootImpl.performTraversals:4642 android.view.ViewRootImpl.doTraversal:31 android.view.ViewRootImpl$TraversalRunnable.run:2 android.view.Choreographer$CallbackRecord.run:20 android.view.Choreographer$CallbackRecord.run:24 
+11-10 17:28:45.295  3960  3960 D VRI[Toast]@9cc329d: Setup new sync=wmsSync-VRI[Toast]@9cc329d#70
+11-10 17:28:45.296  3960  3960 I VRI[Toast]@9cc329d: Creating new active sync group VRI[Toast]@9cc329d#71
+11-10 17:28:45.296  3960  3960 D VRI[Toast]@9cc329d: registerCallbacksForSync syncBuffer=false
+11-10 17:28:45.299  3960  4258 D VRI[Toast]@9cc329d: Received frameDrawingCallback syncResult=0 frameNum=1.
+11-10 17:28:45.299  3960  4256 W qdgralloc: getInterlacedFlag: getMetaData returned 3, defaulting to interlaced_flag = 0
+11-10 17:28:45.300  3960  4258 I VRI[Toast]@9cc329d: mWNT: t=0xb4000071157df5d0 mBlastBufferQueue=0xb400007205686d90 fn= 1 HdrRenderState mRenderHdrSdrRatio=1.0 caller= android.view.ViewRootImpl$11.onFrameDraw:62 android.view.ThreadedRenderer$1.onFrameDraw:22 <bottom of call stack> 
+11-10 17:28:45.300  3960  4258 I VRI[Toast]@9cc329d: Setting up sync and frameCommitCallback
+11-10 17:28:45.301  3960  4256 I BLASTBufferQueue: [VRI[Toast]@9cc329d#797](f:0,a:0,s:0) onFrameAvailable the first frame is available
+11-10 17:28:45.301  3960  4256 I SurfaceComposerClient: apply transaction with the first frame. layerId: 22689, bufferData(ID: 17008070551135, frameNumber: 1)
+11-10 17:28:45.302  1819  1886 I SurfaceFlinger: [Toast$_3960#22689] setTransactionState with the first frame. bufferData(ID: 17008070551135, frameNumber: 1)
+11-10 17:28:45.302  3960  4256 I VRI[Toast]@9cc329d: Received frameCommittedCallback lastAttemptedDrawFrameNum=1 didProduceBuffer=true
+11-10 17:28:45.303  3960  4256 D HWUI    : CFMS:: SetUp Pid : 3960    Tid : 4256
+11-10 17:28:45.303  3960  3960 D VRI[Toast]@9cc329d: reportDrawFinished seqId=0
+11-10 17:28:45.304  3036  3545 D WindowManager: finishDrawingWindow: Window{f0911ae u0 Toast} mDrawState=DRAW_PENDING seqId=0
+11-10 17:28:45.305  3036  3420 I WindowManager: Reparenting to leash, surface=Surface(name=f0911ae Toast)/@0x27b70c8, syncState=0, syncCommitDepth=0, leashParent=Surface(name=WindowToken{f93dbb0 type=2005 android.os.Binder@ea7e2f3})/@0xd9c2561
+11-10 17:28:45.306  1819  1886 I SurfaceFlinger: id=22690 createSurf, flag=24004, Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22690
+11-10 17:28:45.306  3036  3420 D WindowManager: makeSurface duration=0 leash=Surface(name=Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation)/@0x8e5a886
+11-10 17:28:45.306  1819  1819 I SurfaceFlinger: [Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22690] attach to parent LayerHierarchy{RequestedLayerState{WindowToken{f93dbb0 type=2005 android.os.Binder@ea7e2f3}#22687 parentId=31 z=3} 2 children}
+11-10 17:28:45.307  3036  3420 V WindowManager: performShowLocked: mDrawState=HAS_DRAWN in Window{f0911ae u0 Toast}
+11-10 17:28:45.307  3036  3420 D PowerManagerService: [api] acquire WakeLock SCREEN_BRIGHT_WAKE_LOCK           'WindowManager/displayId:0' ON_AFTER_RELEASE (uid=1000 pid=3036 ws=WorkSource{10044 com.android.systemui} displayId=0 lock=92d8bbe)
+11-10 17:28:45.316  3036  3421 D PowerManagerService: [api] setPowerBoost(L) boost:0, durationMs:0, caller (uid: 1000 pid: 3036) <- m() in com.android.server.display.DisplayManagerService$BinderService$$ExternalSyntheticOutline0:0
+11-10 17:28:45.323  1819  1819 I SurfaceFlinger: Layer [Toast$_3960#22689] hidden!! flag(0)
+11-10 17:28:45.323  1819  1819 I SurfaceFlinger: Layer [Surface(name=f0911ae Toast)/@0x27b70[...]tion-leash of window_animation#22690] hidden!! flag(0)
+11-10 17:28:45.323  1819  1819 E SurfaceFlinger: alpha changed 1.000 -> 0.000 - Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22690
+11-10 17:28:45.323  1819  1819 E SurfaceFlinger: alpha changed 0.000 -> 0.000 - Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22690
+11-10 17:28:45.323  1819  1819 I SurfaceFlinger: [LayerHierarchy{RequestedLayerState{f0911ae Toast#22688 parentId=22690} 1 children}] reparent to LayerHierarchy{RequestedLayerState{Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22690 parentId=22687} 1 children}
+11-10 17:28:45.331  1819  1819 E SurfaceFlinger: alpha changed 0.000 -> 0.032 - Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22690
+11-10 17:28:45.334  1819  1819 D SurfaceFlinger: Display 4630946165277524611 HWC layers:
+11-10 17:28:45.334  1819  1819 D SurfaceFlinger:        DEVICE |   0xb400007c4d6606a0 | 0002 | RGBA_8888    |    0.0    0.0 2160.0 1856.0 |    0    0 2160 1856 | SurfaceView[com.m3catvod/com.m3catvod.MainActivity]@0(BLAST)#22478 (135471)
+11-10 17:28:45.334  1819  1819 D SurfaceFlinger:        DEVICE |   0xb400007c4d6c7c60 | 0001 | RGBA_8888    |    0.0    0.0 2160.0 1856.0 |    0    0 2160 1856 | com.m3catvod/com.m3catvod.MainActivity$_31724#22472 (191)
+11-10 17:28:45.334  1819  1819 D SurfaceFlinger:        DEVICE |   0xb400007c4d6427f0 | 0001 | RGBA_8888    |    0.0    0.0  696.0  116.0 |  732 1533 1428 1649 | Toast$_3960#22689 (1)
+11-10 17:28:45.334  1819  1819 D SurfaceFlinger:        DEVICE |   0xb400007c4d660610 | 0001 | RGBA_8888    |    0.0    0.0    1.0    1.0 |    0 1855    1 1856 | $_11361#20057 (14)
+11-10 17:28:45.334  1819  1819 D SurfaceFlinger: 
+11-10 17:28:45.537  1685  4942 I vendor.qti.bluetooth@1.1-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
+11-10 17:28:45.538  1685  4942 D vendor.qti.bluetooth@1.1-ibs_handler: SerialClockVote: vote for UART CLK ON
+11-10 17:28:45.538  1685  4942 D vendor.qti.bluetooth@1.1-wake_lock: Acquire wakelock is acquired 
+11-10 17:28:45.538  1685  4942 I vendor.qti.bluetooth@1.1-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
+11-10 17:28:45.549  4334  4949 I BtGatt.ScanHelper: onScanResult to scannerId: 3- eventType=0x1b, addressType=1, address=XX:XX:XX:XX:6E:B6, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-54, periodicAdvInt=0x0
+11-10 17:28:45.585  1685  4942 I vendor.qti.bluetooth@1.1-ibs_handler: ProcessIbsCmd: Received IBS_SLEEP_IND: 0xFE
+11-10 17:28:45.585  1685  4942 D vendor.qti.bluetooth@1.1-ibs_handler: SerialClockVote: vote for UART CLK OFF
+11-10 17:28:45.720  1690  1034 I sensors-hal: handle_sns_std_sensor_event:409, [SSC_LIGHT] P: 76(76),c:0,b:87,m:2,cl:0,l:76,s:25,l0:544,l1:64,s0:222,s1:0,acl:1,opr:0.06,f(r):100,u(bl):100,if:0,wi:0,si:0,po:0(N:0)
+11-10 17:28:45.722  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bac went down
+11-10 17:28:45.722  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bac went down
+11-10 17:28:45.725  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bad went down
+11-10 17:28:45.725  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bad went down
+11-10 17:28:45.727  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bae went down
+11-10 17:28:45.727  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bae went down
+11-10 17:28:45.728  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4baf went down
+11-10 17:28:45.729  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4baf went down
+11-10 17:28:45.735  1685  4441 D vendor.qti.bluetooth@1.1-wake_lock: Release wakelock is released 
+11-10 17:28:45.795  3036  3419 W AccessibilityWindowsPopulator: Windows change within in 2 frames continuously over 500 ms and notify windows changed immediately
+11-10 17:28:45.817  3036  3420 I WindowManager: Reparenting to original parent: Surface(name=WindowToken{f93dbb0 type=2005 android.os.Binder@ea7e2f3})/@0xd9c2561, destroy=true, syncState=0, syncCommitDepth=0, surface=Surface(name=f0911ae Toast)/@0x27b70c8
+11-10 17:28:45.831  1819  1819 I SurfaceFlinger: [LayerHierarchy{RequestedLayerState{f0911ae Toast#22688 parentId=22687} 1 children}] reparent to LayerHierarchy{RequestedLayerState{WindowToken{f93dbb0 type=2005 android.os.Binder@ea7e2f3}#22687 parentId=31 z=3} 2 children}
+11-10 17:28:45.831  1819  1819 I SurfaceFlinger: [LayerHierarchy{RequestedLayerState{Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22690} no children}] reparent to OffscreenRoot
+11-10 17:28:45.831  1819  1819 I SurfaceFlinger: [LayerHierarchy{RequestedLayerState{Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22690} no children}] RelativeParent to null
+11-10 17:28:45.832  1819  1819 I SurfaceFlinger: id=22690 Removed Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22690 (182)
+11-10 17:28:45.836 22388 22414 V CpEventLog(u150): cp_state: [                 contacts = {contacts=0, raw_contacts=0, data=0, account={secphone(1)=0}, trash=0, trash_acc={}, trash_sync=0, database=contacts2.db} ]
+11-10 17:28:45.836 22388 22414 V CpEventLog(u150): cp_state: [               aggregated = {} ]
+11-10 17:28:45.836 22388 22414 V CpEventLog(u150): cp_state: [                  request = {} ]
+11-10 17:28:45.836 22388 22414 V CpEventLog(u150): cp_state: [                    calls = {types={}, database=calllog.db} ]
+11-10 17:28:45.836 22388 22414 V CpEventLog(u150): cp_state: [                  profile = {contacts=0, raw_contacts=0, data=0, account={secphone(1)=0}, trash=0, trash_acc={}, trash_sync=0, database=profile.db} ]
+11-10 17:28:45.836 22388 22414 V CpEventLog(u150): cp_state: [               sa_profile = {contacts=0, raw_contacts=0, data=0, account={secphone(1)=0}, trash=0, trash_acc={}, trash_sync=0, database=profile_sa.db} ]
+11-10 17:28:45.836 22388 22414 V CpEventLog(u150): cp_state: [                      etc = {binders=0, country_iso=CN, version=15.4.34, db_version=1901, csc=CHC/CHNOPEN, sec_enabled=false, is_roaming=false} ]
+11-10 17:28:45.836 22388 22414 V CpEventLog(u150): cp_state: ------------------------------------------------------------------------------
+11-10 17:28:45.840  1819  1819 I SurfaceFlinger: destroyed Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22690
+11-10 17:28:45.840  1819  1819 I Layer   : id=22690 Destroyed Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22690
+11-10 17:28:46.144  3036  3423 E Watchdog: !@Sync: 4720 heap(MB): 142 / 174 native(MB): 91 FD: 1450 WaitTime: 0 ms GCcnt: 0 FullGC: 0 [2026-11-10 17:28:46.073] softdog disabled
+11-10 17:28:46.294  3036  5166 D FreecessController: com.eg.android.AlipayGphone(10381) is important[31]
+11-10 17:28:46.467  1690 31853 I sensors-hal: handle_sns_client_event:422, [0][70044] gyro_sample_cal(cal_available:1)(3) [-0.000, 0.000,-0.000] bias[-0.001,-0.002,-0.002] 155461008285408
+11-10 17:28:46.514  1690 31850 I sensors-hal: handle_sns_client_event:375, [0][69898] accel_sample [ 0.504,  0.046,  9.805] 155461056174575
+11-10 17:28:46.657  1129  1129 D io_stats: !@   8,0 r 20926359 306825296 w 5070141 78244540 d 912191 72102160 f 74313 386439 iot 3356108 0 th 0 0 0 pt 0 inp 0 0 141676.534
+11-10 17:28:46.822  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bb0 went down
+11-10 17:28:46.822  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bb0 went down
+11-10 17:28:46.824  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bb1 went down
+11-10 17:28:46.824  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bb1 went down
+11-10 17:28:46.826  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bb2 went down
+11-10 17:28:46.826  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bb2 went down
+11-10 17:28:46.828  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bb3 went down
+11-10 17:28:46.828  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bb3 went down
+11-10 17:28:47.153  3036  5166 I NSLocationMonitor: getGPSUsingApps() called
+11-10 17:28:47.154  5156  5190 I NSLocationManager_FLP: getGPSUsingApps, No change
+11-10 17:28:47.170  3036  5166 D FreecessController: com.free.vpn.super.hotspot.open(state: Initial -> Frozen, Reason: Bg-refreeze)
+11-10 17:28:47.170  3036  5166 I FreecessController: com.free.vpn.super.hotspot.open has important fgs type according Google fg Api , skip to freeze it. 
+11-10 17:28:47.171  3036  5166 D FreecessController: com.free.vpn.super.hotspot.open(10399) is important[fg-service]
+11-10 17:28:47.171  3036  5166 D FreecessController: com.free.vpn.super.hotspot.open has important Fg-service , skip to freeze
+11-10 17:28:47.246  1685  4942 I vendor.qti.bluetooth@1.1-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
+11-10 17:28:47.246  1685  4942 D vendor.qti.bluetooth@1.1-ibs_handler: SerialClockVote: vote for UART CLK ON
+11-10 17:28:47.247  1685  4942 D vendor.qti.bluetooth@1.1-wake_lock: Acquire wakelock is acquired 
+11-10 17:28:47.247  1685  4942 I vendor.qti.bluetooth@1.1-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
+11-10 17:28:47.257  4334  4949 I BtGatt.ScanHelper: onScanResult to scannerId: 3- eventType=0x1b, addressType=1, address=XX:XX:XX:XX:6E:B6, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-55, periodicAdvInt=0x0
+11-10 17:28:47.294  1685  4942 I vendor.qti.bluetooth@1.1-ibs_handler: ProcessIbsCmd: Received IBS_SLEEP_IND: 0xFE
+11-10 17:28:47.295  1685  4942 D vendor.qti.bluetooth@1.1-ibs_handler: SerialClockVote: vote for UART CLK OFF
+11-10 17:28:47.390  1685  4942 I vendor.qti.bluetooth@1.1-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
+11-10 17:28:47.390  1685  4942 D vendor.qti.bluetooth@1.1-ibs_handler: SerialClockVote: vote for UART CLK ON
+11-10 17:28:47.390  1685  4942 I vendor.qti.bluetooth@1.1-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
+11-10 17:28:47.394  4334  4949 I BtGatt.ScanHelper: onScanResult to scannerId: 3- eventType=0x1b, addressType=1, address=XX:XX:XX:XX:6E:B6, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-55, periodicAdvInt=0x0
+11-10 17:28:47.431  1685  4942 I vendor.qti.bluetooth@1.1-ibs_handler: ProcessIbsCmd: Received IBS_SLEEP_IND: 0xFE
+11-10 17:28:47.431  1685  4942 D vendor.qti.bluetooth@1.1-ibs_handler: SerialClockVote: vote for UART CLK OFF
+11-10 17:28:47.582  1685  4441 D vendor.qti.bluetooth@1.1-wake_lock: Release wakelock is released 
+11-10 17:28:47.585  3960  3960 I WindowManager: WindowManagerGlobal#removeView, ty=2005, view=android.widget.LinearLayout{5f2bd74 V.E...... ........ 0,0-696,116}, caller=android.view.WindowManagerGlobal.removeView:22 android.view.WindowManagerImpl.removeViewImmediate:3 android.widget.ToastPresenter.hide:32 
+11-10 17:28:47.586  3960  3960 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$ExternalSyntheticLambda15@383ce0
+11-10 17:28:47.587  3036  4671 D CoreBackPreview: Window{f0911ae u0 Toast}: Setting back callback null
+11-10 17:28:47.593  3960  3960 I VRI[Toast]@9cc329d: dispatchDetachedFromWindow
+11-10 17:28:47.595  3036  3545 D InputTransport: Input channel destroyed: 'f0911ae', fd=1375
+11-10 17:28:47.595  3036  3545 W InputManager-JNI: Input channel object 'f0911ae Toast (client)' was disposed without first being removed with the input manager!
+11-10 17:28:47.596  3036  3545 D InputTransport: Input channel destroyed: 'f0911ae', fd=1410
+11-10 17:28:47.596  3036  3545 V WindowManager: Remove Window{f0911ae u0 Toast}: mSurfaceController=Surface(name=Toast$_3960)/@0x68b1f99 mAnimatingExit=false mRemoveOnExit=false mHasSurface=true surfaceShowing=true animating=false app-animation=false mDisplayFrozen=false callers=com.android.server.wm.Session.remove:15 android.view.IWindowSession$Stub.onTransact:2278 com.android.server.wm.Session.onTransact:0 android.os.Binder.execTransactInternal:1541 android.os.Binder.execTransact:1480 <bottom of call stack> 
+11-10 17:28:47.596  3036  3545 I WindowManager: Reparenting to leash, surface=Surface(name=f0911ae Toast)/@0x27b70c8, syncState=0, syncCommitDepth=0, leashParent=Surface(name=WindowToken{f93dbb0 type=2005 android.os.Binder@ea7e2f3})/@0xd9c2561
+11-10 17:28:47.597  1819  3933 I SurfaceFlinger: id=22691 createSurf, flag=24000, Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22691
+11-10 17:28:47.598  1819  1819 I SurfaceFlinger: [Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22691] attach to parent LayerHierarchy{RequestedLayerState{WindowToken{f93dbb0 type=2005 android.os.Binder@ea7e2f3}#22687 parentId=31 z=3} 2 children}
+11-10 17:28:47.598  3036  3545 D WindowManager: makeSurface duration=1 leash=Surface(name=Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation)/@0x633425e
+11-10 17:28:47.602  3960  3960 D InputTransport: Input channel destroyed: 'f0911ae', fd=648
+11-10 17:28:47.603  3036  4671 W NotificationService: Toast already killed. pkg=io.github.huskydg.magisk token=android.os.BinderProxy@4c0163f
+11-10 17:28:47.614  1819  1819 I SurfaceFlinger: [LayerHierarchy{RequestedLayerState{f0911ae Toast#22688 parentId=22691} 1 children}] reparent to LayerHierarchy{RequestedLayerState{Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22691 parentId=22687} 1 children}
+11-10 17:28:47.896 12678 12678 I wpa_supplicant: Heartbeat 410
+11-10 17:28:47.909  4064 12694 D TcpSocketTracker/112: data stall suspected, uids: {1000, 10124, 10240, 10242, 10284, 10325, 10368, 10381, 10495, 15010124}
+11-10 17:28:47.910  4064 12694 D NetworkMonitor/112: isDataStall: result=2, tcp packets received=0, latest tcp fail rate=93, consecutive dns timeout count=0
+11-10 17:28:47.911  4064 12694 D NetworkMonitor/112: Suspecting data stall, reevaluate
+11-10 17:28:47.911  3036  4671 D ConnectivityService: Data stall detected with methods: 2
+11-10 17:28:47.927  3036  3874 D NetdEventListenerService: DNS Requested by 112, 1073(com.google.android.networkstack,...), SUCCESS, 0ms
+11-10 17:28:47.935  3036  3874 D NetdEventListenerService: DNS Requested by 112, 1073(com.google.android.networkstack,...), SUCCESS, 12ms
+11-10 17:28:47.937  4064 13550 D NetworkMonitor/112: PROBE_DNS connectivitycheck.gstatic.cn 23ms OK 114.250.68.43
+11-10 17:28:47.946  3036  3874 D NetdEventListenerService: DNS Requested by 112, 1073(com.google.android.networkstack,...), SUCCESS, 17ms
+11-10 17:28:47.946  3036  3874 D NetdEventListenerService: DNS Requested by 112, 1073(com.google.android.networkstack,...), SUCCESS, 17ms
+11-10 17:28:47.946  3036  3874 D NetdEventListenerService: DNS Requested by 112, 1073(com.google.android.networkstack,...), SUCCESS, 20ms
+11-10 17:28:47.947  3036  3874 D NetdEventListenerService: DNS Requested by 112, 1073(com.google.android.networkstack,...), SUCCESS, 20ms
+11-10 17:28:47.947  3036  3874 D NetdEventListenerService: DNS Requested by 112, 1073(com.google.android.networkstack,...), SUCCESS, 2ms
+11-10 17:28:47.959  4064 13549 D NetworkMonitor/112: PROBE_DNS connectivity.samsung.com.cn 45ms OK 27.222.20.126,119.167.168.66,119.167.168.113,27.222.20.109,119.167.168.64,119.167.168.67
+11-10 17:28:47.965  3036  3874 D NetdEventListenerService: DNS Requested by 112, 1073(com.google.android.networkstack,...), SUCCESS, 2ms
+11-10 17:28:47.971  4064 13551 D NetworkMonitor/112: PROBE_DNS connectivity.samsung.com.cn 57ms OK 2408:8719:3000:10:3::4d,2408:8719:3600:9:3::1c,2408:8719:3600:9:3::1b,2408:8719:3000:10:3::20,27.222.20.109,119.167.168.64,119.167.168.67,27.222.20.126,119.167.168.66,119.167.168.113
+11-10 17:28:48.004  4064 13549 D NetworkMonitor/112: PROBE_HTTP http://connectivity.samsung.com.cn/generate_204 time=44ms ret=204 request={Connection=[close], User-Agent=[Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.32 Safari/537.36]} headers={null=[HTTP/1.1 204 No Content], Connection=[close], Date=[Tue, 10 Nov 2026 09:28:48 GMT], EagleId=[77a7a81317943029281957872e], Timing-Allow-Origin=[*], Via=[ens-cache13.cn8618[,0]], X-Android-Received-Millis=[1794302928003], X-Android-Response-Source=[NETWORK 204], X-Android-Selected-Protocol=[http/1.1], X-Android-Sent-Millis=[1794302927984]}
+11-10 17:28:48.025  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bb4 went down
+11-10 17:28:48.025  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bb4 went down
+11-10 17:28:48.027  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bb5 went down
+11-10 17:28:48.027  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bb5 went down
+11-10 17:28:48.028  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bb6 went down
+11-10 17:28:48.028  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bb6 went down
+11-10 17:28:48.031  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bb7 went down
+11-10 17:28:48.032  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bb7 went down
+11-10 17:28:48.064  4064 13551 D NetworkMonitor/112: PROBE_HTTPS https://connectivity.samsung.com.cn/generate_204 time=91ms ret=204 request={Connection=[close], User-Agent=[Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.32 Safari/537.36]} headers={null=[HTTP/1.1 204 No Content], Connection=[close], Date=[Tue, 10 Nov 2026 09:28:48 GMT], EagleId=[1bde141017943029282471137e], Timing-Allow-Origin=[*], Via=[ens-cache14.cn6725[,0]], X-Android-Received-Millis=[1794302928062], X-Android-Response-Source=[NETWORK 204], X-Android-Selected-Protocol=[http/1.1], X-Android-Sent-Millis=[1794302928020]}
+11-10 17:28:48.066  4064 13548 D NetworkMonitor/112: isCaptivePortal: isSuccessful()=true isPortal()=false RedirectUrl=null isPartialConnectivity()=false Time=155ms
+11-10 17:28:48.076  3036  3713 D ConnectivityService: [112 CELLULAR] validation passed
+11-10 17:28:48.080  3036  3419 W AccessibilityWindowsPopulator: Windows change within in 2 frames continuously over 500 ms and notify windows changed immediately
+11-10 17:28:48.083  4064 13550 D NetworkMonitor/112: PROBE_HTTPS https://connectivitycheck.gstatic.cn/generate_204 Probe failed with exception java.io.InterruptedIOException: thread interrupted
+11-10 17:28:48.107  3036  3420 I WindowManager: Reparenting to original parent: Surface(name=WindowToken{f93dbb0 type=2005 android.os.Binder@ea7e2f3})/@0xd9c2561, destroy=true, syncState=0, syncCommitDepth=0, surface=Surface(name=f0911ae Toast)/@0x27b70c8
+11-10 17:28:48.114  1819  1819 E SurfaceFlinger: alpha changed 0.032 -> 0.000 - Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22691
+11-10 17:28:48.115  3036  3420 I WindowManager: Destroying surface Surface(name=Toast$_3960)/@0x68b1f99 called by com.android.server.wm.WindowStateAnimator.destroySurface:10 com.android.server.wm.WindowStateAnimator.destroySurfaceLocked:53 com.android.server.wm.WindowState.removeImmediately:42 com.android.server.wm.WindowState.handleCompleteDeferredRemoval:15 com.android.server.wm.WindowContainer.handleCompleteDeferredRemoval:20 com.android.server.wm.WindowContainer.handleCompleteDeferredRemoval:20 com.android.server.wm.WindowContainer.handleCompleteDeferredRemoval:20 com.android.server.wm.WindowContainer.handleCompleteDeferredRemoval:20 
+11-10 17:28:48.118  1819  1819 D SurfaceFlinger: Display 4630946165277524611 HWC layers:
+11-10 17:28:48.118  1819  1819 D SurfaceFlinger:        DEVICE |   0xb400007c4d6608e0 | 0002 | RGBA_8888    |    0.0    0.0 2160.0 1856.0 |    0    0 2160 1856 | SurfaceView[com.m3catvod/com.m3catvod.MainActivity]@0(BLAST)#22478 (135805)
+11-10 17:28:48.118  1819  1819 D SurfaceFlinger:        DEVICE |   0xb400007c4d6c7c60 | 0001 | RGBA_8888    |    0.0    0.0 2160.0 1856.0 |    0    0 2160 1856 | com.m3catvod/com.m3catvod.MainActivity$_31724#22472 (191)
+11-10 17:28:48.118  1819  1819 D SurfaceFlinger:        DEVICE |   0xb400007c4d660610 | 0001 | RGBA_8888    |    0.0    0.0    1.0    1.0 |    0 1855    1 1856 | $_11361#20057 (14)
+11-10 17:28:48.118  1819  1819 D SurfaceFlinger: 
+11-10 17:28:48.119  3036  3420 D PowerManagerService: [api] release WakeLock SCREEN_BRIGHT_WAKE_LOCK           'WindowManager/displayId:0' ON_AFTER_RELEASE ACQ=-2s811ms (uid=1000 pid=3036 ws=WorkSource{10044 com.android.systemui} displayId=0 lock=92d8bbe)
+11-10 17:28:48.119  3036  3420 D EdgeLightingManager: hideForWakeLock packageName=android
+11-10 17:28:48.119  3036  3420 D EdgeLightingManager: hideForWakeLock is no more used
+11-10 17:28:48.119  3036  3420 D PowerManagerService: [api] applyWakeLockFlagsOnReleaseLocked : userActivityNoUpdateLocked is called : SCREEN_BRIGHT_WAKE_LOCK           'WindowManager/displayId:0' ON_AFTER_RELEASE DISABLED (uid=1000 pid=3036 ws=WorkSource{10044 com.android.systemui} displayId=0 lock=92d8bbe)
+11-10 17:28:48.123  1819  1819 I SurfaceFlinger: Layer [Toast$_3960#22689] hidden!! flag(1)
+11-10 17:28:48.123  1819  1819 I SurfaceFlinger: [LayerHierarchy{RequestedLayerState{f0911ae Toast#22688} 1 children}] reparent to OffscreenRoot
+11-10 17:28:48.123  1819  1819 I SurfaceFlinger: [LayerHierarchy{RequestedLayerState{f0911ae Toast#22688} 1 children}] RelativeParent to null
+11-10 17:28:48.123  1819  1819 I SurfaceFlinger: [LayerHierarchy{RequestedLayerState{Toast$_3960#22689} no children}] reparent to OffscreenRoot
+11-10 17:28:48.123  1819  1819 I SurfaceFlinger: [LayerHierarchy{RequestedLayerState{Toast$_3960#22689} no children}] RelativeParent to null
+11-10 17:28:48.123  1819  1819 I SurfaceFlinger: [LayerHierarchy{RequestedLayerState{Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22691} no children}] reparent to OffscreenRoot
+11-10 17:28:48.123  1819  1819 I SurfaceFlinger: [LayerHierarchy{RequestedLayerState{Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22691} no children}] RelativeParent to null
+11-10 17:28:48.123  1819  1819 I SurfaceFlinger: id=22689 Removed Toast$_3960#22689 (182)
+11-10 17:28:48.123  1819  1819 I SurfaceFlinger: id=22691 Removed Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22691 (182)
+11-10 17:28:48.123  1819  1819 I SurfaceFlinger: id=22688 Removed f0911ae Toast#22688 (182)
+11-10 17:28:48.127  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bb8 went down
+11-10 17:28:48.127  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bb8 went down
+11-10 17:28:48.128  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bb9 went down
+11-10 17:28:48.128  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bb9 went down
+11-10 17:28:48.129  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bba went down
+11-10 17:28:48.129  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bba went down
+11-10 17:28:48.131  1819  1819 I SurfaceFlinger: destroyed f0911ae Toast#22688
+11-10 17:28:48.131  1819  1819 I SurfaceFlinger: destroyed Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22691
+11-10 17:28:48.131  1819  1819 I SurfaceFlinger: destroyed Toast$_3960#22689
+11-10 17:28:48.131  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bbc went down
+11-10 17:28:48.131  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bbc went down
+11-10 17:28:48.131  1819  1819 I Layer   : id=22688 Destroyed f0911ae Toast#22688
+11-10 17:28:48.131  1819  1819 I Layer   : id=22689 Destroyed Toast$_3960#22689
+11-10 17:28:48.132  1819  1819 I Layer   : id=22691 Destroyed Surface(name=f0911ae Toast)/@0x27b70c8 - animation-leash of window_animation#22691
+11-10 17:28:48.133  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bbd went down
+11-10 17:28:48.133  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bbd went down
+11-10 17:28:48.135  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bbe went down
+11-10 17:28:48.135  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bbe went down
+11-10 17:28:48.186 13584 13584 I vendor.samsung.hardware.security.vaultkeeper-service: Starting VaultKeeper server...
+11-10 17:28:48.186 13584 13584 W libc    : Access denied finding property "ro.sys.enlargebinderbuffer"
+11-10 17:28:48.187 13584 13584 E vendor.samsung.hardware.security.vaultkeeper-service: Failed to add VaultKeeper service: (-3)
+11-10 17:28:48.273  1819  1819 I SurfaceFlinger: [LayerHierarchy{RequestedLayerState{WindowToken{25ea405 type=2005 android.os.Binder@9fbf37c}#22682 z=2} no children}] reparent to OffscreenRoot
+11-10 17:28:48.273  1819  1819 I SurfaceFlinger: [LayerHierarchy{RequestedLayerState{WindowToken{25ea405 type=2005 android.os.Binder@9fbf37c}#22682 z=2} no children}] RelativeParent to null
+11-10 17:28:48.275  1819  1819 I SurfaceFlinger: id=22682 Removed WindowToken{25ea405 type=2005 android.os.Binder@9fbf37c}#22682 (179)
+11-10 17:28:48.281  1819  1819 I SurfaceFlinger: destroyed WindowToken{25ea405 type=2005 android.os.Binder@9fbf37c}#22682
+11-10 17:28:48.282  1819  1819 I Layer   : id=22682 Destroyed WindowToken{25ea405 type=2005 android.os.Binder@9fbf37c}#22682
+11-10 17:28:48.460  1690 31853 I sensors-hal: handle_sns_client_event:422, [0][70137] gyro_sample_cal(cal_available:1)(3) [ 0.000, 0.000,-0.000] bias[-0.001,-0.002,-0.002] 155463000567856
+11-10 17:28:48.528  1690 31850 I sensors-hal: handle_sns_client_event:375, [0][69992] accel_sample [ 0.511,  0.045,  9.811] 155463069879575
+11-10 17:28:48.585  1812  1818 D HeatmapThread: wait_for_battery_event : occured : change@/devices/platform/samsung_mobile_device/samsung_mobile_device:battery/power_supply/battery 
+11-10 17:28:48.587  1812  1818 I HeatmapThread: Heatmap battery event
+11-10 17:28:48.587  1812  1818 D HeatmapThread: !@ batteryplugType : 2
+11-10 17:28:48.588  1812  1818 D HeatmapThread: !@ batteryLevel : 100  batteryTemperature : 342 
+11-10 17:28:48.588  1812  1818 D HeatmapThread: !@ Heatmap currtime: 29905048
+11-10 17:28:48.588  1812  1818 D HeatmapThread: !@ Heatmap prevtime: 29905023
+11-10 17:28:48.588  1812  1818 D HeatmapThread: !@ Heatmap plugstarttime: 29904495
+11-10 17:28:48.592  1743  1795 E BatteryDump: !@new_battery_dump : 4266,90,475,550,100,342,325,369,342,0,361,369,307,Full,NO_CHARGING,Normal,Good,USB,1,Normal,0,0,5400,0x0,0x20000,0x0,0,0,0000,0000,00000000,4266,4311,1,89,950,0,964,961,0,
+11-10 17:28:48.597  1759  1759 I seh_thermal_service: getTemperaturesWithType SehTemperatureType: 3
+11-10 17:28:48.598  1743  1743 I sehhealth-service: updateLrpSysfs: write: 363
+11-10 17:28:48.658  1129  1129 D io_stats: !@   8,0 r 20926359 306825296 w 5070146 78244576 d 912192 72102164 f 74313 386440 iot 3356116 0 th 0 0 0 pt 0 inp 0 0 141678.535
+11-10 17:28:48.659  1129  1129 D io_stats: !@ Read_top(KB): com.m3catvod(31724) 1664 kworker/u16:3(6514) 760 kworker/u16:0(31365) 480
+11-10 17:28:48.659  1129  1129 D io_stats: !@ Write_top(KB): com.m3catvod(31724) 172 f2fs_ckpt-254:5(1274) 52 kworker/u16:0(31365) 36
+11-10 17:28:48.840  1690  1034 I sensors-hal: handle_sns_std_sensor_event:409, [SSC_LIGHT] P: 73(73),c:0,b:87,m:2,cl:0,l:73,s:25,l0:528,l1:64,s0:222,s1:0,acl:1,opr:0.06,f(r):100,u(bl):100,if:0,wi:0,si:0,po:0(N:0)
+11-10 17:28:49.131  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bbb went down
+11-10 17:28:49.132  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bbf went down
+11-10 17:28:49.132  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bbb went down
+11-10 17:28:49.133  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bbf went down
+11-10 17:28:49.135  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bc0 went down
+11-10 17:28:49.135  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bc0 went down
+11-10 17:28:49.136  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bc1 went down
+11-10 17:28:49.136  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bc1 went down
+11-10 17:28:49.138  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bc2 went down
+11-10 17:28:49.138  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bc2 went down
+11-10 17:28:49.140  1667  1860 I minksocket: MinkIPC MESSAGE: ( 1667:1860 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f5290 sock = 12, client with node 1 port 4bc3 went down
+11-10 17:28:49.140  1667  1875 I minksocket: MinkIPC MESSAGE: ( 1667:1875 ) MinkIPC_QRTR_Service:351 minkipc = 0xb4000070412f8150 sock = 25, client with node 1 port 4bc3 went down
+11-10 17:28:49.198  9595  9595 I SDHMS:LOAD: type: LoadsFreqs, value: 0:57:21:790271:3398400:672000:936959:3148800:499200:231:231:231
+11-10 17:28:49.276  3036  3419 W WindowManager: Unable to start animation, surface is null or no children.
+11-10 17:28:49.472  1819  1819 I SurfaceFlinger: SFWD update time=141679350164858
+11-10 17:28:49.595  1700  1779 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 24987205  [1709 / 5359]    HINT :      list : [TID_LOW_LATENCY / 0] [TID / 4257] [TID / 4258] [TID / 3960] [TID / 4256] 
+11-10 17:28:49.596  1700  1779 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 24994275  [1709 / 5360]    HINT :      list : [UCLAMP_MIN_BOOST / 0] [TID / 4257] [TID / 4258] [TID / 3960] [TID / 4256] 
+11-10 17:28:49.598  1700  1779 I HYPER-HAL: [RequestManager.cpp]releaseLocked(): Released ID : 24987205
+11-10 17:28:49.598  1700  1779 I HYPER-HAL: [RequestManager.cpp]releaseLocked(): Released ID : 24994275
+11-10 17:28:50.257  3036  3713 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14

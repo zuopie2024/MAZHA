@@ -1,0 +1,47 @@
+﻿# code callchain excerpts (read-only)
+
+## android/catvod/src/main/java/com/github/catvod/spider/Proxy.java (whole file)
+public class Proxy {
+    public static Object[] proxy(Map<String, String> params) {
+        if ("ck".equals(params.get("do"))) return new Object[]{200, "text/plain; charset=utf-8", new ByteArrayInputStream("ok".getBytes(StandardCharsets.UTF_8))};
+        return null;
+    }
+}
+
+## android/kernel/src/main/java/com/github/catvod/Proxy.java
+private static int port = -1;
+public static void set(int port) { Proxy.port = port; }
+public static int getPort() { return port; }
+public static String getUrl(boolean local) { return "http://" + (local ? "127.0.0.1" : Util.getIp()) + ":" + getPort() + "/proxy"; }
+
+## android/kernel/src/main/java/com/github/catvod/crawler/Spider.java:67-79
+public String proxyUrl(Map<String, String> params, boolean local) {
+    if (params == null) params = Collections.emptyMap();
+    Uri.Builder url = Uri.parse(Proxy.getUrl(local)).buildUpon();
+    url.appendQueryParameter("do", "jar");
+    url.appendQueryParameter("siteKey", siteKey);
+    ...
+}
+
+## android/catvod/src/main/java/com/m3catvod/catvod/CatVodEngine.java:215-223
+// 内核里的 Proxy.getUrl() 依赖这个端口；只登记，不起服务。
+try { Proxy.set(9978); } catch (Throwable t) { Log.w(TAG, "Proxy.set failed: " + t); }
+loadGuardLibs(); installFallbackJar(); installGaoJar();
+
+## android/catvod/src/main/java/com/m3catvod/catvod/JsSpider.java:189-190
+js.set("getProxyUrl", fn((JavaCallback) (thisObj, args) -> ""));
+js.set("getProxy", fn((JavaCallback) (thisObj, args) -> false));
+
+## android/kernel/PATCHES.md:33
+| BaseLoader.java | loader/SiteLoader.kt | ... | 未移植 Proxy.getUrl 代理解析（proxy:// 由播放器层负责） |
+
+## android/kernel-vod/src/main/kotlin/com/fomgi/vod/loader/SiteLoader.kt:31
+ * - 不接 Proxy（播放器的 proxy:// 代理由播放器适配阶段处理）。
+
+## lib/catvod/catvod_repository.dart:795-817 (Dart side: URL passed through untouched)
+final content = PlayerContent.fromJson(decodeKernelJson(await _api.player(...)));
+final url = content.url.isNotEmpty ? content.url : content.playUrl;
+... return content;   // no proxy:// rewrite, no local proxy in Dart
+
+## lib/ui/player/controller/player_facade.dart:78
+final controller = VideoPlayerController.networkUrl(Uri.parse(url), httpHeaders: headers);

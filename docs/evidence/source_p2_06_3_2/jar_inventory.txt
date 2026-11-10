@@ -1,0 +1,44 @@
+## spider_dev.jar  size=1411181 sha256=da3f3a7afcfcded4..
+   entries=['classes.dex', 'META-INF/MANIFEST.MF', 'assets/ftyguard_v7.so', 'assets/ftyguard_v8.so', 'assets/ftyshinidie.guard']
+   dex_bytes=37704
+   merge/Wl: 0
+   merge/*: 0
+   mergeguard/*: 25
+   NanoHttpd: 0
+   /proxy: 0
+   do=ck: 0
+   do=jar: 0
+   do=m3u8: 0
+   6678: 0
+   9978: 0
+   10001: 0
+
+## fallback_spider.jar  size=685819 sha256=9cd59efecf1a83d8..
+   entries=['classes.dex', 'META-INF/MANIFEST.MF']
+   dex_bytes=1643820
+   merge/Wl: 0
+   merge/*: 936
+   mergeguard/*: 0
+   NanoHttpd: 3
+   /proxy: 3
+   do=ck: 1
+   do=jar: 0
+   do=m3u8: 0
+   6678: 0
+   9978: 0
+   10001: 1
+
+## gao_device.jar  size=266777 sha256=646c5449e06bceea..
+   entries=['classes.dex', 'META-INF/MANIFEST.MF']
+   dex_bytes=1156116
+   merge/Wl: 0
+   merge/*: 506
+   mergeguard/*: 0
+   NanoHttpd: 0
+   /proxy: 2
+   do=ck: 1
+   do=jar: 0
+   do=m3u8: 0
+   6678: 0
+   9978: 0
+   10001: 0

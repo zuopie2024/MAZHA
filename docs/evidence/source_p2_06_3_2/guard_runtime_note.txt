@@ -1,0 +1,26 @@
+﻿# guard runtime note (read-only)
+
+## device jars (pulled with su)
+/data/data/com.m3catvod/files/catvod/spider.jar        1,411,181 B  (classes.dex 37,704 B + assets/ftyguard_v7.so + ftyguard_v8.so + ftyshinidie.guard)
+/data/data/com.m3catvod/files/catvod/fallback-spider.jar 685,819 B  (classes.dex 1,643,820 B)
+/data/data/com.m3catvod/files/catvod/gao/gao.jar         266,777 B  (classes.dex 1,156,116 B)
+
+## runtime cache probe
+/data/data/com.m3catvod/cache/.ftyfnwg1menk99gd   102,440 B  magic = \x7fELF  -> native payload, NOT a dex
+=> guard 在运行期解密出的是 native 代码（或在内存中构造 dex），磁盘上没有可直接读的 guard dex
+
+## thread that owns the listening socket
+debuggerd -b 31724  ->
+  "NanoHttpd Main" sysTid=32001
+    #10 java.net.ServerSocket.accept+196
+    #11 nterp_helper+4016
+    #12 <anonymous:6f28822000> (com.github.catvod.spider.merge.Wl.run+90)
+    #13 java.lang.Thread.run+60
+=> 监听线程的 Java 帧位于一个 **anonymous（内存）dex 映射** 中，类名 com.github.catvod.spider.merge.Wl
+=> 该类不在 APK dex、不在 spider.jar(77 类)、不在 fallback.jar(936 merge 引用/848 类)、不在 gao.jar(506 merge 类)
+=> 只能由 guard 运行期注入的内存 dex 提供
+
+## 两个 HTTP 服务的指纹差异
+6678  : NanoHTTPD（gzip + chunked + ServerSocket.accept 线程见上），/proxy?do=ck -> "ok"
+10001 : Go 服务（404 body 为 "main.go 处理 GET 请求错误: 未知的 path: /proxy"），/ -> "弹幕服务器"
+=> 9978 无监听；6678 是代理服务；10001 是弹幕服务

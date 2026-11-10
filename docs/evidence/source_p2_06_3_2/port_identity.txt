@@ -1,0 +1,23 @@
+﻿# port identity headers (2026-11-10)
+
+## 6678 GET /
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain
+Connection: keep-alive
+Content-Encoding: gzip
+Transfer-Encoding: chunked
+(body: gzip binary)
+
+## 6678 GET /proxy?do=ck
+200 text/plain; charset=utf-8, size=2, body="ok"
+
+## 10001 GET /
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Length: 15
+body="弹幕服务器"
+
+## 10001 GET /proxy?do=m3u8
+HTTP/1.1 404 Not Found
+X-Content-Type-Options: nosniff
+body="main.go 处理 GET 请求错误: 未知的 path: /proxy"   <-- Go server (danmaku), not the jar proxy
