@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:m3_catvod/catvod/aggregate_models.dart';
 import 'package:m3_catvod/catvod/aggregate_search_coordinator.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
+import 'package:m3_catvod/catvod/source_health.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 
 /// 造一个站源；`ext` 里带 `Cloud-drive` 表示需要登录。
@@ -34,7 +35,103 @@ Vod vod(String id, String name, {String year = '', String remarks = ''}) => Vod(
 AggregateHit hit(String key, Vod v, {String version = ''}) =>
     AggregateHit(site: site(key), vod: v, configVersion: version);
 
+/// 健康度相关的聚合行为（SOURCE-P2-06-2）。
+void _healthGroup() {
+  group('健康度准入', () {
+    test('连续故障被降级的源不参与：标 unhealthy、不发请求、不污染命中', () async {
+      final store = SourceHealthStore(configVersion: 'v1');
+      for (var i = 0; i < 3; i++) {
+        store.recordSearch('B', HealthOutcome.timeout);
+      }
+      final called = <String>[];
+      final coordinator = AggregateSearchCoordinator(
+        search: (siteKey, keyword) async {
+          called.add(siteKey);
+          return [vod('$siteKey-1', '片')];
+        },
+        health: store,
+        logger: (_) {},
+      );
+
+      final session = await coordinator
+          .run(keyword: 'x', configVersion: 'v1', sources: [desc('A'), desc('B')])
+          .lastWhere((s) => s.done);
+
+      expect(called, ['A']);
+      expect(session.count(SourceSearchStatus.unhealthy), 1);
+      expect(session.count(SourceSearchStatus.hasResults), 1);
+      final blocked = session.sources.firstWhere((s) => s.sourceKey == 'B');
+      expect(blocked.status, SourceSearchStatus.unhealthy);
+      expect(blocked.errorType, contains('consecutive_timeouts'));
+      expect(session.statusSummary, contains('1 暂时不可用'));
+    });
+
+    test('搜索结果会回写健康度：命中 → verified，空结果只清计数', () async {
+      final store = SourceHealthStore(configVersion: 'v1');
+      final coordinator = AggregateSearchCoordinator(
+        search: (siteKey, keyword) async =>
+            siteKey == 'A' ? [vod('1', '片')] : <Vod>[],
+        health: store,
+        logger: (_) {},
+      );
+      for (var round = 0; round < 2; round++) {
+        await coordinator
+            .run(keyword: 'x', configVersion: 'v1', sources: [desc('A'), desc('B')])
+            .lastWhere((s) => s.done);
+      }
+      expect(store.recordOf('A').state, SourceHealthState.verified);
+      expect(store.recordOf('A').searchSuccessCount, 2);
+      expect(store.recordOf('B').state, SourceHealthState.candidate);
+      expect(store.recordOf('B').consecutiveTimeouts, 0);
+    });
+
+    test('BUSY 不写坏健康度', () async {
+      final store = SourceHealthStore(configVersion: 'v1');
+      final coordinator = AggregateSearchCoordinator(
+        search: (siteKey, keyword) async =>
+            throw Exception('源站忙：上一次请求仍在执行，请稍后重试'),
+        health: store,
+        logger: (_) {},
+      );
+      await coordinator
+          .run(keyword: 'x', configVersion: 'v1', sources: [desc('A')])
+          .lastWhere((s) => s.done);
+      final record = store.recordOf('A');
+      expect(record.state, SourceHealthState.candidate);
+      expect(record.consecutiveFailures, 0);
+      expect(record.consecutiveFaults, 0);
+    });
+
+    test('排序：健康度高的源先跑（不改变并发与预算）', () async {
+      final store = SourceHealthStore(configVersion: 'v1');
+      store.recordSearch('A', HealthOutcome.hasResults);
+      store.recordSearch('A', HealthOutcome.hasResults);
+      expect(store.recordOf('A').state, SourceHealthState.verified);
+
+      final order = <String>[];
+      final coordinator = AggregateSearchCoordinator(
+        search: (siteKey, keyword) async {
+          order.add(siteKey);
+          return <Vod>[];
+        },
+        concurrency: 1,
+        health: store,
+        logger: (_) {},
+      );
+      await coordinator
+          .run(
+            keyword: 'x',
+            configVersion: 'v1',
+            sources: [desc('B'), desc('A')],
+          )
+          .lastWhere((s) => s.done);
+      expect(order, ['A', 'B']);
+    });
+  });
+}
+
 void main() {
+  _healthGroup();
   group('多源并发搜索', () {
     test('多站同时命中：每条结果带自己的来源身份', () async {
       final coordinator = AggregateSearchCoordinator(

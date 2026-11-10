@@ -283,15 +283,17 @@ class _SearchViewState extends ConsumerState<SearchView> {
           session.count(SourceSearchStatus.failed);
       final busy = session.count(SourceSearchStatus.busy);
       final isolated = session.count(SourceSearchStatus.qualityIsolated);
+      final unhealthy = session.count(SourceSearchStatus.unhealthy);
       final notes = <String>[
         if (failed > 0) '$failed 个源超时或失败',
         if (busy > 0) '$busy 个源正忙（上一次请求还没结束）',
+        if (unhealthy > 0) '$unhealthy 个源暂时不可用（最近连续超时或异常，已自动降级）',
         if (isolated > 0) '$isolated 个源因质量问题未参与本次搜索',
       ];
       return NullStatus(
         label: '没有结果',
         description: notes.isEmpty
-            ? '「$keyword」在参与聚合的 ${session.sources.length - isolated} 个源都没搜到，换个词再试'
+            ? '「$keyword」在参与聚合的 ${session.sources.length - isolated - unhealthy} 个源都没搜到，换个词再试'
             : '「$keyword」没有命中；其中 ${notes.join('，')}，不代表这些源没有这部片',
       );
     }

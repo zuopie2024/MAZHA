@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/catvod/aggregate_models.dart';
+import 'package:m3_catvod/catvod/source_health.dart';
 
 /// 一个站源在一次搜索里的状态。
 ///
@@ -30,6 +31,12 @@ enum SourceSearchStatus {
   ///
   /// 与 [notParticipating] 区分开：未参与是"没进本批"，质量隔离是"被明确排除"。
   qualityIsolated,
+
+  /// 健康度自动降级：连续真实故障后被暂时排除，本次不发请求。
+  ///
+  /// 与 [qualityIsolated] 区分开：质量隔离是**静态**结论（名单写死），
+  /// 这里是**运行期**结论（最近连续超时/异常），会随半开试探自动恢复。
+  unhealthy,
 }
 
 /// 单个站源的搜索状态快照。
@@ -148,6 +155,9 @@ class SearchSession {
     if (count(SourceSearchStatus.qualityIsolated) > 0) {
       parts.add('${count(SourceSearchStatus.qualityIsolated)} 质量隔离');
     }
+    if (count(SourceSearchStatus.unhealthy) > 0) {
+      parts.add('${count(SourceSearchStatus.unhealthy)} 暂时不可用');
+    }
     if (count(SourceSearchStatus.notParticipating) > 0) {
       parts.add('${count(SourceSearchStatus.notParticipating)} 未参与');
     }
@@ -260,6 +270,7 @@ class AggregateSearchCoordinator {
     this.concurrency = 6,
     this.perSourceTimeout = const Duration(seconds: 9),
     this.overallBudget = const Duration(seconds: 15),
+    this.health,
     AggregateLogger? logger,
   }) : _log = logger ?? _defaultLog;
 
@@ -267,6 +278,12 @@ class AggregateSearchCoordinator {
   final int concurrency;
   final Duration perSourceTimeout;
   final Duration overallBudget;
+
+  /// 站源健康度仓库。为 null 时行为与 P2-06-1 完全一致（不参与健康度判定）。
+  ///
+  /// 健康度只影响「谁参与」和「排序」，不改变并发、单源预算、整体预算，
+  /// 也不改变 Java 侧 BUSY 快速返回。
+  final SourceHealthStore? health;
   final AggregateLogger _log;
 
   int _sequence = 0;
@@ -312,6 +329,19 @@ class AggregateSearchCoordinator {
     final watch = Stopwatch()..start();
     bool alive() => _active == sessionId && !controller.isClosed;
 
+    final now = DateTime.now();
+    final blockedByHealth = <String, String>{};
+    if (health != null) {
+      for (final d in sources) {
+        if (d.isolated) {
+          continue;
+        }
+        if (!health!.canParticipateAt(d.key, now: now)) {
+          blockedByHealth[d.key] = health!.recordOf(d.key).displayReason;
+        }
+      }
+    }
+
     final states = <String, SourceSearchState>{
       for (final d in sources)
         d.key: SourceSearchState(
@@ -319,8 +349,12 @@ class AggregateSearchCoordinator {
           sourceName: d.name,
           status: d.isolated
               ? SourceSearchStatus.qualityIsolated
+              : blockedByHealth.containsKey(d.key)
+              ? SourceSearchStatus.unhealthy
               : SourceSearchStatus.searching,
-          errorType: d.isolatedReason ?? '',
+          errorType: d.isolated
+              ? (d.isolatedReason ?? '')
+              : (blockedByHealth[d.key] ?? ''),
         ),
     };
     final hits = <AggregateHit>[];
@@ -371,9 +405,16 @@ class AggregateSearchCoordinator {
       unawaited(controller.close());
     });
 
-    final queue = Queue<SourceDescriptor>.of(
-      sources.where((d) => !d.isolated),
-    );
+    var eligible = sources
+        .where((d) => !d.isolated && !blockedByHealth.containsKey(d.key))
+        .toList(growable: false);
+    if (health != null) {
+      // 只调顺序：verified 先跑，candidate 次之，不改变并发与预算。
+      final ranked = health!.rank(eligible.map((d) => d.key));
+      final byKey = {for (final d in eligible) d.key: d};
+      eligible = [for (final key in ranked) byKey[key]!];
+    }
+    final queue = Queue<SourceDescriptor>.of(eligible);
     Future<void> worker() async {
       while (queue.isNotEmpty) {
         if (!alive() || budgetExpired) {
@@ -438,6 +479,7 @@ class AggregateSearchCoordinator {
             durationMs: watch.elapsedMilliseconds - t0,
           );
         }
+        _recordHealth(sessionId, d.key, states[d.key]!.status);
         final state = states[d.key]!;
         _log(
           'AGG search sid=$sessionId src=${d.key}(${d.name}) '
@@ -482,6 +524,7 @@ class AggregateSearchCoordinator {
         'fail=${s.where((x) => x.status == SourceSearchStatus.failed).length} '
         'busy=${s.where((x) => x.status == SourceSearchStatus.busy).length} '
         'isolated=${s.where((x) => x.status == SourceSearchStatus.qualityIsolated).length} '
+        'unhealthy=${s.where((x) => x.status == SourceSearchStatus.unhealthy).length} '
         'auth=${s.where((x) => x.status == SourceSearchStatus.needsAuth).length} '
         'n=${hits.length} ms=${watch.elapsedMilliseconds}',
       );
@@ -490,6 +533,42 @@ class AggregateSearchCoordinator {
     } else if (!controller.isClosed) {
       await controller.close();
     }
+  }
+
+  /// 把一次搜索结论喂给健康度状态机，并在状态发生变化时留痕。
+  ///
+  /// 口径与 P2-05-R2 的状态语义一一对应：EMPTY/BUSY/未参与/质量隔离不算失败，
+  /// NEEDS_AUTH 进认证态，只有 TIMEOUT/FAILED 计入真实故障。
+  void _recordHealth(int sessionId, String siteKey, SourceSearchStatus status) {
+    final store = health;
+    if (store == null) {
+      return;
+    }
+    final HealthOutcome? outcome = switch (status) {
+      SourceSearchStatus.hasResults => HealthOutcome.hasResults,
+      SourceSearchStatus.empty => HealthOutcome.empty,
+      SourceSearchStatus.timeout => HealthOutcome.timeout,
+      SourceSearchStatus.failed => HealthOutcome.failed,
+      SourceSearchStatus.busy => HealthOutcome.busy,
+      SourceSearchStatus.needsAuth => HealthOutcome.needsAuth,
+      SourceSearchStatus.qualityIsolated => HealthOutcome.qualityIsolated,
+      SourceSearchStatus.notParticipating => HealthOutcome.notParticipating,
+      SourceSearchStatus.searching => null,
+      SourceSearchStatus.unhealthy => null,
+    };
+    if (outcome == null) {
+      return;
+    }
+    final changed = store.recordSearch(siteKey, outcome, now: DateTime.now());
+    if (!changed) {
+      return;
+    }
+    final record = store.recordOf(siteKey);
+    _log(
+      'AGG health sid=$sessionId src=$siteKey state=${record.state.name} '
+      'reason=${record.lastChangeReason} timeouts=${record.consecutiveTimeouts} '
+      'fails=${record.consecutiveFailures} faults=${record.consecutiveFaults}',
+    );
   }
 
   static String _clip(String value) =>

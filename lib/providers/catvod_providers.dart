@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/aggregate_models.dart';
 import 'package:m3_catvod/catvod/aggregate_search_coordinator.dart';
+import 'package:m3_catvod/catvod/source_health.dart';
 import 'package:m3_catvod/catvod/catvod_api.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart';
@@ -374,12 +375,35 @@ final aggregateSourcesProvider = Provider<List<SourceDescriptor>>((ref) {
   ];
 });
 
+/// 站源健康度仓库（SOURCE-P2-06-2）。
+///
+/// 独立于 UI 与 Spider 内核：只决定「谁参与聚合、按什么顺序跑」。配置指纹一变
+/// 就调用 [SourceHealthStore.bindConfigVersion] 把记录降级为 candidate，
+/// 避免把旧配置下的结论（超时次数、verified）直接套到新配置上。
+final sourceHealthProvider = Provider<SourceHealthStore>((ref) {
+  // 单实例跨配置变化存活：记录要留着，只是在指纹变化时降级重算，
+  // 不是整份丢掉（否则"连续超时"这种跨会话证据永远累积不起来）。
+  final store = SourceHealthStore();
+  ref.listen<String>(configVersionProvider, (previous, next) {
+    if (previous != null && previous != next) {
+      // 配置指纹变化就是把旧健康记录作废的时刻：留一行可追踪证据。
+      debugPrint(
+        'AGG health rebind from=$previous to=$next '
+        'records=${store.recordCount} (degraded to candidate)',
+      );
+    }
+    store.bindConfigVersion(next);
+  }, fireImmediately: true);
+  return store;
+});
+
 /// 聚合协调器：注入真实的单站搜索函数，测试可整体替换。
 final aggregateCoordinatorProvider = Provider<AggregateSearchCoordinator>((ref) {
   final repo = ref.watch(catVodRepositoryProvider);
   return AggregateSearchCoordinator(
     search: (siteKey, keyword) =>
         repo.search(siteKey: siteKey, keyword: keyword),
+    health: ref.watch(sourceHealthProvider),
   );
 });
 
