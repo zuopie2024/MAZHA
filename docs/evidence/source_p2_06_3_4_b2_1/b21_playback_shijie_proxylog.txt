@@ -1,0 +1,67 @@
+﻿--------- beginning of main
+11-11 08:43:02.812 20213 20213 I flutter : ROUTECTX stage=DETAIL site=视界 track=UNKNOWN fp= flag=FF有广 resolver=NONE
+11-11 08:43:02.814 20213 20213 I flutter : PLAYER page create site=视界 flag=FF有广 vod.len=4 ep.len=4 id.len=80
+11-11 08:43:02.814 20213 20213 I flutter : ROUTECTX stage=PLAY site=视界 track=UNKNOWN fp= flag=FF有广 resolver=NONE url.len=326 parse=0
+11-11 08:43:02.815 20213 20213 I flutter : PLAYER stage create site=视界 track=UNKNOWN fp=- flag=FF有广 ep.len=4 id.len=80 url.len=326
+11-11 08:43:02.815 20213 20213 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=UNKNOWN(none)@no-folding-feature:window-fallback layout=C(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 08:43:02.816 20213 20213 I flutter : PLAYER orient apply=landscape policy=follow folded=false
+11-11 08:43:02.834 20213 20213 I flutter : PLAYER watch miss site=视界 flag=FF有广 url.len=80
+11-11 08:43:02.834 20213 20213 I flutter : PLAYER watch site=视界 flag=FF有广 state=unwatched pos=0 dur=0
+11-11 08:43:02.834 20213 20213 I flutter : PLAYER watch bulk site=视界 flag=FF有广 hits=0
+11-11 08:43:02.834 20213 20213 I flutter : PLAYER watch map flag=FF有广 entries=0 watched=0
+11-11 08:43:02.927 20213 20213 I flutter : PLAYER posture FLAT src=window-manager features=1 max=707x822 disp=0 onLargest=null displays=1 hinge=-
+11-11 08:43:02.932 20213 20213 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=FLAT(window-manager) layout=C(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 08:43:02.951 20213 20213 I flutter : PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=FLAT(window-manager) layout=D(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 08:43:02.977 20213 20213 I flutter : PLAYER posture FLAT src=window-manager features=1 max=822x707 disp=0 onLargest=null displays=1 hinge=-
+11-11 08:43:03.836 20213 22016 I System.out: PROXY hls status=200 in=97 out=408 base=super.ffzy-online6.com manifest=1 segment=0 skipped=0 already=0 ms=978
+11-11 08:43:03.837 20213 22016 I System.out: PROXY request do=m3u8 url_len=77 status=200 ms=981
+11-11 08:43:05.159 20213 22018 I System.out: PROXY hls status=200 in=27002 out=187706 base=super.ffzy-online6.com manifest=0 segment=496 skipped=0 already=0 ms=1316
+11-11 08:43:05.160 20213 22018 I System.out: PROXY request do=m3u8 url_len=91 status=200 ms=1318
+11-11 08:43:05.177 20213 22350 I System.out: PROXY request do=segment url_len=116 status=501 ms=2
+11-11 08:43:05.180 20213 22014 I System.out: PROXY request do=segment url_len=116 status=501 ms=1
+11-11 08:43:05.816 20213 20213 I flutter : PLAYER wait t=3s
+11-11 08:43:06.191 20213 22016 I System.out: PROXY request do=segment url_len=116 status=501 ms=6
+11-11 08:43:06.555 20213 22918 I M3CatVod: SPIDER timeout key=海绵 prio=bg wait=8001ms budget=8s queued_dropped=1 (任务不会被强杀，key 保持占用直到真正结束)
+11-11 08:43:06.555 20213 22918 I M3CatVod: PROBE {"site_key":"海绵","site_name":"🐬海绵┃不卡","site_type":3,"api":"csp_HmysGuard","stage":"home","status":"BLOCKED","started_at":210313108,"duration_ms":8001,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"java.lang.IllegalStateException","exception_message":"源站 8 秒没有响应（站点可能已宕机或换域名）","note":"","raw_preview":""}
+11-11 08:43:06.556 20213 22918 I M3CatVod: PROBE {"site_key":"海绵","site_name":"🐬海绵┃不卡","site_type":3,"api":"csp_HmysGuard","stage":"category","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"首页没有可用的分类参数","raw_preview":""}
+11-11 08:43:06.556 20213 22918 I M3CatVod: PROBE {"site_key":"海绵","site_name":"🐬海绵┃不卡","site_type":3,"api":"csp_HmysGuard","stage":"search","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"首页没有可用的搜索关键词","raw_preview":""}
+11-11 08:43:06.556 20213 22918 I M3CatVod: PROBE {"site_key":"海绵","site_name":"🐬海绵┃不卡","site_type":3,"api":"csp_HmysGuard","stage":"detail","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"首页与分类都没有 vod_id，无法取详情","raw_preview":""}
+11-11 08:43:06.556 20213 22918 I M3CatVod: PROBE {"site_key":"海绵","site_name":"🐬海绵┃不卡","site_type":3,"api":"csp_HmysGuard","stage":"player","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"详情没有可用的播放线路","raw_preview":""}
+11-11 08:43:06.556 20213 22918 I M3CatVod: ALIAS com.github.catvod.spider.Kanqiu -> com.github.catvod.spider.Kanqiu (gao)
+11-11 08:43:06.557 20213 22918 I M3CatVod: PROBE {"site_key":"看球","site_name":"⚽八八┃看球","site_type":3,"api":"csp_KanqiuGuard","stage":"instantiate","status":"PASS","started_at":210321110,"duration_ms":1,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"engine.spider() 完成类加载与 ext 注入","raw_preview":""}
+11-11 08:43:06.557 20213 22918 I M3CatVod: PROBE {"site_key":"看球","site_name":"⚽八八┃看球","site_type":3,"api":"csp_KanqiuGuard","stage":"init","status":"PASS","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"与 instantiate 同一次调用","raw_preview":""}
+11-11 08:43:06.557 20213 22918 I M3CatVod: SPIDER queue key=看球 prio=bg fg=0 bg=1 running=1
+11-11 08:43:08.205 20213 22018 I System.out: PROXY request do=segment url_len=116 status=501 ms=6
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal: Playback error
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:   yx: Source error
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:       at dz.s(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:17)
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:       at dz.handleMessage(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:465)
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:       at android.os.Handler.dispatchMessage(Handler.java:103)
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:       at android.os.Looper.loopOnce(Looper.java:257)
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:       at android.os.Looper.loop(Looper.java:342)
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:       at android.os.HandlerThread.run(HandlerThread.java:85)
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:   Caused by: kb0: Response code: 501
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:       at dq.d(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:464)
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:       at fp.d(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:312)
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:       at zf1.d(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:11)
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:       at y90.h(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:5)
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:       at y90.d(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:20)
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:       at y90.c(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:75)
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:       at yh0.run(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:35)
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-11 08:43:08.217 20213 24532 E ExoPlayerImplInternal:       at java.lang.Thread.run(Thread.java:1012)
+11-11 08:43:08.218 20213 20213 I flutter : PLAYER phase initializing -> failed err=Video player had error yx: Source error
+11-11 08:43:08.226 20213 20213 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error yx: Source error, null, null)
+11-11 08:43:08.226 20213 20213 I flutter : PLAYER init detail 
+11-11 08:43:08.226 20213 20213 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error yx: Source error, null, null)
+11-11 08:43:08.226 20213 20213 I flutter : PLAYER init detail 
+11-11 08:43:14.557 20213 22918 I M3CatVod: SPIDER timeout key=看球 prio=bg wait=8000ms budget=8s queued_dropped=1 (任务不会被强杀，key 保持占用直到真正结束)
+11-11 08:43:14.558 20213 22918 I M3CatVod: PROBE {"site_key":"看球","site_name":"⚽八八┃看球","site_type":3,"api":"csp_KanqiuGuard","stage":"home","status":"BLOCKED","started_at":210321111,"duration_ms":8001,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"java.lang.IllegalStateException","exception_message":"源站 8 秒没有响应（站点可能已宕机或换域名）","note":"","raw_preview":""}
+11-11 08:43:14.558 20213 22918 I M3CatVod: PROBE {"site_key":"看球","site_name":"⚽八八┃看球","site_type":3,"api":"csp_KanqiuGuard","stage":"category","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"首页没有可用的分类参数","raw_preview":""}
+11-11 08:43:14.559 20213 22918 I M3CatVod: PROBE {"site_key":"看球","site_name":"⚽八八┃看球","site_type":3,"api":"csp_KanqiuGuard","stage":"search","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"首页没有可用的搜索关键词","raw_preview":""}
+11-11 08:43:14.559 20213 22918 I M3CatVod: PROBE {"site_key":"看球","site_name":"⚽八八┃看球","site_type":3,"api":"csp_KanqiuGuard","stage":"detail","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"首页与分类都没有 vod_id，无法取详情","raw_preview":""}
+11-11 08:43:14.559 20213 22918 I M3CatVod: PROBE {"site_key":"看球","site_name":"⚽八八┃看球","site_type":3,"api":"csp_KanqiuGuard","stage":"player","status":"NOT_APPLICABLE","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"详情没有可用的播放线路","raw_preview":""}
+11-11 08:43:14.559 20213 22918 I M3CatVod: PROBE {"site_key":"视界","site_name":"🌸茉莉┃多线","site_type":3,"api":"csp_App99Guard","stage":"instantiate","status":"PASS","started_at":210329113,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"engine.spider() 完成类加载与 ext 注入","raw_preview":""}
+11-11 08:43:14.559 20213 22918 I M3CatVod: PROBE {"site_key":"视界","site_name":"🌸茉莉┃多线","site_type":3,"api":"csp_App99Guard","stage":"init","status":"PASS","started_at":0,"duration_ms":0,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"","exception_message":"","note":"与 instantiate 同一次调用","raw_preview":""}
+11-11 08:43:14.559 20213 22918 I M3CatVod: SPIDER queue key=视界 prio=bg fg=0 bg=1 running=1

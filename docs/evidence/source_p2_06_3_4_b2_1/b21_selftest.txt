@@ -1,0 +1,3 @@
+﻿00:00 +9: buildNetworkController：formatHint 传递 MP4：不声明 HLS，headers 仍保留
+00:00 +10: buildNetworkController：formatHint 传递 do=segment 的代理 URL：不声明 HLS
+00:00 +11: All tests passed!

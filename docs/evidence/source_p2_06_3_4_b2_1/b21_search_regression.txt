@@ -1,0 +1,15 @@
+# B2-1 搜索回归（聚合调度未改动，仅作不退化观察）
+
+## 摘录：本轮真机 logcat 观察到的 AGG summary（APK 1EC14751…）
+
+AGG summary sid=1 kw=走马上任 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=5 empty=0 timeout=1 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=7 ms=9001
+AGG summary sid=1 kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=3 empty=3 timeout=0 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=5 ms=2524
+
+结论：
+- src=8（当前白名单 8 源）未变；
+- isolated=2（质量隔离 新6V / AiDj）未变；
+- unhealthy=0、ail=0，无新增失败源；
+- 结果页快照见 ui_results_k2.png（3 源有结果 · 3 无结果 · 2 质量隔离）。
+
+## 未触发/不可用
+- usy=3 的一次失败搜索（源站忙：上一次请求仍在执行）已在操作过程中观察到，属源侧状态，非本轮改动引入；随后 force-stop 重启恢复。

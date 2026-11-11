@@ -1,0 +1,56 @@
+﻿--------- beginning of main
+11-11 08:52:54.697 28999 28999 I flutter : ROUTECTX stage=DETAIL site=光影 track=UNKNOWN fp= flag=wsym3u8 resolver=NONE
+11-11 08:52:54.749 28999 28999 I flutter : PLAYER page create site=光影 flag=wsym3u8 vod.len=4 ep.len=4 id.len=65
+11-11 08:52:54.765 28999 28999 E flutter : [ERROR:flutter/lib/ui/window/platform_configuration.cc(475)] Reported frame time is older than the last one; clamping. 185026996536 < 185027021536 ~= 25000
+11-11 08:52:54.770 28999 30395 I System.out: PROXY request do=ck url_len=0 status=200 ms=1
+11-11 08:52:54.778 28999 28999 E flutter : [ERROR:flutter/lib/ui/window/platform_configuration.cc(475)] Reported frame time is older than the last one; clamping. 185027004869 < 185027021536 ~= 16667
+11-11 08:52:56.856 28999 30155 I System.out: PROXY hls status=200 in=102 out=217 base=v14.wsyzym3u8.com manifest=1 segment=0 skipped=0 already=0 ms=2073
+11-11 08:52:56.858 28999 30155 I System.out: PROXY request do=m3u8 url_len=81 status=200 ms=2076
+11-11 08:52:56.860 28999 28999 I flutter : PLAY probe 127.0.0.1 status=200 type=application/vnd.apple.mpegurl
+11-11 08:52:56.861 28999 28999 I flutter : PLAYER flag=wsym3u8 url.len=121 jx= parse=0
+11-11 08:52:56.861 28999 28999 I flutter : AGG playback sid=光影 level=playUrlReturned state=verified
+11-11 08:52:56.865 28999 28999 I flutter : ROUTECTX stage=PLAY site=光影 track=UNKNOWN fp= flag=wsym3u8 resolver=NONE url.len=121 parse=0
+11-11 08:52:56.865 28999 28999 I flutter : PLAYER stage create site=光影 track=UNKNOWN fp=- flag=wsym3u8 ep.len=4 id.len=65 url.len=121
+11-11 08:52:56.866 28999 28999 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=UNKNOWN(none)@no-folding-feature:window-fallback layout=C(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 08:52:56.866 28999 28999 I flutter : PLAYER orient apply=landscape policy=follow folded=false
+11-11 08:52:56.889 28999 28999 I flutter : PLAYER watch miss site=光影 flag=wsym3u8 url.len=65
+11-11 08:52:56.889 28999 28999 I flutter : PLAYER watch site=光影 flag=wsym3u8 state=unwatched pos=0 dur=0
+11-11 08:52:56.889 28999 28999 I flutter : PLAYER watch bulk site=光影 flag=wsym3u8 hits=0
+11-11 08:52:56.889 28999 28999 I flutter : PLAYER watch map flag=wsym3u8 entries=0 watched=0
+11-11 08:52:56.963 28999 28999 I flutter : PLAYER posture FLAT src=window-manager features=1 max=707x822 disp=0 onLargest=null displays=1 hinge=-
+11-11 08:52:56.981 28999 28999 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=FLAT(window-manager) layout=C(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 08:52:57.046 28999 28999 I flutter : PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=FLAT(window-manager) layout=D(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 08:52:57.065 28999 28999 I flutter : PLAYER posture FLAT src=window-manager features=1 max=822x707 disp=0 onLargest=null displays=1 hinge=-
+11-11 08:52:57.509 28999 30157 I System.out: PROXY hls status=200 in=102 out=217 base=v14.wsyzym3u8.com manifest=1 segment=0 skipped=0 already=0 ms=601
+11-11 08:52:57.510 28999 30157 I System.out: PROXY request do=m3u8 url_len=81 status=200 ms=604
+11-11 08:52:59.453 28999 30159 I System.out: PROXY hls status=200 in=165684 out=231545 base=v14.wsyzym3u8.com manifest=0 segment=983 skipped=0 already=0 ms=1937
+11-11 08:52:59.454 28999 30159 I System.out: PROXY request do=m3u8 url_len=100 status=200 ms=1940
+11-11 08:52:59.477 28999 30395 I System.out: PROXY request do=segment url_len=171 status=501 ms=1
+11-11 08:52:59.480 28999 30155 I System.out: PROXY request do=segment url_len=171 status=501 ms=1
+11-11 08:52:59.866 28999 28999 I flutter : PLAYER wait t=3s
+11-11 08:53:00.489 28999 30157 I System.out: PROXY request do=segment url_len=171 status=501 ms=3
+11-11 08:53:02.499 28999 30159 I System.out: PROXY request do=segment url_len=171 status=501 ms=1
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal: Playback error
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:   yx: Source error
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:       at dz.s(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:17)
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:       at dz.handleMessage(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:465)
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:       at android.os.Handler.dispatchMessage(Handler.java:103)
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:       at android.os.Looper.loopOnce(Looper.java:257)
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:       at android.os.Looper.loop(Looper.java:342)
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:       at android.os.HandlerThread.run(HandlerThread.java:85)
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:   Caused by: kb0: Response code: 501
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:       at dq.d(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:464)
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:       at fp.d(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:312)
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:       at zf1.d(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:11)
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:       at y90.h(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:5)
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:       at y90.d(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:20)
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:       at y90.c(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:75)
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:       at yh0.run(r8-map-id-0d3bf7dd94e38e7e829f0dc79d364bc5299147119ebc31163ad919ee0dd5b78b:35)
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-11 08:53:02.507 28999 30576 E ExoPlayerImplInternal:       at java.lang.Thread.run(Thread.java:1012)
+11-11 08:53:02.509 28999 28999 I flutter : PLAYER phase initializing -> failed err=Video player had error yx: Source error
+11-11 08:53:02.518 28999 28999 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error yx: Source error, null, null)
+11-11 08:53:02.518 28999 28999 I flutter : PLAYER init detail 
+11-11 08:53:02.518 28999 28999 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error yx: Source error, null, null)
+11-11 08:53:02.518 28999 28999 I flutter : PLAYER init detail 
