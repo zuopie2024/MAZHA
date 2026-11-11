@@ -1,0 +1,17 @@
+﻿SOURCE-P2-08A 引擎侧播放日志调用点核对（修复后）
+file=android\catvod\src\main\java\com\m3catvod\catvod\CatVodEngine.java lines=1703
+
+== 修复后 player() 内日志 ==
+  986: Log.i(TAG, LogSafe.playerRequest(key, flag, id, vipFlags));
+  993: Log.i(TAG, LogSafe.playerResult(key, raw));
+  1003: Log.e(TAG, "player[" + key + "] failed: " + t.getClass().getName()
+  1008: Log.e(TAG, "player[" + key + "] at " + st[i]);
+
+== 反例检索（字面子串，应为 0 命中）==
+  [id=" + id] -> 0 hit(s)
+  [raw.substring(0, Math.min(300] -> 0 hit(s)
+  [B: " + raw.length] -> 0 hit(s)
+
+== 数据通路（未改动）==
+  989: () -> spider(key).playerContent(flag, id,
+  994: return raw;

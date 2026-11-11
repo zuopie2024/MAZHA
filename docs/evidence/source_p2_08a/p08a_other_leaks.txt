@@ -1,0 +1,30 @@
+﻿SOURCE-P2-08A 其它同类原始输出点（本轮只列不改，待审核）
+采集时间: 2026-11-11 12:54；设备 Samsung SM-W9025 / Android 15
+
+== A. 已实测命中（本轮真机日志真实出现）==
+A1  android/app/src/main/kotlin/com/m3catvod/Sniffer.kt:84
+    Log.i(TAG, "sniff hit: " + url)
+    实测（脱敏同形）: sniff hit: https://groupvideo.photo.qq.com/<path>.mp4?dis_k=<32hex>&dis_t=<10digits>
+    风险: 完整媒体直链 + 临时签名参数（dis_k/dis_t）进入 logcat，任何具备日志读取能力的进程/工具可获取。
+
+A2  android/app/src/main/kotlin/com/m3catvod/Sniffer.kt:145
+    Log.i(TAG, "sniff start: " + pageUrl)
+    实测（脱敏同形）: sniff start: https://hhjx.hhplayer.com/?url=<100+ hex 加密载荷>
+    风险: 嗅探入口页 URL（含加密后的播放 ID 载荷）进入 logcat。
+
+== B. 代码审阅发现、本轮未触发（CatVodEngine.java）==
+B1  :785  Log.i(TAG, "home[" + key + "] " + raw.length() + "B class: " + classSample ...)   // 站源首页原始 JSON 前 260 字符
+B2  :807  Log.i(TAG, "category[" + key + "] tid=" + tid + " pg=" + page ...)          // 分类原始 JSON 前 240 字符
+B3  :821  Log.i(TAG, "detail[" + key + "] ids=" + ids + " -> " + (raw == null ...)   // 详情原始 JSON 前 400 字符
+B4  :867  Log.i(TAG, "PAN fetch " + url + " -> HTTP " + conn.getResponseCode())          // 网盘分享 URL（含分享码/fid）
+B5  :881  Log.i(TAG, "PAN share found: " + m.group() ...)                                   // 命中的分享链接原文
+B6  :884  Log.i(TAG, "PAN share none (page " + html.length() + "B) " + url)               // 网盘 URL
+B7  :886  Log.i(TAG, "PAN fetch failed: " + url + " :: " + error)                           // 网盘 URL + 异常
+B8  :1003 Log.e(TAG, "player[" + key + "] failed: ... :: " + t.getMessage() + " :: stack=...)// 异常 message 可能携带上游 URL
+B9  :1008 Log.e(TAG, "player[" + key + "] at " + st[i])                                     // 栈帧（通常无 URL，保留评估）
+B10 :1104 Log.i(TAG, "spider jar ready: url=" + spec.url + " md5=" + ...)                    // 远端 jar 地址
+
+== C. 建议（不在本轮范围）==
+C1  Sniffer 两处与 CatVodEngine B1–B10 复用 LogSafe 的 describe()/token() 白名单化输出。
+C2  对 B8 只输出异常类名 + 脱敏 message（先 redactText 去 URL 与 32+ hex）。
+C3  收敛 tag：日志中 "M3CatVod/Sniff" 与 "M3CatVod" 共用前缀，扫描规则需同时覆盖。

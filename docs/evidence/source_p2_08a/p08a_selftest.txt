@@ -1,0 +1,7 @@
+﻿SOURCE-P2-08A LogSafeSelfTest 执行记录（2026-11-11）
+javac exit=0
+classpath=D:\Programs\DeepSeek Harness\ANDMD3\_p208a\out3
+
+
+passed=28 failed=0
+RESULT=PASS

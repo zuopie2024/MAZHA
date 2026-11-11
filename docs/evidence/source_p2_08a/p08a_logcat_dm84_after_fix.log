@@ -1,0 +1,6 @@
+﻿--------- beginning of main
+11-11 12:54:33.136 12298 12702 I M3CatVod: player[Dm84] flag=线路1 id=id(ext=html,len=16) vip=0
+11-11 12:54:33.136 12298 12702 I M3CatVod: SPIDER queue key=Dm84 prio=fg fg=1 bg=0 running=0
+11-11 12:54:33.137 12298 14572 I M3CatVod: SPIDER start key=Dm84 prio=fg wait=1ms thread=spider-Dm84-119
+11-11 12:54:33.658 12298 14572 I M3CatVod: SPIDER done key=Dm84 prio=fg run=521ms slot=119 result=ok
+11-11 12:54:33.659 12298 12702 I M3CatVod: player[Dm84] -> 473B parse=1 jx=0 url=url(scheme=https,host=hhplayer.com,ext=-,qk=url,len=127)

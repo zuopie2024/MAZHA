@@ -1,0 +1,19 @@
+﻿SOURCE-P2-08A 基线核对
+checked_at=2026-11-11 12:33 (执行前)
+branch=main
+head=65d178d411f4e3c0ab7f83698a8312babefcbd21
+worktree_at_baseline=clean
+ancestor 65d178d exit=0
+ancestor 429b780 exit=0
+ancestor 7935ad3 exit=0
+ancestor d639a36 exit=0
+ancestor 02a1390 exit=0
+apk_before_bytes=17069663
+apk_before_sha256=6CA5FEDFCB4870AEEE5C183DCE4AD3BAFEF79465647E38CEFB6B549BFE844BCB
+apk_after_bytes=17071767
+apk_after_sha256=882978CD48F29FC2FD044B18D7EF8F50CD93AB8091E5A33325807E86E5083166
+apk_after_built=2026-11-11 12:37:46
+device=SM-W9025
+android=15
+versionName=0.1.0
+lastUpdateTime=2026-11-11 12:38:39

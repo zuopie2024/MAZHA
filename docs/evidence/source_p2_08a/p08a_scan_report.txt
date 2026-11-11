@@ -1,0 +1,33 @@
+﻿SOURCE-P2-08A 日志脱敏扫描报告
+采集时间: 2026-11-11 12:54（修复后 APK 882978CD…83166 运行中）
+采集方式: adb shell logcat -d（全 buffer），本地 grep 统计
+
+[1] logcat 总量
+  logcat_total_lines      = 5337
+  tag_M3CatVod_lines      = 93
+    of which Sniff tag    = 2
+    of which engine tag   = 91
+
+[2] 引擎 tag（M3CatVod）敏感模式命中
+  hash=      = 0
+  sign=      = 0
+  token=     = 0
+  pwd=       = 0
+  pass=      = 0
+  key=       = 3
+  fid=       = 0
+  share      = 0
+  http       = 1  (仅命中 scheme=https 的两条结构描述)
+
+[3] 引擎 tag 中 player[ 行（修复后）
+  player[Dm84] flag=线路1 id=id(ext=html,len=16) vip=0
+  player[Dm84] -> 473B parse=1 jx=0 url=url(scheme=https,host=hhplayer.com,ext=-,qk=url,len=127)
+
+[4] 设备文件日志
+  /storage/emulated/0/Android/data/com.m3catvod/files/source_03_b.log
+  size = 363717 B, mtime = 2026-11-11 12:54
+  grep -c 'player\[' = 0   -> 引擎 player 日志不进该文件（只走 logcat）
+
+[5] 结论
+  - 修复目标两处（CatVodEngine:986/:993）已无原始 URL、无参数值、无原始 JSON。
+  - 同一 tag 下仍存在 Sniff 子 tag 的原始 URL 输出（本轮不改，见 p08a_other_leaks.txt）。

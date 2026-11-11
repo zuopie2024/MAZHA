@@ -1,0 +1,15 @@
+﻿SOURCE-P2-08A 修复前后对照（同一 tag M3CatVod，同一站点行为）
+
+== BEFORE (P2-08 采集，含完整 URL) ==
+| 1 | 2026-11-09 21:55:06.350 | `I M3CatVod: player[视界] flag=FF有广 id=<URL scheme=https host=vip.ffzy-plays.com ext=m3u8 suffix=@ffm3u8@<剧名>@01> vip=[]` |
+| 2 | 2026-11-10 16:46:53.479 | `I M3CatVod: player[光影] flag=wsym3u8 id=<URL scheme=https host=v14.wsyzym3u8.com ext=m3u8> vip=[]` |
+| 3 | 2026-11-10 16:48:18.585 | `I M3CatVod: player[视界] flag=FF有广 id=<URL scheme=https host=super.ffzy-online6.com ext=m3u8 suffix=@ffm3u8@<剧名>@01> vip=[]` |
+| 4 | 2026-11-10 17:09:29.624 | `I M3CatVod: player[光影] flag=wsym3u8 id=<URL scheme=https host=v14.wsyzym3u8.com ext=m3u8> vip=[]` |
+
+== AFTER 视界 (P2-08A，2026-11-11 12:40) ==
+11-11 12:40:09.404   336   558 I M3CatVod: player[视界] flag=FF有广 id=url(scheme=https,host=ffzy-plays.com,ext=-,len=80) vip=0
+11-11 12:40:09.416   336   558 I M3CatVod: player[视界] -> 926B parse=0 jx=- url=url(scheme=http,host=ip,port=9978,ext=-,qk=do|headers|url,len=322)
+
+== AFTER Dm84 (P2-08A，2026-11-11 12:54) ==
+11-11 12:54:33.136 12298 12702 I M3CatVod: player[Dm84] flag=线路1 id=id(ext=html,len=16) vip=0
+11-11 12:54:33.659 12298 12702 I M3CatVod: player[Dm84] -> 473B parse=1 jx=0 url=url(scheme=https,host=hhplayer.com,ext=-,qk=url,len=127)
