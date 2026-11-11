@@ -1,0 +1,16 @@
+# SOURCE-P2-08B1 既有日志隐私回归（JDK 17，真实 class 输出）
+
+== LogSafeSelfTest ==
+
+passed=28 failed=0
+RESULT=PASS
+
+== SniffLogSelfTest ==
+
+passed=60 failed=0
+RESULT=PASS
+
+== PanLogSelfTest ==
+
+passed=84 failed=0
+RESULT=PASS

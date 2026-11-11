@@ -1,0 +1,36 @@
+# SOURCE-P2-08B1 测试输出（flutter，Windows 宿主）
+
+== test/playback_diag_test.dart (13 项) ==
+  test_api 0.7.12 (0.7.15 available)
+  vector_math 2.4.0 (2.4.4 available)
+Got dependencies!
+28 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart
+00:00 +0: T01 13 类事件都存在且字段集合等于白名单
+00:00 +1: T02 五态互斥且原样落盘，不会被归一成成功/失败
+00:00 +2: T03 sid 每个会话独立，ep 只在会话内递增
+00:00 +3: T04 时间近似关联只在 ±3 秒内命中，并标 corr=time
+00:00 +4: T05 URL 只留 scheme/host_domain/port/ext/len/qkey_count
+00:00 +5: T06 分享 ID/pwd/fid/token/Cookie/Authorization 一律不落盘
+00:00 +6: T07 JSONL 逐行合法，并发写入串行化
+00:00 +7: T08 单文件写满 1 MB 即轮转为 .1
+00:01 +8: T09 只保留当前文件 + 一代轮转，最老一代被删除
+00:01 +9: T10 超过 7 天的诊断文件在 open 时被清理
+00:01 +10: T11 内存最多保留 500 条，超出丢最旧
+00:07 +11: T12 写入失败只计数，不向调用方抛异常
+00:07 +12: T13 dispose 后不再写入，队列已排空
+00:07 +13: All tests passed!
+
+== flutter test 全量 ==
+00:32 +261 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T12 写入失败只计数，不向调用方抛异常
+00:32 +262 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T13 dispose 后不再写入，队列已排空
+00:32 +263 -1: Some tests failed.
+
+Failing tests:
+  D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+
+== flutter analyze lib ==
+   info - The import of 'package:flutter/widgets.dart' is unnecessary because all of the used elements are also provided by the import of 'package:material_ui/material_ui.dart'. Try removing the import directive - lib\ui\widgets\status_block.dart:1:8 - unnecessary_import
+
+168 issues found. (ran in 17.5s)

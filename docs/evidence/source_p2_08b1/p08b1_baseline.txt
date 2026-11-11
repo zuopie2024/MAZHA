@@ -1,0 +1,22 @@
+# SOURCE-P2-08B1 基线（执行前实测）
+
+branch=main
+head=33b10f4565d1efca687c72d528901f5306735e8d
+worktree_status_at_baseline_check=clean（开工前实测 0 行；本文件生成时工作区已有本轮新增文件）
+
+== 祖先核验（git merge-base --is-ancestor <sha> HEAD） ==
+33b10f4 exit=0
+af81522 exit=0
+000fb77 exit=0
+4a3dba8 exit=0
+b6bd247 exit=0
+
+== 执行前 APK（上一轮 P2-08A5 产物，未重建） ==
+build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+size=17075227 B
+sha256=105D3AA16E9B100465E499621C4F6DE24C35CAAD326C642E583F3ED73135C175
+
+== 设备 ==
+model=SM-W9025
+versionName=0.1.0
+lastUpdateTime=2026-11-11 14:49:30（执行前）

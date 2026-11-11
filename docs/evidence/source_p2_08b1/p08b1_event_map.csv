@@ -1,0 +1,14 @@
+event,code_location,stage,outcome_values,note
+source_selected,lib/ui/player/player_view.dart:185,resolve,success,进入播放页即开新诊断会话
+detail_started,lib/catvod/catvod_repository.dart:690,detail,success,只记 id_kind/id_len 与耗时
+detail_completed,lib/catvod/catvod_repository.dart:724,detail,success|failed,finally 内按是否抛错定态
+player_started,lib/ui/player/player_view.dart:191,playback,success,会话起点
+player_url_returned,lib/providers/catvod_providers.dart:528,resolve,success,URL 摘要（无 path/查询值）
+player_url_empty,lib/providers/catvod_providers.dart:510,resolve,failed,返回空地址
+media_type_detected,lib/ui/player/controller/player_facade.dart:144,playback,success,与 formatHint 同一判据
+hls_master_received,未接线（实现在 Kotlin 代理层）,proxy,-,本轮禁止改代理；只能 matchByTime 近似关联
+hls_variant_received,未接线（实现在 Kotlin 代理层）,proxy,-,同上
+hls_segment_received,未接线（实现在 Kotlin 代理层）,proxy,-,同上
+player_initialized,lib/ui/player/widgets/player_stage.dart:263,playback,success,dur_ms/width/height 为真实值
+playback_error,catvod_providers.dart:559 / player_facade.dart:173 / player_stage.dart:296,playback,failed,cls/code/msg_digest（白名单化）
+playback_released,lib/ui/player/player_view.dart:208,playback,success,dispose 时；真机该构建未触发 dispose（见报告 R2）
