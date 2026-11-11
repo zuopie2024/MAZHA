@@ -1,0 +1,23 @@
+﻿file=/storage/emulated/0/Android/data/com.m3catvod/files/source_03_b.log
+total_lines=
+3259
+
+site.initialize          110
+site.detail              0
+site.play                0
+media.resolve            44
+header.extract           44
+header.map               69
+header.datasource        63
+media.sniff              23
+media3.prepare ok        37
+media3.prepare failed    26
+media3.ready             91
+media3.buffered          1071
+media3.position          630
+player.reparse           7
+player.session           2
+history.skip             63
+
+first_line=2026-11-09T12:19:10.839014 SOURCE_03_B history.read begin
+last_line=2026-11-11T11:56:22.393803 SOURCE_03_B media3.buffered pos=0 buf=0 dur=0 buffering=false playing=false

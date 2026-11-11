@@ -1,0 +1,10 @@
+﻿branch=main
+head=429b780ca0263fcafd7c2e0cd914921191663b99
+short=429b780
+status_porcelain_lines=0
+apk_bytes=17069663
+apk_sha256=6CA5FEDFCB4870AEEE5C183DCE4AD3BAFEF79465647E38CEFB6B549BFE844BCB
+device=SM-W9025 / Android 15
+versionName=0.1.0
+lastUpdateTime=2026-11-11 11:09:27
+ancestors=429b780,7935ad3,d639a36,87466b4,02a1390 all exit=0

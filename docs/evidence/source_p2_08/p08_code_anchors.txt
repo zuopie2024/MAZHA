@@ -1,0 +1,80 @@
+﻿== Dart anchors ==
+lib/diag/diag_log.dart:23: const String _kLogPath =
+lib/diag/diag_log.dart:25: const int _kMaxBytes = 2 * 1024 * 1024;
+lib/diag/diag_log.dart:31: void sourceLog(String message) {
+lib/catvod/catvod_repository.dart:130: sourceLog(
+lib/catvod/catvod_repository.dart:189: sourceLog(
+lib/catvod/catvod_repository.dart:278: sourceLog('SOURCE_03_B site.${stage.toLowerCase()} site=$siteKey');
+lib/catvod/catvod_repository.dart:730: sourceLog(
+lib/catvod/catvod_repository.dart:801: sourceLog(
+lib/catvod/catvod_repository.dart:806: sourceLog(
+lib/catvod/catvod_repository.dart:820: sourceLog(
+lib/catvod/catvod_repository.dart:864: debugPrint('PLAY probe ${uri.host} status=$status type=$type');
+lib/catvod/catvod_repository.dart:867: debugPrint('PLAY probe BLOCKED ${uri.host}: 源站返回 HTTP $status');
+lib/catvod/catvod_repository.dart:869: debugPrint('PLAY probe BLOCKED ${uri.host}: 返回网页而不是视频');
+lib/catvod/catvod_repository.dart:873: debugPrint('PLAY probe skip ${uri.host}: $error');
+lib/catvod/catvod_repository.dart:888: sourceLog(
+lib/catvod/catvod_repository.dart:917: sourceLog(
+lib/catvod/catvod_repository.dart:925: sourceLog(
+lib/providers/catvod_providers.dart:87: debugPrint('SUB merge skip $url -> $error');
+lib/providers/catvod_providers.dart:96: debugPrint(
+lib/providers/catvod_providers.dart:206: debugPrint('AGG config ${fingerprint.describe()} changed=$kind');
+lib/providers/catvod_providers.dart:262: debugPrint(
+lib/providers/catvod_providers.dart:431: debugPrint(
+lib/providers/catvod_providers.dart:485: final playerProvider = FutureProvider.family<PlayerContent, PlayerQuery>((
+lib/providers/catvod_providers.dart:495: debugPrint(
+lib/providers/catvod_providers.dart:503: health.recordPlayback(
+lib/providers/catvod_providers.dart:508: debugPrint(
+lib/ui/player/player_view.dart:145: debugPrint('QUARK auth open pwdId=${need.pwdId} fid=${need.fid}');
+lib/ui/player/player_view.dart:150: debugPrint('QUARK auth result ok=${ok == true}');
+lib/ui/player/player_view.dart:166: debugPrint('PLAYER page restore orientation (error path)');
+lib/ui/player/player_view.dart:173: debugPrint(
+lib/ui/player/player_view.dart:182: debugPrint(
+lib/ui/player/player_view.dart:201: debugPrint('ROUTECTX stage=LINE_SWITCH ${ctx.tag}');
+lib/ui/player/player_view.dart:216: debugPrint('PLAYER retry blocked attempts=$_attempts key=$_attemptKey');
+lib/ui/player/player_view.dart:223: sourceLog(
+lib/ui/player/player_view.dart:232: sourceLog('SOURCE_03_B player.session.refresh epoch=$_sessionEpoch');
+lib/ui/player/player_view.dart:248: sourceLog(
+lib/ui/player/player_view.dart:256: sourceLog(
+lib/ui/player/player_view.dart:261: sourceLog('SOURCE_03_B player.reparse failed: $error');
+lib/ui/player/player_view.dart:328: debugPrint(
+lib/ui/player/player_view.dart:333: debugPrint('ROUTECTX stage=PLAY missing site=${widget.siteKey}');
+lib/ui/player/player_view.dart:352: sourceLog(
+lib/ui/player/controller/player_facade.dart:122: /// 构造 controller（B2-1）：HLS 来源显式带 `formatHint`，其它保持默认（交给平台推断）。
+lib/ui/player/controller/player_facade.dart:130: formatHint: isHlsSourceUrl(url) ? VideoFormat.hls : null,
+lib/ui/player/controller/player_facade.dart:142: sourceLog(
+lib/ui/player/controller/player_facade.dart:151: sourceLog(
+lib/ui/player/controller/player_facade.dart:157: sourceLog('SOURCE_03_B media3.prepare failed: $error');
+lib/ui/player/controller/player_facade.dart:158: debugPrint('PLAYER init failed: $error');
+lib/ui/player/controller/player_facade.dart:159: debugPrint('PLAYER init detail $stack');
+lib/ui/player/widgets/player_stage.dart:260: debugPrint('PLAYER init ok dur=${v.duration} size=${v.sizeLabel} aspect=${v.aspectRatio}');
+lib/ui/player/widgets/player_stage.dart:280: debugPrint('PLAYER init failed: $e');
+lib/ui/player/widgets/player_stage.dart:281: debugPrint('PLAYER init detail $s');
+lib/ui/player/widgets/player_stage.dart:304: debugPrint('PLAYER phase ${_phase.name} -> ${phase.name} err=${errorText.isEmpty ? '-' : errorText}');
+== Android anchors ==
+android/.../CatVodEngine.java:294: new Thread(this::probeSites, "catvod-probe").start();
+android/.../CatVodEngine.java:344: * 每行一条 `PROBE {json}`，最后一行 `PROBE_SUMMARY …`。判定口径见 {@link ProbeAnalysis}：
+android/.../CatVodEngine.java:349: private void probeSites() {
+android/.../CatVodEngine.java:609: Log.i(TAG, "PROBE_SUMMARY tested=" + tested + " pass=" + tally[ProbeAnalysis.TALLY_PASS]
+android/.../CatVodEngine.java:985: Log.i(TAG, "player[" + key + "] flag=" + flag + " id=" + id
+android/.../CatVodEngine.java:992: Log.i(TAG, "player[" + key + "] -> " + (raw == null
+android/.../CatVodEngine.java:1004: Log.e(TAG, "player[" + key + "] failed: " + t.getClass().getName()
+android/.../CatVodEngine.java:1009: Log.e(TAG, "player[" + key + "] at " + st[i]);
+HlsProxy.java:101: ProxyDispatch.log("PROXY hls status=200 in=" + body.length
+HlsProxy.java:108: ProxyDispatch.log("PROXY hls blocked url_len=" + target.length() + " reason=" + e.getMessage());
+HlsProxy.java:111: ProxyDispatch.log("PROXY hls failed url_len=" + target.length()
+MediaStreamProxy.java:127: ProxyDispatch.log("PROXY media enc_retry do=segment url_len=" + target.length()
+MediaStreamProxy.java:141: ProxyDispatch.log("PROXY media upstream status=" + status
+MediaStreamProxy.java:151: ProxyDispatch.log("PROXY media rejected content-type=" + ct + " status=" + status);
+MediaStreamProxy.java:176: ProxyDispatch.log("PROXY media bad content-range='" + safeHeader(cr) + "'");
+MediaStreamProxy.java:184: ProxyDispatch.log("PROXY media range_ignored_by_upstream start=" + range.start);
+MediaStreamProxy.java:186: ProxyDispatch.log("PROXY media status=" + status
+MediaStreamProxy.java:195: ProxyDispatch.log("PROXY media blocked url_len=" + target.length() + " reason=" + e.getMessage());
+MediaStreamProxy.java:200: ProxyDispatch.log("PROXY media failed url_len=" + target.length()
+MediaStreamProxy.java:287: ProxyDispatch.log("PROXY media status=416"
+MediaStreamProxy.java:312: ProxyDispatch.log("PROXY media unsupported encoding=" + e + " -> 502");
+MediaStreamProxy.java:325: ProxyDispatch.log("PROXY media enc_stream=gzip url_len=" + target.length()
+ProxyServer.java:293: log.log("PROXY request " + ProxySecurity.describeForLog(params)
+ProxyServer.java:297: log.log("PROXY request timeout do=" + doValue);
+ProxyServer.java:299: log.log("PROXY request failed do=" + doValue + " err=" + e.getClass().getSimpleName());
+ProxyServer.java:428: log.log("PROXY stream done do=" + doValue + " written=" + written

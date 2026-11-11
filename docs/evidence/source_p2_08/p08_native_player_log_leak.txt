@@ -1,0 +1,35 @@
+# 证据：原生 player 日志泄露播放 URL（脱敏重写）
+
+原始抓取来源：`docs/evidence/source_p2_06_3_1/playback_shijie.log:7`、`playback_guangying.log:4`、
+`source_p2_06_3_0/player_shijie.log:4`、`player_guangying.log:4`、`source_p2_02/aggregate_run.log:13`。
+下面是**同形重写**：真机原行逐字内容见上述文件；此处把 URL 换成结构描述，避免二次扩散。
+
+| # | 设备时间 | 原始行（脱敏形态） |
+|---|---|---|
+| 1 | 2026-11-09 21:55:06.350 | `I M3CatVod: player[视界] flag=FF有广 id=<URL scheme=https host=vip.ffzy-plays.com ext=m3u8 suffix=@ffm3u8@<剧名>@01> vip=[]` |
+| 2 | 2026-11-10 16:46:53.479 | `I M3CatVod: player[光影] flag=wsym3u8 id=<URL scheme=https host=v14.wsyzym3u8.com ext=m3u8> vip=[]` |
+| 3 | 2026-11-10 16:48:18.585 | `I M3CatVod: player[视界] flag=FF有广 id=<URL scheme=https host=super.ffzy-online6.com ext=m3u8 suffix=@ffm3u8@<剧名>@01> vip=[]` |
+| 4 | 2026-11-10 17:09:29.624 | `I M3CatVod: player[光影] flag=wsym3u8 id=<URL scheme=https host=v14.wsyzym3u8.com ext=m3u8> vip=[]` |
+| 5 | 2026-11-10 17:05:58.322 | `I M3CatVod: player[视界] flag=FF有广 id=<URL scheme=https host=vip.ffzy-plays.com ext=m3u8 suffix=@ffm3u8@<剧名>@01> vip=[]` |
+
+## 事实
+
+- 上述行全部出现在 **release APK** 的 logcat 里（tag `M3CatVod`），说明 `Log.i` 在 release 未被剥离。
+- 代码位置：`android/catvod/src/main/java/com/m3catvod/catvod/CatVodEngine.java:985`
+  `Log.i(TAG, "player[" + key + "] flag=" + flag + " id=" + id + " vip=" + …)` —— `id` 原样输出。
+- 同文件 `:992` 还把 `playerContent` 的 JSON 前 300 字符打印：`"-> " + raw.length() + "B: " + raw.substring(0, 300)`，
+  该 JSON 含 `url`/`playUrl` 字段，等价于第二次泄露。
+
+## 影响
+
+- 播放 URL（常带 `?hash=`/`?sign=` 等临时凭据）进入系统日志，具备 logcat 读取能力的进程或抓取工具都能拿到。
+- 与「不泄露播放 URL」的可观测性目标直接冲突，因此实施清单把它列为 **P0**（只改日志文本，不改业务）。
+
+## 复现（只读）
+
+```
+adb logcat -d -s M3CatVod:V | findstr "player["    # Windows
+adb logcat -d -s M3CatVod:V | grep "player\["      # *nix
+```
+
+注：logcat 环形缓冲会滚动，当前无输出属正常；上述历史证据文件已固化原始行。
