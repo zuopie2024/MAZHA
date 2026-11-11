@@ -109,7 +109,9 @@ final class MediaStreamProxy {
         }
 
         String rawHeaders = params.containsKey("h") ? params.get("h") : params.get("headers");
-        Map<String, String> headers = sanitizeHeaders(target, HlsProxy.parseHeaders(rawHeaders));
+        Map<String, String> siteHeaders = HlsProxy.parseHeaders(rawHeaders);
+        // 站点声明头只做"去掉与本站语义冲突的项"；身份头是否可带由逐跳策略判定（见 open()）
+        Map<String, String> headers = sanitizeHeaders(target, siteHeaders);
 
         RequestRange range = parseRange(clientHeaders == null ? null : clientHeaders.get("range"));
         String ifRange = clientHeaders == null ? null : clientHeaders.get("if-range");
@@ -225,7 +227,47 @@ final class MediaStreamProxy {
             send.put("Range", range.raw);
             if (ifRange != null && !ifRange.trim().isEmpty()) send.put("If-Range", ifRange.trim());
         }
-        return UpstreamTransport.open(target, send, options);
+        // F1 修复：身份头按"当前这一跳的目标 Host"逐跳重算，跨 Host 302 不继承
+        final String referer = headerValue(headers, "Referer");
+        return UpstreamTransport.open(target, send, options, new UpstreamTransport.HeaderPolicy() {
+            @Override
+            public Map<String, String> apply(URI hop, Map<String, String> in) {
+                return stripCredentialsForHop(hop.toString(), referer, in);
+            }
+        });
+    }
+
+    /**
+     * 逐跳身份头裁剪：Cookie / Authorization 只在"这一跳的目标 Host"与 Referer Host 相同时保留。
+     *
+     * <p>与 {@link #sanitizeHeaders(String, Map)} 的分工：本方法<b>只</b>处理身份头，
+     * 不动 Range / Accept-Encoding 这类由传输层决定的头，且每次都用当前跳的 URL 重新判定，
+     * 因此 A→B→A 的链路上第 3 跳仍能按策略恢复（而不是永久丢弃或永久继承）。
+     */
+    static Map<String, String> stripCredentialsForHop(String hopUrl, String refererUrl,
+                                                      Map<String, String> in) {
+        if (in == null || in.isEmpty()) return in;
+        String hopHost = hostOf(hopUrl);
+        String refererHost = hostOf(refererUrl);
+        boolean sameHost = hopHost != null && hopHost.equals(refererHost);
+        if (sameHost) return in;
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Map.Entry<String, String> e : in.entrySet()) {
+            String name = e.getKey();
+            if (name == null) continue;
+            String lower = name.toLowerCase(Locale.ROOT);
+            if (lower.equals("cookie") || lower.equals("authorization")) continue;
+            out.put(name, e.getValue());
+        }
+        return out;
+    }
+
+    private static String headerValue(Map<String, String> headers, String name) {
+        if (headers == null) return null;
+        for (Map.Entry<String, String> e : headers.entrySet()) {
+            if (e.getKey() != null && e.getKey().equalsIgnoreCase(name)) return e.getValue();
+        }
+        return null;
     }
 
     private static Map<String, String> headersWithoutRange(Map<String, String> headers) {
@@ -317,23 +359,20 @@ final class MediaStreamProxy {
     }
 
     /**
-     * 跨 Host 敏感头裁剪：Cookie/Authorization 只在 Referer 与目标同 Host 时才带；
-     * 站点给的 Range/Accept-Encoding 一律丢弃（Range 由客户端请求决定）。
+     * 站点声明头的第一层清理：去掉与代理语义冲突的项（Range 由客户端决定，
+     * 编码统一由传输层声明 identity）。
+     *
+     * <p>身份头（Cookie / Authorization）<b>不在这里</b>判定——它必须按"当前这一跳的目标 Host"
+     * 逐跳判定，见 {@link #stripCredentialsForHop(String, String, Map)}。
      */
     static Map<String, String> sanitizeHeaders(String target, Map<String, String> in) {
         Map<String, String> out = new LinkedHashMap<>();
         if (in == null || in.isEmpty()) return out;
-        String targetHost = hostOf(target);
-        String refererHost = hostOf(in.get("Referer"));
-        boolean sameHost = targetHost != null && targetHost.equals(refererHost);
         for (Map.Entry<String, String> e : in.entrySet()) {
             String name = e.getKey();
             if (name == null) continue;
             String lower = name.toLowerCase(Locale.ROOT);
             if (lower.equals("range") || lower.equals("if-range") || lower.equals("accept-encoding")) continue;
-            if (lower.equals("cookie") || lower.equals("authorization")) {
-                if (!sameHost) continue;   // 跨 Host 不带上游身份
-            }
             out.put(name, e.getValue());
         }
         return out;

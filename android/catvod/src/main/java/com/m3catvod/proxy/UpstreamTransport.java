@@ -176,6 +176,30 @@ public final class UpstreamTransport {
      */
     public static Response open(String url, Map<String, String> extraHeaders, Options options)
             throws IOException, ProxySecurity.UpstreamBlockedException {
+        return open(url, extraHeaders, options, null);
+    }
+
+    /**
+     * 逐跳请求头策略：每一跳（含重定向后的新目标）在写出请求前调用一次。
+     *
+     * <p>存在的理由：重定向会改变目标 Host，而"哪些头能带到新 Host"必须在**每一跳**重新判定。
+     * 只做一次首跳裁剪，跨 Host 302 之后就会把上一跳的身份头继承过去（F1）。
+     * 实现方只应依据 {@code target} 收紧头集合，不得放宽白名单（白名单仍在
+     * {@link ProxySecurity#headerAllowed(String)} 与写出端复核）。
+     */
+    public interface HeaderPolicy {
+        Map<String, String> apply(URI target, Map<String, String> headers);
+    }
+
+    /**
+     * 同 {@link #open(String, Map, Options)}，但每一跳都按 {@code policy} 重新计算请求头。
+     *
+     * <p>{@code policy} 为 null 表示沿用调用方给的整张表（旧行为）。非 null 时，
+     * 表在**每次**写入请求前重算，绝不把上一跳的结果当作下一跳的输入。
+     */
+    public static Response open(String url, Map<String, String> extraHeaders, Options options,
+                                HeaderPolicy policy)
+            throws IOException, ProxySecurity.UpstreamBlockedException {
         Options o = options == null ? new Options() : options;
         String current = url;
         Set<String> visited = new LinkedHashSet<>();
@@ -191,7 +215,13 @@ public final class UpstreamTransport {
             Socket socket = openPinned(targets, port, o);
             try {
                 if (tls) socket = startTls(socket, uri.getHost(), port, o);
-                writeRequest(socket, uri, port, extraHeaders, o, tls);
+                // 逐跳重算：绝不把上一跳裁剪后的表直接当作下一跳的输入
+                Map<String, String> hopHeaders = extraHeaders;
+                if (policy != null) {
+                    hopHeaders = policy.apply(uri, extraHeaders);
+                    if (hopHeaders == null) hopHeaders = java.util.Collections.emptyMap();
+                }
+                writeRequest(socket, uri, port, hopHeaders, o, tls);
                 // 只建一次缓冲流：头部与响应体共用，否则缓冲区里预读的 body 会丢
                 InputStream buffered = new BufferedInputStream(socket.getInputStream(), 8192);
                 Head head = readHead(buffered, socket, o);
