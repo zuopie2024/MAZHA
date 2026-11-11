@@ -90,6 +90,28 @@ class DiagFileStore {
         }
       });
 
+  /// SOURCE-P2-08B2-2：读取已落盘记录，**新 → 旧**。
+  ///
+  /// 只读，不改变文件；单文件读取失败忽略。供设置页「最近记录」与导出使用，
+  /// 返回的是原始 JSONL 行，调用方必须再过 `sanitizeStoredRecord()` 白名单。
+  Future<List<String>> readRecords() async {
+    final List<String> out = <String>[];
+    for (final File f in files()) {
+      try {
+        final List<String> lines = f.readAsLinesSync();
+        for (int i = lines.length - 1; i >= 0; i--) {
+          final String line = lines[i].trim();
+          if (line.isNotEmpty) {
+            out.add(line);
+          }
+        }
+      } catch (_) {
+        // 单个文件失败不影响其它文件。
+      }
+    }
+    return out;
+  }
+
   /// 等队列排空并拒绝后续写入。
   Future<void> close() {
     _closed = true;

@@ -40,6 +40,17 @@
             </intent-filter>
         </activity>
 
+        <!-- SOURCE-P2-08B2-2：诊断 JSONL 导出走 FileProvider（只读、不导出目录） -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/diag_export_paths" />
+        </provider>
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

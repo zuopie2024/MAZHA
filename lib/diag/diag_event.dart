@@ -281,6 +281,42 @@ class DiagRecord {
   }
 }
 
+/// SOURCE-P2-08B2-2：把**已落盘**的一行记录重新过一遍白名单。
+///
+/// 落盘内容本来就来自 [DiagRecord.toJson]，这里做二次收敛：设置页「最近记录」
+/// 与「导出」都只吃这个函数的输出，即使历史版本/人工写入的脏行也不会带出
+/// 完整 URL、查询值或凭据。未知事件返回空表（调用方跳过）。
+Map<String, Object?> sanitizeStoredRecord(Map<String, Object?> raw) {
+  final Object? evtRaw = raw['evt'];
+  if (evtRaw is! String) {
+    return <String, Object?>{};
+  }
+  final String evt = evtRaw;
+  final List<String> allowed = kDiagEventKeys[evt] ?? const <String>[];
+  final Map<String, Object?> out = <String, Object?>{};
+  for (final String key in kDiagCommonKeys) {
+    final Object? safe = DiagRecord._sanitizeValue(raw[key]);
+    if (safe != null) {
+      out[key] = safe;
+    }
+  }
+  for (final String key in allowed) {
+    if (kDiagCommonKeys.contains(key)) {
+      continue;
+    }
+    final String lower = key.toLowerCase();
+    if (kDiagForbiddenKeys.contains(lower) ||
+        (lower.contains('url') && lower != 'url_len')) {
+      continue;
+    }
+    final Object? safe = DiagRecord._sanitizeValue(raw[key]);
+    if (safe != null) {
+      out[key] = safe;
+    }
+  }
+  return out;
+}
+
 /// URL → 白名单摘要。绝不返回 path / query 值 / fragment。
 class DiagUrlSummary {
   const DiagUrlSummary({

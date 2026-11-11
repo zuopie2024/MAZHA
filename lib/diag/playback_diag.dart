@@ -284,6 +284,15 @@ class PlaybackDiag {
   /// 等所有待写事件落盘（测试/退出时用）。
   Future<void> flush() => store.drain();
 
+  /// SOURCE-P2-08B2-2：清空内存副本（设置页「清空记录」用）。
+  ///
+  /// 只动内存，不动文件、不动会话状态 —— 文件由 [DiagFileStore.clear] 负责，
+  /// 两者一起调用才是「清空记录」的完整语义。
+  void clearMemory() {
+    _recent.clear();
+    _lastEventAt = null;
+  }
+
   /// 释放：排空队列并停止接受写入。
   Future<void> dispose() async {
     enabled = false;

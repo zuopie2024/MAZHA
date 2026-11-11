@@ -37,6 +37,8 @@ class MainActivity : FlutterActivity() {
         QuarkTvAuth.attach(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
         // P2-08B2-1：代理诊断事件（master/variant/segment），只送结构不送地址
         ProxyDiagBridge(flutterEngine.dartExecutor.binaryMessenger).attach()
+        // P2-08B2-2：诊断 JSONL 导出 → 系统分享面板（FileProvider，只读授权）
+        ShareBridge(flutterEngine.dartExecutor.binaryMessenger, applicationContext).attach()
         // 自适应握姿引擎（公开传感器 + 指针 + 窗口尺寸，输出带置信度的交互侧）。
         GripEngine.attach(flutterEngine.dartExecutor.binaryMessenger, this, applicationContext)
         // UI-2C-4 补充：折叠屏物理观测（只读 WindowInfoTracker，正式包不触发）

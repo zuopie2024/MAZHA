@@ -13,6 +13,8 @@ import 'package:m3_catvod/dev/legacy_probe.dart';
 import 'package:m3_catvod/dev/kernel_selftest.dart';
 import 'package:m3_catvod/dev/player_proto/proto_entry.dart';
 import 'package:m3_catvod/diag/proxy_diag_channel.dart';
+import 'package:m3_catvod/diag/diag_export.dart';
+import 'package:m3_catvod/diag/diag_settings.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/playback_providers.dart';
@@ -77,6 +79,9 @@ void main(List<String> args) {
       unawaited(PosterPalette.restore());
       // P2-08B2-1：代理诊断事件（master/variant/segment）。通道不可用时静默，不影响播放。
       ProxyDiagChannel.start();
+      // P2-08B2-2：诊断总开关（默认沿用开启）+ 清理上一次导出的临时文件。
+      await DiagSettings.load();
+      unawaited(DiagExport.cleanupDiagExports());
       // S6-2 诊断：只有 --dart-define=M3_LEGACY_PROBE=true 才点火，正式包恒为 false。
       // S11 内核自检：只有 --dart-define=M3_KERNEL_SELFTEST=true 才点火，正式包恒为 false。
       if (kKernelSelfTest) {
