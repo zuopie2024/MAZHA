@@ -1,0 +1,12 @@
+# P2-08A4 运行时尝试记录（真机 SM-W9025）
+
+14:18:42 打开玩偶《寄生狂潮》详情（/voddetail/134392.html）→ 命中 :881 PAN share found（分享 ID 已脱敏）
+14:19:06 打开玩偶《鼠一般的你》详情（/voddetail/134391.html）→ 命中 :881
+14:21:09 再次进入《寄生狂潮》→ 命中 :881；随后进入 quark 网盘链路：QUARK share … files=1 / QuarkTvAuth SHARE token→detail→files→picked fid=true ftoken=true
+14:21:55 打开玩偶另一片（/voddetail/134391.html 复用）→ 命中 :881
+14:23:18 飞行模式下打开新片（/voddetail/133694.html）→ 站源 spider 直接 NullPointerException（离线），detail() 在进入 panShareOf 之前就失败
+          → :867 / :884 / :886 三个分支本轮均未进入（NOT_REACHED），不是日志过滤问题
+14:23:46 恢复网络后同一片 → 命中 :881
+
+结论：自然流程下 :881（命中分支）100% 触发；:867（非 2xx）/ :884（页面无分享链接）/ :886（取页异常）
+      在本轮可及的业务入口中没有出现——玩偶所有片子都带网盘分享链接，且离线时失败点早于 HTTP 层。

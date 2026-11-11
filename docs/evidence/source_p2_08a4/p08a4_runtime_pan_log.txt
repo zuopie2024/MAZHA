@@ -1,0 +1,7 @@
+# 运行时证据（真机 SM-W9025 / Android 15 / com.m3catvod 0.1.0，已安装 APK 30ED63E1…）
+# 采集方式：adb shell logcat -d | 过滤 PAN / QUARK share / QuarkTvAuth: SHARE / detail[玩偶] …（JSON 正文截断）
+# 脱敏：分享 ID → <SHARE_ID_REDACTED>；32 位节点 ID → <NODE_ID_REDACTED>；其余 32+ hex → <HEX32_REDACTED>
+
+11-11 14:23:46.390 15846 19968 I M3CatVod: PAN share found: https://pan.quark.cn/s/<SHARE_ID_REDACTED> (page 48521B)
+11-11 14:23:46.391 15846 19968 I M3CatVod: detail[玩偶] ids=[/voddetail/133694.html] -> 493B: {"list":[{"type_name":"泰国","vod_id":"/voddetail/133694.htm …（JSON 正文截断）
+11-11 14:23:47.020 15846 15846 I flutter : QUARK share <SHARE_ID_REDACTED> files=11 first=11.mp4

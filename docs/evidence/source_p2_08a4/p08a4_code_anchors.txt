@@ -1,0 +1,57 @@
+== 调用链 ==
+CatVodEngine.detail(key, ids)          :818-825   → fillMissingPlayUrl(raw, ids, siteRootOf(key)) :820
+fillMissingPlayUrl(raw, ids, siteRoot) :894-…     → for each vod: 若 vod_play_from 非空且 vod_play_url 空 → panShareOf(siteRoot, firstId) :917
+panShareOf(siteRoot, vodPath)          :852-893   → HTTP GET 站点详情页 → PAN_SHARE 正则匹配 → 命中/未命中/异常三种日志
+
+== 四个锚点原文 ==
+843:         known.put("玩偶", "https://www.wogg.net");
+844:         known.put("WoGG", "https://www.wogg.net");
+845:         return known.get(key);
+846:     }
+847:     // ── E1：云盘类线路的真实分享链接（设备侧取，PC 侧被 403）────────────────
+848:     private static final java.util.regex.Pattern PAN_SHARE = java.util.regex.Pattern.compile(
+849:             "https?://(?:pan\\.quark\\.cn/s/|pan\\.baidu\\.com/s/|www\\.aliyundrive\\.com/s/|www\\.alipan\\.com/s/)[A-Za-z0-9_\\-]+");
+850: 
+851:     /** 设备侧抓详情页 HTML（UA 用 okhttp，多数站点只拦浏览器 UA 的反向），抽网盘分享链接。 */
+852:     private static String panShareOf(String siteRoot, String vodPath) {
+853:         if (siteRoot == null || siteRoot.isEmpty() || vodPath == null || vodPath.isEmpty()) {
+854:             return null;
+855:         }
+856:         String url = vodPath.startsWith("http") ? vodPath
+857:                 : siteRoot + (vodPath.startsWith("/") ? vodPath : "/" + vodPath);
+858:         java.net.HttpURLConnection conn = null;
+859:         try {
+860:             conn = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+861:             conn.setConnectTimeout(6000);
+862:             conn.setReadTimeout(9000);
+863:             conn.setRequestProperty("User-Agent", "okhttp/3.15");
+864:             conn.setRequestProperty("Referer", siteRoot + "/");
+865:             conn.setRequestProperty("Accept", "*/*");
+866:             if (conn.getResponseCode() / 100 != 2) {
+867:                 Log.i(TAG, "PAN fetch " + url + " -> HTTP " + conn.getResponseCode());
+868:                 return null;
+869:             }
+870:             java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+871:             java.io.InputStream in = conn.getInputStream();
+872:             byte[] buf = new byte[8192];
+873:             int n;
+874:             while ((n = in.read(buf)) > 0 && bos.size() < 2_000_000) {
+875:                 bos.write(buf, 0, n);
+876:             }
+877:             in.close();
+878:             String html = new String(bos.toByteArray(), "UTF-8");
+879:             java.util.regex.Matcher m = PAN_SHARE.matcher(html);
+880:             if (m.find()) {
+881:                 Log.i(TAG, "PAN share found: " + m.group() + " (page " + html.length() + "B)");
+882:                 return m.group();
+883:             }
+884:             Log.i(TAG, "PAN share none (page " + html.length() + "B) " + url);
+885:         } catch (Throwable error) {
+886:             Log.i(TAG, "PAN fetch failed: " + url + " :: " + error);
+887:         } finally {
+888:             if (conn != null) {
+889:                 conn.disconnect();
+890:             }
+891:         }
+892:         return null;
+893:     }

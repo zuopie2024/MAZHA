@@ -1,0 +1,12 @@
+P2-08A4 baseline
+branch=main
+head=4a3dba81ad48dd457c07f93710bd3639c27bb50c  (expected 4a3dba8)
+status_count=0
+ancestor 4a3dba8 exit=0
+ancestor b6bd247 exit=0
+ancestor cd1e3b5 exit=0
+ancestor 4f712d7 exit=0
+apk_size=17074767
+apk_sha256=30ED63E1059AFFE003E9EAB0D1C5C16B1259044ACAF21089A333D9219082806E
+device=SM-W9025 / Android 15
+lastUpdateTime=2026-11-11 13:48:04

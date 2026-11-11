@@ -1,0 +1,24 @@
+# 设备文件日志扫描：/storage/emulated/0/Android/data/com.m3catvod/files/source_03_b.log
+lines=135
+lines_containing_PAN=0
+lines_containing_pan.quark.cn=0
+lines_containing_pwdId=7
+lines_containing_fid=2
+
+== 相关行（脱敏后，仅保留结构） ==
+2026-11-11T14:18:43.046423 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=1 first.name=1080.mkv
+2026-11-11T14:19:07.116889 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=1 first.name=鼠一般的你_シンシン_アンド_ザ_マウス_2026_HD1080P_人工日语中字.mp4
+2026-11-11T14:21:09.599980 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=1 first.name=1080.mkv
+2026-11-11T14:21:30.244813 SOURCE_03_B pan.play.begin pwdId.len=12 fid.len=32 tv=false
+2026-11-11T14:21:40.526730 SOURCE_03_B pan.url.result ok=false url.len=0 elapsedMs=9796 host=
+2026-11-11T14:21:40.526967 SOURCE_03_B pan.share.save.status ok=false needLogin=null url.len=0 name=1080.mkv msg=夸克网盘空间不足，这集转存不进去；清理网盘（或扩容）后再点一次就行
+2026-11-11T14:21:40.871693 SOURCE_03_B pan.play.begin pwdId.len=12 fid.len=32 tv=false
+2026-11-11T14:21:51.186257 SOURCE_03_B pan.url.result ok=false url.len=0 elapsedMs=9549 host=
+2026-11-11T14:21:51.186476 SOURCE_03_B pan.share.save.status ok=false needLogin=null url.len=0 name=1080.mkv msg=夸克网盘空间不足，这集转存不进去；清理网盘（或扩容）后再点一次就行
+2026-11-11T14:21:55.696242 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=1 first.name=鼠一般的你_シンシン_アンド_ザ_マウス_2026_HD1080P_人工日语中字.mp4
+2026-11-11T14:23:47.020620 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=11 first.name=11.mp4
+
+== 结论 ==
+1) CatVodEngine 的 Log.i（含 :881 分享链接）只进 logcat，不进该文件；
+2) 该文件由 Dart sourceLog 写（lib/diag/diag_log.dart:24/31/51），pan.* 行只输出 pwdId.len / passcode.len / fid.len / files / first.name；
+3) 本轮 0 条 PAN、0 条 pan.quark.cn、0 条明文 pwdId/fid（仅有 .len）。

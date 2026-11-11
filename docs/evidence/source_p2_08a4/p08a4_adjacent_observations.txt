@@ -1,0 +1,13 @@
+# 相邻观察（不在本轮四个锚点范围内，仅记录，未修改）
+
+A) CatVodEngine.java:881 之外，Dart 侧 lib/catvod/catvod_repository.dart 的 pan.* 日志只输出长度：
+   SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=1 first.name=…
+   SOURCE_03_B pan.play.begin pwdId.len=12 fid.len=32 tv=false
+   → 分享码与文件 ID 的值没有落盘。
+
+B) 原生 QuarkTvAuth 日志会打印节点 ID（logcat，非本文件日志）：
+   I QuarkTvAuth: SHARE detail pdir=<NODE_ID_REDACTED> http=200 status=200 code=0 errno=-999 msg=ok
+   → 属于网盘接口层日志，不在 B4–B7 四个锚点内，本轮不改，列为后续单独立项候选。
+
+C) 详情页 raw JSON（CatVodEngine.java:821，B3）在本轮抓取中确实含完整站源 JSON（vod_play_url/图片 URL），
+   属于 P2-08A2 已列的 B3，本轮不重复评估、不修改。
