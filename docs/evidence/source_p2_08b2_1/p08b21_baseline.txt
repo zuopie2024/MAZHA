@@ -1,0 +1,20 @@
+# SOURCE-P2-08B2-1 基线（执行前）
+branch=main
+head_baseline=fe749f880be0e8b1b66dab35f046a6bf2ffda083
+prev_code_commit=17881a2
+prev_doc_commit=fe749f8
+worktree_status_at_baseline=clean
+apk_baseline_bytes=17090455
+apk_baseline_sha256=13A1D5195E3173F947E6CC18A4E7167B407C91602B77A1E7B6F657CEC0151AE0
+
+# 本轮最终产物
+apk_final_path=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+apk_final_bytes=17094455
+apk_final_sha256=FD3B04018A88340239C43C63779EFC68849F8C6D67EF83D66504344894B778C1
+device_model=SM-W9025
+device_android=15
+versionName=0.1.0
+lastUpdateTime=2026-11-11 17:28:28
+firstInstallTime=2026-10-31 21:43:33
+firstInstallTime=2026-10-31 21:43:33
+firstInstallTime=2026-10-31 21:43:33

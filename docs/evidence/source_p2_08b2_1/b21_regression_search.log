@@ -1,0 +1,44 @@
+﻿--------- beginning of main
+11-11 17:35:26.153 21375 21403 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(62)] Using the Impeller rendering backend (Vulkan).
+11-11 17:35:26.242 21375 21375 I flutter : AGG health restore assumed_fp=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 (cold start)
+11-11 17:35:26.242 21375 21375 I flutter : AGG health restore ok v=1 schema_ok=true fp_match=true fp=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 auto=6 manual=0 dropped=0 pruned=0 records=6
+11-11 17:35:26.242 21375 21375 I flutter : AGG health boot reason=restored auto=6 manual=0 dropped=0 records=6
+11-11 17:35:26.349 21375 21375 I flutter : GRIP anchor side=right compact=true dx=0.0
+11-11 17:35:26.350 21375 21375 I flutter : QUARKWEB host attached
+11-11 17:35:26.466 21375 21375 I flutter : GRIP anchor side=right compact=false dx=0.17
+11-11 17:35:26.941 21375 21375 I flutter : QUARKWEB host attached
+11-11 17:35:26.962 21375 21375 I flutter : QUARKWEB host attached
+11-11 17:35:27.543 21375 21375 I flutter : QUARKWEB host attached
+11-11 17:35:27.594 21375 21375 I flutter : AGG config ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 content=caa8f73927f82eec8974a3ad47428ecd enabled=9032d8ac0dc3b8187ef620096ed412b0 sites=48 enabled_sites=47 changed=initial
+11-11 17:35:27.594 21375 21375 I flutter : AGG isolate ok ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 known=新6V,AiDj
+11-11 17:35:28.803 21375 21375 I flutter : HOME[玩偶] rawLen=55452 keys=[class, list, parse, jx] classType=List<dynamic> classLen=8
+11-11 17:35:28.807 21375 21375 I flutter : STRIP start site= tid=
+11-11 17:35:28.808 21375 21375 I flutter : STRIP start site= tid=
+11-11 17:35:28.809 21375 21375 I flutter : STRIP start site= tid=
+11-11 17:35:28.809 21375 21375 I flutter : STRIP start site= tid=
+11-11 17:35:28.810 21375 21375 I flutter : STRIP start site= tid=
+11-11 17:35:28.814 21375 21375 I flutter : STRIP start site= tid=
+11-11 17:35:28.815 21375 21375 I flutter : STRIP start site= tid=
+11-11 17:35:28.816 21375 21375 I flutter : STRIP start site= tid=
+11-11 17:35:29.112 21375 21375 I flutter : STRIP ok tid= items=
+11-11 17:35:29.547 21375 21375 I flutter : STRIP ok tid= items=
+11-11 17:35:30.136 21375 21375 I flutter : STRIP ok tid= items=
+11-11 17:35:30.591 21375 21375 I flutter : STRIP ok tid= items=
+11-11 17:35:31.175 21375 21375 I flutter : STRIP ok tid= items=
+11-11 17:35:31.695 21375 21375 I flutter : STRIP ok tid= items=
+11-11 17:35:32.212 21375 21375 I flutter : STRIP ok tid= items=
+11-11 17:35:32.734 21375 21375 I flutter : STRIP ok tid= items=
+11-11 17:35:48.298 21375 21375 I flutter : AGG request sid=1 src=光影 kw=尚公主（臻彩） budget_ms=9000
+11-11 17:35:48.298 21375 21375 I flutter : AGG request sid=1 src=玩偶 kw=尚公主（臻彩） budget_ms=9000
+11-11 17:35:48.298 21375 21375 I flutter : AGG request sid=1 src=视界 kw=尚公主（臻彩） budget_ms=9000
+11-11 17:35:48.298 21375 21375 I flutter : AGG request sid=1 src=Dm84 kw=尚公主（臻彩） budget_ms=9000
+11-11 17:35:48.298 21375 21375 I flutter : AGG request sid=1 src=奶酪 kw=尚公主（臻彩） budget_ms=9000
+11-11 17:35:48.298 21375 21375 I flutter : AGG request sid=1 src=海绵 kw=尚公主（臻彩） budget_ms=9000
+11-11 17:35:48.666 21375 21375 I flutter : AGG search sid=1 src=视界(🌸茉莉┃多线) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=368ms status=empty n=0
+11-11 17:35:48.933 21375 21375 I flutter : AGG health sid=1 src=玩偶 state=authRequired reason=needs_auth timeouts=0 fails=0 faults=0 search_ok=true detail_ok=true unknown=0 net=0
+11-11 17:35:48.933 21375 21375 I flutter : AGG search sid=1 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=635ms status=needsAuth n=0
+11-11 17:35:49.237 21375 21375 I flutter : AGG search sid=1 src=奶酪(🧀奶酪┃秒播) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=939ms status=empty n=0
+11-11 17:35:49.640 21375 21375 I flutter : AGG search sid=1 src=海绵(🐬海绵┃不卡) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1342ms status=empty n=0
+11-11 17:35:49.823 21375 21375 I flutter : AGG search sid=1 src=Dm84(🚌巴士┃动漫) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1524ms status=empty n=0
+11-11 17:35:52.728 21375 21375 I flutter : AGG search sid=1 src=光影(🌞光影┃不卡) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=4430ms status=empty n=0
+11-11 17:35:52.728 21375 21375 I flutter : AGG summary sid=1 kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=0 empty=5 timeout=0 fail=0 busy=0 isolated=2 unhealthy=0 auth=1 n=0 ms=4430

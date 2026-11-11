@@ -1,0 +1,348 @@
+﻿Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 110.0.0 (111.0.0 available)
+  analyzer 14.6.0 (14.7.0 available)
+  built_collection 5.1.2 (6.0.0 available)
+  cached_network_image 3.4.1 (4.0.6 available)
+  cached_network_image_platform_interface 4.1.1 (5.0.3 available)
+  cached_network_image_web 1.3.1 (2.0.4 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cupertino_ui 1.1.4 (1.1.6 available)
+  flutter_cache_manager 3.4.5 (3.5.0 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  hooks 2.0.2 (2.2.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.8.0 (1.10.0 available)
+  meta 1.18.3 (1.19.0 available)
+  objective_c 9.5.0 (9.6.3 available)
+  octo_image 2.1.2 (2.1.4 available)
+! path_provider_android 2.2.23 (overridden) (2.3.1 available)
+  qr 4.0.0 (4.0.1 available)
+  record_use 0.6.0 (1.1.1 available)
+  riverpod 3.4.3 (3.5.0 available)
+  riverpod_annotation 4.0.7 (4.0.8 available)
+! shared_preferences_android 2.4.28 (overridden) (2.5.4 available)
+  shared_preferences_foundation 2.5.7 (2.6.1 available)
+  sqflite_common 2.5.14 (2.5.15 available)
+  sqflite_darwin 2.4.4+1 (2.4.5 available)
+  synchronized 3.5.0 (3.6.1 available)
+  test_api 0.7.12 (0.7.15 available)
+  vector_math 2.4.0 (2.4.4 available)
+Got dependencies!
+28 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart
+00:00 +0: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 健康度准入 连续故障被降级的源不参与：标 unhealthy、不发请求、不污染命中
+00:00 +1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 健康度准入 搜索结果会回写健康度：命中只证明搜索能力，详情验证后才 verified
+00:00 +2: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 健康度准入 BUSY 不写坏健康度
+00:00 +3: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 健康度准入 排序：健康度高的源先跑（不改变并发与预算）
+00:00 +4: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 多源并发搜索 多站同时命中：每条结果带自己的来源身份
+00:00 +5: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 多源并发搜索 部分命中：有结果/空结果分别记账
+00:00 +6: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 多源并发搜索 一个站超时不影响其它站
+00:00 +7: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 多源并发搜索 一个站抛异常不影响其它站，且记录错误类型
+00:00 +8: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 多源并发搜索 新关键词作废旧会话：旧结果不再进入新会话
+00:01 +9: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 多源并发搜索 需要登录的源空结果记为 needsAuth，而不是无结果
+00:01 +10: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 去重与来源保留 同一部片来自多个站源：合并成一组但保留全部来源
+00:01 +11: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 去重与来源保留 同名不同年份不合并
+00:01 +12: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 去重与来源保留 缺年份不与已知年份合并（保守策略）
+00:01 +13: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 去重与来源保留 不同站源相同 vodId 不冲突（身份是 sourceKey|vodId）
+00:01 +14: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 去重与来源保留 标题归一化处理空白与书名号
+00:01 +15: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 订阅版本与详情回源 订阅更新后旧结果被判失效
+00:01 +16: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 订阅版本与详情回源 结果 → 详情参数只取自身来源与原始 id
+00:01 +17: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 订阅版本与详情回源 返回详情不串源：会话里仍能按来源取回各自结果
+00:01 +18: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 预算与状态摘要 整体预算到点：未完成的源标超时，已完成结果保留
+00:01 +19: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 预算与状态摘要 状态摘要把未参与、失败、超时分开计数
+00:01 +20: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 预算与状态摘要 日志不含敏感信息：只打来源、关键词与计数
+00:01 +21: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 异常隔离（SOURCE-P2-05-R2） 同源 abandoned 的 busy 错误映射成 busy，不是 empty/failed
+00:01 +22: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 异常隔离（SOURCE-P2-05-R2） 质量隔离源不参与搜索、不发请求，状态为 qualityIsolated
+00:01 +23: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 异常隔离（SOURCE-P2-05-R2） 全部源都被隔离时不报错，也没有命中
+00:01 +24: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/aggregate_search_coordinator_test.dart: 异常隔离（SOURCE-P2-05-R2） 15 秒整体预算到点后会话结束，慢源不再拖住 UI
+00:07 +25: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/config_fingerprint_test.dart: 字段变化必须改变指纹 ext 改变 → 变化
+00:07 +26: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/config_fingerprint_test.dart: 字段变化必须改变指纹 type 改变 → 变化
+00:07 +27: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/config_fingerprint_test.dart: 字段变化必须改变指纹 api 改变 → 变化
+00:07 +28: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/config_fingerprint_test.dart: 字段变化必须改变指纹 searchable 改变 → 变化
+00:07 +29: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/config_fingerprint_test.dart: 字段变化必须改变指纹 quickSearch / filterable / playerType 改变 → 变化
+00:07 +30: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/config_fingerprint_test.dart: 字段变化必须改变指纹 共用段 spider / hosts / parses 改变 → 变化
+00:07 +31: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/config_fingerprint_test.dart: 字段变化必须改变指纹 parses 顺序改变 → 变化（解析器按顺序尝试）
+00:07 +32: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/config_fingerprint_test.dart: 无关或等价的变化不得改变指纹 显示名改变 → 不变（内核按 key 找站，name 只用于展示）
+00:07 +33: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/config_fingerprint_test.dart: 无关或等价的变化不得改变指纹 ext 是 JSON 且键顺序不同 → 不变
+00:07 +34: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/config_fingerprint_test.dart: 无关或等价的变化不得改变指纹 嵌套 ext 的键顺序不同 → 不变
+00:07 +35: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:07 +36: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:07 +37: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:07 +38: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:07 +39: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:07 +40: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:07 +41: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:07 +42: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:07 +43: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:07 +44: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:07 +45: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:07 +46: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:07 +47: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +48: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +49: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +50: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +51: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +52: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +53: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +54: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +55: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +56: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +57: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +58: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +59: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +60: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +61: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +62: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +63: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +64: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +65: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +66: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +67: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +68: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:08 +69: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:09 +70: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:09 +71: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:09 +72: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:09 +73: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:09 +74: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:09 +75: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:09 +76: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:09 +77: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:09 +78: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:09 +79: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:09 +80: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:09 +81: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:09 +82: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:09 +83: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:09 +84: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:09 +85: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +86: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +87: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +88: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +89: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +90: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +91: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +92: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +93: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +94: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +95: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +96: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +97: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +98: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +99: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +100: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +101: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +102: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +103: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +104: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +105: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +106: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +107: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +108: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +109: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +110: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +111: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +112: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +113: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +114: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +115: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:10 +116: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:11 +117: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:11 +118: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:11 +119: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:11 +120: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:11 +121: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:11 +122: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:11 +123: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:11 +124: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:11 +125: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:11 +126: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:11 +127: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:11 +128: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:11 +129: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:11 +130: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+00:11 +131: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
+GRIP anchor side=right compact=true dx=0.0
+STRIP start site= tid=
+STRIP start site= tid=
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: null
+  Actual:
+_AssertionError:<'package:webview_flutter_platform_interface/src/platform_webview_controller.dart':
+Failed assertion: line 27 pos 7: 'WebViewPlatform.instance != null': A platform implementation for
+`webview_flutter` has not been set. Please ensure that an implementation of `WebViewPlatform` has
+been set to `WebViewPlatform.instance` before use. For unit testing, `WebViewPlatform.instance` can
+be set with your own test implementation.>
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///D:/Programs/DeepSeek%20Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart:63:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///D:/Programs/DeepSeek%20Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart line 63
+The test description was:
+  app shell renders with kernel-backed data
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:11 +131 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:11 +131 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data [E]
+  Test failed. See exception logs above.
+  The test description was: app shell renders with kernel-backed data
+  
+00:11 +132 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:11 +133 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:11 +134 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:11 +135 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:11 +136 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:11 +137 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:11 +138 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +139 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +140 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +141 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +142 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +143 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +144 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +145 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +146 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +147 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +148 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +149 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +150 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +151 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +152 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +153 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +154 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +155 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +156 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +157 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +158 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +159 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +160 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +161 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +162 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +163 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +164 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +165 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +166 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +167 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +168 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +169 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +170 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +171 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +172 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +173 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +174 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +175 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +176 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +177 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +178 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +179 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +180 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +181 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +182 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +183 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +184 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +185 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +186 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +186 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 冷启动后 coordinator 的实际准入 27) 恢复后落盘的仍是同一指纹与同一条 unhealthy，不会被空记录覆盖
+AGG health restore assumed_fp=fp2:aaaa.1111 (cold start)
+AGG health restore ok v=1 schema_ok=true fp_match=true fp=fp2:aaaa.1111 auto=1 manual=0 dropped=0 pruned=0 records=1
+AGG health restore assumed_fp=fp2:aaaa.1111 (cold start)
+AGG health restore ok v=1 schema_ok=true fp_match=true fp=fp2:aaaa.1111 auto=1 manual=0 dropped=0 pruned=0 records=1
+00:12 +187 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +188 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +189 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +190 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +191 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +192 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +193 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +194 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +195 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +196 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +197 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +198 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +199 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +200 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +201 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +202 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +203 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +204 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +205 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +206 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +207 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +208 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +209 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +210 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +211 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +212 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:12 +213 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:13 +214 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:13 +215 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:13 +216 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:13 +217 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:13 +218 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:13 +219 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:13 +220 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:13 +221 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:13 +222 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:13 +223 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +224 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +225 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +226 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +227 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +228 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +229 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +230 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +231 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +232 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +233 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +234 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +235 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +236 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +237 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +238 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +239 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +240 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +241 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +242 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +243 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +244 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +245 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +246 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +247 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +248 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +249 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +250 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +251 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +252 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +253 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +254 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +255 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +256 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +257 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +258 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +259 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:14 +260 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T11 内存最多保留 500 条，超出丢最旧
+00:17 +261 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T12 写入失败只计数，不向调用方抛异常
+00:17 +262 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T13 dispose 后不再写入，队列已排空
+00:17 +263 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T14 代理三事件的字段集合等于白名单，且都标 corr=time
+00:18 +264 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T15 ±3 秒内复用当前 sid，并把结果标为 success
+00:18 +265 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T16 超出窗口不伪造 sid，记 unobserved
+00:18 +266 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T17 没有会话时也能落盘，sid 写 - 且不抛异常
+00:18 +267 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T18 两次会话的代理事件互不串联
+00:18 +268 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T19 代理事件不携带地址/签名，通道也不透传未知键
+00:18 +269 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T20 代理事件写入失败只计数，不影响调用方
+00:18 +270 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T21 同一会话重复 endSession 只记录一次释放
+00:18 +271 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T22 新会话顶掉未释放的旧会话：补记旧 sid 且新 sid 不同
+00:18 +272 -1: Some tests failed.
+
+Failing tests:
+  D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data
