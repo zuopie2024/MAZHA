@@ -1,0 +1,36 @@
+# video_player 插件链路（本机 pub cache 实际版本）
+video_player=2.14.1  video_player_android=2.12.2  platform_interface=6.9.0  media3=1.9.2
+
+## 1) Dart: VideoPlayerController.networkUrl 支持 formatHint
+425: this.formatHint,
+450: VideoPlayerController.networkUrl(
+452: this.formatHint,
+588: formatHint: formatHint,
+
+## 2) Dart: formatHint -> DataSource -> VideoCreationOptions
+588: formatHint: formatHint,
+604: final creationOptions = platform_interface.VideoCreationOptions(
+
+## 3) platform_interface: VideoFormat enum / DataSource.formatHint
+241: final VideoFormat? formatHint;
+275: enum VideoFormat {
+280: hls,
+
+## 4) Android: Pigeon CreationOptions.formatHint
+196: enum class PlatformVideoFormat(val raw: Int) {
+198: HLS(1),
+520: val formatHint: PlatformVideoFormat? = null,
+528: val formatHint = pigeonVar_list[1] as PlatformVideoFormat?
+
+## 5) Android: formatHint -> StreamingFormat
+135: PlatformVideoFormat formatHint = options.getFormatHint();
+144: case HLS:
+145: streamingFormat = VideoAsset.StreamingFormat.HTTP_LIVE;
+149: return VideoAsset.fromRemoteUrl(
+
+## 6) Android: MediaItem.mimeType 仅在 streamingFormat != UNKNOWN 时设置
+43: switch (streamingFormat) {
+51: mimeType = MimeTypes.APPLICATION_M3U8;
+55: builder.setMimeType(mimeType);
+57: return builder.build();
+80: return new DefaultMediaSourceFactory(context).setDataSourceFactory(dataSourceFactory);

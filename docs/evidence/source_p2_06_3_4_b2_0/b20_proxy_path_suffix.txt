@@ -1,0 +1,4 @@
+/proxy?do=ck -> 200
+/proxy.m3u8?do=ck -> 200
+/whatever.m3u8?do=ck -> 200
+/proxy.m3u8?do=m3u8&url=<encoded master> -> 200 application/vnd.apple.mpegurl

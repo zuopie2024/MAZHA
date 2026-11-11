@@ -1,0 +1,17 @@
+11-11 08:18:08.185  2136 18380 I MediaExtractorFactory: Created an extractor 'SECMPEG4Extractor' with confidence 0.41
+11-11 08:18:08.185  2136 18380 W MPEG4Extractor: Extracting still images only
+11-11 08:18:08.189  2136 18380 I MediaExtractorFactory: Created an extractor 'SECMPEG4Extractor' with confidence 0.41
+11-11 08:18:08.190  2136 18380 W MPEG4Extractor: Extracting still images only
+11-11 08:18:15.815 11771 11988 I M3CatVod: player[视界] flag=FF有广 id=https://super.ffzy-online6.com/20261102/44636_3df77411/index.m3u8@ffm3u8@走马上任@01 vip=[]
+11-11 08:18:15.833 11771 11988 I M3CatVod: player[视界] -> 934B: {"parse":0,"playUrl":"","danmaku":"http:\/\/127.0.0.1:9978\/proxy?do=danmu&act=&url=http%3A%2F%2F127.0.0.1%3A9978%2Fproxy%3Fdo%3Dm3u8%26url%3Dhttps%253A%252F%252Fsuper.ffzy-online6.com%252F20261102%252F44636_3df77411%252Findex.m3u8%26headers%3DVXNlci1BZ2VudDpNb3ppbGxhJTJGNS4wKyUyOFdpbmRvd3MrTlQrMTAu
+11-11 08:18:16.779 11771 12359 I System.out: PROXY hls status=200 in=97 out=408 base=super.ffzy-online6.com manifest=1 segment=0 skipped=0 already=0 ms=929
+11-11 08:18:16.780 11771 12359 I System.out: PROXY request do=m3u8 url_len=77 status=200 ms=933
+11-11 08:18:16.782 11771 11771 I flutter : PLAYER flag=FF有广 url.len=326 jx= parse=0
+11-11 08:18:17.402 11771 12364 I System.out: PROXY hls status=200 in=97 out=408 base=super.ffzy-online6.com manifest=1 segment=0 skipped=0 already=0 ms=565
+11-11 08:18:17.402 11771 12364 I System.out: PROXY request do=m3u8 url_len=77 status=200 ms=567
+11-11 08:18:17.411 11771 13044 E ExoPlayerImplInternal:   yx: Source error
+11-11 08:18:17.411 11771 13044 E ExoPlayerImplInternal:   Caused by: kn1: None of the available extractors (i50, s20, nr1, z50, ip0, a3, ry0, ur0, cm1, gk0, w2, o1, r1, ap0, t8, xa, xa, w8, xa, o90, w8) could read the stream. {contentIsMalformed=false, dataType=1}
+11-11 08:18:17.411 11771 13044 E ExoPlayerImplInternal:   sniff failures: [NoDeclaredBrand, NoDeclaredBrand]
+11-11 08:18:17.412 11771 11771 I flutter : PLAYER phase initializing -> failed err=Video player had error yx: Source error
+11-11 08:18:17.417 11771 11771 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error yx: Source error, null, null)
+11-11 08:18:17.417 11771 11771 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error yx: Source error, null, null)

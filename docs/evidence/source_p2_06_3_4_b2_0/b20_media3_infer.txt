@@ -1,0 +1,56 @@
+# media3 1.9.2 bytecode excerpts (javap -c), jars from gradle cache
+## DefaultMediaSourceFactory.createMediaSource(MediaItem) -> Util.inferContentTypeForUriAndMimeType
+     100: getfield      #169                // Field androidx/media3/common/MediaItem$LocalConfiguration.uri:Landroid/net/Uri;
+     104: getfield      #163                // Field androidx/media3/common/MediaItem.localConfiguration:Landroidx/media3/common/MediaItem$LocalConfiguration;
+     107: getfield      #195                // Field androidx/media3/common/MediaItem$LocalConfiguration.mimeType:Ljava/lang/String;
+     110: invokestatic  #227                // Method androidx/media3/common/util/Util.inferContentTypeForUriAndMimeType:(Landroid/net/Uri;Ljava/lang/String;)I
+
+## Util.inferContentTypeForUriAndMimeType(Uri, String)
+public static int inferContentTypeForUriAndMimeType(android.net.Uri, java.lang.String);
+Code:
+0: aload_1
+1: ifnonnull     9
+4: aload_0
+5: invokestatic  #955                // Method inferContentType:(Landroid/net/Uri;)I
+8: ireturn
+9: aload_1
+10: astore_2
+11: iconst_m1
+12: istore_3
+13: aload_2
+14: invokevirtual #927                // Method java/lang/String.hashCode:()I
+17: lookupswitch  { // 4
+76: ldc_w         #1000               // String application/x-mpegURL
+85: iconst_1
+91: ldc_w         #1002               // String application/vnd.ms-sstr+xml
+100: iconst_2
+106: ldc_w         #1004               // String application/x-rtsp
+115: iconst_3
+118: tableswitch   { // 0 to 3
+148: iconst_0
+149: ireturn
+150: iconst_2
+151: ireturn
+152: iconst_1
+
+## Util.inferContentType(Uri): lastPathSegment + '.' + extension mapping
+30: ireturn
+32: invokevirtual #969                // Method android/net/Uri.getLastPathSegment:()Ljava/lang/String;
+40: iconst_4
+41: ireturn
+43: bipush        46
+45: invokevirtual #972                // Method java/lang/String.lastIndexOf:(I)I
+60: invokestatic  #959                // Method inferContentTypeForExtension:(Ljava/lang/String;)I
+67: iconst_4
+73: ireturn
+
+## extension constants
+57: ldc_w         #990                // String mpd
+72: ldc_w         #992                // String m3u8
+87: ldc_w         #994                // String ism
+
+## DelegateFactoryLoader reflectively instantiates:
+68: ldc           #190                // String androidx.media3.exoplayer.dash.DashMediaSource$Factory
+92: ldc           #205                // String androidx.media3.exoplayer.smoothstreaming.SsMediaSource$Factory
+116: ldc           #208                // String androidx.media3.exoplayer.hls.HlsMediaSource$Factory
+140: ldc           #211                // String androidx.media3.exoplayer.rtsp.RtspMediaSource$Factory

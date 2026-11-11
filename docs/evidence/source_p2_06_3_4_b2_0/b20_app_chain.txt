@@ -1,0 +1,12 @@
+# App 侧播放链路（只读定位）
+pubspec.yaml: video_player: ^2.10.0（解析到 2.14.1 / android 2.12.2）
+android/app 下无 media3/ExoPlayer/MediaSource 代码（grep 零命中）→ 无自定义 MediaSourceFactory / DataSource.Factory / 原生播放器封装
+
+lib/ui/player/controller/player_facade.dart:78: final VideoPlayerController c = VideoPlayerController.networkUrl(Uri.parse(url), httpHeaders: headers);
+lib/ui/player/widgets/player_stage.dart:223: _facade = VideoPlayerFacade(url: widget.url, headers: widget.headers);
+lib/ui/player/player_view.dart:356: return PlayerStage(
+lib/providers/catvod_providers.dart:485: final playerProvider = FutureProvider.family<PlayerContent, PlayerQuery>((
+
+kernel 侧 URL 生成（只读）：android/kernel/src/main/java/com/github/catvod/crawler/Spider.java:73 Uri.parse(Proxy.getUrl(local)).buildUpon()
+android/kernel/src/main/java/com/github/catvod/Proxy.java:17 getUrl(boolean local) -> http://127.0.0.1:<Proxy.getPort()>/proxy
+→ 顶层代理 URL 的 path 固定为 /proxy，查询串由站源/guard 追加 ?do=m3u8&url=…&headers=…

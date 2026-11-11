@@ -1,0 +1,16 @@
+url=http://127.0.0.1:9978/proxy?do=m3u8&url=https%3A%2F%2Fvip.ffzy-plays.com%2F20261003%2F59027_0107d843%2Findex.m3u8
+  scheme=http host=127.0.0.1 port=9978
+  path=/proxy
+  lastPathSegment=proxy  ext=(none)
+url=http://127.0.0.1:9978/proxy.m3u8?do=m3u8&url=https%3A%2F%2Fvip.ffzy-plays.com%2Fa%2Findex.m3u8
+  scheme=http host=127.0.0.1 port=9978
+  path=/proxy.m3u8
+  lastPathSegment=proxy.m3u8  ext=m3u8
+url=https://vip.ffzy-plays.com/20261003/59027_0107d843/index.m3u8
+  scheme=https host=vip.ffzy-plays.com port=-1
+  path=/20261003/59027_0107d843/index.m3u8
+  lastPathSegment=index.m3u8  ext=m3u8
+url=https://groupvideo.photo.qq.com/abc/def.mp4
+  scheme=https host=groupvideo.photo.qq.com port=-1
+  path=/abc/def.mp4
+  lastPathSegment=def.mp4  ext=mp4
