@@ -1,0 +1,74 @@
+﻿--------- beginning of main
+11-11 19:56:19.830 28980 28980 I flutter : AGG plan sid=3 kw=尚公主（臻彩） src=30 conc=6 per_src_ms=20000 overall_ms=45000 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0
+11-11 19:56:19.830 28980 28980 I flutter : AGG request sid=3 src=Dm84 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:19.831 28980 28980 I flutter : AGG request sid=3 src=光影 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:19.831 28980 28980 I flutter : AGG request sid=3 src=玩偶 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:19.831 28980 28980 I flutter : AGG request sid=3 src=视界 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:19.831 28980 28980 I flutter : AGG request sid=3 src=AiDj kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:19.831 28980 28980 I flutter : AGG request sid=3 src=Bili kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:20.190 28980 28980 I flutter : AGG search sid=3 src=Dm84(🚌巴士┃动漫) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=360ms status=empty n=0
+11-11 19:56:20.190 28980 28980 I flutter : AGG request sid=3 src=JPan kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:20.237 28980 28980 I flutter : AGG health sid=3 src=玩偶 state=authRequired reason=needs_auth timeouts=0 fails=0 faults=0 search_ok=true detail_ok=true unknown=0 net=0
+11-11 19:56:20.237 28980 28980 I flutter : AGG search sid=3 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=406ms status=needsAuth n=0
+11-11 19:56:20.237 28980 28980 I flutter : AGG request sid=3 src=UC kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:20.282 28980 28980 I flutter : AGG health sid=3 src=AiDj state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-11 19:56:20.282 28980 28980 I flutter : AGG search sid=3 src=AiDj(❤️AI剧┃弹幕) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=451ms status=failed n=0 err=PlatformException
+11-11 19:56:20.282 28980 28980 I flutter : AGG request sid=3 src=YpanSo kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:20.357 28980 28980 I flutter : AGG search sid=3 src=Bili(🅱哔哔合集┃弹幕) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=526ms status=empty n=0
+11-11 19:56:20.357 28980 28980 I flutter : AGG request sid=3 src=ZPan kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:20.358 28980 28980 I flutter : AGG search sid=3 src=UC(🌈优汐┃搜搜) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=121ms status=busy n=0 err=SourceBusy
+11-11 19:56:20.358 28980 28980 I flutter : AGG request sid=3 src=cc kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:20.638 28980 28980 I flutter : AGG health sid=3 src=YpanSo state=authRequired reason=needs_auth timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-11 19:56:20.638 28980 28980 I flutter : AGG search sid=3 src=YpanSo(🐌盘她┃夸父) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=355ms status=needsAuth n=0
+11-11 19:56:20.638 28980 28980 I flutter : AGG request sid=3 src=剧圈 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:20.670 28980 28980 I flutter : AGG health sid=3 src=JPan state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-11 19:56:20.670 28980 28980 I flutter : AGG search sid=3 src=JPan(🦋易搜┃四盘) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=480ms status=failed n=0 err=PlatformException
+11-11 19:56:20.670 28980 28980 I flutter : AGG request sid=3 src=厂长 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:20.672 28980 28980 I flutter : AGG health sid=3 src=cc state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-11 19:56:20.672 28980 28980 I flutter : AGG search sid=3 src=cc(请勿信视频中任何广告) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=313ms status=failed n=0 err=PlatformException
+11-11 19:56:20.672 28980 28980 I flutter : AGG request sid=3 src=奥特 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:20.953 28980 28980 I flutter : AGG health sid=3 src=ZPan state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-11 19:56:20.953 28980 28980 I flutter : AGG search sid=3 src=ZPan(🎈盘搜┃四盘) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=595ms status=failed n=0 err=PlatformException
+11-11 19:56:20.953 28980 28980 I flutter : AGG request sid=3 src=奶酪 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:21.928 28980 28980 I flutter : AGG search sid=3 src=光影(🌞光影┃不卡) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=2098ms status=empty n=0
+11-11 19:56:21.929 28980 28980 I flutter : AGG request sid=3 src=文采 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:27.261 28980 28980 I flutter : AGG search sid=3 src=厂长(📔厂长┃不卡) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=6590ms status=empty n=0
+11-11 19:56:27.261 28980 28980 I flutter : AGG request sid=3 src=斗鱼js kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:27.297 28980 28980 I flutter : AGG search sid=3 src=视界(🌸茉莉┃多线) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=7466ms status=hasResults n=1
+11-11 19:56:27.297 28980 28980 I flutter : AGG request sid=3 src=新6V kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:27.718 28980 28980 I flutter : AGG search sid=3 src=奶酪(🧀奶酪┃秒播) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=6765ms status=empty n=0
+11-11 19:56:27.718 28980 28980 I flutter : AGG request sid=3 src=比特 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:27.721 28980 28980 I flutter : AGG search sid=3 src=斗鱼js(🐟斗鱼┃直播) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=460ms status=empty n=0
+11-11 19:56:27.721 28980 28980 I flutter : AGG request sid=3 src=海绵 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:30.671 28980 28980 I flutter : AGG search sid=3 src=剧圈(🐻剧圈┃多线) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=10033ms status=failed n=0 err=PlatformException
+11-11 19:56:30.671 28980 28980 I flutter : AGG request sid=3 src=热播 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:31.874 28980 28980 I flutter : AGG search sid=3 src=比特(🍄比特┃不卡) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=4155ms status=empty n=0
+11-11 19:56:31.874 28980 28980 I flutter : AGG request sid=3 src=瓜子 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:31.930 28980 28980 I flutter : AGG health sid=3 src=奥特 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-11 19:56:31.930 28980 28980 I flutter : AGG search sid=3 src=奥特(🏝奥特┃多线) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=11258ms status=failed n=0 err=PlatformException
+11-11 19:56:31.930 28980 28980 I flutter : AGG request sid=3 src=立播 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:31.933 28980 28980 I flutter : AGG search sid=3 src=热播(📺热播┃多线) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1261ms status=empty n=0
+11-11 19:56:31.933 28980 28980 I flutter : AGG request sid=3 src=糯米 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:31.936 28980 28980 I flutter : AGG search sid=3 src=瓜子(👀瓜子┃不卡) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=61ms status=empty n=0
+11-11 19:56:31.936 28980 28980 I flutter : AGG request sid=3 src=荐片 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:32.288 28980 28980 I flutter : AGG search sid=3 src=海绵(🐬海绵┃不卡) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=4567ms status=empty n=0
+11-11 19:56:32.288 28980 28980 I flutter : AGG request sid=3 src=虎牙js kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:32.289 28980 28980 I flutter : AGG health sid=3 src=糯米 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-11 19:56:32.289 28980 28980 I flutter : AGG search sid=3 src=糯米(🍓糯米┃秒播) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=355ms status=failed n=0 err=PlatformException
+11-11 19:56:32.289 28980 28980 I flutter : AGG request sid=3 src=风云 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:32.350 28980 28980 I flutter : AGG health sid=3 src=荐片 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-11 19:56:32.350 28980 28980 I flutter : AGG search sid=3 src=荐片(🥝荐片┃多线) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=414ms status=failed n=0 err=PlatformException
+11-11 19:56:32.350 28980 28980 I flutter : AGG request sid=3 src=BpanSo kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:32.553 28980 28980 I flutter : AGG health sid=3 src=新6V state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-11 19:56:32.553 28980 28980 I flutter : AGG search sid=3 src=新6V(🧲新6V┃磁力) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=5256ms status=failed n=0 err=PlatformException
+11-11 19:56:32.553 28980 28980 I flutter : AGG request sid=3 src=MDrive kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:32.555 28980 28980 I flutter : AGG search sid=3 src=风云(☁️风云┃多线) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=266ms status=empty n=0
+11-11 19:56:32.555 28980 28980 I flutter : AGG request sid=3 src=抠搜 kw=尚公主（臻彩） budget_ms=20000
+11-11 19:56:33.062 28980 28980 I flutter : AGG search sid=3 src=虎牙js(🐯虎牙┃直播) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=774ms status=empty n=0
+11-11 19:56:33.067 28980 28980 I flutter : AGG search sid=3 src=MDrive(🗂我的云盘┃配置) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=514ms status=needsAuth n=0
+11-11 19:56:33.318 28980 28980 I flutter : AGG search sid=3 src=BpanSo(🐞盘他┃嘟嘟) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=968ms status=needsAuth n=0
+11-11 19:56:37.298 28980 28980 I flutter : AGG search sid=3 src=文采(💮文采┃秒播) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=15370ms status=failed n=0 err=PlatformException
+11-11 19:56:39.091 28980 28980 I flutter : AGG search sid=3 src=抠搜(🌶️抠抠┃搜搜) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=6535ms status=needsAuth n=0
+11-11 19:56:41.938 28980 28980 I flutter : AGG health sid=3 src=立播 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-11 19:56:41.938 28980 28980 I flutter : AGG search sid=3 src=立播(🌟立播┃不卡) kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=10008ms status=failed n=0 err=PlatformException
+11-11 19:56:41.938 28980 28980 I flutter : AGG summary sid=3 kw=尚公主（臻彩） ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=30 hit=1 empty=12 timeout=0 fail=11 busy=1 isolated=0 unhealthy=0 auth=5 n=1 ms=22108

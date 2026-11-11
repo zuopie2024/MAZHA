@@ -1,0 +1,95 @@
+﻿--------- beginning of main
+11-11 19:53:04.061 28980 29014 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(62)] Using the Impeller rendering backend (Vulkan).
+11-11 19:53:04.173 28980 28980 I flutter : AGG health restore assumed_fp=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 (cold start)
+11-11 19:53:04.173 28980 28980 I flutter : AGG health restore ok v=1 schema_ok=true fp_match=true fp=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 auto=6 manual=0 dropped=0 pruned=0 records=6
+11-11 19:53:04.173 28980 28980 I flutter : AGG health boot reason=restored auto=6 manual=0 dropped=0 records=6
+11-11 19:53:04.364 28980 28980 I flutter : GRIP anchor side=right compact=true dx=0.0
+11-11 19:53:04.365 28980 28980 I flutter : QUARKWEB host attached
+11-11 19:53:04.394 28980 28980 I flutter : GRIP anchor side=left compact=true dx=0.0
+11-11 19:53:04.875 28980 28980 I flutter : QUARKWEB host attached
+11-11 19:53:04.892 28980 28980 I flutter : QUARKWEB host attached
+11-11 19:53:05.501 28980 28980 I flutter : QUARKWEB host attached
+11-11 19:53:05.884 28980 28980 I flutter : AGG config ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 content=caa8f73927f82eec8974a3ad47428ecd enabled=9032d8ac0dc3b8187ef620096ed412b0 sites=48 enabled_sites=47 changed=initial
+11-11 19:53:05.884 28980 28980 I flutter : AGG isolate ok ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 known=新6V,AiDj
+11-11 19:53:07.291 28980 28980 I flutter : HOME[玩偶] rawLen=55520 keys=[class, list, parse, jx] classType=List<dynamic> classLen=8
+11-11 19:53:07.296 28980 28980 I flutter : STRIP start site= tid=
+11-11 19:53:07.297 28980 28980 I flutter : STRIP start site= tid=
+11-11 19:53:07.297 28980 28980 I flutter : STRIP start site= tid=
+11-11 19:53:07.297 28980 28980 I flutter : STRIP start site= tid=
+11-11 19:53:07.297 28980 28980 I flutter : STRIP start site= tid=
+11-11 19:53:07.297 28980 28980 I flutter : STRIP start site= tid=
+11-11 19:53:07.298 28980 28980 I flutter : STRIP start site= tid=
+11-11 19:53:07.298 28980 28980 I flutter : STRIP start site= tid=
+11-11 19:53:08.706 28980 28980 I flutter : STRIP ok tid= items=
+11-11 19:53:09.131 28980 28980 I flutter : STRIP ok tid= items=
+11-11 19:53:09.646 28980 28980 I flutter : STRIP ok tid= items=
+11-11 19:53:09.921 28980 28980 I flutter : STRIP ok tid= items=
+11-11 19:53:11.068 28980 28980 I flutter : STRIP ok tid= items=
+11-11 19:53:11.610 28980 28980 I flutter : STRIP ok tid= items=
+11-11 19:53:12.122 28980 28980 I flutter : STRIP ok tid= items=
+11-11 19:53:12.617 28980 28980 I flutter : STRIP ok tid= items=
+11-11 19:53:22.858 28980 28980 I flutter : AGG plan sid=1 kw=naruto src=30 conc=6 per_src_ms=20000 overall_ms=45000 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0
+11-11 19:53:22.858 28980 28980 I flutter : AGG request sid=1 src=Dm84 kw=naruto budget_ms=20000
+11-11 19:53:22.858 28980 28980 I flutter : AGG request sid=1 src=光影 kw=naruto budget_ms=20000
+11-11 19:53:22.858 28980 28980 I flutter : AGG request sid=1 src=玩偶 kw=naruto budget_ms=20000
+11-11 19:53:22.858 28980 28980 I flutter : AGG request sid=1 src=视界 kw=naruto budget_ms=20000
+11-11 19:53:22.859 28980 28980 I flutter : AGG request sid=1 src=AiDj kw=naruto budget_ms=20000
+11-11 19:53:22.859 28980 28980 I flutter : AGG request sid=1 src=Bili kw=naruto budget_ms=20000
+11-11 19:53:23.168 28980 28980 I flutter : AGG search sid=1 src=视界(🌸茉莉┃多线) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=309ms status=hasResults n=13
+11-11 19:53:23.168 28980 28980 I flutter : AGG request sid=1 src=BpanSo kw=naruto budget_ms=20000
+11-11 19:53:23.304 28980 28980 I flutter : AGG search sid=1 src=AiDj(❤️AI剧┃弹幕) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=445ms status=failed n=0 err=PlatformException
+11-11 19:53:23.304 28980 28980 I flutter : AGG request sid=1 src=JPan kw=naruto budget_ms=20000
+11-11 19:53:23.501 28980 28980 I flutter : AGG search sid=1 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=643ms status=hasResults n=5
+11-11 19:53:23.501 28980 28980 I flutter : AGG request sid=1 src=MDrive kw=naruto budget_ms=20000
+11-11 19:53:23.770 28980 28980 I flutter : AGG search sid=1 src=Bili(🅱哔哔合集┃弹幕) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=910ms status=empty n=0
+11-11 19:53:23.770 28980 28980 I flutter : AGG request sid=1 src=UC kw=naruto budget_ms=20000
+11-11 19:53:23.963 28980 28980 E flutter : [ERROR:flutter/lib/ui/window/platform_configuration.cc(475)] Reported frame time is older than the last one; clamping. 224656195492 < 224656195502 ~= 10
+11-11 19:53:24.107 28980 28980 I flutter : AGG search sid=1 src=Dm84(🚌巴士┃动漫) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1249ms status=hasResults n=3
+11-11 19:53:24.107 28980 28980 I flutter : AGG request sid=1 src=YpanSo kw=naruto budget_ms=20000
+11-11 19:53:24.111 28980 28980 I flutter : AGG health sid=1 src=MDrive state=authRequired reason=needs_auth timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-11 19:53:24.111 28980 28980 I flutter : AGG search sid=1 src=MDrive(🗂我的云盘┃配置) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=610ms status=needsAuth n=0
+11-11 19:53:24.111 28980 28980 I flutter : AGG request sid=1 src=ZPan kw=naruto budget_ms=20000
+11-11 19:53:24.122 28980 28980 I flutter : AGG search sid=1 src=JPan(🦋易搜┃四盘) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=818ms status=failed n=0 err=PlatformException
+11-11 19:53:24.122 28980 28980 I flutter : AGG request sid=1 src=cc kw=naruto budget_ms=20000
+11-11 19:53:30.154 28980 28980 I flutter : AGG health sid=1 src=UC state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-11 19:53:30.154 28980 28980 I flutter : AGG search sid=1 src=UC(🌈优汐┃搜搜) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=6384ms status=hasResults n=4
+11-11 19:53:30.154 28980 28980 I flutter : AGG request sid=1 src=剧圈 kw=naruto budget_ms=20000
+11-11 19:53:30.488 28980 28980 I flutter : AGG search sid=1 src=ZPan(🎈盘搜┃四盘) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=6376ms status=failed n=0 err=PlatformException
+11-11 19:53:30.488 28980 28980 I flutter : AGG request sid=1 src=厂长 kw=naruto budget_ms=20000
+11-11 19:53:30.490 28980 28980 I flutter : AGG search sid=1 src=cc(请勿信视频中任何广告) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=6368ms status=failed n=0 err=PlatformException
+11-11 19:53:30.490 28980 28980 I flutter : AGG request sid=1 src=奥特 kw=naruto budget_ms=20000
+11-11 19:53:32.028 28980 28980 I flutter : AGG search sid=1 src=光影(🌞光影┃不卡) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=9170ms status=empty n=0
+11-11 19:53:32.028 28980 28980 I flutter : AGG request sid=1 src=奶酪 kw=naruto budget_ms=20000
+11-11 19:53:33.503 28980 28980 I flutter : AGG search sid=1 src=BpanSo(🐞盘他┃嘟嘟) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=10334ms status=failed n=0 err=PlatformException
+11-11 19:53:33.503 28980 28980 I flutter : AGG request sid=1 src=抠搜 kw=naruto budget_ms=20000
+11-11 19:53:34.119 28980 28980 I flutter : AGG search sid=1 src=YpanSo(🐌盘她┃夸父) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=10012ms status=failed n=0 err=PlatformException
+11-11 19:53:34.119 28980 28980 I flutter : AGG request sid=1 src=文采 kw=naruto budget_ms=20000
+11-11 19:53:34.620 28980 28980 I flutter : AGG search sid=1 src=奶酪(🧀奶酪┃秒播) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=2592ms status=empty n=0
+11-11 19:53:34.620 28980 28980 I flutter : AGG request sid=1 src=斗鱼js kw=naruto budget_ms=20000
+11-11 19:53:35.205 28980 28980 I flutter : AGG search sid=1 src=剧圈(🐻剧圈┃多线) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=5050ms status=empty n=0
+11-11 19:53:35.205 28980 28980 I flutter : AGG request sid=1 src=新6V kw=naruto budget_ms=20000
+11-11 19:53:42.031 28980 28980 I flutter : AGG search sid=1 src=厂长(📔厂长┃不卡) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=11543ms status=failed n=0 err=PlatformException
+11-11 19:53:42.031 28980 28980 I flutter : AGG request sid=1 src=比特 kw=naruto budget_ms=20000
+11-11 19:53:42.211 28980 28980 I flutter : AGG search sid=1 src=斗鱼js(🐟斗鱼┃直播) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=7591ms status=empty n=0
+11-11 19:53:42.211 28980 28980 I flutter : AGG request sid=1 src=海绵 kw=naruto budget_ms=20000
+11-11 19:53:43.505 28980 28980 I flutter : AGG search sid=1 src=奥特(🏝奥特┃多线) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=13015ms status=failed n=0 err=PlatformException
+11-11 19:53:43.505 28980 28980 I flutter : AGG request sid=1 src=热播 kw=naruto budget_ms=20000
+11-11 19:53:44.622 28980 28980 I flutter : AGG search sid=1 src=抠搜(🌶️抠抠┃搜搜) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=11119ms status=failed n=0 err=PlatformException
+11-11 19:53:44.622 28980 28980 I flutter : AGG request sid=1 src=瓜子 kw=naruto budget_ms=20000
+11-11 19:53:45.207 28980 28980 I flutter : AGG search sid=1 src=文采(💮文采┃秒播) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=11088ms status=failed n=0 err=PlatformException
+11-11 19:53:45.207 28980 28980 I flutter : AGG request sid=1 src=立播 kw=naruto budget_ms=20000
+11-11 19:53:45.356 28980 28980 I flutter : AGG search sid=1 src=新6V(🧲新6V┃磁力) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=10151ms status=failed n=0 err=PlatformException
+11-11 19:53:45.356 28980 28980 I flutter : AGG request sid=1 src=糯米 kw=naruto budget_ms=20000
+11-11 19:53:45.992 28980 28980 I flutter : AGG search sid=1 src=比特(🍄比特┃不卡) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=3961ms status=empty n=0
+11-11 19:53:45.993 28980 28980 I flutter : AGG request sid=1 src=荐片 kw=naruto budget_ms=20000
+11-11 19:53:46.011 28980 28980 I flutter : AGG search sid=1 src=热播(📺热播┃多线) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=2505ms status=empty n=0
+11-11 19:53:46.011 28980 28980 I flutter : AGG request sid=1 src=虎牙js kw=naruto budget_ms=20000
+11-11 19:53:46.015 28980 28980 I flutter : AGG search sid=1 src=瓜子(👀瓜子┃不卡) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1392ms status=empty n=0
+11-11 19:53:46.015 28980 28980 I flutter : AGG request sid=1 src=风云 kw=naruto budget_ms=20000
+11-11 19:53:46.350 28980 28980 I flutter : AGG search sid=1 src=海绵(🐬海绵┃不卡) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=4138ms status=empty n=0
+11-11 19:53:46.352 28980 28980 I flutter : AGG search sid=1 src=糯米(🍓糯米┃秒播) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=995ms status=failed n=0 err=PlatformException
+11-11 19:53:46.480 28980 28980 I flutter : AGG search sid=1 src=荐片(🥝荐片┃多线) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=487ms status=failed n=0 err=PlatformException
+11-11 19:53:48.018 28980 28980 I flutter : AGG search sid=1 src=虎牙js(🐯虎牙┃直播) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=2007ms status=empty n=0
+11-11 19:53:48.105 28980 28980 I flutter : AGG search sid=1 src=风云(☁️风云┃多线) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=2090ms status=empty n=0
+11-11 19:53:55.994 28980 28980 I flutter : AGG search sid=1 src=立播(🌟立播┃不卡) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=10787ms status=failed n=0 err=PlatformException
+11-11 19:53:55.994 28980 28980 I flutter : AGG summary sid=1 kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=30 hit=4 empty=11 timeout=0 fail=14 busy=0 isolated=0 unhealthy=0 auth=1 n=25 ms=33136

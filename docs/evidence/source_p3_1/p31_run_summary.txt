@@ -1,0 +1,21 @@
+﻿SOURCE-P3-1 aggregate search - device runs
+device=SM-W9025 Android 15  ver=0.1.0
+config: sites=48 enabled_sites=47 canSearch(searchable=1)=30 not-searchable=18 (AGG config line, 20:13 cold start)
+
+lang keyword | sid | src | requests | hit | empty | fail | busy | auth | unhealthy | hits | ms
+naruto | 1 | 30 | 30 | 4 | 11 | 14 | 0 | 1 | 0 | 25 | 33136
+黑色五叶草 第二季 | 2 | 30 | 30 | 4 | 12 | 9 | 2 | 3 | 0 | 13 | 19143
+尚公主（臻彩） | 3 | 30 | 30 | 1 | 12 | 11 | 1 | 5 | 0 | 1 | 22108
+
+extra: repeated searches degrade source health (pre-existing health gate)
+naruto | 6 | 30 | 30 | 5 | 10 | 2 | 1 | 2 | 10 | 34 | 10188
+naruto(final build) | 1 | 30 | 20 | 4 | 10 | 4 | 1 | 1 | 10 | 25 | 20616
+
+detail opens (AGG detail):
+site=视界 vod=68133 ok=true   (label 茉莉|多线, 电影 火影忍者剧场版：忍者之路 2012)
+site=玩偶 vod=/voddetail/95997.html ok=true   (火影忍者：忍者之路 普通话版)
+site=Dm84 vod=94.html ok=true   (番剧 火影忍者 2002, 线路1=578集 线路2/3=720集)
+
+playback:
+Dm84 线路1 ep1: PLAY probe ltshwy.gtimg.com status=206 type=video/mp4 ; PLAYER init ok dur=0:23:24.608 size=1280x720
+Dm84 线路1 ep02: PLAYER page create site=Dm84 flag=线路1 ; PLAY probe cibn-edge-5g.1ljx.com status=200 ; PLAYER init ok dur=0:23:28.149 size=1920x1080

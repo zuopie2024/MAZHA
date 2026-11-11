@@ -1,0 +1,66 @@
+﻿--------- beginning of main
+11-11 19:54:32.450 28980 28980 I flutter : AGG plan sid=2 kw=黑色五叶草 第二季 src=30 conc=6 per_src_ms=20000 overall_ms=45000 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0
+11-11 19:54:32.451 28980 28980 I flutter : AGG request sid=2 src=Dm84 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:32.451 28980 28980 I flutter : AGG request sid=2 src=光影 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:32.451 28980 28980 I flutter : AGG request sid=2 src=玩偶 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:32.451 28980 28980 I flutter : AGG request sid=2 src=视界 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:32.451 28980 28980 I flutter : AGG request sid=2 src=AiDj kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:32.451 28980 28980 I flutter : AGG request sid=2 src=Bili kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:32.587 28980 28980 I flutter : AGG search sid=2 src=视界(🌸茉莉┃多线) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=136ms status=hasResults n=1
+11-11 19:54:32.587 28980 28980 I flutter : AGG request sid=2 src=BpanSo kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:32.671 28980 28980 I flutter : AGG search sid=2 src=AiDj(❤️AI剧┃弹幕) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=220ms status=failed n=0 err=PlatformException
+11-11 19:54:32.671 28980 28980 I flutter : AGG request sid=2 src=JPan kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:32.813 28980 28980 I flutter : AGG search sid=2 src=Bili(🅱哔哔合集┃弹幕) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=362ms status=empty n=0
+11-11 19:54:32.813 28980 28980 I flutter : AGG request sid=2 src=UC kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:32.853 28980 28980 I flutter : AGG search sid=2 src=Dm84(🚌巴士┃动漫) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=402ms status=hasResults n=1
+11-11 19:54:32.853 28980 28980 I flutter : AGG request sid=2 src=YpanSo kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:33.120 28980 28980 I flutter : AGG search sid=2 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=669ms status=hasResults n=1
+11-11 19:54:33.120 28980 28980 I flutter : AGG request sid=2 src=ZPan kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:33.121 28980 28980 I flutter : AGG search sid=2 src=UC(🌈优汐┃搜搜) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=308ms status=busy n=0 err=SourceBusy
+11-11 19:54:33.121 28980 28980 I flutter : AGG request sid=2 src=cc kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:33.190 28980 28980 I flutter : AGG search sid=2 src=JPan(🦋易搜┃四盘) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=519ms status=failed n=0 err=PlatformException
+11-11 19:54:33.190 28980 28980 I flutter : AGG request sid=2 src=剧圈 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:33.554 28980 28980 I flutter : AGG search sid=2 src=ZPan(🎈盘搜┃四盘) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=434ms status=failed n=0 err=PlatformException
+11-11 19:54:33.555 28980 28980 I flutter : AGG request sid=2 src=厂长 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:33.556 28980 28980 I flutter : AGG search sid=2 src=cc(请勿信视频中任何广告) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=435ms status=failed n=0 err=PlatformException
+11-11 19:54:33.556 28980 28980 I flutter : AGG request sid=2 src=奥特 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:34.303 28980 28980 I flutter : AGG health sid=2 src=BpanSo state=authRequired reason=needs_auth timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-11 19:54:34.303 28980 28980 I flutter : AGG search sid=2 src=BpanSo(🐞盘他┃嘟嘟) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1716ms status=needsAuth n=0
+11-11 19:54:34.303 28980 28980 I flutter : AGG request sid=2 src=奶酪 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:34.329 28980 28980 I flutter : AGG health sid=2 src=YpanSo state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-11 19:54:34.329 28980 28980 I flutter : AGG search sid=2 src=YpanSo(🐌盘她┃夸父) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1475ms status=hasResults n=10
+11-11 19:54:34.329 28980 28980 I flutter : AGG request sid=2 src=抠搜 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:34.464 28980 28980 I flutter : AGG search sid=2 src=光影(🌞光影┃不卡) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=2013ms status=empty n=0
+11-11 19:54:34.464 28980 28980 I flutter : AGG request sid=2 src=文采 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:34.731 28980 28980 I flutter : AGG search sid=2 src=奶酪(🧀奶酪┃秒播) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=428ms status=empty n=0
+11-11 19:54:34.732 28980 28980 I flutter : AGG request sid=2 src=斗鱼js kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:37.715 28980 28980 I flutter : AGG search sid=2 src=厂长(📔厂长┃不卡) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=4160ms status=empty n=0
+11-11 19:54:37.716 28980 28980 I flutter : AGG request sid=2 src=新6V kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:37.717 28980 28980 I flutter : AGG search sid=2 src=文采(💮文采┃秒播) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=3252ms status=busy n=0 err=SourceBusy
+11-11 19:54:37.717 28980 28980 I flutter : AGG request sid=2 src=比特 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:37.719 28980 28980 I flutter : AGG search sid=2 src=斗鱼js(🐟斗鱼┃直播) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=2987ms status=empty n=0
+11-11 19:54:37.719 28980 28980 I flutter : AGG request sid=2 src=海绵 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:40.758 28980 28980 I flutter : AGG health sid=2 src=抠搜 state=authRequired reason=needs_auth timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-11 19:54:40.758 28980 28980 I flutter : AGG search sid=2 src=抠搜(🌶️抠抠┃搜搜) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=6429ms status=needsAuth n=0
+11-11 19:54:40.758 28980 28980 I flutter : AGG request sid=2 src=热播 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:41.103 28980 28980 I flutter : AGG search sid=2 src=比特(🍄比特┃不卡) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=3386ms status=empty n=0
+11-11 19:54:41.103 28980 28980 I flutter : AGG request sid=2 src=瓜子 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:41.585 28980 28980 I flutter : AGG search sid=2 src=海绵(🐬海绵┃不卡) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=3866ms status=empty n=0
+11-11 19:54:41.585 28980 28980 I flutter : AGG request sid=2 src=立播 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:41.588 28980 28980 I flutter : AGG search sid=2 src=热播(📺热播┃多线) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=829ms status=empty n=0
+11-11 19:54:41.588 28980 28980 I flutter : AGG request sid=2 src=糯米 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:41.591 28980 28980 I flutter : AGG search sid=2 src=瓜子(👀瓜子┃不卡) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=488ms status=empty n=0
+11-11 19:54:41.591 28980 28980 I flutter : AGG request sid=2 src=荐片 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:41.621 28980 28980 I flutter : AGG search sid=2 src=剧圈(🐻剧圈┃多线) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=8431ms status=empty n=0
+11-11 19:54:41.621 28980 28980 I flutter : AGG request sid=2 src=虎牙js kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:41.624 28980 28980 I flutter : AGG search sid=2 src=糯米(🍓糯米┃秒播) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=35ms status=failed n=0 err=PlatformException
+11-11 19:54:41.624 28980 28980 I flutter : AGG request sid=2 src=风云 kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:41.677 28980 28980 I flutter : AGG search sid=2 src=荐片(🥝荐片┃多线) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=84ms status=failed n=0 err=PlatformException
+11-11 19:54:41.677 28980 28980 I flutter : AGG request sid=2 src=MDrive kw=黑色五叶草 第二季 budget_ms=20000
+11-11 19:54:42.694 28980 28980 I flutter : AGG search sid=2 src=虎牙js(🐯虎牙┃直播) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1073ms status=empty n=0
+11-11 19:54:42.695 28980 28980 I flutter : AGG search sid=2 src=风云(☁️风云┃多线) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1071ms status=empty n=0
+11-11 19:54:42.700 28980 28980 I flutter : AGG search sid=2 src=MDrive(🗂我的云盘┃配置) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1023ms status=needsAuth n=0
+11-11 19:54:44.330 28980 28980 I flutter : AGG search sid=2 src=奥特(🏝奥特┃多线) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=10774ms status=failed n=0 err=PlatformException
+11-11 19:54:45.223 28980 28980 I flutter : AGG search sid=2 src=新6V(🧲新6V┃磁力) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=7506ms status=failed n=0 err=PlatformException
+11-11 19:54:51.594 28980 28980 I flutter : AGG search sid=2 src=立播(🌟立播┃不卡) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=10008ms status=failed n=0 err=PlatformException
+11-11 19:54:51.594 28980 28980 I flutter : AGG summary sid=2 kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=30 hit=4 empty=12 timeout=0 fail=9 busy=2 isolated=0 unhealthy=0 auth=3 n=13 ms=19143
