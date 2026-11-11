@@ -312,8 +312,8 @@ void main() {
     });
 
     test('不同站源相同 vodId 不冲突（身份是 sourceKey|vodId）', () {
-      final a = hit('A', vod('167204', '界门之下'));
-      final b = hit('B', vod('167204', '界门之下'));
+      final a = hit('A', vod('167204', '界门之下', year: '2026'));
+      final b = hit('B', vod('167204', '界门之下', year: '2026'));
 
       expect(a.identity, isNot(b.identity));
       final groups = groupAggregateHits([a, b]);
@@ -322,6 +322,21 @@ void main() {
       expect(
         groups.first.hits.map((h) => h.identity).toSet().length,
         2,
+      );
+    });
+
+    /// P3-1：缺年份时无法确认是否同一部作品，跨站源一律保留独立结果。
+    test('缺年份跨站源不合并（不确定就保留）', () {
+      final groups = groupAggregateHits([
+        hit('A', vod('1', '无年份片')),
+        hit('B', vod('2', '无年份片')),
+        hit('A', vod('3', '无年份片')),
+      ]);
+
+      expect(groups.length, 2, reason: 'A 源两条同源合并，B 源独立保留');
+      expect(
+        groups.map((g) => g.sourceKeys.toSet()).toList(),
+        [{'A'}, {'B'}],
       );
     });
 

@@ -138,9 +138,16 @@ class SearchSession {
   List<AggregateHit> hitsOf(String sourceKey) =>
       hits.where((h) => h.sourceKey == sourceKey).toList(growable: false);
 
-  /// 给人看的一行状态，例如「2 源有结果 · 1 超时 · 1 失败 · 9 未参与」。
+  /// 已给出结论的站源数（不含仍在搜索的）。用于「已完成 12/31」进度。
+  int get settledCount =>
+      sources.where((s) => s.status != SourceSearchStatus.searching).length;
+
+  /// 给人看的一行状态，例如「已完成 12/31 · 2 源有结果 · 1 超时 · 1 失败」。
   String get statusSummary {
     final parts = <String>[];
+    if (count(SourceSearchStatus.searching) > 0) {
+      parts.add('已完成 $settledCount/${sources.length}');
+    }
     if (count(SourceSearchStatus.searching) > 0) {
       parts.add('${count(SourceSearchStatus.searching)} 搜索中');
     }
@@ -245,20 +252,26 @@ String normalizeTitleKey(String title) {
 /// 保守归并：只按「归一化标题 + 年份」分组。
 ///
 /// - 同名不同年份 → 不同组；
-/// - 缺年份的条目**不会**和已知年份合并，只在同为缺年份且同名时归并；
+/// - 缺年份的条目**不会**和已知年份合并，也不会跨站源合并（无法确认是同一部片时
+///   宁可保留独立结果，符合 P3-1「不确定就保留」）；
 /// - 组内保留**全部**来源，不做覆盖。
 List<SearchGroup> groupAggregateHits(List<AggregateHit> hits) {
-  final map = LinkedHashMap<String, List<AggregateHit>>();
+  // Dart 的 Map 字面量保持插入顺序，等价于 LinkedHashMap（结果顺序稳定）。
+  final map = <String, List<AggregateHit>>{};
   for (final hit in hits) {
     final titleKey = normalizeTitleKey(hit.vod.vodName);
     final year = hit.vod.vodYear.trim();
-    final key = '$titleKey|$year';
+    // 有年份：同名同年视为同一作品，跨源合并；
+    // 无年份：只在本源内合并，跨源一律保留，避免把不同版本误并成一部。
+    final key = year.isEmpty
+        ? '$titleKey|\u0000${hit.sourceKey}'
+        : '$titleKey|$year';
     map.putIfAbsent(key, () => <AggregateHit>[]).add(hit);
   }
   return [
     for (final entry in map.entries)
       SearchGroup(
-        titleKey: entry.key.split('|').first,
+        titleKey: normalizeTitleKey(entry.value.first.vod.vodName),
         title: entry.value.first.vod.vodName.trim(),
         year: entry.value.first.vod.vodYear.trim(),
         hits: List<AggregateHit>.unmodifiable(entry.value),
@@ -283,15 +296,20 @@ bool isHitStale(AggregateHit hit, String currentConfigVersion) {
 /// 多站并发搜索协调器。
 ///
 /// - 单源超时 [perSourceTimeout]，整体预算 [overallBudget]；
-/// - 并发上限 [concurrency]（默认 6，实测可调）；
+/// - 并发上限 [concurrency]（默认 6，与 Java 侧 `SpiderTaskScheduler(6, …)` 对齐，
+///   不再额外加压，避免运行时同 key 争用与串数据）；
 /// - 每个站源独立 try/catch，失败/超时/空结果分别记账；
 /// - 新关键词调用 [run] 会作废旧会话，旧会话的迟到结果直接丢弃。
+///
+/// P3-1 起默认预算放宽：单源 20 s（Java 前台预算 10 s，`search()` 空结果时还会
+/// 用 `quick=false` 再要一次，两段都可能各耗 10 s），整体 45 s（覆盖 30+ 源在
+/// 6 并发下的多轮排队）；预算只决定"什么时候收口"，不改变增量返回。
 class AggregateSearchCoordinator {
   AggregateSearchCoordinator({
     required this.search,
     this.concurrency = 6,
-    this.perSourceTimeout = const Duration(seconds: 9),
-    this.overallBudget = const Duration(seconds: 15),
+    this.perSourceTimeout = const Duration(seconds: 20),
+    this.overallBudget = const Duration(seconds: 45),
     this.health,
     DateTime Function()? clock,
     AggregateLogger? logger,
@@ -404,6 +422,14 @@ class AggregateSearchCoordinator {
     }
 
     emit();
+
+    // 计划行：把「这次到底向多少个源发请求」写清楚，便于核对覆盖率
+    // （P3-1 要求报告实际发起搜索的站源数量，不能只看 UI 结果数）。
+    _log(
+      'AGG plan sid=$sessionId kw=${_clip(keyword)} src=${sources.length} '
+      'conc=$concurrency per_src_ms=${perSourceTimeout.inMilliseconds} '
+      'overall_ms=${overallBudget.inMilliseconds} ver=$configVersion',
+    );
 
     var budgetExpired = false;
     final budgetTimer = Timer(overallBudget, () {

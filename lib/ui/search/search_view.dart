@@ -301,17 +301,26 @@ class _SearchViewState extends ConsumerState<SearchView> {
             : '「$keyword」没有命中；其中 ${notes.join('，')}，不代表这些源没有这部片',
       );
     }
-    // 上面一排「有结果的源」分类签，下面海报墙（保持原有视觉结构）
+    // 上面一排「全部 / 各源」分类签，下面是海报墙。
+    //
+    // P3-1：默认「全部」——跨站源保守去重后每个作品只出现一次，
+    // 角标显示有几个来源；点进去先选来源，再进该源真实详情。
     final ranked = session.ranked;
-    final active = ranked.any((s) => s.sourceKey == _activeSiteKey)
-        ? _activeSiteKey!
-        : ranked.first.sourceKey;
-    final visible = session.hitsOf(active);
-    final groups = groupAggregateHits(session.hits);
+    // 稳定顺序：同名作品（年份不同、按保守策略不合并）排在一起，便于用户分辨。
+    final groups = [...groupAggregateHits(session.hits)]
+      ..sort((a, b) {
+        final byTitle = a.title.compareTo(b.title);
+        return byTitle != 0 ? byTitle : a.year.compareTo(b.year);
+      });
     final groupOf = <String, SearchGroup>{
       for (final group in groups)
         for (final hit in group.hits) hit.identity: group,
     };
+    final active = _activeSiteKey != null && ranked.any((s) => s.sourceKey == _activeSiteKey)
+        ? _activeSiteKey
+        : null;
+    final visibleHits = active == null ? const <AggregateHit>[] : session.hitsOf(active);
+    final itemCount = active == null ? groups.length : visibleHits.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -322,6 +331,14 @@ class _SearchViewState extends ConsumerState<SearchView> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             children: [
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: _SourceChip(
+                  label: '全部 ${groups.length}',
+                  selected: active == null,
+                  onTap: () => setState(() => _activeSiteKey = null),
+                ),
+              ),
               for (final source in ranked)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
@@ -345,22 +362,43 @@ class _SearchViewState extends ConsumerState<SearchView> {
               crossAxisSpacing: 10,
               childAspectRatio: 0.52,
             ),
-            itemCount: visible.length,
+            itemCount: itemCount,
             itemBuilder: (context, index) {
-              final hit = visible[index];
-              final group = groupOf[hit.identity];
+              if (active != null) {
+                final hit = visibleHits[index];
+                final group = groupOf[hit.identity];
+                return _HitPoster(
+                  hit: hit,
+                  sourceCount: group?.sourceCount ?? 1,
+                  onTap: () => group != null && group.sourceCount > 1
+                      ? unawaited(_chooseSource(group))
+                      : _openHit(hit),
+                );
+              }
+              final group = groups[index];
               return _HitPoster(
-                hit: hit,
-                sourceCount: group?.sourceCount ?? 1,
-                onTap: () => group != null && group.sourceCount > 1
+                hit: group.primary,
+                sourceCount: group.sourceCount,
+                subtitleOverride: _groupSubtitle(group),
+                onTap: () => group.sourceCount > 1
                     ? unawaited(_chooseSource(group))
-                    : _openHit(hit),
+                    : _openHit(group.primary),
               );
             },
           ),
         ),
       ],
     );
+  }
+
+  /// 「全部」视图下的副标题：年份（有则显示）+ 来源站源名。
+  String _groupSubtitle(SearchGroup group) {
+    final year = group.year;
+    final sources = group.hits.map((h) => h.sourceName).toSet();
+    final sourceText = sources.length <= 2
+        ? sources.join(' / ')
+        : '${sources.take(2).join(' / ')} 等 ${sources.length} 源';
+    return [if (year.isNotEmpty) year, sourceText].join(' · ');
   }
 }
 
@@ -447,13 +485,25 @@ class _HitPoster extends StatelessWidget {
     required this.hit,
     required this.sourceCount,
     required this.onTap,
+    this.subtitleOverride,
   });
 
   final AggregateHit hit;
 
   /// 同一部片在几个站源都有结果（>1 时显示角标并走来源选择）。
   final int sourceCount;
+
+  /// 「全部」视图用：年份 + 来源站源（为空时退回 `vod_remarks`）。
+  final String? subtitleOverride;
   final VoidCallback onTap;
+
+  String get _subtitle {
+    final override = subtitleOverride?.trim() ?? '';
+    if (override.isNotEmpty) {
+      return override;
+    }
+    return hit.vod.vodRemarks;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -496,9 +546,9 @@ class _HitPoster extends StatelessWidget {
                 ),
             ],
           ),
-          if (hit.vod.vodRemarks.isNotEmpty)
+          if (_subtitle.isNotEmpty)
             Text(
-              hit.vod.vodRemarks,
+              _subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyle.caption2.of(context).copyWith(

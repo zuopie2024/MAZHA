@@ -306,10 +306,11 @@ final aggregateSearchProvider =
       return session.hits;
     });
 
-/// 首批参与聚合的站源（按 SOURCE-P2-01 的 A/B/C 证据挑选，不是全量 48）。
+/// 历史首批名单（SOURCE-P2-01 的 A/B/C 证据挑选）。
 ///
-/// 每加一个源都要有"搜索有命中 + 详情可回源"的证据；没有证据的源保持
-/// `notParticipating`，在 UI 上单独显示为「未参与」，而不是「无结果」。
+/// **P3-1 起不再作为聚合搜索的过滤条件**：聚合范围改为「配置里 `searchable=1`
+/// 的全部站源」，未测试/未验证的源也会真实发起搜索，结论按运行时状态记账。
+/// 保留这份名单只供历史报告、诊断与对照使用。
 const Set<String> kAggregateFirstBatch = {
   '玩偶', // 网盘点播专项（A/B）
   'Dm84', // 普通影视基准
@@ -325,11 +326,11 @@ const Set<String> kAggregateFirstBatch = {
   'dr_兔小贝',
 };
 
-/// 质量隔离名单（SOURCE-P2-05-R1 结论）。
+/// 质量隔离名单（SOURCE-P2-05-R1 结论，**P3-1 起不再参与聚合过滤**）。
 ///
-/// 这两站在 P2-04 探针里是 E1 级确定性异常（新6V `ArrayIndexOutOfBoundsException`、
-/// AiDj「搜索空响应」），继续让它们参与普通聚合只会污染结果与耗时。**配置层白名单保持不变**
-/// —— 用户仍可手动进入这些源，只是不再进聚合。
+/// 保留这份名单只用于审计与历史对照：P3-1 要求「未测试不等于不支持」，
+/// 因此新6V / AiDj 这类曾有确定性异常的源也照常发起搜索，由运行时状态
+/// （`busy`/`timeout`/`failed`/`unknown`）如实记账，而不是静态排除。
 const Map<String, String> kAggregateQualityIsolated = {
   '新6V': 'E1 异常：搜索 ArrayIndexOutOfBoundsException',
   'AiDj': 'E1 异常：搜索空响应（deviceId/installId）',
@@ -387,7 +388,12 @@ void resetIsolationAuditForTest() {
   _isolationAuditSignature = null;
 }
 
-/// 参与聚合的站源描述（只含 `searchable=1` 且在本批白名单里的）。
+/// 参与聚合的站源描述（P3-1：配置里所有 `searchable=1` 的站源）。
+///
+/// 不再用首批白名单 / 静态质量隔离收窄范围：
+/// - 未测试过的源同样真实发起搜索，结论按运行时状态记账（见 `SourceSearchStatus`）；
+/// - 网盘类（`ext` 含 `Cloud-drive`）仍标 `requiresLogin`，空结果归为「需授权」而不是「无结果」；
+/// - 配置里 `searchable=0` 的源不在这里 —— 它们由配置排除，并在 UI 的完成度里单独体现。
 final aggregateSourcesProvider = Provider<List<SourceDescriptor>>((ref) {
   // 冷启动时指纹是异步算出来的：这里"看到"指纹的那一刻把待恢复的自动健康度
   // 补上（`restore()` 在 fingerprint 未知时会挂起自动段）。放在这里是因为
@@ -396,12 +402,10 @@ final aggregateSourcesProvider = Provider<List<SourceDescriptor>>((ref) {
   final sites = ref.watch(searchableSitesProvider);
   return [
     for (final site in sites)
-      if (kAggregateFirstBatch.contains(site.key))
-        SourceDescriptor(
-          site: site,
-          requiresLogin: (site.ext ?? '').contains('Cloud-drive'),
-          isolatedReason: kAggregateQualityIsolated[site.key],
-        ),
+      SourceDescriptor(
+        site: site,
+        requiresLogin: (site.ext ?? '').contains('Cloud-drive'),
+      ),
   ];
 });
 
