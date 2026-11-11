@@ -15,6 +15,55 @@ import 'player_snapshot.dart';
 /// - [fill]：铺满容器（cover 裁切），不是「假装自适应」的空档位。
 enum PlayerAspectMode { auto, ratio16x9, ratio4x3, fill }
 
+/// 判断播放 URL 是否应显式声明为 HLS（B2-1）。
+///
+/// 只认两种**显式**信号，绝不因为 URL 里出现 "m3u8" 字样就判定：
+/// 1. 查询参数 `do` 的值等于 `m3u8`（本项目本地代理的清单路由）；
+/// 2. 路径以 `.m3u8` 结尾（忽略大小写）。
+///
+/// 判定只读 URL：不改写 URL、不丢弃查询参数、不看 headers；解析失败按非 HLS 处理。
+bool isHlsSourceUrl(String url) {
+  final Uri? uri = Uri.tryParse(url.trim());
+  if (uri == null) {
+    return false;
+  }
+  return _hasManifestDo(uri) || _pathLooksLikeHls(uri.path);
+}
+
+bool _pathLooksLikeHls(String path) => path.toLowerCase().endsWith('.m3u8');
+
+/// 精确匹配 `do=m3u8`：`xdo=m3u8`、`q=m3u8`、`url=….m3u8` 都不算。
+bool _hasManifestDo(Uri uri) {
+  final String query = uri.query;
+  if (query.isEmpty) {
+    return false;
+  }
+  for (final String pair in query.split('&')) {
+    if (pair.isEmpty) {
+      continue;
+    }
+    final int eq = pair.indexOf('=');
+    final String key = eq < 0 ? pair : pair.substring(0, eq);
+    if (key != 'do') {
+      continue;
+    }
+    final String raw = eq < 0 ? '' : pair.substring(eq + 1);
+    return _decodeLoose(raw).trim().toLowerCase() == 'm3u8';
+  }
+  return false;
+}
+
+/// 只解一次百分号编码；非法序列原样返回（判定不能因为编码问题抛异常）。
+String _decodeLoose(String value) {
+  try {
+    return Uri.decodeQueryComponent(value);
+  } on ArgumentError {
+    return value;
+  } on FormatException {
+    return value;
+  }
+}
+
 /// 播放能力的最小门面。
 ///
 /// 只暴露当前 `video_player` **已经具备**的能力：
@@ -70,16 +119,30 @@ class VideoPlayerFacade implements PlayerFacade {
   @override
   VideoPlayerController? get controller => _controller;
 
+  /// 构造 controller（B2-1）：HLS 来源显式带 `formatHint`，其它保持默认（交给平台推断）。
+  ///
+  /// 只走 `video_player` 的公开 API：不 fork 插件、不改原生、不改 URL、不动 headers。
+  @visibleForTesting
+  static VideoPlayerController buildNetworkController(String url, Map<String, String> headers) {
+    return VideoPlayerController.networkUrl(
+      Uri.parse(url),
+      httpHeaders: headers,
+      formatHint: isHlsSourceUrl(url) ? VideoFormat.hls : null,
+    );
+  }
+
   @override
   Future<void> initialize() async {
     if (_disposed) {
       return;
     }
-    final VideoPlayerController c = VideoPlayerController.networkUrl(Uri.parse(url), httpHeaders: headers);
+    final bool hls = isHlsSourceUrl(url);
+    final VideoPlayerController c = buildNetworkController(url, headers);
     _controller = c;
     sourceLog(
       'SOURCE_03_B header.datasource n=${headers.length} '
-      'keys=${headers.keys.join('|')} host=${Uri.tryParse(url)?.host ?? '-'}',
+      'keys=${headers.keys.join('|')} host=${Uri.tryParse(url)?.host ?? '-'} '
+      'hint=${hls ? 'hls' : '-'}',
     );
     // 唯一监听点：controller → snapshot。UI 侧不再各自 addListener。
     c.addListener(_onValue);
