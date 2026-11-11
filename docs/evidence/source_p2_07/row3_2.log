@@ -1,0 +1,47 @@
+--------- beginning of main
+11-11 11:51:28.137 13095 14262 I System.out: decode11{"code":0,"msg":"user info update","userInfo":{"user_id":16037,"group_id":2,"user_name":"khez4349","user_nick_name":"影迷khez4349","user_qq":"","user_email":"","user_phone":"","user_status":1,"user_portrait":"2","user_portrait_thumb":"","user_openid_qq":"","user_openid_weixin":"","user_question":"","user_answer":"","user_points":0,"user_points_froze":0,"user_reg_time":1778483392,"user_reg_ip":0,"user_login_time":0,"user_login_ip":0,"user_last_login_time":1794369088,"user_last_login_ip":0,"user_login_num":0,"user_extend":0,"user_random":"","user_end_time":1778483392,"user_pid":0,"user_pid_2":0,"user_pid_3":0,"user_token":"","default_wd":"sgc5nsj","user_star":null,"user_money":"0.00","invite_code":"8701278"}}
+11-11 11:51:28.267 13095 14267 I System.out: decode11{"code":0,"msg":"user info update","userInfo":{"user_id":16037,"group_id":2,"user_name":"khez4349","user_nick_name":"影迷khez4349","user_qq":"","user_email":"","user_phone":"","user_status":1,"user_portrait":"2","user_portrait_thumb":"","user_openid_qq":"","user_openid_weixin":"","user_question":"","user_answer":"","user_points":0,"user_points_froze":0,"user_reg_time":1778483392,"user_reg_ip":0,"user_login_time":0,"user_login_ip":0,"user_last_login_time":1794369088,"user_last_login_ip":0,"user_login_num":0,"user_extend":0,"user_random":"","user_end_time":1778483392,"user_pid":0,"user_pid_2":0,"user_pid_3":0,"user_token":"","default_wd":"sgc5nsj","user_star":null,"user_money":"0.00","invite_code":"8701278"}}
+11-11 11:51:28.355 13095 14268 I System.out: decode11{"code":0,"msg":"user info update","userInfo":{"user_id":16037,"group_id":2,"user_name":"khez4349","user_nick_name":"影迷khez4349","user_qq":"","user_email":"","user_phone":"","user_status":1,"user_portrait":"2","user_portrait_thumb":"","user_openid_qq":"","user_openid_weixin":"","user_question":"","user_answer":"","user_points":0,"user_points_froze":0,"user_reg_time":1778483392,"user_reg_ip":0,"user_login_time":0,"user_login_ip":0,"user_last_login_time":1794369088,"user_last_login_ip":0,"user_login_num":0,"user_extend":0,"user_random":"","user_end_time":1778483392,"user_pid":0,"user_pid_2":0,"user_pid_3":0,"user_token":"","default_wd":"sgc5nsj","user_star":null,"user_money":"0.00","invite_code":"8701278"}}
+11-11 11:51:28.411 13095 14124 I System.out: PROXY request do=ck url_len=0 status=200 ms=2
+11-11 11:51:33.653 13095 14122 I System.out: PROXY request do=- url_len=0 status=400 ms=2
+11-11 11:51:33.657 13095 14124 I System.out: PROXY request do=- url_len=0 status=400 ms=1
+11-11 11:51:33.662 13095 14122 I System.out: PROXY request do=- url_len=0 status=400 ms=2
+11-11 11:51:35.238 13095 14377 I System.out: tidd1
+11-11 11:51:43.347 13095 13095 I flutter : PANPLAY save share.len=12 needLogin=null ok=true msg=null
+11-11 11:51:43.347 13095 13095 I flutter : PANPLAY transtek fid=6806ddb103bd4cd9a6caf2a2bc06558a len=464
+11-11 11:51:43.347 13095 13095 I flutter : ROUTECTX stage=PAN_PLAY site=玩偶 track=UNKNOWN fp= flag=own resolver=QUARK
+11-11 11:51:43.351 13095 13095 I flutter : PLAYER page create site=玩偶 flag=own vod.len=11 ep.len=14 id.len=43
+11-11 11:51:43.351 13095 13095 I flutter : ROUTECTX stage=PLAY site=玩偶 track=UNKNOWN fp= flag=own resolver=QUARK url.len=464 parse=0
+11-11 11:51:43.352 13095 13095 I flutter : PLAYER stage create site=玩偶 track=UNKNOWN fp=- flag=own ep.len=14 id.len=43 url.len=464
+11-11 11:51:43.353 13095 13095 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=UNKNOWN(none)@no-folding-feature:window-fallback layout=C(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 11:51:43.353 13095 13095 I flutter : PLAYER orient apply=landscape policy=follow folded=false
+11-11 11:51:43.374 13095 13095 I flutter : PLAYER watch miss site=玩偶 flag=own url.len=43
+11-11 11:51:43.374 13095 13095 I flutter : PLAYER watch site=玩偶 flag=own state=unwatched pos=0 dur=0
+11-11 11:51:43.459 13095 13095 I flutter : PLAYER posture FLAT src=window-manager features=1 max=707x822 disp=0 onLargest=null displays=1 hinge=-
+11-11 11:51:43.476 13095 13095 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=FLAT(window-manager) layout=C(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 11:51:43.503 13095 13095 I flutter : PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=FLAT(window-manager) layout=D(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 11:51:43.569 13095 13095 I flutter : PLAYER posture FLAT src=window-manager features=1 max=822x707 disp=0 onLargest=null displays=1 hinge=-
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal: Playback error
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:   xx: Source error
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:       at cz.s(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:17)
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:       at cz.handleMessage(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:495)
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:       at android.os.Handler.dispatchMessage(Handler.java:103)
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:       at android.os.Looper.loopOnce(Looper.java:257)
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:       at android.os.Looper.loop(Looper.java:342)
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:       at android.os.HandlerThread.run(HandlerThread.java:85)
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:   Caused by: ft0: childAtomSize must be positive {contentIsMalformed=true, dataType=1}
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:       at jm1.f(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:5)
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:       at ib.i(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:87)
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:       at ib.j(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:61)
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:       at ip0.f(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:454)
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:       at ip0.b(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:1386)
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:       at rx0.c(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:291)
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:       at xh0.run(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:35)
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-11 11:51:44.417 13095 14416 E ExoPlayerImplInternal:       at java.lang.Thread.run(Thread.java:1012)
+11-11 11:51:44.417 13095 13095 I flutter : PLAYER phase initializing -> failed err=Video player had error xx: Source error
+11-11 11:51:44.425 13095 13095 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error xx: Source error, null, null)
+11-11 11:51:44.425 13095 13095 I flutter : PLAYER init detail 
+11-11 11:51:44.425 13095 13095 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error xx: Source error, null, null)
+11-11 11:51:44.425 13095 13095 I flutter : PLAYER init detail 

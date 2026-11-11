@@ -1,0 +1,17 @@
+HTTP/1.1 206 Partial Content
+Accept-Ranges: bytes
+Access-Control-Allow-Headers: DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: Content-Length,Content-Range
+Cache-Control: max-age=2592000
+Content-Length: 1024
+Content-Range: bytes 0-1023/851452
+Content-Type: video/mp2t
+Date: Sat, 07 Nov 2026 12:20:15 GMT
+Etag: "6ae80f3e-cfdfc"
+Expires: Mon, 07 Dec 2026 12:20:15 GMT
+Last-Modified: Sat, 07 Nov 2026 12:20:22 GMT
+Server: nginx/1.18.0 (Ubuntu)
+X-Cache: HIT, policy, disk
+

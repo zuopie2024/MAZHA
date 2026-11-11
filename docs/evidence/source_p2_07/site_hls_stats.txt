@@ -1,0 +1,5 @@
+total_sites=48
+probe_attempted=48
+probe_player_url_returned=4
+evidence_levels={'E0': 43, 'E3': 1, 'E4': 4}
+resource_forms={'未取得': 43, 'HLS/TS': 2, 'HLS/TS (+cloud-drive dependency)': 1, 'cloud-drive direct (not HLS via proxy)': 1, 'MP4 direct (progressive)': 1}

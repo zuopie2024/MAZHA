@@ -1,0 +1,22 @@
+HTTP/1.1 206 Partial Content
+Date: Wed, 11 Nov 2026 03:44:24 GMT
+Content-Type: video/mp2t
+Content-Length: 1024
+Connection: keep-alive
+Cache-Control: public, max-age=86400
+Etag: "6ad4caf9-66acc"
+Last-Modified: Sun, 18 Oct 2026 13:34:49 GMT
+Server: cloudflare
+X-Cache: BYPASS, write file cache failed: over disk size, current: 18692090920960, capacity: 18691697672192
+Access-Control-Max-Age: 86400
+content-range: bytes 0-1023/420556
+expires: Thu, 12 Nov 2026 03:44:24 GMT
+cf-cache-status: MISS
+Speculation-Rules: "/cdn-cgi/speculation"
+Vary: accept-encoding
+Access-Control-Allow-Headers: *
+Access-Control-Allow-Methods: GET,HEAD,POST,OPTIONS
+Access-Control-Allow-Origin: *
+CF-RAY: a58a4c5769a46830-NRT
+alt-svc: h3=":443"; ma=86400
+

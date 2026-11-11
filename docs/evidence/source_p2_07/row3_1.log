@@ -1,0 +1,47 @@
+--------- beginning of main
+11-11 11:50:43.487 13095 13095 I flutter : QUARK share 837282a2e849 files=75 first=6.mp4
+11-11 11:50:43.487 13095 13095 I flutter : AGG detail sid=玩偶 vod=/voddetail/134272.html ok=true detail_ok=true detail_fails=0 state=verified reason=search_ok
+11-11 11:51:03.776 13095 13095 I flutter : PANPLAY save share.len=12 needLogin=null ok=true msg=null
+11-11 11:51:03.776 13095 13095 I flutter : PANPLAY transtek fid=6806ddb103bd4cd9a6caf2a2bc06558a len=464
+11-11 11:51:03.777 13095 13095 I flutter : ROUTECTX stage=PAN_PLAY site=玩偶 track=UNKNOWN fp= flag=own resolver=QUARK
+11-11 11:51:03.785 13095 13095 I flutter : PLAYER page create site=玩偶 flag=own vod.len=11 ep.len=14 id.len=43
+11-11 11:51:04.733 13095 13095 I flutter : QUARK own play fid=6806ddb103bd4cd9a6caf2a2bc06558a src=null ok=true url.len=464 msg=null
+11-11 11:51:04.733 13095 13095 I flutter : PLAYER flag=own url.len=464 jx= parse=0
+11-11 11:51:04.733 13095 13095 I flutter : AGG playback sid=玩偶 level=playUrlReturned state=verified
+11-11 11:51:04.737 13095 13095 I flutter : ROUTECTX stage=PLAY site=玩偶 track=UNKNOWN fp= flag=own resolver=QUARK url.len=464 parse=0
+11-11 11:51:04.737 13095 13095 I flutter : PLAYER stage create site=玩偶 track=UNKNOWN fp=- flag=own ep.len=14 id.len=43 url.len=464
+11-11 11:51:04.738 13095 13095 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=UNKNOWN(none)@no-folding-feature:window-fallback layout=C(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 11:51:04.738 13095 13095 I flutter : PLAYER orient apply=landscape policy=follow folded=false
+11-11 11:51:04.762 13095 13095 I flutter : PLAYER watch miss site=玩偶 flag=own url.len=43
+11-11 11:51:04.762 13095 13095 I flutter : PLAYER watch site=玩偶 flag=own state=unwatched pos=0 dur=0
+11-11 11:51:04.832 13095 13095 I flutter : PLAYER posture FLAT src=window-manager features=1 max=707x822 disp=0 onLargest=null displays=1 hinge=-
+11-11 11:51:04.862 13095 13095 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=FLAT(window-manager) layout=C(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 11:51:04.884 13095 13095 I flutter : PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=FLAT(window-manager) layout=D(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 11:51:04.909 13095 13095 I flutter : PLAYER posture FLAT src=window-manager features=1 max=822x707 disp=0 onLargest=null displays=1 hinge=-
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal: Playback error
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:   xx: Source error
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:       at cz.s(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:17)
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:       at cz.handleMessage(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:495)
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:       at android.os.Handler.dispatchMessage(Handler.java:103)
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:       at android.os.Looper.loopOnce(Looper.java:257)
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:       at android.os.Looper.loop(Looper.java:342)
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:       at android.os.HandlerThread.run(HandlerThread.java:85)
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:   Caused by: ft0: childAtomSize must be positive {contentIsMalformed=true, dataType=1}
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:       at jm1.f(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:5)
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:       at ib.i(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:87)
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:       at ib.j(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:61)
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:       at ip0.f(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:454)
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:       at ip0.b(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:1386)
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:       at rx0.c(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:291)
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:       at xh0.run(r8-map-id-d315243856d6cd844d390de064fd595c0824faf91306dcfb622beb46c2b3e6eb:35)
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-11 11:51:05.400 13095 14019 E ExoPlayerImplInternal:       at java.lang.Thread.run(Thread.java:1012)
+11-11 11:51:05.401 13095 13095 I flutter : PLAYER phase initializing -> failed err=Video player had error xx: Source error
+11-11 11:51:05.413 13095 13095 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error xx: Source error, null, null)
+11-11 11:51:05.414 13095 13095 I flutter : PLAYER init detail 
+11-11 11:51:05.414 13095 13095 I flutter : PLAYER init failed: PlatformException(VideoError, Video player had error xx: Source error, null, null)
+11-11 11:51:05.414 13095 13095 I flutter : PLAYER init detail 
+11-11 11:51:12.069 13095 14122 I System.out: PROXY request do=- url_len=0 status=400 ms=4
+11-11 11:51:12.077 13095 14124 I System.out: PROXY request do=- url_len=0 status=400 ms=2
+11-11 11:51:12.086 13095 14122 I System.out: PROXY request do=- url_len=0 status=400 ms=3

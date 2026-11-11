@@ -1,0 +1,13 @@
+source=sub_raw.bin bytes=19951
+decoded_chars=12245 dropped_comment_lines=3
+sites=48 lives=6 parses=0
+spider=https://xiuxiu-pro-new.meitudata.com/posters/937f5abf1c7c4ff2f170d835c5c46c21.jpg;md5;9d5f341aa5f3353b50cc3bc16b4f3e8a
+searchable=1 count=31
+quick_search=1 count=24
+filterable=1 count=0
+has_ext=30
+distinct_api=38 shared_api=4
+  shared api=csp_BiliGuard sites=7
+  shared api=https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js sites=3
+  shared api=csp_T4Guard sites=2
+  shared api=csp_S_zpsGuard sites=2

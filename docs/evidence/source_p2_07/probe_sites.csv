@@ -1,0 +1,49 @@
+site_key,site_name,site_type,api,home,home_ms,home_n,home_note,category,category_ms,category_n,category_note,search,search_ms,search_n,search_note,detail,detail_ms,detail_n,detail_note,player,player_ms,player_n,player_note
+YGP,🚀荐影┃预告片,3,csp_YGPGuard,FAIL,317,0,返回为空,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+剧圈,🐻剧圈┃多线,3,csp_AppSxGuard,BLOCKED,8002,0,,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+MTV,🎶明星┃MV,3,csp_BiliGuard,BLOCKED,8002,0,,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+UC,🌈优汐┃搜搜,3,csp_UuSsGuard,BLOCKED,8001,0,,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+风云,☁️风云┃多线,3,csp_FyGuard,BLOCKED,8000,0,,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+YpanSo,🐌盘她┃夸父,3,csp_YpanSoGuard,PARTIAL,177,0,仅返回分类（1 个），无 vod_id,PARTIAL,2,0,tid=1,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+高中教育,📚高中┃课堂,3,csp_BiliGuard,PARTIAL,2,0,返回空容器,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+push_agent,🛴手机┃推送,3,csp_PushGuard,PASS,1,0,仅返回分类（1 个），无 vod_id,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+Aid,🚑急救┃教学,3,csp_FirstAidGuard,PARTIAL,5,0,仅返回分类（8 个），无 vod_id,PASS,416,19,tid=jijiu|0,PARTIAL,2,0,keyword=人工呼吸,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+BpanSo,🐞盘他┃嘟嘟,3,csp_BpanSoGuard,PARTIAL,5,0,仅返回分类（1 个），无 vod_id,PARTIAL,1,0,tid=1,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+alllive,🎮一直播┃直播,3,csp_AllliveGuard,PASS,7,0,仅返回分类（5 个），无 vod_id,FAIL,110,0,,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+有声小说,🎧有声┃小说,3,csp_YueTingGuard,PASS,7,0,仅返回分类（2 个），无 vod_id,PASS,1385,20,tid=2,FAIL,371,0,,PASS,1690,1,vod_id=9783312385,PARTIAL,2,0,PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYB
+MTV1,🎙️易听┃音乐,3,csp_MusicGuard,PASS,445,24,首页有 24 条,PASS,74,30,tid=/list/new,PARTIAL,1,0,keyword=梁静茹,PASS,213,1,vod_id=/singer/ethc.html,PARTIAL,231,0,PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYB
+比特,🍄比特┃不卡,3,csp_BttwooGuard,PARTIAL,1231,0,仅返回分类（1 个），无 vod_id,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+文采,💮文采┃秒播,3,csp_JpysGuard,BLOCKED,8002,0,,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+吃瓜,🏐吃瓜┃看球,3,csp_LiveGzGuard,BLOCKED,8002,0,,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+厂长,📔厂长┃不卡,3,csp_NewCzGuard,BLOCKED,8001,0,,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+斗鱼js,🐟斗鱼┃直播,3,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,PASS,6087,0,仅返回分类（9 个），无 vod_id,FAIL,2,0,tid=yl,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+Bili,🅱哔哔合集┃弹幕,3,csp_BiliGuard,PARTIAL,2,0,返回空容器,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+奶酪,🧀奶酪┃秒播,3,csp_T4Guard,PASS,1345,20,首页有 20 条,NOT_APPLICABLE,0,0,首页没有可用的分类参数,PASS,308,1,keyword=医学大联盟,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+奥特,🏝奥特┃多线,3,csp_AueteGuard,BLOCKED,8002,0,,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+光影,🌞光影┃不卡,3,csp_T4Guard,BLOCKED,8001,0,,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+dr_兔小贝,📚儿童┃启蒙,3,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,PASS,150,0,仅返回分类（4 个），无 vod_id,PASS,1,1,tid=2,PARTIAL,0,0,"keyword=无数据,防无限请求",PASS,1,1,vod_id=no_data,PARTIAL,1,0,PLAY_URL_RETURNED=true;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYBA
+seed,💡聚剧┃四盘,3,csp_SeedhubGuard,PASS,2416,20,首页有 20 条,PASS,666,20,tid=1,PARTIAL,1,0,keyword=生化危机：爆发夜 Resident Evil,FAIL,1,0,vod_id=/movies/130096/@folder,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+Dm84,🚌巴士┃动漫,3,csp_Dm84Guard,PASS,3519,36,首页有 36 条,PASS,533,36,tid=1,PARTIAL,2,0,keyword=八仙！,PASS,514,1,vod_id=6343.html,PARTIAL,67,0,PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYB
+ZPan,🎈盘搜┃四盘,3,csp_S_zpsGuard,PASS,1,0,仅返回分类（1 个），无 vod_id,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+多多,🏀多多┃回放,3,csp_DoubaoGuard,PASS,1871,30,首页有 30 条,PASS,11,30,tid=live_tab,PARTIAL,1,0,keyword=太阳 86-56 快船,PASS,975,1,vod_id=live###1388,FAIL,484,0,PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYB
+立播,🌟立播┃不卡,3,csp_LibvioGuard,BLOCKED,8002,0,,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+少儿教育,📚少儿┃教育,3,csp_BiliGuard,PARTIAL,7059,0,返回空容器,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+JPan,🦋易搜┃四盘,3,csp_S_zpsGuard,PASS,1,0,仅返回分类（1 个），无 vod_id,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+Biliych,🅱哔哔演唱会┃弹幕,3,csp_BiliGuard,PARTIAL,3,0,返回空容器,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+海绵,🐬海绵┃不卡,3,csp_HmysGuard,PASS,194,0,仅返回分类（5 个），无 vod_id,PASS,355,20,tid=2,PARTIAL,2,0,keyword=嫁金钗,PASS,198,1,vod_id=174248,PARTIAL,7,0,PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYB
+看球,⚽八八┃看球,3,csp_KanqiuGuard,PASS,6,0,仅返回分类（4 个），无 vod_id,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+视界,🌸茉莉┃多线,3,csp_App99Guard,PASS,1,0,仅返回分类（18 个），无 vod_id,PASS,125,21,tid=20,PASS,90,2,keyword=相思汽车旅馆,PASS,84,1,vod_id=94637,PARTIAL,14,0,PLAY_URL_RETURNED=true;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYBA
+点我切源,豆豆┃片单 <兼容安卓4>,3,csp_DouDouGuard,PASS,426,1,首页有 1 条,PASS,369,20,tid=hot_gaia,PARTIAL,1,0,keyword=后会友期,FAIL,2,0,vod_id=-1001,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+cc,请勿信视频中任何广告,3,csp_XPathGuard,FAIL,3,0,,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+玩偶,👽玩偶哥哥┃4K弹幕,3,csp_WoGGGuard,PASS,364,255,首页有 255 条,PASS,416,70,tid=1,PASS,380,2,keyword=奥德赛2026,PARTIAL,432,1,vod_id=/voddetail/130602.html,FAIL,1,0,PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYB
+MDrive,🗂我的云盘┃配置,3,csp_MyDriveGuard,BLOCKED,2,0,仅返回分类（1 个），无 vod_id,NOT_APPLICABLE,0,0,首页不可用，未进入分类,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+荐片,🥝荐片┃多线,3,csp_JPJGuard,PASS,1,0,仅返回分类（5 个），无 vod_id,FAIL,163,0,,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+糯米,🍓糯米┃秒播,3,csp_NmyswvGuard,NOT_TESTED,0,0,实例化失败,NOT_TESTED,0,0,实例化失败,NOT_TESTED,0,0,实例化失败,NOT_TESTED,0,0,实例化失败,NOT_TESTED,0,0,实例化失败
+新6V,🧲新6V┃磁力,3,csp_SixVGuard,PASS,1213,18,首页有 18 条,PASS,647,18,tid=/xijupian/,FAIL,483,0,,PASS,248,1,vod_id=/dianshiju/guoju/29944.html,PARTIAL,2,0,PLAY_URL_RETURNED=true;PLAY_URL_RESOLVED=false;PLAYER_PREPARED=NOT_TESTED;PLAYBA
+热播,📺热播┃多线,3,csp_AppTTGuard,FAIL,3,0,返回为空,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+虎牙js,🐯虎牙┃直播,3,https://ghproxy.net/https://raw.githubusercontent.com/fantaiying7/EXT/refs/heads/main/drpy2.min.js,PASS,2,0,仅返回分类（4 个），无 vod_id,FAIL,0,0,tid=8,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+抠搜,🌶️抠抠┃搜搜,3,csp_KkSsGuard,PASS,0,0,仅返回分类（1 个），无 vod_id,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+AiDj,❤️AI剧┃弹幕,3,csp_AiDjGuard,PASS,733,0,仅返回分类（2 个），无 vod_id,PASS,394,18,tid=genre|comic_series,FAIL,68,0,,PASS,289,1,vod_id=7704970217440431129,PARTIAL,20,0,PLAY_URL_RETURNED=true;PLAY_URL_RESOLVED=true;PLAYER_PREPARED=NOT_TESTED;PLAYBAC
+瓜子,👀瓜子┃不卡,3,csp_AppgzGuard,PASS,2,0,仅返回分类（4 个），无 vod_id,PARTIAL,9,0,tid=1,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+小学课堂,📚小学┃课堂,3,csp_BiliGuard,PARTIAL,2,0,返回空容器,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路
+初中课堂,📚初中┃课堂,3,csp_BiliGuard,PARTIAL,2,0,返回空容器,NOT_APPLICABLE,0,0,首页没有可用的分类参数,NOT_APPLICABLE,0,0,首页没有可用的搜索关键词,NOT_APPLICABLE,0,0,首页与分类都没有 vod_id，无法取详情,NOT_APPLICABLE,0,0,详情没有可用的播放线路

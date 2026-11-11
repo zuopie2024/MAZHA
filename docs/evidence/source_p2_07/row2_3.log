@@ -1,0 +1,16 @@
+--------- beginning of main
+11-11 11:47:01.759  9741  9741 I flutter : AGG detail sid=海绵 vod=175331 ok=true detail_ok=true detail_fails=0 state=candidate reason=search_hits_incomplete(10)
+11-11 11:47:12.677  9741  9741 I flutter : ROUTECTX stage=DETAIL site=海绵 track=UNKNOWN fp= flag=秒播 resolver=NONE
+11-11 11:47:12.679  9741  9741 I flutter : PLAYER page create site=海绵 flag=秒播 vod.len=4 ep.len=1 id.len=64
+11-11 11:47:12.893  9741  9741 I flutter : PLAYER flag=秒播 url.len=0 jx= parse=0
+11-11 11:47:12.905  9741  9741 I flutter : ROUTECTX stage=PLAY site=海绵 track=UNKNOWN fp= flag=秒播 resolver=NONE url.len=0 parse=0
+11-11 11:47:12.914  9741  9741 I flutter : PLAYER page restore orientation (error path)
+11-11 11:47:19.957  9741  9741 I flutter : PLAYER phase initializing -> paused err=-
+11-11 11:47:19.967  9741  9741 I flutter : PLAYER init ok dur=0:32:59.044000 size=3840x2160 aspect=1.7777777777777777
+11-11 11:47:19.967  9741  9741 I flutter : PLAYER state[after-init] pos=0 buf=0 dur=1979044 init=true playing=false buffering=false speed=1.0 vol=0.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=dl-c-zb-u.drive.quark.cn qlen=353
+11-11 11:47:19.967  9741  9741 I flutter : PLAYER phase paused -> playing err=-
+11-11 11:47:20.274  9741  9741 I flutter : PLAYER save pos=74 dur=1979044
+11-11 11:47:20.274  9741  9741 I flutter : flutter error: Bad state: No ProviderScope found
+11-11 11:47:21.504  9741  9741 I flutter : PLAYER phase playing -> buffering err=-
+11-11 11:47:21.969  9741  9741 I flutter : PLAYER state[t2s] pos=1194 buf=1237 dur=1979044 init=true playing=false buffering=true speed=1.0 vol=0.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=dl-c-zb-u.drive.quark.cn qlen=353
+11-11 11:47:23.968  9741  9741 I flutter : PLAYER state[t4s] pos=1194 buf=1322 dur=1979044 init=true playing=false buffering=true speed=1.0 vol=0.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=dl-c-zb-u.drive.quark.cn qlen=353

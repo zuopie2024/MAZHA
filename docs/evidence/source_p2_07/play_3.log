@@ -1,0 +1,20 @@
+--------- beginning of main
+11-11 11:42:02.829  6571  6571 I flutter : AGG detail sid=海绵 vod=175331 ok=true detail_ok=true detail_fails=0 state=candidate reason=search_hits_incomplete(9)
+11-11 11:42:13.680  6571  6571 I flutter : ROUTECTX stage=DETAIL site=海绵 track=UNKNOWN fp= flag=秒播 resolver=NONE
+11-11 11:42:13.684  6571  6571 I flutter : PLAYER page create site=海绵 flag=秒播 vod.len=4 ep.len=1 id.len=64
+11-11 11:42:13.919  6571  6571 I flutter : PLAYER flag=秒播 url.len=0 jx= parse=0
+11-11 11:42:13.927  6571  6571 I flutter : ROUTECTX stage=PLAY site=海绵 track=UNKNOWN fp= flag=秒播 resolver=NONE url.len=0 parse=0
+11-11 11:42:13.935  6571  6571 I flutter : PLAYER page restore orientation (error path)
+11-11 11:42:19.318  6571  6571 I flutter : PLAYER phase initializing -> paused err=-
+11-11 11:42:19.326  6571  6571 I flutter : PLAYER init ok dur=0:32:59.044000 size=3840x2160 aspect=1.7777777777777777
+11-11 11:42:19.326  6571  6571 I flutter : PLAYER state[after-init] pos=0 buf=0 dur=1979044 init=true playing=false buffering=false speed=1.0 vol=0.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=dl-c-zb-u.drive.quark.cn qlen=346
+11-11 11:42:19.326  6571  6571 I flutter : PLAYER phase paused -> playing err=-
+11-11 11:42:19.635  6571  6571 I flutter : PLAYER save pos=36 dur=1979044
+11-11 11:42:19.636  6571  6571 I flutter : flutter error: Bad state: No ProviderScope found
+11-11 11:42:20.923  6571  6571 I flutter : PLAYER phase playing -> buffering err=-
+11-11 11:42:21.327  6571  6571 I flutter : PLAYER state[t2s] pos=1194 buf=1279 dur=1979044 init=true playing=false buffering=true speed=1.0 vol=0.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=dl-c-zb-u.drive.quark.cn qlen=346
+11-11 11:42:23.326  6571  6571 I flutter : PLAYER state[t4s] pos=1194 buf=1322 dur=1979044 init=true playing=false buffering=true speed=1.0 vol=0.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=dl-c-zb-u.drive.quark.cn qlen=346
+11-11 11:42:25.319  6571  6571 I flutter : PLAYER save pos=1194 dur=1979044
+11-11 11:42:25.319  6571  6571 I flutter : flutter error: Bad state: No ProviderScope found
+11-11 11:42:25.326  6571  6571 I flutter : PLAYER state[t6s] pos=1194 buf=1642 dur=1979044 init=true playing=false buffering=true speed=1.0 vol=0.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=dl-c-zb-u.drive.quark.cn qlen=346
+11-11 11:42:27.326  6571  6571 I flutter : PLAYER state[t8s] pos=1194 buf=1877 dur=1979044 init=true playing=false buffering=true speed=1.0 vol=0.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=dl-c-zb-u.drive.quark.cn qlen=346

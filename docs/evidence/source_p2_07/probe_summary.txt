@@ -1,0 +1,7 @@
+PROBE_SUMMARY tested=48 pass=23 partial=10 blocked=11 fail=4 busy=0 busy_stages=0 elapsed_ms=123812
+records=336 sites=48
+home      {'PASS': 23, 'BLOCKED': 11, 'PARTIAL': 10, 'FAIL': 3, 'NOT_TESTED': 1}
+category  {'NOT_APPLICABLE': 27, 'PASS': 13, 'FAIL': 4, 'PARTIAL': 3, 'NOT_TESTED': 1}
+search    {'NOT_APPLICABLE': 33, 'PARTIAL': 8, 'FAIL': 3, 'PASS': 3, 'NOT_TESTED': 1}
+detail    {'NOT_APPLICABLE': 35, 'PASS': 9, 'FAIL': 2, 'PARTIAL': 1, 'NOT_TESTED': 1}
+player    {'NOT_APPLICABLE': 37, 'PARTIAL': 8, 'FAIL': 2, 'NOT_TESTED': 1}

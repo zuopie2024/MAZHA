@@ -1,0 +1,24 @@
+--------- beginning of main
+11-11 11:48:23.958  9741  9741 I flutter : PLAYER save pos=18868 dur=1979044
+11-11 11:48:23.958  9741  9741 I flutter : flutter error: Bad state: No ProviderScope found
+11-11 11:48:32.959  9741  9741 I flutter : PLAYER save pos=18868 dur=1979044 dup=true
+11-11 11:48:40.390  9741  9741 I flutter : PANPLAY save share.len=12 needLogin=null ok=true msg=null
+11-11 11:48:40.390  9741  9741 I flutter : PANPLAY transtek fid=9a1e7971717543e58de2d61cb4dc85bb len=488
+11-11 11:48:40.391  9741  9741 I flutter : ROUTECTX stage=PAN_PLAY site=玩偶 track=UNKNOWN fp= flag=own resolver=QUARK
+11-11 11:48:40.402  9741  9741 I flutter : PLAYER page create site=玩偶 flag=own vod.len=4 ep.len=20 id.len=43
+11-11 11:48:41.300  9741  9741 I flutter : QUARK own play fid=9a1e7971717543e58de2d61cb4dc85bb src=null ok=true url.len=488 msg=null
+11-11 11:48:41.300  9741  9741 I flutter : PLAYER flag=own url.len=488 jx= parse=0
+11-11 11:48:41.300  9741  9741 I flutter : AGG playback sid=玩偶 level=playUrlReturned state=verified
+11-11 11:48:41.302  9741  9741 I flutter : ROUTECTX stage=PLAY site=玩偶 track=UNKNOWN fp= flag=own resolver=QUARK url.len=488 parse=0
+11-11 11:48:41.302  9741  9741 I flutter : PLAYER stage create site=玩偶 track=UNKNOWN fp=- flag=own ep.len=20 id.len=43 url.len=488
+11-11 11:48:41.303  9741  9741 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=UNKNOWN(none)@no-folding-feature:window-fallback layout=C(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 11:48:41.303  9741  9741 I flutter : PLAYER orient apply=landscape policy=follow folded=false
+11-11 11:48:41.317  9741  9741 I flutter : PLAYER watch miss site=玩偶 flag=own url.len=43
+11-11 11:48:41.317  9741  9741 I flutter : PLAYER watch site=玩偶 flag=own state=unwatched pos=0 dur=0
+11-11 11:48:41.393  9741  9741 I flutter : PLAYER posture FLAT src=window-manager features=1 max=707x822 disp=0 onLargest=null displays=1 hinge=-
+11-11 11:48:41.393  9741  9741 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=FLAT(window-manager) layout=C(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 11:48:41.428  9741  9741 I flutter : PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=FLAT(window-manager) layout=D(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 11:48:41.436  9741  9741 I flutter : PLAYER posture FLAT src=window-manager features=1 max=822x707 disp=0 onLargest=null displays=1 hinge=-
+11-11 11:48:44.303  9741  9741 I flutter : PLAYER wait t=3s
+11-11 11:48:47.303  9741  9741 I flutter : PLAYER wait t=6s
+11-11 11:48:50.303  9741  9741 I flutter : PLAYER wait t=9s

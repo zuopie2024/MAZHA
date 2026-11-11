@@ -1,0 +1,36 @@
+--------- beginning of main
+11-11 11:47:35.969  9741  9741 I flutter : PLAYER state[t16s] pos=1194 buf=2623 dur=1979044 init=true playing=false buffering=true speed=1.0 vol=0.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=dl-c-zb-u.drive.quark.cn qlen=353
+11-11 11:47:37.968  9741  9741 I flutter : PLAYER state[t18s] pos=1194 buf=2794 dur=1979044 init=true playing=false buffering=true speed=1.0 vol=0.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=dl-c-zb-u.drive.quark.cn qlen=353
+11-11 11:47:38.085  9741  9741 I flutter : PLAYER phase buffering -> paused err=-
+11-11 11:47:38.092  9741  9741 I flutter : PLAYER phase paused -> playing err=-
+11-11 11:47:38.174  9741  9741 I flutter : PLAYER save pos=1201 dur=1979044
+11-11 11:47:38.174  9741  9741 I flutter : flutter error: Bad state: No ProviderScope found
+11-11 11:47:39.969  9741  9741 I flutter : PLAYER state[t20s] pos=2734 buf=3263 dur=1979044 init=true playing=true buffering=false speed=1.0 vol=0.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=dl-c-zb-u.drive.quark.cn qlen=353
+11-11 11:47:41.137  9741  9741 I flutter : PLAYER phase playing -> buffering err=-
+11-11 11:47:41.969  9741  9741 I flutter : PLAYER state[t22s] pos=3874 buf=3989 dur=1979044 init=true playing=false buffering=true speed=1.0 vol=0.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=dl-c-zb-u.drive.quark.cn qlen=353
+11-11 11:47:43.972  9741  9741 I flutter : PLAYER state[t24s] pos=3874 buf=4543 dur=1979044 init=true playing=false buffering=true speed=1.0 vol=0.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=dl-c-zb-u.drive.quark.cn qlen=353
+11-11 11:47:44.958  9741  9741 I flutter : PLAYER save pos=3874 dur=1979044
+11-11 11:47:44.958  9741  9741 I flutter : flutter error: Bad state: No ProviderScope found
+11-11 11:47:45.968  9741  9741 I flutter : PLAYER state[t26s] pos=3874 buf=5866 dur=1979044 init=true playing=false buffering=true speed=1.0 vol=0.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=dl-c-zb-u.drive.quark.cn qlen=353
+11-11 11:47:46.394  9741  9741 I flutter : PLAYER phase buffering -> paused err=-
+11-11 11:47:46.394  9741  9741 I flutter : PLAYER phase paused -> playing err=-
+11-11 11:47:47.968  9741  9741 I flutter : PLAYER state[t28s] pos=5103 buf=6506 dur=1979044 init=true playing=true buffering=false speed=1.0 vol=0.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=dl-c-zb-u.drive.quark.cn qlen=353
+11-11 11:47:49.356  9741  9741 I flutter : PLAYER phase playing -> buffering err=-
+11-11 11:47:49.968  9741  9741 I flutter : PLAYER state[t30s] pos=6438 buf=6506 dur=1979044 init=true playing=false buffering=true speed=1.0 vol=0.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=dl-c-zb-u.drive.quark.cn qlen=353
+11-11 11:47:51.958  9741  9741 I flutter : PLAYER save pos=6438 dur=1979044
+11-11 11:47:51.959  9741  9741 I flutter : flutter error: Bad state: No ProviderScope found
+11-11 11:47:54.075  9741  9741 I flutter : PLAYER phase buffering -> paused err=-
+11-11 11:47:54.075  9741  9741 I flutter : PLAYER phase paused -> playing err=-
+11-11 11:47:55.087  9741  9741 I flutter : ROUTECTX stage=DETAIL site=海绵 track=UNKNOWN fp= flag=秒播 resolver=NONE
+11-11 11:47:55.096  9741  9741 I flutter : PLAYER page create site=海绵 flag=秒播 vod.len=4 ep.len=1 id.len=64
+11-11 11:47:55.097  9741  9741 I flutter : ROUTECTX stage=PLAY site=海绵 track=UNKNOWN fp= flag=秒播 resolver=NONE url.len=0 parse=0
+11-11 11:47:55.108  9741  9741 I flutter : PLAYER page restore orientation (error path)
+11-11 11:47:56.974  9741  9741 I flutter : PLAYER save pos=9006 dur=1979044
+11-11 11:47:56.974  9741  9741 I flutter : flutter error: Bad state: No ProviderScope found
+11-11 11:48:01.974  9741  9741 I flutter : PLAYER save pos=13977 dur=1979044
+11-11 11:48:01.975  9741  9741 I flutter : flutter error: Bad state: No ProviderScope found
+11-11 11:48:02.577  9741  9741 I flutter : PLAYER phase playing -> buffering err=-
+11-11 11:48:07.415  9741  9741 I flutter : PLAYER phase buffering -> paused err=-
+11-11 11:48:07.416  9741  9741 I flutter : PLAYER save pos=14582 dur=1979044
+11-11 11:48:07.416  9741  9741 I flutter : flutter error: Bad state: No ProviderScope found
+11-11 11:48:07.422  9741  9741 I flutter : PLAYER phase paused -> playing err=-

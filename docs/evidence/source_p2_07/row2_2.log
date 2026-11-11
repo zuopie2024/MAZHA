@@ -1,0 +1,56 @@
+--------- beginning of main
+11-11 11:46:13.951  9741 10754 I System.out: PROXY stream done do=segment written=1070660 declared=1070660 violation=none
+11-11 11:46:13.951  9741 10754 I System.out: PROXY request do=segment url_len=116 status=200 ms=1941
+11-11 11:46:14.478  9741 10684 I System.out: PROXY media status=200 len=686200 framing=length ct=video/mp2t enc_retry=false ms=518
+11-11 11:46:15.405  9741 10684 I System.out: PROXY stream done do=segment written=686200 declared=686200 violation=none
+11-11 11:46:15.405  9741 10684 I System.out: PROXY request do=segment url_len=116 status=200 ms=1448
+11-11 11:46:16.145  9741 10732 I System.out: PROXY media status=200 len=1093784 framing=length ct=video/mp2t enc_retry=false ms=727
+11-11 11:46:17.759  9741 10732 I System.out: PROXY stream done do=segment written=1093784 declared=1093784 violation=none
+11-11 11:46:17.759  9741 10732 I System.out: PROXY request do=segment url_len=116 status=200 ms=2347
+11-11 11:46:18.332  9741 10740 I System.out: PROXY media status=200 len=2111052 framing=length ct=video/mp2t enc_retry=false ms=559
+11-11 11:46:19.961  9741 10740 I System.out: PROXY stream done do=segment written=2111052 declared=2111052 violation=none
+11-11 11:46:19.962  9741 10740 I System.out: PROXY request do=segment url_len=116 status=200 ms=2197
+11-11 11:46:20.573  9741 10754 I System.out: PROXY media status=200 len=458720 framing=length ct=video/mp2t enc_retry=false ms=600
+11-11 11:46:21.541  9741 10754 I System.out: PROXY stream done do=segment written=458720 declared=458720 violation=none
+11-11 11:46:21.541  9741 10754 I System.out: PROXY request do=segment url_len=116 status=200 ms=1572
+11-11 11:46:22.143  9741 10684 I System.out: PROXY media status=200 len=1159208 framing=length ct=video/mp2t enc_retry=false ms=599
+11-11 11:46:23.300  9741  9741 I flutter : QUARK share 616df3701215 files=5 first=21_4K-临时.mp4
+11-11 11:46:23.300  9741  9741 I flutter : AGG detail sid=玩偶 vod=/voddetail/133642.html ok=true detail_ok=true detail_fails=0 state=verified reason=search_ok
+11-11 11:46:23.447  9741 10684 I System.out: PROXY stream done do=segment written=1159208 declared=1159208 violation=none
+11-11 11:46:23.447  9741 10684 I System.out: PROXY request do=segment url_len=116 status=200 ms=1904
+11-11 11:46:24.060  9741 10732 I System.out: PROXY media status=200 len=328812 framing=length ct=video/mp2t enc_retry=false ms=602
+11-11 11:46:24.965  9741 10732 I System.out: PROXY stream done do=segment written=328812 declared=328812 violation=none
+11-11 11:46:24.965  9741 10732 I System.out: PROXY request do=segment url_len=116 status=200 ms=1512
+11-11 11:46:25.538  9741 10740 I System.out: PROXY media status=200 len=298356 framing=length ct=video/mp2t enc_retry=false ms=562
+11-11 11:46:26.337  9741 10740 I System.out: PROXY stream done do=segment written=298356 declared=298356 violation=none
+11-11 11:46:26.337  9741 10740 I System.out: PROXY request do=segment url_len=116 status=200 ms=1365
+11-11 11:46:27.076  9741 10754 I System.out: PROXY media status=200 len=612504 framing=length ct=video/mp2t enc_retry=false ms=727
+11-11 11:46:28.386  9741 10754 I System.out: PROXY stream done do=segment written=612504 declared=612504 violation=none
+11-11 11:46:28.386  9741 10754 I System.out: PROXY request do=segment url_len=116 status=200 ms=2042
+11-11 11:46:29.037  9741 11049 I System.out: decode11{"code":0,"msg":"user info update","userInfo":{"user_id":16037,"group_id":2,"user_name":"khez4349","user_nick_name":"影迷khez4349","user_qq":"","user_email":"","user_phone":"","user_status":1,"user_portrait":"2","user_portrait_thumb":"","user_openid_qq":"","user_openid_weixin":"","user_question":"","user_answer":"","user_points":0,"user_points_froze":0,"user_reg_time":1778483392,"user_reg_ip":0,"user_login_time":0,"user_login_ip":0,"user_last_login_time":1794368789,"user_last_login_ip":0,"user_login_num":0,"user_extend":0,"user_random":"","user_end_time":1778483392,"user_pid":0,"user_pid_2":0,"user_pid_3":0,"user_token":"","default_wd":"sgc5nsj","user_star":null,"user_money":"0.00","invite_code":"8701278"}}
+11-11 11:46:29.158  9741 11055 I System.out: decode11{"code":0,"msg":"user info update","userInfo":{"user_id":16037,"group_id":2,"user_name":"khez4349","user_nick_name":"影迷khez4349","user_qq":"","user_email":"","user_phone":"","user_status":1,"user_portrait":"2","user_portrait_thumb":"","user_openid_qq":"","user_openid_weixin":"","user_question":"","user_answer":"","user_points":0,"user_points_froze":0,"user_reg_time":1778483392,"user_reg_ip":0,"user_login_time":0,"user_login_ip":0,"user_last_login_time":1794368789,"user_last_login_ip":0,"user_login_num":0,"user_extend":0,"user_random":"","user_end_time":1778483392,"user_pid":0,"user_pid_2":0,"user_pid_3":0,"user_token":"","default_wd":"sgc5nsj","user_star":null,"user_money":"0.00","invite_code":"8701278"}}
+11-11 11:46:29.242  9741 11056 I System.out: decode11{"code":0,"msg":"user info update","userInfo":{"user_id":16037,"group_id":2,"user_name":"khez4349","user_nick_name":"影迷khez4349","user_qq":"","user_email":"","user_phone":"","user_status":1,"user_portrait":"2","user_portrait_thumb":"","user_openid_qq":"","user_openid_weixin":"","user_question":"","user_answer":"","user_points":0,"user_points_froze":0,"user_reg_time":1778483392,"user_reg_ip":0,"user_login_time":0,"user_login_ip":0,"user_last_login_time":1794368789,"user_last_login_ip":0,"user_login_num":0,"user_extend":0,"user_random":"","user_end_time":1778483392,"user_pid":0,"user_pid_2":0,"user_pid_3":0,"user_token":"","default_wd":"sgc5nsj","user_star":null,"user_money":"0.00","invite_code":"8701278"}}
+11-11 11:46:34.517  9741 10591 I System.out: PROXY request do=- url_len=0 status=400 ms=2
+11-11 11:46:34.521  9741 10584 I System.out: PROXY request do=- url_len=0 status=400 ms=2
+11-11 11:46:34.525  9741 10591 I System.out: PROXY request do=- url_len=0 status=400 ms=1
+11-11 11:46:35.914  9741  9741 I flutter : PANPLAY save share.len=12 needLogin=null ok=true msg=null
+11-11 11:46:35.914  9741  9741 I flutter : PANPLAY transtek fid=bbd67235b5254d68991683c850da77a4 len=488
+11-11 11:46:35.914  9741  9741 I flutter : ROUTECTX stage=PAN_PLAY site=玩偶 track=UNKNOWN fp= flag=own resolver=QUARK
+11-11 11:46:35.923  9741  9741 I flutter : PLAYER page create site=玩偶 flag=own vod.len=4 ep.len=20 id.len=43
+11-11 11:46:36.247  9741 11215 I System.out: tidd1
+11-11 11:46:36.760  9741  9741 I flutter : QUARK own play fid=bbd67235b5254d68991683c850da77a4 src=null ok=true url.len=488 msg=null
+11-11 11:46:36.760  9741  9741 I flutter : PLAYER flag=own url.len=488 jx= parse=0
+11-11 11:46:36.760  9741  9741 I flutter : AGG playback sid=玩偶 level=playUrlReturned state=verified
+11-11 11:46:36.765  9741  9741 I flutter : ROUTECTX stage=PLAY site=玩偶 track=UNKNOWN fp= flag=own resolver=QUARK url.len=488 parse=0
+11-11 11:46:36.766  9741  9741 I flutter : PLAYER stage create site=玩偶 track=UNKNOWN fp=- flag=own ep.len=20 id.len=43 url.len=488
+11-11 11:46:36.766  9741  9741 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=UNKNOWN(none)@no-folding-feature:window-fallback layout=C(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 11:46:36.767  9741  9741 I flutter : PLAYER orient apply=landscape policy=follow folded=false
+11-11 11:46:36.785  9741  9741 I flutter : PLAYER watch miss site=玩偶 flag=own url.len=43
+11-11 11:46:36.785  9741  9741 I flutter : PLAYER watch site=玩偶 flag=own state=unwatched pos=0 dur=0
+11-11 11:46:36.866  9741  9741 I flutter : PLAYER posture FLAT src=window-manager features=1 max=707x822 disp=0 onLargest=null displays=1 hinge=-
+11-11 11:46:36.878  9741  9741 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=FLAT(window-manager) layout=C(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 11:46:36.885  9741  9741 I flutter : PLAYER posture FLAT src=window-manager features=1 max=822x707 disp=0 onLargest=null displays=1 hinge=-
+11-11 11:46:36.896  9741  9741 I flutter : PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=FLAT(window-manager) layout=D(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 11:46:39.767  9741  9741 I flutter : PLAYER wait t=3s
+11-11 11:46:42.767  9741  9741 I flutter : PLAYER wait t=6s
+11-11 11:46:45.767  9741  9741 I flutter : PLAYER wait t=9s

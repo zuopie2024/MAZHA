@@ -1,0 +1,19 @@
+HTTP/1.1 200 
+Server: openresty
+Date: Wed, 11 Nov 2026 03:43:58 GMT
+Content-Type: application/vnd.apple.mpegurl
+Content-Length: 560196
+Connection: keep-alive
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+restype: build
+Cache-Control: public, max-age=30
+Expires: Wed, 11 Nov 2026 03:44:27 GMT
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Methods: *
+Access-Control-Allow-Headers: *
+Access-Control-Max-Age: 3600
+Access-Control-Allow-Credentials: true
+X-Result-type: proxy-original-m3u8
+
