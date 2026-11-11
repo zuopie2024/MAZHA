@@ -982,16 +982,15 @@ public final class CatVodEngine {
 
     public String player(String key, String flag, String id, List<String> vipFlags)
             throws Exception {
-        Log.i(TAG, "player[" + key + "] flag=" + flag + " id=" + id
-                + " vip=" + (vipFlags == null ? "[]" : vipFlags));
+        // P2-08A：id 常是整条播放 URL（含 hash/sign 等临时凭据），只输出结构描述。
+        Log.i(TAG, LogSafe.playerRequest(key, flag, id, vipFlags));
         try {
             String raw = withTimeout(key, true,
                     () -> spider(key).playerContent(flag, id,
                             vipFlags == null ? new ArrayList<>() : vipFlags),
                     FOREGROUND_BUDGET_SECONDS);
-            Log.i(TAG, "player[" + key + "] -> " + (raw == null
-                    ? "null"
-                    : raw.length() + "B: " + raw.substring(0, Math.min(300, raw.length()))));
+            // P2-08A：不再打印 playerContent 原文（内含 url），只留长度与结构。
+            Log.i(TAG, LogSafe.playerResult(key, raw));
             return raw;
         } catch (Throwable t) {
             Throwable cause = t;
