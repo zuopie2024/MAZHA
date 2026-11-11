@@ -1,0 +1,49 @@
+# B2-2-PLAN-R1 上游响应头实测（真机 adb shell curl，2026-11-11，SM-W9025 / Android 15）
+## 1) master, 默认
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Access-Control-Allow-Headers: DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: Content-Length,Content-Range
+Cache-Control: max-age=2592000
+Content-Length: 97
+Content-Type: application/vnd.apple.mpegurl
+Date: Wed, 11 Nov 2026 01:31:12 GMT
+Etag: "6ae80f7e-61"
+Expires: Fri, 11 Dec 2026 01:31:12 GMT
+Last-Modified: Mon, 02 Nov 2026 04:20:14 GMT
+Server: nginx/1.18.0 (Ubuntu)
+X-Cache: BYPASS
+## 2) master, Accept-Encoding: gzip
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Access-Control-Allow-Headers: DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: Content-Length,Content-Range
+Cache-Control: max-age=2592000
+Content-Length: 97
+Content-Type: application/vnd.apple.mpegurl
+Date: Wed, 11 Nov 2026 01:31:13 GMT
+Etag: "6ae80f7e-61"
+Expires: Fri, 11 Dec 2026 01:31:13 GMT
+Last-Modified: Mon, 02 Nov 2026 04:20:14 GMT
+Server: nginx/1.18.0 (Ubuntu)
+X-Cache: BYPASS
+## 3) variant, 默认
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Access-Control-Allow-Headers: DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: Content-Length,Content-Range
+Cache-Control: max-age=2592000
+Content-Length: 27002
+Content-Type: application/vnd.apple.mpegurl
+Date: Wed, 11 Nov 2026 01:31:14 GMT
+Etag: "6af2a407-697a"
+Expires: Fri, 11 Dec 2026 01:31:14 GMT
+Last-Modified: Tue, 10 Nov 2026 04:56:39 GMT
+Server: nginx/1.18.0 (Ubuntu)
+X-Cache: BYPASS

@@ -1,0 +1,56 @@
+# B2-2-PLAN-R1 分片 Range 实测（真机 adb shell curl，2026-11-11）
+# segment = https://super.ffzy-online6.com/20261102/44636_3df77411/3000k/hls/bc8277c552c7d8173e8aeb556183d85a.ts
+## A) 无 Range
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Access-Control-Allow-Headers: DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: Content-Length,Content-Range
+Cache-Control: max-age=2592000
+Content-Length: 851452
+Content-Type: video/mp2t
+Date: Sat, 07 Nov 2026 12:20:15 GMT
+Etag: "6ae80f3e-cfdfc"
+Expires: Mon, 07 Dec 2026 12:20:15 GMT
+Last-Modified: Sat, 07 Nov 2026 12:20:28 GMT
+Server: nginx/1.18.0 (Ubuntu)
+X-Cache: HIT, policy, disk
+## B) Range: bytes=0-1023
+HTTP/1.1 206 Partial Content
+Accept-Ranges: bytes
+Access-Control-Allow-Headers: DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: Content-Length,Content-Range
+Cache-Control: max-age=2592000
+Content-Length: 1024
+Content-Range: bytes 0-1023/851452
+Content-Type: video/mp2t
+Date: Sat, 07 Nov 2026 12:20:15 GMT
+Etag: "6ae80f3e-cfdfc"
+Expires: Mon, 07 Dec 2026 12:20:15 GMT
+Last-Modified: Sat, 07 Nov 2026 12:20:28 GMT
+Server: nginx/1.18.0 (Ubuntu)
+X-Cache: HIT, policy, disk
+-rw-rw-rw- 1 shell shell 1024 2026-11-11 09:31 /data/local/tmp/b2.bin
+## C) Range: bytes=1000000-1001023（越界）
+HTTP/1.1 416 Requested Range Not Satisfiable
+Accept-Ranges: bytes
+Access-Control-Allow-Headers: DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: Content-Length,Content-Range
+Cache-Control: max-age=2592000
+Content-Length: 851452
+Content-Type: video/mp2t
+Date: Sat, 07 Nov 2026 12:20:15 GMT
+Etag: "6ae80f3e-cfdfc"
+Expires: Mon, 07 Dec 2026 12:20:15 GMT
+Last-Modified: Sat, 07 Nov 2026 12:20:28 GMT
+Server: nginx/1.18.0 (Ubuntu)
+X-Cache: HIT, policy, disk
+## 结论
+- 无 Range: 200 + Content-Length: 851452，无 Content-Range
+- Range 0-1023: 206 + Content-Length: 1024 + Content-Range: bytes 0-1023/851452，body 1024 B
+- 越界 Range: 416 + Content-Length: 851452 且 **无 Content-Range**（按 R2 规则：不得当 EOF，必须 502/透传错误）

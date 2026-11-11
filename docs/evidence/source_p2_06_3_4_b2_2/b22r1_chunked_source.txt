@@ -1,0 +1,67 @@
+# UpstreamTransport.ChunkedInputStream 实际行为（源码逐行，503-566）
+# 结论：上游 chunk framing 已被解开；trailer 被读掉并丢弃；下游拿不到 wire bytes。
+
+503:     /** 最小 chunked 解码：够用于清单与分片；不缓存，读完一块就交出去。 */
+504:     private static final class ChunkedInputStream extends InputStream {
+505:         private final InputStream in;
+506:         private final Options options;
+507:         private long chunkRemaining;
+508:         private boolean eof;
+509: 
+510:         ChunkedInputStream(InputStream in, Options options) {
+511:             this.in = in;
+512:             this.options = options;
+513:         }
+514: 
+515:         @Override
+516:         public int read() throws IOException {
+517:             byte[] one = new byte[1];
+518:             int n = read(one, 0, 1);
+519:             return n < 0 ? -1 : one[0] & 0xFF;
+520:         }
+521: 
+522:         @Override
+523:         public int read(byte[] b, int off, int len) throws IOException {
+524:             if (eof) return -1;
+525:             if (chunkRemaining == 0 && !nextChunk()) return -1;
+526:             int n = in.read(b, off, (int) Math.min(len, chunkRemaining));
+527:             if (n < 0) throw new EOFException("truncated chunk");
+528:             chunkRemaining -= n;
+529:             if (chunkRemaining == 0) readCrlf();
+530:             return n;
+531:         }
+532: 
+533:         private boolean nextChunk() throws IOException {
+534:             String line = readAsciiLine();
+535:             if (line == null) {
+536:                 eof = true;
+537:                 return false;
+538:             }
+539:             int semi = line.indexOf(';');
+540:             if (semi >= 0) line = line.substring(0, semi);
+541:             line = line.trim();
+542:             if (line.isEmpty()) line = readAsciiLine();
+543:             long size;
+544:             try {
+545:                 size = Long.parseLong(line.trim(), 16);
+546:             } catch (Exception e) {
+547:                 throw new IOException("bad chunk size");
+548:             }
+549:             if (size == 0) {
+550:                 // 读掉 trailer
+551:                 String t;
+552:                 while ((t = readAsciiLine()) != null && !t.isEmpty()) {
+553:                     // ignore
+554:                 }
+555:                 eof = true;
+556:                 return false;
+557:             }
+558:             chunkRemaining = size;
+559:             return true;
+560:         }
+561: 
+562:         private void readCrlf() throws IOException {
+563:             int a = in.read();
+564:             int b = in.read();
+565:             if (a != '\r' || b != '\n') throw new IOException("bad chunk terminator");
+566:         }

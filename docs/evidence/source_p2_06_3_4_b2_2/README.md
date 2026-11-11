@@ -11,8 +11,8 @@ B2-2-PLAN 是**只读设计审计**：没有改生产代码、没有重建/安�
 | `b22_media3_notes.txt` | 从上述字节码提炼的 6 条事实（重定向 20 跳、Range 构建、416 Content-Range、Accept-Encoding identity/gzip、GZIPInputStream、InvalidResponseCodeException 携带状态码/头/1KB 体） | 人读字节码 + 行定位 |
 | `b22_gap_matrix.csv` | B0 十问的判定矩阵（PASS/PARTIAL/FAIL + 行号 + 备注） | 审计结论 |
 | `b22_resource_matrix.csv` | HLS 资源类型 × 当前状态 × 设计决策 × 批次 × 证据 | 审计结论 |
-| `b22_http_contract.csv` | 25 条下游/上游 HTTP 语义规则 | 审计结论 |
-| `b22_test_matrix.csv` | 22 例可执行测试（输入/上游行为/状态码/头/体/释放判据） | 审计结论 |
+| `b22_http_contract.csv` | 29 条下游/上游 HTTP 语义规则（R1 改写 2 条 + 新增 5 条） | 审计结论 |
+| `b22_test_matrix.csv` | 34 例可执行测试（T01–T22 原设计 + T23–T34 R1 新增） | 审计结论 |
 
 关键证据的三条硬事实：
 
@@ -37,3 +37,21 @@ $aar = (Get-ChildItem "$env:USERPROFILE\.gradle\caches\modules-2\files-2.1\andro
 Copy-Item $aar ds.zip; Expand-Archive ds.zip ds -Force
 javap -p -c -constants -classpath ds/classes.jar androidx.media3.datasource.DefaultHttpDataSource
 ```
+
+## R1 追加证据（2026-11-11，`SOURCE-P2-06-3-4-B2-2-PLAN-R1`）
+
+| 文件 | 内容 | 生成方式 |
+|---|---|---|
+| `TransportSemanticsProbe.java` | 语义实验源码：E1 写阻塞与 close 解除、E2 慢读不误杀、E3 Range 三态、E4 chunked 解块后重定界 | 纯 JDK 17 + `ServerSocket`，无第三方依赖 |
+| `b22r1_socket_probe.txt` | 上述实验的完整输出（21/21 断言） | `javac -d out TransportSemanticsProbe.java` + `java -cp out TransportSemanticsProbe` |
+| `b22r1_chunked_source.txt` | `UpstreamTransport.ChunkedInputStream` 源码摘录（`:503-566`）与判定 | 按行号逐字抽取 |
+| `b22r1_media3_range_skip.txt` | Media3 `DefaultHttpDataSource.open()` 六段字节码摘录（状态门槛 / 200+position→skip / skipFully / bytesToRead / 压缩 / 416） | `javap -p -c -constants` |
+| `b22r1_thread_budget.md` | 池容量推导与内存核算（manifest 2 + media core4·max8 = 10） | 审计结论 + 算术推导 |
+| `b22r1_upstream_headers.txt` | 视界 master/variant 真机响应头（默认 vs `Accept-Encoding: gzip`） | `adb shell curl -s -D -` |
+| `b22r1_segment_headers.txt` | 视界分片三态：无 Range / Range 0-1023 / 越界 Range | 同上 |
+
+R1 新增的三条硬事实：
+
+1. `ChunkedInputStream` 返回**解块后的媒体字节**，并且会把 trailer 读到空行后丢弃（`UpstreamTransport.java:549-554`）——因此下游**绝不能透传 `Transfer-Encoding: chunked`**；
+2. Java `Socket.setSoTimeout()` **不作用于 write**（E1：1000 ms 设置下仍阻塞 3 s+），但另一线程 `close()` 能在 **1 ms** 内解除（`SocketException: Socket closed`）——写看门狗只能靠 `close()`；
+3. Media3 在 `响应 200 且 position != 0` 时自行 `skipFully(position)`（`b22r1_media3_range_skip.txt`）——代理的"200 回退"是安全且必要的，不应伪造 206。

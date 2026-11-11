@@ -21,3 +21,16 @@ T19,代理停止,传输中 stop(),上游 cancel,连接断开,无,无,stop() ≤ 
 T20,资源关闭与 Socket 回收,100 次连续请求,全部 200,200,/,字节一致,`ss -tnp` 无 ESTABLISHED 残留；线程数稳定
 T21,客户端静默 5s（B0 缺陷回归）,客户端保持连接但 10s 不发数据,上游仍在传,200,/,完整,不得被 watcher 误 cancel（当前 B0 会）
 T22,清单请求与分片并发,同时 1 个 m3u8 + 4 个 segment,200 各自,全部 200,/,/,清单不被分片挤到 503
+
+T23,上游 chunked 解块后下游帧界,do=segment，上游 Transfer-Encoding: chunked（1000+500+0，带 X-Trailer）,chunked + trailer,200,不得出现 Transfer-Encoding；有 Content-Length 则精确、否则 Connection: close 且无 Content-Length,解块后的 1500B 与原始 payload 逐字节相同,读完 trailer 后上游流到 EOF；下游连接关闭计入 stat
+T24,上游 trailer 处理,同上但 trailer 含 Content-MD5,chunked + 1 条 trailer,200,/,/,trailer 被读掉且不影响后续；不转发 Trailer 头；日志只记 trailer_count=1
+T25,Range 非零偏移且上游回 200,Range: bytes=150000-150999；上游忽略 Range 回 200 全长,200 + Content-Length=全长,200,无 Content-Range；Content-Length=全长,全长 body（客户端自行 skip 后与前缀一致）,连接读完关闭；代理不缓存全长
+T26,Range 206 的 Content-Range 与实际字节一致,Range: bytes=150000-150999；上游 206 + Content-Range: bytes 150000-150999/200000,206 且长度 1000,206,"Content-Range 原样；Content-Length=1000",1000B 与 payload 对应区间一致,写完即关闭；无额外 Range 请求
+T27,416 的 Content-Range 正确与缺失两种情况,(a) 416 + Content-Range: bytes */200000；(b) 416 无 Content-Range（真机 nginx 实测）,416,416,原样透传 Content-Range（若上游有）,空 body,不把 416 当 EOF；日志记 range_status=416 与 has_content_range
+T28,上游 Content-Encoding 与 Range 冲突,Range + 上游强制 gzip,200 gzip + Content-Encoding: gzip,200,删除 Content-Encoding 与 Content-Length；无 Content-Range,解压后的完整字节,按 EOF 定界；日志记 range_dropped_for_encoding=true
+T29,下游停止读取后写阻塞可解除,客户端连上后不再读取（SO_RCVBUF 填满）,持续发送 60MB,200（头部已发）,/,不完整（连接被关）,20s 后 write_stall 计数 +1；close() 后 write 抛 SocketException；worker 归还
+T30,慢速但持续读取不被误杀,客户端每 180ms 读 16KB，共 3MB,持续发送,200,/,3MB 完整,耗时 >30s 但 write_stall=0；连接正常关闭
+T31,快速切集后旧请求释放资源,发起 6 个 segment 后立即 cancel 旧会话并发起新会话,全部 200,200（新）/旧连接被关,/,/,旧 6 个请求 250ms 内抛 cancelled 并释放；worker 计数回到基线
+T32,媒体压力下清单仍可执行,8 个长分片占满 media 池，再请求 do=m3u8,200,200,/,清单 body 正确,清单耗时不因媒体饱和而 >2s；未被 503
+T33,线程池饱和与拒绝策略,并发 11 个 segment（max=8）且队列满,200,前 10 个 200；超出者 503,Retry-After 可选,503 body 明确 pool_saturated,503 不建上游连接；不泄漏 socket
+T34,代理停止时全资源清理,8 个活动流 + 队列中 5 个任务，调用 stop(),200,活动流断连,/,/,open==close+abort；线程池终止；ss 无残留 ESTABLISHED；排队任务被丢弃且不建连接

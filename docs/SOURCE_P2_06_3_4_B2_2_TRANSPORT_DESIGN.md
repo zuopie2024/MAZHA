@@ -77,7 +77,7 @@ android/catvod/src/main/java/com/m3catvod/proxy/
 | **G6 错误折叠** | `IOException → 502`，丢状态码/头/响应片段 | 播放器只知道"Bad Gateway"，无法区分 403/404/超时 | §7 |
 | **G7 死配置** | `totalBudgetMs` 从未被读 | "清单 15 s 总预算"不存在；后续媒体流若依赖它会误判 | §9 超时分层 |
 | **G8 短读不报错** | `BoundedInputStream`（`:468-501`）读到 EOF 即返回 `-1`，不校验 `remaining` | 上游提前断开时，下游会收到"比 `Content-Length` 短"的完整响应，**分片被静默截断** | §7 完整性 |
-| **G9 trailer 丢弃** | `ChunkedInputStream`（`:503-531`）读完 trailer 直接丢 | 对 HLS 无影响，但若未来要透传 `Content-MD5` 之类会丢信息 | §7 |
+| **G9 trailer 不转发** | `ChunkedInputStream`（`:503-531`）**确实读掉了 trailer**（`:549-554` 循环读到空行），只是丢弃、不外传 | 对 HLS 无影响（trailer 不承载媒体语义）；**不影响后续读取**——R1 已用源码+真实 socket 复核，不是解析错位 | §7 / §19 |
 
 > 这九条里，**G1/G2/G3 是"改 501→200 也会立刻失败"的三条**，必须在 B2-2a 一起解决。
 
@@ -205,24 +205,43 @@ void writeStream(Socket socket, int status, Map<String,String> headers, InputStr
 
 ### 6.1 TS 普通分片（B2-2a 必须支持）
 
-- 上游：`GET`，`Connection: close`，`Accept-Encoding: identity`；
-- 下游：状态码原样；`Content-Type` 透传（缺失则 `video/mp2t`）；`Content-Length` 有则透传、无则 chunked；
+- 上游：`GET`，`Connection: close`，`Accept-Encoding: identity`（见 §7 规则 3）；
+- 下游状态码原样；`Content-Type` 透传（缺失则 `video/mp2t`）；
+- **下游帧界（R1 修订）**：因为上游 `chunked` 已被 `ChunkedInputStream` **解块**（源码 `:503-531`，真实 socket 复核见 `b22r1_socket_probe.txt` E4），所以**绝不能把 `Transfer-Encoding: chunked` 透传给下游**。改为二选一：
+  - 上游给了 `Content-Length` → 下游用同值定长；
+  - 上游是 chunked / 无长度 → 下游 **不写 `Content-Length`、不写 `Transfer-Encoding`，用 `Connection: close` 的 EOF 定界**（HTTP/1.1 合法，Media3 的 `HttpURLConnection` 与 curl 均按 EOF 读完；E4 已实测 1500 B 逐字节一致）；
+  - 重新 chunk 编码列为**可选**（仅在将来要支持 keep-alive 时才需要），B2-2a 不做。
 - 传输：8–32 KiB 缓冲循环 `read → write`；**不解析 TS 包**（不找 PID、不重排）；
 - 内存：单请求 ≤ 64 KiB（读缓冲 + 写缓冲 + 头表），与分片大小无关；
-- 取消：下游写失败 → 立即 `cancel` 上游（§9）；
+- 取消：下游写失败 → 立即 `cancel` 上游（§9）；**写阻塞由看门狗 close() 解除**，不靠 `SO_TIMEOUT`（`SO_TIMEOUT` 只作用于 read，E1 实测：`SO_TIMEOUT=1000` 时 write 仍阻塞 3 s 以上且不抛超时）。
 - 不缓存、不预取、不并发下载（本阶段明确不做）。
 
 ### 6.2 Range 分片（B2-2a 必须支持）
 
-| 场景 | 代理行为 |
-|---|---|
-| 下游 `Range: bytes=0-1023`，上游回 `206` + `Content-Range` | 原样回 `206` + `Content-Range` + `Content-Length: 1024`，body 只发该段 |
-| 下游 `Range: bytes=99999999-`，上游回 `416` | 原样回 `416` + 上游 `Content-Range: bytes */size` |
-| 下游 `Range`，上游忽略并回 `200` 全长 | **原样回 `200` 全长**，并记 `range_ignored=true`；**不在代理里切片**（伪造 206 会破坏播放器的偏移计算） |
-| 下游多段 `bytes=a-b,c-d` | `501`（HLS 不使用多段 Range） |
-| `If-Range` | 原样透传；是否 206 由上游决定 |
+**先给出"播放器到底怎么读"的硬证据（R2）**：Media3 1.9.2 `DefaultHttpDataSource.open()` 的字节码（`b22r1_media3_range_skip.txt`）在 `284-311` 处计算
+`skip = (responseCode == 200 && dataSpec.position != 0) ? dataSpec.position : 0`，随后在 `392-401` 调用 `skipFully(skip)`。
+即：**播放器请求非零偏移、上游回 200 全量时，Media3 会自己跳过前缀字节**，不需要代理伪造 206。这解释了为什么"200 回退"是安全且符合契约的。
 
-**硬约束**：不伪造 `206`；不把 `200` 改写成 `206`；不因压缩而让 `Content-Length` 与实际字节不一致（因此强制 `identity`）。
+| 场景 | 代理行为（精确） |
+|---|---|
+| 下游 `Range: bytes=a-b`，上游回 `206` + `Content-Range: bytes a-b/size` | 原样回 `206`，透传 `Content-Range` 与上游 `Content-Length`；body 只发该段；**校验 `b-a+1 == Content-Length`**，不一致 → `502`（不猜） |
+| 下游 `Range: bytes=999999999-`，上游回 `416` + `Content-Range: bytes */size` | 原样回 `416` + `Content-Range`，body 不转发（上游 416 的 body 多为错误页） |
+| 下游 `Range`，上游回 `416` **但没有 `Content-Range`**（真机 nginx 实测就长这样，见 `b22r1_segment_headers.txt`） | 仍回 `416`，但**不得**声称"到文件尾"；Media3 读到 `Content-Range` 缺失 → `getDocumentSize=-1` → 抛 `InvalidResponseCodeException(416)`，这与上游真实语义一致 |
+| 下游 `Range`，上游忽略并回 `200` 全长 | **原样回 `200` 全长 + `Content-Length` 全长，且不写 `Content-Range`**（写了就等于伪造 206 语义）；记 `range_ignored=true`。Media3 会 `skipFully`（已证）；非 Media3 客户端按 RFC 9110 也能接受 200 |
+| 下游多段 `bytes=a-b,c-d` | `501`（HLS 不使用多段 Range；`multipart/byteranges` 不在 B2-2a 范围） |
+| 上游 `Content-Range` 不合法/不完整（缺 `size`、`a>b`、与非 206 状态并存） | 视为上游违约：**丢弃该头**并回 `502`，绝不把不可信的 `Content-Range` 传给播放器 |
+| `Range` + `Content-Encoding: gzip/br` 同时出现 | 代理侧**强制 `Accept-Encoding: identity`**；若上游仍压缩 → 放弃 Range 语义（解压后无法映射字节区间），按"200 回退"处理并记 `range_dropped_for_encoding=true` |
+| 协议版本：上游是 HTTP/1.0 且无 `Content-Length` | 不允许 206；按 EOF 定界 200 处理 |
+
+**硬约束**：不伪造 `206`；不把 `200` 改写成 `206`；不在 `Content-Encoding` 非 `identity` 时保留 `Content-Range`；`Content-Length`、`Content-Range` 与实际写出的字节数必须三者一致（T14/T16 校验）。
+
+### 6.2.1 200 回退的代价（诚实说明）
+
+Media3 的 `skipFully` 意味着**多下载 `position` 个字节**（一个 1.8 MB 分片里 seek 到 1.5 MB，就要白下载 1.5 MB）。因此：
+
+- 200 回退只作为**兼容兜底**，不是首选路径；首选永远是上游 206。
+- 若某站在真机上出现"每次 seek 都重下整段"，说明该站不支持 Range（或代理没把 `Range` 传对），这在报告里记为**质量项**而非正确性问题。
+- 不在 B2-2a 做"代理侧切片"（自己把 200 转成 206）：那需要先在代理里切字节并维护 `Content-Range`，等于伪造，且与 `Content-Length` 一致性检查冲突。要做也是 B2-2c 的独立设计。
 
 ### 6.3 fMP4（B2-2b）
 
@@ -258,16 +277,18 @@ void writeStream(Socket socket, int status, Map<String,String> headers, InputStr
 
 ## 7. HTTP 请求与响应契约
 
-完整规则表见 `docs/evidence/source_p2_06_3_4_b2_2/b22_http_contract.csv`（25 条）。核心 8 条：
+完整规则表见 `docs/evidence/source_p2_06_3_4_b2_2/b22_http_contract.csv`（29 条，R1 后 2 条改写 + 5 条新增）。核心 10 条（R1/R2/R5 修订后）：
 
 1. **只支持 GET**（HEAD 仅用于自检，不承载媒体）。
-2. `Range` / `If-Range` 原样透传；解析失败 → `400`，不猜测。
-3. 存在 `Range` 时强制 `Accept-Encoding: identity`；上游强制 gzip 则代理解压并去掉 `Content-Encoding`。
-4. `Transfer-Encoding: chunked` **必须保持 chunked**，绝不外推 `Content-Length`。
-5. `206` / `416` 原样透传（含 `Content-Range`）；`200` 不当 206。
-6. 上游 4xx/5xx：状态码透传，响应体截到 16 KiB 并标注 `upstream-error`，**不把错误页当媒体**。
-7. hop-by-hop（`Connection`/`Keep-Alive`/`Transfer-Encoding`/`TE`/`Upgrade`）不透传；`Set-Cookie`/`WWW-Authenticate` 一律过滤。
-8. **已写出部分内容后出错**：只能关连接（HTTP 无法中途改状态码），并记 `truncated after N bytes`；同时新增"上游短读"检测（补 G8）：`BoundedInputStream` 读满 `remaining` 前遇到 EOF → 抛 `EOFException("truncated body")`，让调用方决定断连而不是发一个"短但声称完整"的响应。
+2. `Range` / `If-Range` 原样透传；`Range` 语法非法 → `400`，不猜测；多段 → `501`。
+3. **统一请求 `Accept-Encoding: identity`**（清单与分片都发）。真机上游实测（`b22r1_upstream_headers.txt`）：视界清单在 identity 与 `gzip` 两种宣告下**都返回未压缩** + `Content-Length`，说明这条策略对本项目主流上游无副作用。若上游**仍**返回 `gzip/br`：清单（≤2 MiB）解压后重写；分片则解压并**删除 `Content-Encoding` 与 `Content-Length`**，退化为 EOF 定界，且**丢弃 `Content-Range`**（压缩后字节区间不可映射）。
+4. **上游 `Transfer-Encoding: chunked` 必须被解块后重新定界，绝不透传 `chunked`**：有 `Content-Length` → 定长；无 → `Connection: close` EOF 定界。B0 的 `ChunkedInputStream` 已经是解块实现（`:503-531`），trailer 被读掉丢弃（`:549-554`），不影响后续读取。
+5. `206` 只在上游真 `206` 时出现；`416` 原样透传；`200` 不当 206。`Content-Range` 必须与 `Content-Length` 自洽，否则 `502`。
+6. 上游 4xx/5xx：状态码透传，响应体截到 16 KiB 并标注 `upstream-error`，**不把错误页当媒体**（`Content-Type` 为 `text/html`/`application/json` 的响应一律按此处理）。
+7. hop-by-hop（`Connection`/`Keep-Alive`/`Transfer-Encoding`/`TE`/`Trailer`/`Upgrade`/`Proxy-Connection`）一律不转发；`Set-Cookie`/`WWW-Authenticate` 过滤。
+8. **已写出部分内容后出错**：只能关连接（HTTP 无法中途改状态码），并记 `truncated after N bytes`；同时新增"上游短读"检测（补 G8）：`BoundedInputStream` 读满 `remaining` 前遇到 EOF → 抛 `EOFException("truncated body")`，让调用方断连而不是发一个"短但声称完整"的响应。
+9. **`Content-Length` 三元一致**：下游写出的 `Content-Length` == 实际 body 字节数 == `Content-Range` 推出的长度（若有）。任一处不符 → 不写 `Content-Length`，改用 EOF 定界并在日志记 `length_mismatch=true`。
+10. **写出失败的判定**：`write()` 抛 `IOException`（含 `SocketException: Socket closed`）→ 立即 `cancel` 上游；`write()` 长时间无进展 → 看门狗 `close()` 下游 socket（§9），两条路径都必须在 `finally` 里 `response.close()`。
 
 ---
 
@@ -299,25 +320,66 @@ void writeStream(Socket socket, int status, Map<String,String> headers, InputStr
 
 | 场景 | 设计 |
 |---|---|
-| 播放器同时请求多个分片 | 线程池扩到 **12**（8 传输 + 4 余量），队列 32；仍拒绝 > 12 的并发（回 `503` 但**不排队**，让播放器自己退避） |
-| 快速切集 | 旧连接的 `CancelToken` 由"播放器关闭 socket"触发；新会话不受影响；**不共享** token |
-| 用户退出播放页 / 播放器销毁 | 客户端 socket 关闭 → watcher 检测 EOF → cancel → 上游关闭 → worker 归还 |
-| 网络中断 | 上游读抛 `IOException`：未写头 → `502`；已写头 → 断连 |
-| 上游响应缓慢 | `readIdleTimeoutMs=20s`（媒体）/ `15s`（清单）；到点断连，不无限等 |
-| 下游读取缓慢 | 阻塞写 → TCP 窗口收缩 → 上游被反压；内存不增长；**新增写看门狗**（20 s 无进展 → 关 socket + cancel） |
-| 上游断开 | 短读检测（G8）→ `EOFException` → 断连并记 `truncated` |
-| 多分片同时取消 | 每个请求独立 token；`cancel` 是幂等 `AtomicBoolean` |
-| App 进入后台 / 代理停止 | `ProxyRuntime.stop()` → `shutdownNow()` + 关闭 serverSocket；在飞请求因 socket 关闭而失败 |
+| 播放器同时请求多个分片 | **manifest 池 2 线程 + media 池 core 4 / max 8**，总并行 **10**（清单 2 + 媒体 8）；队列各自 8 / 24；超限回 `503` 并记 `pool_rejected`。媒体饱和不影响清单（分池，见 §9.2） |
+| 快速切集 | 新会话建立时先 `cancel()` 旧 token → 旧流 250 ms 内抛 `IOException("cancelled")` 并归还 worker；旧分片任务出队时若 token 已取消则**直接返回**（不建上游连接、不占带宽） |
+| 用户退出播放页 / 播放器销毁 | 客户端 socket 关闭 → watcher 读到 `-1` → `cancel()` → 上游 `body.read` 抛 `IOException` → `finally` 关上游 socket → worker 归还 |
+| 网络中断 | 上游读抛 `IOException`：未写头 → `502`；已写头 → 断连并记 `truncated` |
+| 上游响应缓慢 | `readIdleTimeoutMs = 20 s`（媒体，按"距上次读到数据"计）/ `15 s`（清单）；到点断连，不无限等 |
+| 下游读取缓慢 | 阻塞写 → TCP 窗口收缩 → 上游被反压，内存不增长；**写看门狗**按"距上次成功写出字节"计时，**20 s 无进展 → `close()` 下游 socket**（不是 `setSoTimeout`，见 §9.2）；持续但缓慢的读取（E2 实测 36.7 s、3 MB）**不会**被误杀 |
+| 上游断开 | 短读检测（G8）→ `EOFException("truncated body")` → 断连并记 `truncated` |
+| 多分片同时取消 | 每个请求独立 token；`cancel()` 幂等（`AtomicBoolean`）；取消后 **只关本连接**的 socket，绝不触碰其他连接 |
+| App 进入后台 / 代理停止 | `ProxyRuntime.stop()`：置 `stopping` → 关 serverSocket → 对所有活动连接 `cancel()` → `shutdownNow()` 丢弃队列 → `awaitTermination(800 ms)`；残余连接在 `finally` 各自 close |
 
 ### 9.2 预算（按本机约束推导，不抄竞品）
 
-- **单请求内存**：读 8 KiB + 写 8 KiB + 头表 ≤ 4 KiB ≈ **20 KiB**，硬上限 64 KiB；分片大小无关。
-- **并发上限**：12（依据：当前 4 已被真机失败事实证明不足；ExoPlayer 侧的实际连接数是**经验区间 2–6**，本阶段未实测，列为 U2，实现后以 `PROXY segment concurrent=N` 峰值再定稿——**不从竞品抄参数**）。
-- **两池分离**：`dispatch-pool`（4 线程，只跑清单/ck）与 `media-pool`（8 线程，只跑分片）。理由：清单是"控制面"，绝不能被分片饿死（G2 的根因）。
-- **背压**：只用阻塞 IO + 有界缓冲，不引入队列（队列 = 内存黑洞）。
-- **超时分层**：connect 8 s / header 10 s / read-idle 20 s（媒体）· 15 s（清单）/ **write-watchdog 20 s** / 无总预算（`totalBudgetMs` 必须删除或真正生效——建议**删除**，避免"看起来有预算其实没有"）。
-- **取消链路**：`客户端关闭 → watcher(EOF) → token.cancel() → body.read 抛 IOException → finally close(upstream socket) → worker 归还`。**watcher 的 `SO_TIMEOUT` 必须设为 0**（G3 的正解），只靠 EOF 判定；否则 5 秒误杀会一直存在。
-- **防泄漏**：`Response` 单一所有权（谁 `open` 谁 `close`）；`ProxyServer.writeStream` 内部 `try/finally` 强制 `response.close()`；`stat` 计数（`open/close/abort`）在测试 T20 里比对。
+- **单请求内存**：读 8 KiB + 写 8 KiB + 头表 ≤ 4 KiB ≈ **20 KiB**，硬上限 64 KiB；与分片大小无关（60 MB 分片也必须是这条线，否则 B2-2a 验收不通过）。
+- **线程预算（唯一口径，替换原"2/8/12"三者矛盾）**：见 `b22r1_thread_budget.md`
+  - manifest 池：core=2 / max=2 / 队列 8 / Abort→503；
+  - media 池：core=4 / max=8 / 队列 24 / Abort→503；
+  - accept：1 线程，只 accept 与投递，不做读写；
+  - **并行上限 = 2 + 8 = 10**（不是 12；原文档的 12 无处推导，已删除）。
+- **为什么清单必须独立池**：真机 B2-1 已出现 `busy=3` 导致搜索被判"源站忙"；若分片与清单共池，播放中切集/重载清单会被长流饿死（G2 根因）。分池后清单最坏等待 = 0 个长任务。
+- **背压**：只用阻塞 IO + 有界缓冲，不引入中间队列（队列 = 内存黑洞）。
+- **超时分层**：connect 8 s / header 10 s / read-idle 20 s（媒体）· 15 s（清单）/ **write-progress 20 s** / 无总预算（`totalBudgetMs` 是死字段，建议删除而不是"启用"，理由见 G7）。
+- **写阻塞的解除机制（R3 正解）**：`Socket.setSoTimeout()` **只作用于 read**（E1 实测：`SO_TIMEOUT=1000` 下 write 仍阻塞 3000 ms 且无异常）。因此：
+  - 每条连接持一个 `ProgressWatchdog`：`lastWriteProgressMs` 在**每次成功 `write()` 返回后**更新；
+  - 看门狗每 500 ms 检查，`now - lastWriteProgressMs > 20 s` → 记 `write_stall` → **`client.close()`**；
+  - `close()` 会让阻塞中的 `write()` 抛出 `SocketException: Socket closed`（E1 实测解除延迟 **1 ms**），写线程由此退出；
+  - 只关**本连接**的 socket（`client` 是 per-connection 引用），不会影响其他请求；
+  - 正常完成 / 主动取消 / 写异常 / 代理停止四条路径都在 `finally` 里 `response.close()` + `client.close()`，`ProxyServer` 维护 `open/close/abort` 计数供 T20/T34 断言相等。
+- **取消链路**：`客户端关闭 → watcher(读 -1) → token.cancel() → body.read 抛 IOException → finally close(upstream) → worker 归还`。**watcher 的 `SO_TIMEOUT` 必须设为 0**（G3 正解）：只靠 EOF 判定，不再有 5 s 误杀。
+- **防泄漏**：`Response` 单一所有权（谁 `open` 谁 `close`）；`writeStream` 内部 `try/finally` 强制关闭；泄漏判据 = 测试结束后 `open == close + abort` 且 `ss`/`netstat` 无 `TIME_WAIT` 以外的残留。
+
+### 9.3 资源生命周期状态机（R3 交付物）
+
+```
+                 ┌──────────────┐  open()  ┌──────────────┐  write head  ┌──────────────┐
+                 │  IDLE        │────────▶│ HEADERS_READ │─────────────▶│ STREAMING    │
+                 └──────────────┘         └──────────────┘              └──────┬───────┘
+                        ▲                        │                            │
+                        │                        │ 4xx/5xx 或 非媒体           │ read EOF
+                        │                        ▼                            ▼
+                        │                 ┌──────────────┐            ┌──────────────┐
+                        │                 │ HEADERS_DONE │            │ DRAINED      │
+                        │                 └──────────────┘            └──────┬───────┘
+                        │                                                    │
+   close()/abort()      │        ┌───────────────────────────────────────────┘
+        ┌───────────────┴────────▼───────────────┐
+        │  CLOSED（唯一终态：close 上游 socket、  │
+        │  close 下游 socket、归还 worker、计数） │
+        └────────────────────────────────────────┘
+               ▲                     ▲                     ▲
+               │ cancel()            │ write_stall 20s     │ stop()
+        ┌──────┴──────┐        ┌─────┴──────┐       ┌──────┴──────┐
+        │ CANCELLED   │        │ WRITE_STALL│       │ STOPPING    │
+        └─────────────┘        └────────────┘       └─────────────┘
+```
+
+不变式（测试 T34 逐条断言）：
+
+1. 进入 `CLOSED` 的唯一入口是 `close()`/`abort()`，且**上游 socket 必须先于下游 socket 关闭**（避免上游继续推进把数据写进已关的下游）。
+2. 任何路径到达 `CLOSED` 后，`open/close/abort` 计数守恒，`worker` 归还一次且仅一次。
+3. `WRITE_STALL` 与 `CANCELLED` 都不算成功：上层不得写 `Content-Length` 已承诺的完整响应（只能断连）。
 
 ---
 
@@ -370,13 +432,14 @@ http://127.0.0.1:9978/proxy?do=m3u8|segment&url=<encode(target)>&h=<encode("K: V
 
 ## 12. 测试矩阵
 
-完整 22 例见 `docs/evidence/source_p2_06_3_4_b2_2/b22_test_matrix.csv`。要求：
+完整 **34 例** 见 `docs/evidence/source_p2_06_3_4_b2_2/b22_test_matrix.csv`（原 22 例 + R1 新增 12 例 T23–T34）。要求：
 
 - **必须真实 Socket**（起本地 `ServerSocket` 当上游 + 起真实 `ProxyServer` 当下游），不接受 mock 证明流式；
 - 每例都写清：输入 / 上游行为 / 下游状态码 / 下游 headers / 下游 body / **资源释放判据**；
 - 其中 **T21（客户端静默 5 s）** 是当前 B0 缺陷的回归用例——实现 B2-2a 前它必须**红**，修完必须**绿**；
 - **T02（60 MB 背压）** 是内存预算的验收用例：进程 RSS 增量 < 8 MB；
-- **T20（100 次连续请求）** 用 `ss -tnp` + 线程数比对，证明无泄漏。
+- **T20（100 次连续请求）** 用 `ss -tnp` + 线程数比对，证明无泄漏；
+- **R1 新增的 12 例与已有证据的对应**：T23/T24 对应 `b22r1_socket_probe.txt` E4（解块与重排帧界）、T25/T26/T27 对应 E3（200 回退 / 206 一致 / 416）、T28 对应 §7 规则 3（压缩与 Range 冲突）、T29/T30 对应 E1+E2（写阻塞可解除、慢读不误杀）、T31/T32 对应 §9.2 池拆分、T33 对应拒绝策略、T34 对应 §9.3 状态机守恒。
 
 ---
 
@@ -384,7 +447,7 @@ http://127.0.0.1:9978/proxy?do=m3u8|segment&url=<encode(target)>&h=<encode("K: V
 
 | 批次 | 内容 | 独立验收标准 | 回滚 |
 |---|---|---|---|
-| **B2-2a 流式内核** | ①`MediaStream`/`MediaSink` + `ProxyServer.writeStream`（先头后体、chunked/长度二选一）；②线程池拆分（dispatch 4 / media 8）+ 队列 32；③**取消改造**（watcher `SO_TIMEOUT=0`、写看门狗、写失败→cancel）；④`UpstreamTransport.open()`（GET + Range + 不透传 gzip）+ 短读检测；⑤错误映射（403/404/416/502/504 分明） | 视界 TS 真机 **起播**（`PROXY segment status=200 bytes=N` 且画面走动）；T01/T02/T05/T06/T07/T14/T15/T16/T17/T20/T21/T22 全绿；内存增量 < 8 MB | 单提交回滚，无数据迁移 |
+| **B2-2a 流式内核** | ①`MediaStream`/`MediaSink` + `ProxyServer.writeStream`（先头后体、chunked/长度二选一）；②线程池拆分（manifest 2 / media core 4·max 8）+ 队列 8/24；③**取消改造**（watcher `SO_TIMEOUT=0`、写看门狗、写失败→cancel）；④`UpstreamTransport.open()`（GET + Range + 不透传 gzip）+ 短读检测；⑤错误映射（403/404/416/502/504 分明） | 视界 TS 真机 **起播**（`PROXY segment status=200 bytes=N` 且画面走动）；T01/T02/T05/T06/T07/T14/T15/T16/T17/T20/T21/T22 全绿；内存增量 < 8 MB | 单提交回滚，无数据迁移 |
 | **B2-2b fMP4 + AES** | ①`kind=init` 与 `EXT-X-MAP` 的 BYTERANGE；②`kind=key` + 4 KiB 上限 + 日志抑制；③`SAMPLE-AES` 识别与不改写 | 光影（若含 MAP）起播；T03/T04/T08 全绿；key 内容不出现在任何日志（grep 验证） | 同上 |
 | **B2-2c 边缘资源** | `EXT-X-PART`/`PRELOAD-HINT`、字幕轨、`I-FRAME` 内容层、指标（`bytes/ms/abort`） | 低延迟流可选验证；不影响主链路 | 同上 |
 
@@ -403,7 +466,7 @@ http://127.0.0.1:9978/proxy?do=m3u8|segment&url=<encode(target)>&h=<encode("K: V
 | `proxy/ProxyUrls.java` | `build()` 增 `kind` 参数 | +15/−5 |
 | `proxy/HlsManifest.java` | 重写时给 KEY/MAP 打 `kind` | +25/−10 |
 | `proxy/ProxySecurity.java` | 响应头过滤 helper | +40 |
-| `android/catvod/src/test/...` | 新增 `MediaStreamSelfTest`（22 例）；B0 的 108 断言需按"`open()` 新增 / `get()` 行为保持"回归 | +600/−20 |
+| `android/catvod/src/test/...` | 新增 `MediaStreamSelfTest`（**34** 例，含 R1 的 T23–T34）；B0 的 108 断言需按"`open()` 新增 / `get()` 行为保持"回归 | +900/−20 |
 
 **触碰 B0 的实际面**：`totalBudgetMs` 在测试里**零引用**（`grep` 0 命中），删除它只影响 `HlsProxy.java:66`；真正的回归面是 `get()` 的既有行为（108 条断言里的 redirect/timeout/body 部分），所以 `open()` 必须**新增而不是改写** `get()`。
 
@@ -414,14 +477,17 @@ http://127.0.0.1:9978/proxy?do=m3u8|segment&url=<encode(target)>&h=<encode("K: V
 | 编号 | 类型 | 内容 | 处置 |
 |---|---|---|---|
 | R1 | 风险 | 新增 `open()` 与流式下发会改变 `ProxyServer.handle` 的主路径，B0 的 108 条断言（`get()` 的 redirect/timeout/body 行为）必须保持全绿 | 先跑基线 108，再动 `handle`；`get()` 只允许加不改；B2-2a 提交附"108 → 新基线"对照 |
-| R2 | 风险 | Java `Socket` **没有写超时** | 用"写看门狗线程 + `socket.close()`"实现；T02 验证 |
-| R3 | 风险 | ExoPlayer 实际并发可能 > 8 | 先按 12 设上限，真机观测 `PROXY segment concurrent=N` 峰值再定 |
+| R2 | 风险 | Java `Socket` **没有写超时**（`SO_TIMEOUT` 只作用于 read） | 用"写看门狗线程 + `client.close()`"实现；E1 已证 `close()` 能在 1 ms 内解除阻塞写；T29 验证 |
+| R3 | 风险 | ExoPlayer 实际并发可能 > 8 | 按 media max 8 + manifest 2 = **10** 设上限；真机观测 `PROXY segment concurrent=N` 峰值再定（U2） |
 | R4 | 风险 | 光影 variant 可能含 AES/MAP，B2-2a（仅 TS）可能仍不能播 | 真机日志确认后再决定是否把 b 提前 |
 | R5 | 风险 | 6678 的 guard 也会调用 `ProxyDispatch`，其契约是 `Object[]{status, contentType, InputStream}` | **好消息**：该契约本身支持流；但 guard 是否会把 `do=segment` 转进来，B1 实测为 `000`（不转发），保持不变 |
+| R6 | 风险 | 上游 `416` 可能**不带** `Content-Range`（真机 nginx 实测如此） | 按"416 无 Content-Range"显式处理，不推 EOF；T27 覆盖 |
 | U1 | UNKNOWN | 视界/光影完整 variant 是否含 `EXT-X-KEY`/`EXT-X-MAP` | B1 只看了 `head -8` 与首分片；需在 B2-2a 取全清单再定 |
 | U2 | UNKNOWN | 真机 ExoPlayer 并发连接峰值 | 未测；B2-2a 加计数日志后测 |
-| U3 | UNKNOWN | 从另一线程 `socket.close()` 能否唤醒阻塞中的 `write()` | Java 语义通常是 `SocketException`，但需在 T02 里实测确认（决定看门狗是否有效） |
+| ~~U3~~ | **已解决** | 从另一线程 `socket.close()` 能否唤醒阻塞 `write()` | **R1 实测（`b22r1_socket_probe.txt` E1）：能**，解除延迟 1 ms，抛 `SocketException: Socket closed`；同时证 `SO_TIMEOUT=1000` 对 write 完全无效（3 s 后仍阻塞） |
 | U4 | UNKNOWN | CloudStream 的具体实现 | 源码不可达，不写结论 |
+| U5 | UNKNOWN | 200 回退时 Media3 的 `skipFully` 实际代价（每分片多下多少字节） | 已证"功能正确"（字节一致），但**性能代价未量化**；B2-2a 真机测 `PROXY segment range_ignored=1` 出现频次与流量 |
+| U6 | UNKNOWN | 各站 CDN 对 `Accept-Encoding: identity` 的遵守程度 | 已测视界（nginx：始终不压缩）；其它站未测，B2-2a 起逐站记录 `upstream_encoding=` |
 
 ---
 
@@ -477,7 +543,72 @@ http://127.0.0.1:9978/proxy?do=m3u8|segment&url=<encode(target)>&h=<encode("K: V
 
 ## 18. 本阶段交付与约束遵守
 
-- 新增：本文件、`docs/evidence/source_p2_06_3_4_b2_2/`（6 份证据：`b22_baseline.txt`、`b22_b0_capability.txt`、`b22_media3_defaulthttpdatasource.txt`、`b22_media3_notes.txt`、4 张矩阵 CSV）；
+- 新增：本文件、`docs/evidence/source_p2_06_3_4_b2_2/`（10 份证据：`b22_baseline.txt`、`b22_b0_capability.txt`、`b22_b1_uri_contract.txt`、`b22_media3_defaulthttpdatasource.txt`、`b22_media3_notes.txt`、4 张矩阵 CSV、`README.md`；R1 追加 7 份：`b22r1_chunked_source.txt`、`b22r1_media3_range_skip.txt`、`b22r1_socket_probe.txt`、`b22r1_upstream_headers.txt`、`b22r1_segment_headers.txt`、`b22r1_thread_budget.md`、`TransportSemanticsProbe.java`）；
 - **未修改**：`lib/**`、`android/**`、`pubspec.yaml`、`spider/**`、Quark、聚合搜索、调度器、健康度、白名单、TMDB、详情、导航及其它 UI；
 - **未实现**：Segment 内容代理、Range/206、AES Key 代理、fMP4 传输、缓存、预加载、并发下载、播放器重构；
 - **未重建/未安装 APK**（SHA 仍为 `1EC14751…3283BA2BC`）。
+
+---
+
+## 19. B2-2a 实现准入条件与未解决问题（R1 新增）
+
+### 19.1 七问逐条（本轮结论）
+
+**1. `open()` 应如何设计，才能共享安全校验又不破坏现有 `get()`？**
+
+- `get(url, headers, options)` **一行不改**（B0 的 108 条断言原样回归），只把内部"解析 → 钉扎连接 → TLS → 重定向循环"抽成 `private Conn openConn(URI, Options)`，`get()` 与 `open()` 都调它；
+- `open()` 返回 `Response`（与 `get()` 同类型），差别只有：`open()` 允许 `method=GET|HEAD`、允许把 `Range` 放进首跳头、**不读 body**；
+- 重定向循环在 `open()` 里继续执行（逐跳 `resolveChecked` + `peer` 核对），但**首跳带 `Range` 时不跟随 3xx**（避免 Range 语义跨跳丢失）——返回 3xx 给上层，由上层决定是否重发无 Range 请求；
+- 校验入口唯一：`ProxySecurity.validateUpstream` + `resolveChecked` 被两条路径共用，`grep` 可证唯一调用点。
+
+**2. 流式响应的资源所有权是否唯一且可证明？**
+
+- 是。所有权链：`ProxyServer.handle` 创建 `client` socket → `open()` 创建 `Response`（含上游 socket + body 流）→ `writeStream()` 只借用，不持有 → **唯一释放点 `writeStream` 的 `finally`**；
+- 可证明手段：`Response` 内置 `closed` 原子标志，重复 `close()` 幂等；`ProxyServer` 维护 `open/close/abort` 计数，测试 T34 断言 `open == close + abort`；
+- 反向约束：`Result`（byte[] 路径）不允许承载 `Response`，避免"两个释放点"。
+
+**3. Range 的 200 回退是否符合 Media3 实际行为？**
+
+- **符合，且已用字节码证明**：`b22r1_media3_range_skip.txt` 显示 `DefaultHttpDataSource.open()` 在 `responseCode==200 && position!=0` 时把 `skip` 设为 `position`，随后 `skipFully(skip)`。
+- 因此代理"原样回 200 全长、不写 `Content-Range`"是安全回退；**代理侧自行切片/伪造 206 反而是错的**。
+- 代价：多下载 `position` 字节（U5，未量化）；不影响正确性。
+
+**4. 下游写入阻塞是否有真实可行的解除机制？**
+
+- 有，且已实测（`b22r1_socket_probe.txt`E1）：`SO_TIMEOUT` 对 write **无效**（1000 ms 设置下仍阻塞 3 s+）；**从另一线程 `client.close()` 能在 1 ms 内让阻塞的 `write()` 抛 `SocketException: Socket closed`**。
+- 机制：progress 计数器 + 500 ms 轮询看门狗 + `close()`；E2 证明"慢但持续"（36.7 s / 3 MB）不会被误杀（因为每 180 ms 就有进展）。
+
+**5. 线程池容量和调度策略是否自洽？**
+
+- 是。原文档"清单 2 / 媒体 8 / 总 12"三者矛盾，本轮统一为 **manifest 2 + media core4·max8 = 并行上限 10**，队列 8/24，`AbortPolicy→503`；推导见 `b22r1_thread_budget.md`。
+- 清单池独立 ⇒ 媒体饱和不能让清单饥饿（G2 根因消除）；切集靠 `cancel()` 而非扩大队列。
+
+**6. 22 项原测试与新增测试是否覆盖关键失败路径？**
+
+- 覆盖 34 例（T01–T34），新增 12 例专打本轮五个修订点：chunked 重定界（T23/T24）、200 回退与 206/416 一致性（T25–T27）、压缩冲突（T28）、写阻塞解除与慢读不误杀（T29/T30）、切集释放与清单优先级（T31/T32）、饱和拒绝（T33）、停止清理（T34）。
+- 缺口（诚实标注）：**没有真机级测试**（本轮不建 APK）；`416` 的多厂商差异只有 nginx 一例证据；`EXT-X-MAP` 的 Range 初始化段留到 B2-2b。
+
+**7. 是否存在尚未解决、足以阻止编码的 UNKNOWN？**
+
+- **没有阻断项。** U1（variant 是否含 AES/MAP）、U2（真机并发峰值）、U5（200 回退代价）、U6（各站 identity 遵守度）都是**实现后测量项**，不影响 B2-2a 的编码与验收口径；
+- 唯一"必须先修再做"的仍是 G3（5 s watcher 误杀）——它已包含在 B2-2a 范围内，不是外部依赖。
+
+### 19.2 R6：直连与代理的职责边界（不在本轮实现）
+
+- **为什么当前阶段全代理更容易保证安全与取消语义**：①每个分片都过同一套 `validateUpstream/resolveChecked`，能在转发前拦掉私网/回环/重定向越界；②取消只有一个入口（代理 socket），播放器切集/退出必然触发断开；③错误只有一类来源（代理日志），排障不需要区分"播放器直连失败"与"代理失败"。
+- **未来直连会改变什么**：跨 Host 分片会绕过代理的私网拦截（URL 来自上游清单，风险模型不同但不可忽略）；鉴权头继承必须逐 Host 决定（同域才带 `cookie/authorization`）；重定向由 Media3 处理（20 跳、无逐跳校验）。
+- **重新评估的前置条件**（三条同时满足才值得做）：①10 条并发下代理成为可测瓶颈（`PROXY segment ms` 分位 vs 直连）；②所有目标站的分片 Host 与清单 Host 稳定同域；③跨 Host 站点的清单里 `#EXT-X-KEY`/`#EXT-X-MAP` 不涉及需要代理的鉴权头。
+- **本轮不动 B1 URI 结构**：直连只是"清单重写时可以写原始 URL"，不需要新增 query 参数；将来实现也不需要改 `do/url/h` 契约。
+
+### 19.3 本轮修订对照（R1–R6）
+
+| 项 | 原设计 | 修订后 | 证据 |
+|---|---|---|---|
+| R1 帧界 | "上游 chunked 保持 chunked" | 上游已解块 → 下游定长或 EOF 定界，**绝不透传 TE** | `b22r1_chunked_source.txt`、`b22r1_socket_probe.txt` E4 |
+| R2 Range | 只写"200 回退原样" | 补 416 无 `Content-Range`、`Content-Range` 自洽校验、压缩冲突、200 回退的 Media3 依据 | `b22r1_media3_range_skip.txt`、`b22r1_segment_headers.txt`、E3 |
+| R3 写阻塞 | "写看门狗 20 s 关 socket" | 明确 `SO_TIMEOUT` 无效、`close()` 有效（1 ms）、状态机与四条释放路径 | E1/E2、§9.3 |
+| R4 线程 | 2/8/12 自相矛盾 | manifest 2 + media 4·8 = **10**，队列 8/24，独立池 | `b22r1_thread_budget.md` |
+| R5 编码 | "强制 identity，gzip 则解压" | 统一 identity + 真机上游实测 + 压缩时的三处降级规则 | `b22r1_upstream_headers.txt`、§7 规则 3 |
+| R6 直连 | 仅列为 H 决策 | 明确"本轮不做"、三条重估前置条件、契约不变 | §19.2 |
+
+**准入结论：B2-2a 具备编码条件**（无阻断 UNKNOWN；G3 在批次内解决；前置基线 108 断言可回归）。

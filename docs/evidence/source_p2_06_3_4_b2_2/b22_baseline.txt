@@ -1,19 +1,21 @@
-== HEAD ==
-e9275a6 docs(source): SOURCE-P2-06-3-4-B2-1 HLS 类型接入报告与真机证据
+SOURCE-P2-06-3-4-B2-2-PLAN-R1 baseline
+captured_at=2026-11-11 (local)
+repo=M3CatVod
 branch=main
-== ancestry (exit=0 means ancestor) ==
-e9275a6 exit=0
-cdb06eb exit=0
-d7ad7e2 exit=0
-7b38342 exit=0
-971cfaf exit=0
-572c9a3 exit=0
-7dfef45 exit=0
-apk_bytes=17060839
-apk_sha256=1EC14751E9E6F97A9821DB97CBB55D7A70B0AFD31D929A9E40E405F3283BA2BC
-device_model=SM-W9025
-device_android=15
-installed=versionName=0.1.0;     lastUpdateTime=2026-11-11 08:37:40
-== working tree (only this audit's new files) ==
-?? docs/SOURCE_P2_06_3_4_B2_2_TRANSPORT_DESIGN.md
-?? docs/evidence/source_p2_06_3_4_b2_2/
+head=2782f2638d7143933303a4ae19c032673a701060
+worktree_status_at_baseline_check=clean  (git status --porcelain 空，HEAD 2782f26，编辑前实测)
+worktree_status_at_capture=dirty  (本行=R1 修订产物；全部位于 docs/，见下)
+ancestors:
+  2782f26 exit=0
+  e9275a6 exit=0
+  cdb06eb exit=0
+  d7ad7e2 exit=0
+  7b38342 exit=0
+  971cfaf exit=0
+  572c9a3 exit=0
+  7dfef45 exit=0
+apk=17060839 B / 1EC14751E9E6F97A9821DB97CBB55D7A70B0AFD31D929A9E40E405F3283BA2BC
+device_reported:
+  versionName=0.1.0
+  lastUpdateTime=2026-11-11 08:37:40
+scope=P2-06-3-4-B2-2-PLAN-R1 仅修订 docs/ 与 docs/evidence/；lib/、android/、pubspec.yaml、spider/ 零改动；未重建/未安装 APK

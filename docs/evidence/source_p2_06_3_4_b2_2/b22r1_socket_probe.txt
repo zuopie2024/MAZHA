@@ -1,0 +1,30 @@
+﻿== E1 write blocking / SO_TIMEOUT / close() ==
+  PASS write blocks when peer never reads  [written=131072B after 3001ms]
+  PASS SO_TIMEOUT=1000 did not abort write (write timeout is not a thing)  [err=none]
+  PASS socket.close() unblocks the blocked write  [unblocked in 1ms]
+  PASS blocked write fails with SocketException after close  [err=java.net.SocketException: Socket closed]
+   note: written before block=131072B, unblockLatency=1ms
+== E2 slow-but-progressing downstream ==
+  PASS progress-based watchdog does not kill a slow reader  [elapsed=36713ms total=3145728B]
+  PASS transfer really was longer than a naive 3s fixed timeout  [elapsed=36713ms]
+   serverRead=2953216B
+== E3 Range: 206 / ignore-Range-200 / 416 ==
+  PASS A honor-range: status 206  [status=206]
+  PASS A content-range matches request  [cr=bytes 150000-150999/200000]
+  PASS A body bytes == payload[150000..150999]  [len=1000]
+  PASS B ignore-range: server returns 200  [status=200]
+  PASS B no Content-Range on 200 (must not fake 206)  [cr=null]
+  PASS B client-side skip yields identical bytes (Media3 contract)  [len=1000]
+  PASS C out-of-range: status 416  [status=416]
+  PASS C 416 without Content-Range is detectable (no false EOF)  [cr=null]
+== E4 upstream chunked -> downstream framing ==
+  PASS upstream says chunked  [te=chunked]
+  PASS dechunked length equals payload  [len=1500]
+  PASS dechunked bytes identical  [cmp=true]
+  PASS trailer consumed (stream exhausted, next read = -1)  [afterDechunk=-1]
+  PASS downstream sends no Transfer-Encoding  [te=null]
+  PASS downstream sends no Content-Length (EOF-delimited)  [cl=null]
+  PASS downstream body identical after re-framing  [len=1500]
+   chunked+reframe elapsed=3ms
+
+=== SUMMARY pass=21 fail=0 ===
