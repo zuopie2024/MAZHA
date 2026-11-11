@@ -30,6 +30,7 @@ public final class ProbeAnalysisSelfTest {
         testJsonEscaping();
         testBusyStatus();
         testBusyDoesNotPolluteFail();
+        testSoftTimeoutCalibration();
 
         System.out.println("all " + passed + " assertions passed");
     }
@@ -38,7 +39,7 @@ public final class ProbeAnalysisSelfTest {
      * SOURCE-P2-05-R4 护栏 B：调度器占用是独立状态，不是站点失败。
      *
      * <p>覆盖：五个阶段的 BUSY 判定、busy 被包装后仍能识别、Spider 自身异常仍是 FAIL、
-     * 真实超时仍走 BLOCKED、busy 备注保留占用时长。
+     * 超时走 SOFT_TIMEOUT（SOURCE-P2-10）、busy 备注保留占用时长。
      */
     private static void testBusyStatus() {
         Throwable busy = busyError(286L);
@@ -65,9 +66,9 @@ public final class ProbeAnalysisSelfTest {
         check("spider error: not busy", !ProbeAnalysis.isBusy(spiderError));
         eq("spider error: no busy note", "", ProbeAnalysis.busyNote(spiderError));
 
-        // 真实超时仍按原规则记为 BLOCKED
+        // SOURCE-P2-10：超时是软超时，不是站源失败
         Throwable timeout = new IllegalStateException("源站 8 秒没有响应（站点可能已宕机或换域名）");
-        eq("timeout: still BLOCKED", "BLOCKED", ProbeAnalysis.homeStatus(shape, timeout, ""));
+        eq("timeout: SOFT_TIMEOUT", ProbeAnalysis.SOFT_TIMEOUT, ProbeAnalysis.homeStatus(shape, timeout, ""));
         check("timeout: not busy", !ProbeAnalysis.isBusy(timeout));
 
         // 缺类异常（豆丁式）仍是 FAIL
@@ -154,8 +155,8 @@ public final class ProbeAnalysisSelfTest {
     private static void testTimeoutHome() {
         Throwable timeout = new IllegalStateException("源站 8 秒没有响应（站点可能已宕机或换域名）");
         ProbeAnalysis.Shape shape = ProbeAnalysis.inspect("");
-        eq("timeout: home status", "BLOCKED", ProbeAnalysis.homeStatus(shape, timeout, ""));
-        eq("timeout: detail status", "BLOCKED", ProbeAnalysis.detailStatus(shape, timeout));
+        eq("timeout: home status", ProbeAnalysis.SOFT_TIMEOUT, ProbeAnalysis.homeStatus(shape, timeout, ""));
+        eq("timeout: detail status", ProbeAnalysis.SOFT_TIMEOUT, ProbeAnalysis.detailStatus(shape, timeout));
         check("timeout: detected", ProbeAnalysis.isTimeout(timeout));
     }
 
@@ -248,6 +249,54 @@ public final class ProbeAnalysisSelfTest {
         check("json: backslash escaped", json.contains("a\\\"b\\\\c"));
         check("json: has stage", json.contains("\"stage\":\"home\""));
         check("json: has status", json.contains("\"status\":\"NOT_TESTED\""));
+    }
+
+
+    /**
+     * SOURCE-P2-10：超时是软超时，不是「站源不支持」。
+     *
+     * <p>覆盖：五个阶段超时都落 SOFT_TIMEOUT、tally 单独计数、多关键词搜索聚合、
+     * 搜索备注格式、播放标记里的三级证据边界。
+     */
+    private static void testSoftTimeoutCalibration() {
+        Throwable timeout = new IllegalStateException("源站 8 秒没有响应（站点可能已宕机或换域名）");
+        ProbeAnalysis.Shape shape = ProbeAnalysis.inspect("{\"list\":[{\"vod_id\":\"1\"}]}");
+        eq("soft: home", ProbeAnalysis.SOFT_TIMEOUT, ProbeAnalysis.homeStatus(shape, timeout, ""));
+        eq("soft: category", ProbeAnalysis.SOFT_TIMEOUT,
+                ProbeAnalysis.categoryStatus(shape, timeout, true));
+        eq("soft: search", ProbeAnalysis.SOFT_TIMEOUT, ProbeAnalysis.searchStatus(shape, timeout, true));
+        eq("soft: detail", ProbeAnalysis.SOFT_TIMEOUT, ProbeAnalysis.detailStatus(shape, timeout));
+        eq("soft: player", ProbeAnalysis.SOFT_TIMEOUT, ProbeAnalysis.playerStatus(shape, timeout));
+        check("soft: distinct from blocked", !ProbeAnalysis.SOFT_TIMEOUT.equals("BLOCKED"));
+
+        int[] tally = new int[ProbeAnalysis.TALLY_SIZE];
+        ProbeAnalysis.tally(ProbeAnalysis.SOFT_TIMEOUT, tally);
+        ProbeAnalysis.tally(ProbeAnalysis.SOFT_TIMEOUT, tally);
+        eq("soft: tally count", 2, tally[ProbeAnalysis.TALLY_SOFT_TIMEOUT]);
+        eq("soft: not counted as fail", 0, tally[ProbeAnalysis.TALLY_FAIL]);
+        eq("soft: not counted as blocked", 0, tally[ProbeAnalysis.TALLY_BLOCKED]);
+
+        // 多关键词聚合：一个词命中即算搜索可用；全部软超时才判软超时。
+        eq("agg: any pass wins", "PASS", ProbeAnalysis.searchStatusAggregate(3, 1, 2, 0, 0));
+        eq("agg: partial", "PARTIAL", ProbeAnalysis.searchStatusAggregate(3, 0, 2, 0, 1));
+        eq("agg: all soft", ProbeAnalysis.SOFT_TIMEOUT,
+                ProbeAnalysis.searchStatusAggregate(3, 0, 0, 3, 0));
+        eq("agg: explicit failure", "FAIL", ProbeAnalysis.searchStatusAggregate(3, 0, 0, 0, 3));
+        eq("agg: no attempt", "NOT_APPLICABLE", ProbeAnalysis.searchStatusAggregate(0, 0, 0, 0, 0));
+
+        String note = ProbeAnalysis.searchNote("电影", 4, 321L, "PASS");
+        check("note: keyword", note.contains("kw=电影"));
+        check("note: hits", note.contains("hits=4"));
+        check("note: ms", note.contains("ms=321"));
+        check("note: status", note.contains("st=PASS"));
+
+        String markers = ProbeAnalysis.playerMarkers(
+                ProbeAnalysis.inspect("{\"url\":\"https://example.test/a.m3u8\"}"), null);
+        check("markers: url returned", markers.contains("PLAY_URL_RETURNED=true"));
+        check("markers: media response not tested", markers.contains("MEDIA_RESPONSE=NOT_TESTED"));
+        check("markers: player not tested", markers.contains("PLAYER_PREPARED=NOT_TESTED"));
+        check("markers: playback not tested", markers.contains("PLAYBACK_STARTED=NOT_TESTED"));
+        check("markers: no fake playback", !markers.contains("PLAYBACK_STARTED=true"));
     }
 
     private static void check(String name, boolean condition) {

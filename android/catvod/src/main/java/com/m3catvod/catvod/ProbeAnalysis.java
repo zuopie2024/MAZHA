@@ -17,13 +17,21 @@ public final class ProbeAnalysis {
      */
     public static final String BUSY = "BUSY";
 
-    /** tally 计数器下标：PASS / PARTIAL / BLOCKED / FAIL / BUSY。 */
+    /**
+     * 软超时（SOURCE-P2-10）：探针在预算内没等到响应，**只说明这一轮没测到**，
+     * 不能据此判定站源不支持。与 BLOCKED 的区别：BLOCKED 有明确外部原因
+     * （例如网盘未登录这类前置条件不满足），软超时没有任何失败证据。
+     */
+    public static final String SOFT_TIMEOUT = "SOFT_TIMEOUT";
+
+    /** tally 计数器下标：PASS / PARTIAL / BLOCKED / FAIL / BUSY / SOFT_TIMEOUT。 */
     public static final int TALLY_PASS = 0;
     public static final int TALLY_PARTIAL = 1;
     public static final int TALLY_BLOCKED = 2;
     public static final int TALLY_FAIL = 3;
     public static final int TALLY_BUSY = 4;
-    public static final int TALLY_SIZE = 5;
+    public static final int TALLY_SOFT_TIMEOUT = 5;
+    public static final int TALLY_SIZE = 6;
 
     /**
      * 把一条探针状态计入汇总。
@@ -50,6 +58,9 @@ public final class ProbeAnalysis {
                 break;
             case BUSY:
                 counters[TALLY_BUSY]++;
+                break;
+            case SOFT_TIMEOUT:
+                counters[TALLY_SOFT_TIMEOUT]++;
                 break;
             default:
                 break;
@@ -159,8 +170,8 @@ public final class ProbeAnalysis {
      *   <li>只有 class（分类）、没有 list → PASS（结构正常，不是失败）</li>
      *   <li>有 list 但为空 → PARTIAL（上游没内容，不等于站源坏了）</li>
      *   <li>返回不是 JSON/HTML 结构 → FAIL（结构异常）</li>
-     *   <li>超时 → BLOCKED（上游不可达）</li>
-     *   <li>前置条件未满足（如网盘未登录）→ BLOCKED</li>
+     *   <li>超时 → SOFT_TIMEOUT（本轮没测到，不能据此判定站源不可用）</li>
+     *   <li>前置条件未满足（如网盘未登录）→ BLOCKED（有明确外部原因）</li>
      * </ul>
      */
     public static String homeStatus(Shape shape, Throwable error, String precondition) {
@@ -168,7 +179,7 @@ public final class ProbeAnalysis {
             if (isBusy(error)) {
                 return BUSY;
             }
-            return isTimeout(error) ? "BLOCKED" : "FAIL";
+            return isTimeout(error) ? SOFT_TIMEOUT : "FAIL";
         }
         if (shape == null || shape.empty()) {
             return preconditionSatisfied(precondition) ? "FAIL" : "BLOCKED";
@@ -199,7 +210,7 @@ public final class ProbeAnalysis {
             if (isBusy(error)) {
                 return BUSY;
             }
-            return isTimeout(error) ? "BLOCKED" : "FAIL";
+            return isTimeout(error) ? SOFT_TIMEOUT : "FAIL";
         }
         if (shape == null || shape.empty()) {
             return "PARTIAL";
@@ -219,7 +230,7 @@ public final class ProbeAnalysis {
             if (isBusy(error)) {
                 return BUSY;
             }
-            return isTimeout(error) ? "BLOCKED" : "FAIL";
+            return isTimeout(error) ? SOFT_TIMEOUT : "FAIL";
         }
         if (shape == null) {
             return "BLOCKED";
@@ -245,7 +256,7 @@ public final class ProbeAnalysis {
             if (isBusy(error)) {
                 return BUSY;
             }
-            return isTimeout(error) ? "BLOCKED" : "FAIL";
+            return isTimeout(error) ? SOFT_TIMEOUT : "FAIL";
         }
         if (shape == null || shape.empty()) {
             return "FAIL";
@@ -270,7 +281,7 @@ public final class ProbeAnalysis {
             if (isBusy(error)) {
                 return BUSY;
             }
-            return isTimeout(error) ? "BLOCKED" : "FAIL";
+            return isTimeout(error) ? SOFT_TIMEOUT : "FAIL";
         }
         if (shape == null || shape.empty()) {
             return "FAIL";
@@ -281,17 +292,63 @@ public final class ProbeAnalysis {
         return "PARTIAL";
     }
 
-    /** 逐条返回的播放标记，写到 note 上供报告使用。 */
+    /**
+     * 逐条返回的播放标记，写到 note 上供报告使用。
+     *
+     * <p>SOURCE-P2-10 起把「三级证据」写清楚：URL 只能证明**取到了地址**，
+     * 媒体响应 / 播放器初始化 / 真实起播都需要播放器侧证据，探针一律 NOT_TESTED。
+     * 任何一版报告都不得用 {@code PLAY_URL_RETURNED=true} 冒充起播。
+     */
     public static String playerMarkers(Shape shape, Throwable error) {
         if (error != null) {
-            return "PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;"
+            return "PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;MEDIA_RESPONSE=NOT_TESTED;"
                     + "PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED";
         }
         boolean returned = shape != null && shape.length > 0 && shape.playUrlNonEmpty;
         boolean resolved = returned && shape.hasHttpUrl;
         return "PLAY_URL_RETURNED=" + returned
                 + ";PLAY_URL_RESOLVED=" + resolved
+                + ";MEDIA_RESPONSE=NOT_TESTED"
                 + ";PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED";
+    }
+
+    /**
+     * 多关键词搜索的聚合判定（SOURCE-P2-10）。
+     *
+     * <p>单一关键词命中 0 条既可能是站源索引里确实没有这部片，也可能是关键词类型不匹配，
+     * 因此每站用多个不同类型的词各测一次，再按最强证据聚合：
+     * 任一 PASS → PASS；否则任一 PARTIAL → PARTIAL；全部软超时 → SOFT_TIMEOUT；
+     * 其余 → FAIL。一个词失败不会把整个搜索能力判死。
+     *
+     * @param attempts   实际执行的搜索次数
+     * @param passes     命中 ≥1 条的次数
+     * @param partials   返回结构正常但没有命中的次数
+     * @param softTimeouts 超时的次数
+     * @param failures   明确异常（非超时）的次数
+     */
+    public static String searchStatusAggregate(int attempts, int passes, int partials,
+                                               int softTimeouts, int failures) {
+        if (attempts <= 0) {
+            return "NOT_APPLICABLE";
+        }
+        if (passes > 0) {
+            return "PASS";
+        }
+        if (partials > 0) {
+            return "PARTIAL";
+        }
+        if (softTimeouts == attempts) {
+            return SOFT_TIMEOUT;
+        }
+        if (failures > 0) {
+            return "FAIL";
+        }
+        return "PARTIAL";
+    }
+
+    /** 搜索阶段的可读备注：逐词记录输入、命中数、耗时与判定，便于复核。 */
+    public static String searchNote(String keyword, int hits, long ms, String status) {
+        return "kw=" + clip(keyword, 32) + ";hits=" + hits + ";ms=" + ms + ";st=" + status;
     }
 
     static boolean hasResolvableUrl(String text) {

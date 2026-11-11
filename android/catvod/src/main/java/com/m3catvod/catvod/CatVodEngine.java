@@ -346,12 +346,30 @@ public final class CatVodEngine {
      *
      * <p>本方法只读：不改站点、不写配置、不影响正在使用的站源调用。
      */
+    /** SOURCE-P2-10：一致性校验用——本轮实际发出的 PROBE 记录数。 */
+    private int emittedRecords;
+
+    /** SOURCE-P2-10：探针阶段预算（秒）。软超时后用 retry 预算重试一次。 */
+    private static final int PROBE_TIMEOUT_SEC = 8;
+    private static final int PROBE_RETRY_TIMEOUT_SEC = 20;
+    private static final int PROBE_SEARCH_TIMEOUT_SEC = 8;
+    private static final int PROBE_PLAYER_TIMEOUT_SEC = 10;
+    /** 调度器占用时的让路重试次数与间隔（只影响探针，不改生产调度）。 */
+    private static final int PROBE_BUSY_RETRIES = 6;
+    /** 静默重探预算（秒）：给慢站一次真正的机会，超过才叫软超时。 */
+    private static final int PROBE_RECHECK_TIMEOUT_SEC = 30;
+    private static final long PROBE_BUSY_PAUSE_MS = 3000L;
+
     private void probeSites() {
         int tested = 0;
         // SOURCE-P2-05-R4：PASS/PARTIAL/BLOCKED/FAIL/BUSY 五个格子分开记——BUSY 表示
         // 「这一轮没测到」，既不进 pass 也不进 fail。
+        // SOURCE-P2-10：新增 SOFT_TIMEOUT 格子——探针预算内没响应，单独计数，不算失败。
         int[] tally = new int[ProbeAnalysis.TALLY_SIZE];
         int busyStages = 0;
+        emittedRecords = 0;
+        // SOURCE-P2-10：首页软超时/被占用的站点，收口后做一次「静默重探」。
+        java.util.LinkedHashMap<String, Spider> slowSites = new java.util.LinkedHashMap<>();
         bestSiteKey = "";
         long allStart = android.os.SystemClock.elapsedRealtime();
         for (Site site : sites.values()) {
@@ -419,34 +437,38 @@ public final class CatVodEngine {
             // 3) homeContent
             final Spider homeSpider = spider;
             ProbeRecord home = ProbeRecord.copy(base).stage("home");
-            ProbeAnalysis.Shape homeShape = null;
-            String homeRaw = null;
-            long h0 = android.os.SystemClock.elapsedRealtime();
-            home.startedAt = h0;
-            Throwable homeError = null;
-            try {
-                yieldStage();
-                homeRaw = withTimeout(site.key, false, () -> homeSpider.homeContent(true), 8);
-            } catch (Throwable error) {
-                homeError = error;
-            }
-            home.durationMs = android.os.SystemClock.elapsedRealtime() - h0;
-            homeShape = ProbeAnalysis.inspect(homeRaw);
+            home.startedAt = android.os.SystemClock.elapsedRealtime();
+            yieldStage();
+            ProbeCall homeCall = probeCall(site.key, PROBE_TIMEOUT_SEC, true,
+                    () -> homeSpider.homeContent(true));
+            String homeRaw = homeCall.raw;
+            Throwable homeError = homeCall.error;
+            home.durationMs = homeCall.ms;
+            ProbeAnalysis.Shape homeShape = ProbeAnalysis.inspect(homeRaw);
             applyShape(home, homeShape);
             home.status = ProbeAnalysis.homeStatus(homeShape, homeError, precondition);
             if (homeError != null) {
                 home.fail(homeError);
                 if (ProbeAnalysis.BUSY.equals(home.status)) {
-                    home.note = ProbeAnalysis.busyNote(homeError);
+                    home.note = ProbeAnalysis.busyNote(homeError) + retrySuffix(homeCall);
                     busyStages++;
+                } else {
+                    home.note = ProbeAnalysis.isTimeout(homeError)
+                            ? "probe timeout" + retrySuffix(homeCall)
+                            : "";
                 }
             } else {
-                home.note = homeNote(homeShape, precondition);
+                home.note = homeNote(homeShape, precondition) + retrySuffix(homeCall);
             }
             emit(home);
             ProbeAnalysis.tally(home.status, tally);
+            if (ProbeAnalysis.SOFT_TIMEOUT.equals(home.status)
+                    || ProbeAnalysis.BUSY.equals(home.status)) {
+                slowSites.put(site.key, homeSpider);
+            }
 
-            boolean homeUsable = "PASS".equals(home.status) || "PARTIAL".equals(home.status);
+            boolean homeUsable = "PASS".equals(home.status) || "PARTIAL".equals(home.status)
+                    || ProbeAnalysis.SOFT_TIMEOUT.equals(home.status);
             // 分类型站源首页只有 class、没有 vod_id：后续阶段改用分类第一页作为数据源，
             // 避免把「首页没有条目」误当成「没有详情/播放可测」。
             String categoryRaw = null;
@@ -460,29 +482,23 @@ public final class CatVodEngine {
                 emit(category);
             } else {
                 final String ctid = tid;
-                long c0 = android.os.SystemClock.elapsedRealtime();
-                category.startedAt = c0;
-                Throwable categoryError = null;
-                ProbeAnalysis.Shape categoryShape = null;
-                try {
-                    yieldStage();
-                    categoryRaw = withTimeout(site.key, false,
-                            () -> homeSpider.categoryContent(ctid, "1", true, new HashMap<>()), 8);
-                    categoryShape = ProbeAnalysis.inspect(categoryRaw);
-                } catch (Throwable error) {
-                    categoryError = error;
-                }
-                category.durationMs = android.os.SystemClock.elapsedRealtime() - c0;
+                category.startedAt = android.os.SystemClock.elapsedRealtime();
+                yieldStage();
+                ProbeCall categoryCall = probeCall(site.key, PROBE_TIMEOUT_SEC, true,
+                        () -> homeSpider.categoryContent(ctid, "1", true, new HashMap<>()));
+                categoryRaw = categoryCall.raw;
+                category.durationMs = categoryCall.ms;
+                ProbeAnalysis.Shape categoryShape = ProbeAnalysis.inspect(categoryRaw);
                 applyShape(category, categoryShape);
-                category.status = ProbeAnalysis.categoryStatus(categoryShape, categoryError, true);
-                if (categoryError != null) {
-                    category.fail(categoryError);
+                category.status = ProbeAnalysis.categoryStatus(categoryShape, categoryCall.error, true);
+                if (categoryCall.error != null) {
+                    category.fail(categoryCall.error);
                     if (ProbeAnalysis.BUSY.equals(category.status)) {
-                        category.note = ProbeAnalysis.busyNote(categoryError);
+                        category.note = ProbeAnalysis.busyNote(categoryCall.error);
                         busyStages++;
                     }
                 } else {
-                    category.note = "tid=" + ctid;
+                    category.note = "tid=" + ctid + retrySuffix(categoryCall);
                 }
                 emit(category);
             }
@@ -491,39 +507,64 @@ public final class CatVodEngine {
                     ? categoryRaw : homeRaw;
             String firstId = firstVodId(itemSource);
 
-            // 5) searchContent —— 关键词用该站自己的片名（首页没有就用分类第一页）
+            // 5) searchContent —— SOURCE-P2-10：多个不同类型的测试词各测一次，
+            // 单一关键词命中 0 条不再直接判「没有搜索能力」。
             String keyword = firstField(itemSource, "vod_name");
             ProbeRecord search = ProbeRecord.copy(base).stage("search");
-            if (!homeUsable || keyword.isEmpty()) {
+            if (!homeUsable) {
                 search.status = "NOT_APPLICABLE";
-                search.note = keyword.isEmpty() ? "首页没有可用的搜索关键词" : "首页不可用，未进入搜索";
+                search.note = "首页不可用，未进入搜索";
                 emit(search);
             } else {
-                final String key = keyword;
-                long s0 = android.os.SystemClock.elapsedRealtime();
-                search.startedAt = s0;
-                Throwable searchError = null;
-                ProbeAnalysis.Shape searchShape = null;
-                try {
+                List<String> keywords = probeKeywords(keyword);
+                int passes = 0;
+                int partials = 0;
+                int soft = 0;
+                int failures = 0;
+                StringBuilder notes = new StringBuilder();
+                long searchStart = android.os.SystemClock.elapsedRealtime();
+                search.startedAt = searchStart;
+                for (int i = 0; i < keywords.size(); i++) {
+                    final String key = keywords.get(i);
                     yieldStage();
-                    String raw = withTimeout(site.key, false,
-                            () -> homeSpider.searchContent(key, true, "1"), 8);
-                    searchShape = ProbeAnalysis.inspect(raw);
-                } catch (Throwable error) {
-                    searchError = error;
-                }
-                search.durationMs = android.os.SystemClock.elapsedRealtime() - s0;
-                applyShape(search, searchShape);
-                search.status = ProbeAnalysis.searchStatus(searchShape, searchError, true);
-                if (searchError != null) {
-                    search.fail(searchError);
-                    if (ProbeAnalysis.BUSY.equals(search.status)) {
-                        search.note = ProbeAnalysis.busyNote(searchError);
-                        busyStages++;
+                    ProbeCall call = probeCall(site.key, PROBE_SEARCH_TIMEOUT_SEC, i == 0,
+                            () -> homeSpider.searchContent(key, true, "1"));
+                    ProbeAnalysis.Shape shape = ProbeAnalysis.inspect(call.raw);
+                    String status;
+                    int hits = 0;
+                    if (call.error != null) {
+                        if (ProbeAnalysis.isBusy(call.error)) {
+                            status = ProbeAnalysis.BUSY;
+                            busyStages++;
+                        } else if (ProbeAnalysis.isTimeout(call.error)) {
+                            status = ProbeAnalysis.SOFT_TIMEOUT;
+                            soft++;
+                        } else {
+                            status = "FAIL";
+                            failures++;
+                        }
+                    } else {
+                        status = ProbeAnalysis.searchStatus(shape, null, true);
+                        hits = shape == null ? 0 : shape.vodIdCount;
+                        if ("PASS".equals(status)) {
+                            passes++;
+                        } else if ("SOFT_TIMEOUT".equals(status)) {
+                            soft++;
+                        } else if ("FAIL".equals(status)) {
+                            failures++;
+                        } else {
+                            partials++;
+                        }
                     }
-                } else {
-                    search.note = "keyword=" + key;
+                    if (notes.length() > 0) {
+                        notes.append('|');
+                    }
+                    notes.append(ProbeAnalysis.searchNote(key, hits, call.ms, status));
                 }
+                search.durationMs = android.os.SystemClock.elapsedRealtime() - searchStart;
+                search.status = ProbeAnalysis.searchStatusAggregate(
+                        keywords.size(), passes, partials, soft, failures);
+                search.note = notes.toString();
                 emit(search);
             }
 
@@ -536,29 +577,23 @@ public final class CatVodEngine {
                 emit(detail);
             } else {
                 final String vid = firstId;
-                long d0 = android.os.SystemClock.elapsedRealtime();
-                detail.startedAt = d0;
-                Throwable detailError = null;
-                ProbeAnalysis.Shape detailShape = null;
-                try {
-                    yieldStage();
-                    detailRaw = withTimeout(site.key, false,
-                            () -> homeSpider.detailContent(List.of(vid)), 8);
-                    detailShape = ProbeAnalysis.inspect(detailRaw);
-                } catch (Throwable error) {
-                    detailError = error;
-                }
-                detail.durationMs = android.os.SystemClock.elapsedRealtime() - d0;
+                detail.startedAt = android.os.SystemClock.elapsedRealtime();
+                yieldStage();
+                ProbeCall detailCall = probeCall(site.key, PROBE_TIMEOUT_SEC, true,
+                        () -> homeSpider.detailContent(List.of(vid)));
+                detailRaw = detailCall.raw;
+                detail.durationMs = detailCall.ms;
+                ProbeAnalysis.Shape detailShape = ProbeAnalysis.inspect(detailRaw);
                 applyShape(detail, detailShape);
-                detail.status = ProbeAnalysis.detailStatus(detailShape, detailError);
-                if (detailError != null) {
-                    detail.fail(detailError);
+                detail.status = ProbeAnalysis.detailStatus(detailShape, detailCall.error);
+                if (detailCall.error != null) {
+                    detail.fail(detailCall.error);
                     if (ProbeAnalysis.BUSY.equals(detail.status)) {
-                        detail.note = ProbeAnalysis.busyNote(detailError);
+                        detail.note = ProbeAnalysis.busyNote(detailCall.error);
                         busyStages++;
                     }
                 } else {
-                    detail.note = "vod_id=" + ProbeAnalysis.clip(vid, 40);
+                    detail.note = "vod_id=" + ProbeAnalysis.clip(vid, 40) + retrySuffix(detailCall);
                 }
                 emit(detail);
             }
@@ -573,26 +608,20 @@ public final class CatVodEngine {
             } else {
                 final String playFlag = flag;
                 final String vid = firstId;
-                long p0 = android.os.SystemClock.elapsedRealtime();
-                player.startedAt = p0;
-                Throwable playError = null;
-                ProbeAnalysis.Shape playShape = null;
-                try {
-                    yieldStage();
-                    String raw = withTimeout(site.key, false,
-                            () -> homeSpider.playerContent(playFlag, vid, new ArrayList<>()), 10);
-                    playShape = ProbeAnalysis.inspect(raw);
-                } catch (Throwable error) {
-                    playError = error;
-                }
-                player.durationMs = android.os.SystemClock.elapsedRealtime() - p0;
+                player.startedAt = android.os.SystemClock.elapsedRealtime();
+                yieldStage();
+                ProbeCall playCall = probeCall(site.key, PROBE_PLAYER_TIMEOUT_SEC, true,
+                        () -> homeSpider.playerContent(playFlag, vid, new ArrayList<>()));
+                ProbeAnalysis.Shape playShape = ProbeAnalysis.inspect(playCall.raw);
+                player.durationMs = playCall.ms;
                 applyShape(player, playShape);
-                player.status = ProbeAnalysis.playerStatus(playShape, playError);
-                player.note = ProbeAnalysis.playerMarkers(playShape, playError);
-                if (playError != null) {
-                    player.fail(playError);
+                player.status = ProbeAnalysis.playerStatus(playShape, playCall.error);
+                player.note = ProbeAnalysis.playerMarkers(playShape, playCall.error)
+                        + retrySuffix(playCall);
+                if (playCall.error != null) {
+                    player.fail(playCall.error);
                     if (ProbeAnalysis.BUSY.equals(player.status)) {
-                        player.note = ProbeAnalysis.busyNote(playError);
+                        player.note = ProbeAnalysis.busyNote(playCall.error);
                         busyStages++;
                     }
                 }
@@ -605,15 +634,134 @@ public final class CatVodEngine {
                 Log.i(TAG, "probe picked: " + site.key + " [" + site.name + "]");
             }
         }
+        // SOURCE-P2-10：慢站静默重探——等调度器与在途调用收尾后，用更长预算再测一次首页。
+        // 只写 PROBE_RECHECK 行（不计入 336 条 PROBE 记录），用于区分「软超时」与「真实失败」。
+        if (!slowSites.isEmpty()) {
+            try {
+                Thread.sleep(15000L);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+            for (java.util.Map.Entry<String, Spider> entry : slowSites.entrySet()) {
+                final Spider reSpider = entry.getValue();
+                ProbeCall recheck = probeCall(entry.getKey(), PROBE_RECHECK_TIMEOUT_SEC, false,
+                        () -> reSpider.homeContent(true));
+                ProbeAnalysis.Shape shape = ProbeAnalysis.inspect(recheck.raw);
+                String status = ProbeAnalysis.homeStatus(shape, recheck.error, "");
+                Log.i(TAG, "PROBE_RECHECK {\"site_key\":\"" + ProbeAnalysis.clip(entry.getKey(), 40)
+                        + "\",\"stage\":\"home\",\"status\":\"" + status
+                        + "\",\"ms\":" + recheck.ms
+                        + ",\"has_vod_id\":" + (shape != null && shape.hasVodId)
+                        + ",\"exception\":\""
+                        + (recheck.error == null ? "" : ProbeAnalysis.clip(recheck.error.getClass().getSimpleName(), 40))
+                        + "\"}");
+            }
+        }
         long elapsed = android.os.SystemClock.elapsedRealtime() - allStart;
+        int expected = tested * 7;
         Log.i(TAG, "PROBE_SUMMARY tested=" + tested + " pass=" + tally[ProbeAnalysis.TALLY_PASS]
                 + " partial=" + tally[ProbeAnalysis.TALLY_PARTIAL]
                 + " blocked=" + tally[ProbeAnalysis.TALLY_BLOCKED]
                 + " fail=" + tally[ProbeAnalysis.TALLY_FAIL]
                 + " busy=" + tally[ProbeAnalysis.TALLY_BUSY]
+                + " soft_timeout=" + tally[ProbeAnalysis.TALLY_SOFT_TIMEOUT]
                 + " busy_stages=" + busyStages
+                + " records=" + emittedRecords
+                + " expected=" + expected
                 + " elapsed_ms=" + elapsed);
+        Log.i(TAG, "PROBE_CONSISTENCY records=" + emittedRecords + " expected=" + expected
+                + " ok=" + (emittedRecords == expected));
         Log.i(TAG, "probe done, tested=" + tested);
+    }
+
+    /** 探针单阶段调用结果：原始返回、异常、总耗时、是否做过软超时重试。 */
+    private static final class ProbeCall {
+        String raw;
+        Throwable error;
+        long ms;
+        boolean retried;
+        int retrySeconds;
+        int busyRetries;
+        long busyWaitMs;
+    }
+
+    /**
+     * 执行一次探针调用；**软超时只重试一次**（更长预算），仍失败则保留超时错误。
+     *
+     * <p>SOURCE-P2-10：8 秒预算对慢站太短（光影就是典型），一轮超时不能证明站源不可用，
+     * 因此超时后用 {@link #PROBE_RETRY_TIMEOUT_SEC} 再等一次，并在 note 里记 {@code retry=20s}。
+     */
+    private ProbeCall probeCall(String key, int seconds, boolean allowRetry,
+                                java.util.concurrent.Callable<String> task) {
+        ProbeCall out = new ProbeCall();
+        long started = android.os.SystemClock.elapsedRealtime();
+        try {
+            out.raw = withTimeout(key, false, task, seconds);
+        } catch (Throwable error) {
+            out.error = error;
+        }
+        // SOURCE-P2-10：调度器占用是「公共运行时噪声」，不是站点能力。
+        // 让路后重试，把 BUSY 尽量还原成站点真实状态。
+        while (allowRetry && out.error != null && ProbeAnalysis.isBusy(out.error)
+                && out.busyRetries < PROBE_BUSY_RETRIES) {
+            try {
+                Thread.sleep(PROBE_BUSY_PAUSE_MS);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+            out.busyRetries++;
+            out.busyWaitMs += PROBE_BUSY_PAUSE_MS;
+            try {
+                out.raw = withTimeout(key, false, task, seconds);
+                out.error = null;
+            } catch (Throwable error) {
+                out.error = error;
+            }
+        }
+        if (out.error != null && allowRetry && ProbeAnalysis.isTimeout(out.error)
+                && !ProbeAnalysis.isBusy(out.error)) {
+            out.retried = true;
+            out.retrySeconds = PROBE_RETRY_TIMEOUT_SEC;
+            try {
+                out.raw = withTimeout(key, false, task, PROBE_RETRY_TIMEOUT_SEC);
+                out.error = null;
+            } catch (Throwable error) {
+                out.error = error;
+            }
+        }
+        out.ms = android.os.SystemClock.elapsedRealtime() - started;
+        return out;
+    }
+
+    private static String retrySuffix(ProbeCall call) {
+        if (call == null) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder();
+        if (call.retried) {
+            out.append(";retry=").append(call.retrySeconds).append('s');
+        }
+        if (call.busyRetries > 0) {
+            out.append(";busy_wait=").append(call.busyRetries).append('/')
+                    .append(call.busyWaitMs).append("ms");
+        }
+        return out.toString();
+    }
+
+    /**
+     * 探针搜索词：站点首页片名（若可用）+ 通用中文词 + ASCII 词，三类各一。
+     *
+     * <p>只用于验证「搜索能力是否存在」，不改站源实现、不影响真实搜索。
+     */
+    private static List<String> probeKeywords(String siteKeyword) {
+        List<String> out = new ArrayList<>(3);
+        if (siteKeyword != null && !siteKeyword.trim().isEmpty()) {
+            out.add(siteKeyword.trim());
+        }
+        out.add("电影");
+        out.add("naruto");
+        return out;
     }
 
     private static String cloudPrecondition(String api) {
@@ -657,6 +805,7 @@ public final class CatVodEngine {
     }
 
     private void emit(ProbeRecord record) {
+        emittedRecords++;
         Log.i(TAG, "PROBE " + record.toJson());
     }
 
