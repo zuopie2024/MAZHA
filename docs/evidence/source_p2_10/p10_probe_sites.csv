@@ -1,0 +1,49 @@
+site_key,site,instantiate,home,category,search,detail,player,home_note,search_note,player_note
+AiDj,AiDj,PASS,PASS,PASS,FAIL,PASS,PARTIAL,仅返回分类（2 个），无 vod_id,kw=这位后妈有点辣;hits=0;ms=126;st=FAIL|kw=电影;hits=0;ms=123;st=FAIL|kw=naruto;hits=0;ms=104;st=FAIL,PLAY_URL_RETURNED=true;PLAY_URL_RESOLVED=true;MEDIA_RESPONSE=NOT_TESTED;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+Aid,Aid,PASS,PARTIAL,PASS,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（8 个），无 vod_id,kw=人工呼吸;hits=0;ms=1;st=PARTIAL|kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL,详情没有可用的播放线路
+Bili,Bili,PASS,PARTIAL,NOT_APPLICABLE,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,返回空容器,kw=电影;hits=0;ms=0;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL,详情没有可用的播放线路
+Biliych,Biliych,PASS,PARTIAL,NOT_APPLICABLE,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,返回空容器,kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=2;st=PARTIAL,详情没有可用的播放线路
+BpanSo,BpanSo,PASS,PARTIAL,PARTIAL,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（1 个），无 vod_id,kw=电影;hits=0;ms=8001;st=BUSY|kw=naruto;hits=0;ms=0;st=BUSY,详情没有可用的播放线路
+Dm84,Dm84,PASS,PASS,PASS,PARTIAL,PASS,PARTIAL,首页有 36 条,kw=八仙！;hits=0;ms=1;st=PARTIAL|kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=0;st=PARTIAL,PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;MEDIA_RESPONSE=NOT_TESTED;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+JPan,JPan,PASS,PASS,NOT_APPLICABLE,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（1 个），无 vod_id,kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL,详情没有可用的播放线路
+MDrive,MDrive,PASS,BLOCKED,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（1 个），无 vod_id,首页不可用，未进入搜索,详情没有可用的播放线路
+MTV,MTV,PASS,PARTIAL,NOT_APPLICABLE,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,返回空容器,kw=电影;hits=0;ms=0;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL,详情没有可用的播放线路
+MTV1,MTV1,PASS,PASS,PASS,PARTIAL,PASS,PARTIAL,首页有 24 条,kw=梁静茹;hits=0;ms=1;st=PARTIAL|kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL,PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;MEDIA_RESPONSE=NOT_TESTED;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+UC,UC,PASS,PARTIAL,PARTIAL,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（1 个），无 vod_id,kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=0;st=PARTIAL,详情没有可用的播放线路
+YGP,YGP,PASS,FAIL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,返回为空,首页不可用，未进入搜索,详情没有可用的播放线路
+YpanSo,YpanSo,PASS,PARTIAL,PARTIAL,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（1 个），无 vod_id,kw=电影;hits=0;ms=8001;st=BUSY|kw=naruto;hits=0;ms=0;st=BUSY,详情没有可用的播放线路
+ZPan,ZPan,PASS,PASS,NOT_APPLICABLE,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（1 个），无 vod_id,kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL,详情没有可用的播放线路
+alllive,alllive,PASS,PASS,FAIL,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（5 个），无 vod_id,kw=电影;hits=0;ms=2;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL,详情没有可用的播放线路
+cc,cc,PASS,FAIL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,,首页不可用，未进入搜索,详情没有可用的播放线路
+dr_兔小贝,dr_兔小贝,PASS,PASS,PASS,PARTIAL,PASS,PARTIAL,仅返回分类（4 个），无 vod_id,"kw=无数据,防无限请求;hits=0;ms=0;st=PARTIAL|kw=电影;hits=0;ms=0;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL",PLAY_URL_RETURNED=true;PLAY_URL_RESOLVED=false;MEDIA_RESPONSE=NOT_TESTED;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+push_agent,push_agent,PASS,PASS,NOT_APPLICABLE,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（1 个），无 vod_id,kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL,详情没有可用的播放线路
+seed,seed,PASS,PASS,PASS,PARTIAL,FAIL,NOT_APPLICABLE,首页有 20 条,kw=生化危机：爆发夜 Resident Evil;hits=0;ms=1;st=PARTIAL|kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=0;st=PARTIAL,详情没有可用的播放线路
+光影,光影,PASS,BUSY,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,scheduler_busy wait=0ms;retry=20s,首页不可用，未进入搜索,详情没有可用的播放线路
+初中课堂,初中课堂,PASS,PARTIAL,NOT_APPLICABLE,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,返回空容器,kw=电影;hits=0;ms=2;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL,详情没有可用的播放线路
+剧圈,剧圈,PASS,BUSY,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,scheduler_busy wait=0ms;retry=20s,首页不可用，未进入搜索,详情没有可用的播放线路
+厂长,厂长,PASS,BUSY,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,scheduler_busy wait=1ms;retry=20s,首页不可用，未进入搜索,详情没有可用的播放线路
+吃瓜,吃瓜,PASS,BUSY,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,scheduler_busy wait=1ms;retry=20s,首页不可用，未进入搜索,详情没有可用的播放线路
+多多,多多,PASS,PASS,PASS,PARTIAL,PASS,FAIL,首页有 30 条,kw=川崎前锋 1-0 柏太阳神;hits=0;ms=1;st=PARTIAL|kw=电影;hits=0;ms=0;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL,PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;MEDIA_RESPONSE=NOT_TESTED;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+奥特,奥特,PASS,BUSY,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,scheduler_busy wait=1ms;retry=20s,首页不可用，未进入搜索,详情没有可用的播放线路
+奶酪,奶酪,PASS,PASS,NOT_APPLICABLE,PASS,NOT_APPLICABLE,NOT_APPLICABLE,首页有 19 条,kw=男子汉的旅行法in美娜多;hits=1;ms=301;st=PASS|kw=电影;hits=20;ms=315;st=PASS|kw=naruto;hits=0;ms=236;st=PARTIAL,详情没有可用的播放线路
+小学课堂,小学课堂,PASS,PARTIAL,NOT_APPLICABLE,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,返回空容器,kw=电影;hits=0;ms=2;st=PARTIAL|kw=naruto;hits=0;ms=2;st=PARTIAL,详情没有可用的播放线路
+少儿教育,少儿教育,PASS,PARTIAL,NOT_APPLICABLE,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,返回空容器,kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL,详情没有可用的播放线路
+抠搜,抠搜,PASS,PASS,NOT_APPLICABLE,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（1 个），无 vod_id,kw=电影;hits=0;ms=0;st=PARTIAL|kw=naruto;hits=0;ms=0;st=PARTIAL,详情没有可用的播放线路
+文采,文采,PASS,BUSY,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,scheduler_busy wait=0ms;retry=20s,首页不可用，未进入搜索,详情没有可用的播放线路
+斗鱼js,斗鱼js,PASS,PASS,FAIL,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（9 个），无 vod_id,kw=电影;hits=0;ms=0;st=PARTIAL|kw=naruto;hits=0;ms=0;st=PARTIAL,详情没有可用的播放线路
+新6V,新6V,PASS,PASS,PASS,FAIL,PASS,PARTIAL,首页有 18 条,kw=走马上任;hits=0;ms=586;st=FAIL|kw=电影;hits=0;ms=577;st=FAIL|kw=naruto;hits=0;ms=511;st=FAIL,PLAY_URL_RETURNED=true;PLAY_URL_RESOLVED=false;MEDIA_RESPONSE=NOT_TESTED;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+有声小说,有声小说,PASS,PASS,PASS,FAIL,PASS,PARTIAL,仅返回分类（2 个），无 vod_id,kw=剑来;hits=0;ms=375;st=FAIL|kw=电影;hits=0;ms=149;st=FAIL|kw=naruto;hits=0;ms=148;st=FAIL,PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;MEDIA_RESPONSE=NOT_TESTED;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+比特,比特,PASS,PARTIAL,NOT_APPLICABLE,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（1 个），无 vod_id,kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=0;st=PARTIAL,详情没有可用的播放线路
+海绵,海绵,PASS,PASS,PASS,PARTIAL,PASS,PARTIAL,仅返回分类（5 个），无 vod_id,kw=嫁金钗;hits=0;ms=1;st=PARTIAL|kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL,PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;MEDIA_RESPONSE=NOT_TESTED;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+点我切源,点我切源,PASS,PASS,PASS,PARTIAL,FAIL,NOT_APPLICABLE,首页有 1 条,kw=后会友期;hits=0;ms=1;st=PARTIAL|kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=2;st=PARTIAL,详情没有可用的播放线路
+热播,热播,PASS,FAIL,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,返回为空,首页不可用，未进入搜索,详情没有可用的播放线路
+玩偶,玩偶,PASS,PASS,PASS,PASS,PARTIAL,FAIL,首页有 255 条,kw=指环王：力量之戒 第三季（臻彩）;hits=0;ms=1046;st=PARTIAL|kw=电影;hits=40;ms=863;st=PASS|kw=naruto;hits=5;ms=731;st=PASS,PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;MEDIA_RESPONSE=NOT_TESTED;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+瓜子,瓜子,PASS,PASS,PARTIAL,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（4 个），无 vod_id,kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL,详情没有可用的播放线路
+看球,看球,PASS,PASS,NOT_APPLICABLE,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（4 个），无 vod_id,kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=2;st=PARTIAL,详情没有可用的播放线路
+立播,立播,PASS,BUSY,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,scheduler_busy wait=1ms;retry=20s,首页不可用，未进入搜索,详情没有可用的播放线路
+糯米,糯米,FAIL,NOT_TESTED,NOT_TESTED,NOT_TESTED,NOT_TESTED,NOT_TESTED,实例化失败,实例化失败,实例化失败
+荐片,荐片,PASS,PASS,FAIL,FAIL,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（5 个），无 vod_id,kw=电影;hits=0;ms=57;st=FAIL|kw=naruto;hits=0;ms=56;st=FAIL,详情没有可用的播放线路
+虎牙js,虎牙js,PASS,PASS,FAIL,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（4 个），无 vod_id,kw=电影;hits=0;ms=0;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL,详情没有可用的播放线路
+视界,视界,PASS,PASS,PASS,PASS,PASS,PARTIAL,仅返回分类（18 个），无 vod_id,kw=昏头转向;hits=5;ms=94;st=PASS|kw=电影;hits=21;ms=160;st=PASS|kw=naruto;hits=13;ms=98;st=PASS,PLAY_URL_RETURNED=true;PLAY_URL_RESOLVED=false;MEDIA_RESPONSE=NOT_TESTED;PLAYER_PREPARED=NOT_TESTED;PLAYBACK_STARTED=NOT_TESTED
+风云,风云,PASS,PARTIAL,NOT_APPLICABLE,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,仅返回分类（1 个），无 vod_id,kw=电影;hits=0;ms=0;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL,详情没有可用的播放线路
+高中教育,高中教育,PASS,PARTIAL,NOT_APPLICABLE,PARTIAL,NOT_APPLICABLE,NOT_APPLICABLE,返回空容器,kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL,详情没有可用的播放线路

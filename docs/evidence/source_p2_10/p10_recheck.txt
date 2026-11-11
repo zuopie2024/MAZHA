@@ -1,0 +1,24 @@
+# SOURCE-P2-10 校准后探针解析（含静默重探）
+
+probe_records=336 sites=48 recheck_records=7
+instantiate: FAIL=1, PASS=47
+home: BLOCKED=1, BUSY=7, FAIL=3, NOT_TESTED=1, PARTIAL=13, PASS=23
+category: FAIL=4, NOT_APPLICABLE=26, NOT_TESTED=1, PARTIAL=4, PASS=13
+search: FAIL=4, NOT_APPLICABLE=11, NOT_TESTED=1, PARTIAL=29, PASS=3
+detail: FAIL=2, NOT_APPLICABLE=35, NOT_TESTED=1, PARTIAL=1, PASS=9
+player: FAIL=2, NOT_APPLICABLE=37, NOT_TESTED=1, PARTIAL=8
+
+## 静默重探对照（首轮 → 30s 重探）
+| 站源 | 首轮首页 | 首轮备注 | 重探 | 重探耗时 | 有 vod_id |
+| --- | --- | --- | --- | --- | --- |
+| 剧圈 | BUSY | scheduler_busy wait=0ms;retry=20s | PASS | 7330 ms | True |
+| 文采 | BUSY | scheduler_busy wait=0ms;retry=20s | SOFT_TIMEOUT | 30001 ms | False |
+| 吃瓜 | BUSY | scheduler_busy wait=1ms;retry=20s | BUSY | 0 ms | False |
+| 厂长 | BUSY | scheduler_busy wait=1ms;retry=20s | BUSY | 0 ms | False |
+| 奥特 | BUSY | scheduler_busy wait=1ms;retry=20s | PASS | 15379 ms | False |
+| 光影 | BUSY | scheduler_busy wait=0ms;retry=20s | PASS | 1034 ms | True |
+| 立播 | BUSY | scheduler_busy wait=1ms;retry=20s | PASS | 15341 ms | False |
+
+recheck_pass_over_8s=2 (奥特, 立播)
+recheck_soft_timeout=1 (文采)
+recheck_busy=2 (吃瓜, 厂长)

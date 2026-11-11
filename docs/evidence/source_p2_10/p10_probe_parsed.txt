@@ -1,0 +1,28 @@
+# SOURCE-P2-10 校准后探针解析
+
+records=336 sites=48
+instantiate: FAIL=1, PASS=47
+init: NOT_TESTED=1, PASS=47
+home: BLOCKED=1, BUSY=6, FAIL=3, NOT_TESTED=1, PARTIAL=13, PASS=24
+category: FAIL=4, NOT_APPLICABLE=25, NOT_TESTED=1, PARTIAL=4, PASS=14
+search: FAIL=4, NOT_APPLICABLE=10, NOT_TESTED=1, PARTIAL=30, PASS=3
+detail: FAIL=2, NOT_APPLICABLE=34, NOT_TESTED=1, PARTIAL=1, PASS=10
+player: FAIL=3, NOT_APPLICABLE=36, NOT_TESTED=1, PARTIAL=8
+
+retried_stages=6
+  retry: 文采/home ms=8002 note=scheduler_busy wait=0ms;retry=20s
+  retry: 吃瓜/home ms=8001 note=scheduler_busy wait=1ms;retry=20s
+  retry: 厂长/home ms=8001 note=scheduler_busy wait=0ms;retry=20s
+  retry: 奥特/home ms=8002 note=scheduler_busy wait=0ms;retry=20s
+  retry: 光影/home ms=8002 note=scheduler_busy wait=0ms;retry=20s
+  retry: 立播/home ms=8001 note=scheduler_busy wait=1ms;retry=20s
+
+search_records_with_keywords=37
+  剧圈: kw=空枪;hits=0;ms=1;st=PARTIAL|kw=电影;hits=0;ms=0;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL
+  MTV: kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL
+  UC: kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=0;st=PARTIAL
+  风云: kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=0;st=PARTIAL
+  YpanSo: kw=电影;hits=0;ms=8002;st=BUSY|kw=naruto;hits=0;ms=0;st=BUSY
+  高中教育: kw=电影;hits=0;ms=0;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL
+
+SAMPLE None (Dm84): home=PASS/首页有 36 条 player=PARTIAL/PLAY_URL_RETURNED=false;PLAY_URL_RESOLVED=false;MEDIA_RESPONSE=NOT_TESTED;PLAYER search=kw=八仙！;hits=0;ms=1;st=PARTIAL|kw=电影;hits=0;ms=1;st=PARTIAL|kw=naruto;hits=0;ms=1;st=PARTIAL

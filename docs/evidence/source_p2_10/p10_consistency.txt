@@ -1,0 +1,38 @@
+# SOURCE-P2-10 数据一致性核对（P2-09 历史证据，只读）
+
+## 1. 记录级真值
+log_file=docs\evidence\source_p2_09\p09_probe.log
+log_lines=780
+probe_records=336
+probe_summary_lines=1
+other_log_lines=443
+probe_like_nonrecord_lines=2
+  nonrecord: 11-11 18:31:44.233 24323 24607 I M3CatVod: probe picked: 有声小说 [🎧有声┃小说]
+  nonrecord: 11-11 18:33:14.103 24323 24607 I M3CatVod: probe done, tested=48
+case_insensitive_probe_lines=339
+distinct_site_keys=48
+distinct_site_stage_pairs=336
+theoretical=48*7=336
+
+## 2. 阶段分布
+category=48
+detail=48
+home=48
+init=48
+instantiate=48
+player=48
+search=48
+
+## 3. 与报告口径的差异
+report_mentions_338=yes
+records_minus_338=-2
+explain=P2-09 报告把 PROBE_SUMMARY 与 2 条普通日志计入 PROBE 行数；记录级真值为 336 条（48 站 × 7 阶段）
+
+## 4. CSV 口径
+probe_sites_rows=48
+matrix_rows=48
+matrix_cols=20 (site_key, site_name, api, config, init, home, category, search, detail, play_url, episode, media_kind, hls_manifest, hls_variant, hls_segment, player_init, evidence_level, failure_class, evidence_source, note)
+sites_missing_from_csv=0
+
+## 5. 判定
+consistency_ok=true
