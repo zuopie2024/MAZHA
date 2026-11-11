@@ -1,0 +1,37 @@
+# Media3 1.9.2 DefaultHttpDataSource 实测事实（本地 Gradle 缓存 AAR 解包 + javap）
+# 制品：~/.gradle/caches/modules-2/files-2.1/androidx.media3/media3-datasource/1.9.2/…/media3-datasource-1.9.2.aar
+# 反汇编全文见 b22_media3_defaulthttpdatasource.txt（1095 行）
+
+artifact=media3-datasource-1.9.2.aar (classes.jar 180,011 B)
+class=androidx.media3.datasource.DefaultHttpDataSource
+extends=androidx.media3.datasource.BaseDataSource implements HttpDataSource
+
+1) 连接实现：java.net.HttpURLConnection（私有字段 `private java.net.HttpURLConnection connection`）
+   - 因此底层是 JDK/OkHttp 的 URL 栈，不是手写 socket。
+   - 与 MAZHA 的 B0 不同：B0 手写 HTTP/1.1，所以 MAZHA 必须自己处理分帧/跳数/Range。
+
+2) 重定向：MAX_REDIRECTS = 20
+   - 构造期 `setInstanceFollowRedirects(false)`，由 `handleRedirect(URL, String, DataSpec)` 手动逐跳处理；
+   - 与 B0 的 maxRedirects=5 语义一致（逐跳重新校验），但阈值不同（20 vs 5）——说明"逐跳重校验"是业界常规做法，不是 MAZHA 独有。
+
+3) Range：
+   - `HttpUtil.buildRangeRequestHeader(position, length)` → 请求头 `Range: bytes=…`
+   - open() 接受 200..299；`sipush 416` 分支读取 `Content-Range` 计算 `bytesToSkip`
+   - 说明：服务端忽略 Range 返回 200 时，客户端可以"读掉前缀再取需要区间"（skipFully），
+     而不是伪造 206。MAZHA 若做 Range 代理，必须做同样选择：要么透传 206，要么如实 200 并让调用方自己截。
+
+4) 压缩与字节语义：
+   - open() 设置 `Accept-Encoding`：可选 `gzip` / `identity`
+   - 若上游返回 gzip，则 `new GZIPInputStream(stream)` 包装
+   - 结论：**带 Range 的请求必须压制压缩**，否则 Content-Length/Content-Range 与解压后字节不一致。
+
+5) 错误语义：
+   - 非法状态码 → `HttpDataSource$InvalidResponseCodeException(响应码, 消息, IOException, 头表, DataSpec, 响应体前 1KB)`
+   - 即：**上游错误必须保留状态码、头与响应片段**，不能统一折叠成 502。MAZHA 当前 HlsProxy 把所有 IOException → 502（见 b22_b0_capability.txt 的 HlsProxy:110-117），信息量不足。
+
+6) 读取：`Read` 通过 `readInternal` 委托 InputStream，`close()` 释放连接与流。
+   与 B0 的 Response.close() 语义一致（先关流再关 socket）。
+
+对照结论：
+- Media3 自身不做"本地代理"，它直接对上游 URL 发请求；代理是 MAZHA 为了统一 headers/绕开受限直连而加的额外一层。
+- 方案 H（直连优先）正是回归 Media3 的原生能力；代理只在"直连带不上必要 headers"时才需要。

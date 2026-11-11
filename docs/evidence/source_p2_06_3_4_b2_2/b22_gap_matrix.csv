@@ -1,0 +1,11 @@
+id,question,verdict,evidence,note
+Q1,UpstreamTransport.get() 是否完整读取并缓冲响应体,FAIL_AS_CLAIMED_PASS_AS_CODE,UpstreamTransport.java:81-119 128-165 362-380,get() 只读到响应头就返回 Response；body 是 InputStream（Bounded/Chunked/Idle）；缓冲发生在 HlsProxy.readCapped（HlsProxy.java:87-90）
+Q2,能否把响应体 InputStream 直接交给下游,PARTIAL,UpstreamTransport.java:81-119;ProxyDispatch.java:99-113;ProxyServer.java:270-285,传输层可以；服务层不行——Result.body 是 byte[]，write() 用 result.body.length 生成 Content-Length 并一次写完
+Q3,上游 Socket/InputStream/Response 由谁持有关闭,FAIL,UpstreamTransport.java:90-118 160-163;HlsProxy.java:115-117,Response 持有 socket+body；只有调用方 close() 才释放；无 Cleaner/finalize；重定向路径在 149-155 先 close 旧 socket 再 continue
+Q4,是否支持持续读取且不受 15s 总预算限制,PASS_WITH_DEAD_FIELD,UpstreamTransport.java:56 70;HlsProxy.java:66,代码里没有任何地方读 totalBudgetMs（b22_b0_capability.txt 末尾 grep 证明）；实际只有 headerTimeout 与 readIdleTimeout 生效——字段是死配置，文档与实现不一致
+Q5,15s read-idle 是否适合长时间媒体流,PARTIAL,UpstreamTransport.java:421-460,空闲 15s 判死对分片合理（连续 15s 零字节视为断流）；但每次 read 都 socket.setSoTimeout(250) → 每 8KB 一次系统调用；且 250ms 粒度决定取消延迟
+Q6,下游停止/切集/断开时能否及时取消上游,PARTIAL,ProxyServer.java:193-206,watcher 线程读客户端输入，读到 -1/异常 → token.cancel()；但客户端静默 5s 就会 SocketTimeoutException（SOCKET_TIMEOUT_MS=5000，ProxyServer.java:41）→ 被 catch(Exception ignored) 吞掉 → finally 里 cancel() → 健康的 5s+ 传输被误杀
+Q7,取消后 Socket 是否一定释放,PARTIAL,UpstreamTransport.java:160-163 362-380;HlsProxy.java:115-117,取消表现为 body read 抛 IOException("cancelled") → 调用方 finally close() → 关流+关 socket；若未来流式写盘路径漏写 finally，则 socket 泄漏（当前无 finally 强制机制）
+Q8,上游已建立但下游未开始读取时是否泄漏,PARTIAL,ProxyServer.java:270-285,写失败被 `catch (IOException ignored)` 吞掉，既不取消上游也不记录；若下游不读，worker 线程被写阻塞（无写超时）→ 线程与上游 socket 长期占用
+Q9,多并发分片是否互相阻塞,FAIL,ProxyServer.java:41-43 75-83,固定 4 worker + 队列 16 + AbortPolicy：第 5 个并发排队，第 21 个直接 503；一个长传输独占一个 worker → 队头阻塞，HLS 播放器（常开 2-6 连接）必然触发
+Q10,能否区分连接/头部/读取空闲/下游写失败,PARTIAL,UpstreamTransport.java:203-204 329-337 443-459;HlsProxy.java:107-114,连接超时=SocketTimeoutException(connect)、头部="header timeout"、空闲="read idle timeout after Nms"、被拦=UpstreamBlockedException；下游写失败与取消都是被吞的 IOException，且 HlsProxy 把所有 IOException 折叠成 502

@@ -1,0 +1,442 @@
+### Options: totalBudgetMs 声明（媒体流不设总预算） (UpstreamTransport.java:50-64)
+  50:     /** 传输参数。媒体流不要设 {@code totalBudgetMs}，用 {@code readIdleTimeoutMs} 控制。 */
+  51:     public static final class Options {
+  52:         public int connectTimeoutMs = 8000;
+  53:         public int headerTimeoutMs = 10000;
+  54:         public int readIdleTimeoutMs = 15000;
+  55:         /** 0 表示不限制总时长（媒体流）；清单请求可设 15000。 */
+  56:         public long totalBudgetMs = 0L;
+  57:         public int maxRedirects = 5;
+  58:         /** 仅测试：允许 127.0.0.1/::1 目标。生产路径永远为 false。 */
+  59:         public boolean allowLoopbackForTest = false;
+  60:         /** 仅测试：注入信任本地证书的 SSLContext；生产为 null（系统默认）。 */
+  61:         public SSLContext sslContext;
+  62:         public AtomicBoolean cancelled = new AtomicBoolean(false);
+  63:         public String userAgent = "M3CatVodProxy/1.0";
+  64: 
+
+### Response：持有 socket 与 body 流，close() 关流再关 socket (UpstreamTransport.java:81-119)
+  81:     public static final class Response implements Closeable {
+  82:         public final int status;
+  83:         public final String finalUrl;
+  84:         public final Map<String, String> headers;
+  85:         public final InputStream body;
+  86:         public final InetAddress peer;
+  87:         public final boolean tls;
+  88:         public final int redirectCount;
+  89: 
+  90:         private final Socket socket;
+  91: 
+  92:         Response(int status, String finalUrl, Map<String, String> headers, InputStream body,
+  93:                  InetAddress peer, boolean tls, int redirectCount, Socket socket) {
+  94:             this.status = status;
+  95:             this.finalUrl = finalUrl;
+  96:             this.headers = Collections.unmodifiableMap(headers);
+  97:             this.body = body;
+  98:             this.peer = peer;
+  99:             this.tls = tls;
+ 100:             this.redirectCount = redirectCount;
+ 101:             this.socket = socket;
+ 102:         }
+ 103: 
+ 104:         public String header(String name) {
+ 105:             return headers.get(name.toLowerCase(Locale.ROOT));
+ 106:         }
+ 107: 
+ 108:         @Override
+ 109:         public void close() {
+ 110:             try {
+ 111:                 if (body != null) body.close();
+ 112:             } catch (IOException ignored) {
+ 113:             }
+ 114:             try {
+ 115:                 if (socket != null) socket.close();
+ 116:             } catch (IOException ignored) {
+ 117:             }
+ 118:         }
+ 119:     }
+
+### get()：校验→钉住连接→读头→返回流式 Response (UpstreamTransport.java:128-165)
+ 128:     public static Response get(String url, Map<String, String> extraHeaders, Options options)
+ 129:             throws IOException, ProxySecurity.UpstreamBlockedException {
+ 130:         Options o = options == null ? new Options() : options;
+ 131:         String current = url;
+ 132:         Set<String> visited = new LinkedHashSet<>();
+ 133:         int hops = 0;
+ 134:         while (true) {
+ 135:             if (o.cancelled.get()) throw new IOException("cancelled");
+ 136:             if (!visited.add(current)) throw new IOException("redirect loop: " + safeUrl(current));
+ 137:             URI uri = parse(current);
+ 138:             if (uri == null) throw new ProxySecurity.UpstreamBlockedException("invalid url");
+ 139:             List<InetAddress> targets = resolveFor(uri, o);
+ 140:             int port = uri.getPort() > 0 ? uri.getPort() : ("https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80);
+ 141:             boolean tls = "https".equalsIgnoreCase(uri.getScheme());
+ 142:             Socket socket = openPinned(targets, port, o);
+ 143:             try {
+ 144:                 if (tls) socket = startTls(socket, uri.getHost(), port, o);
+ 145:                 writeRequest(socket, uri, port, extraHeaders, o, tls);
+ 146:                 // 只建一次缓冲流：头部与响应体共用，否则缓冲区里预读的 body 会丢
+ 147:                 InputStream buffered = new BufferedInputStream(socket.getInputStream(), 8192);
+ 148:                 Head head = readHead(buffered, socket, o);
+ 149:                 if (isRedirect(head.status) && head.header("location") != null) {
+ 150:                     if (hops >= o.maxRedirects) throw new IOException("too many redirects: " + hops);
+ 151:                     String next = resolveLocation(uri, head.header("location"));
+ 152:                     socket.close();
+ 153:                     hops++;
+ 154:                     current = next;
+ 155:                     continue;
+ 156:                 }
+ 157:                 InputStream body = bodyStream(buffered, socket, head, o);
+ 158:                 return new Response(head.status, current, head.headers, body,
+ 159:                         socket.getInetAddress(), tls, hops, socket);
+ 160:             } catch (IOException | RuntimeException e) {
+ 161:                 closeQuietly(socket);
+ 162:                 throw e;
+ 163:             }
+ 164:         }
+ 165:     }
+
+### 读头结束：切到 readIdleTimeout (UpstreamTransport.java:320-322)
+ 320:         // 头部读完：之后按「读取空闲」控制，而不是继续用头部超时
+ 321:         socket.setSoTimeout(o.readIdleTimeoutMs);
+ 322:         return head;
+
+### bodyStream：chunked / Content-Length / 读到 EOF 三种帧 (UpstreamTransport.java:362-380)
+ 362:     private static InputStream bodyStream(InputStream in, Socket socket, Head head, Options o) throws IOException {
+ 363:         int status = head.status;
+ 364:         if (status == 204 || status == 304) return new BoundedInputStream(in, 0, o);
+ 365:         String te = head.header("transfer-encoding");
+ 366:         InputStream raw = new IdleInputStream(in, socket, o);
+ 367:         if (te != null && te.toLowerCase(Locale.ROOT).contains("chunked")) {
+ 368:             return new ChunkedInputStream(raw, o);
+ 369:         }
+ 370:         String cl = head.header("content-length");
+ 371:         if (cl != null) {
+ 372:             try {
+ 373:                 long len = Long.parseLong(cl.trim());
+ 374:                 return new BoundedInputStream(raw, len, o);
+ 375:             } catch (NumberFormatException ignored) {
+ 376:                 // 长度非法：退化为读到 EOF，由 idle 超时兜底
+ 377:             }
+ 378:         }
+ 379:         return raw;
+ 380:     }
+
+### IdleInputStream：250ms 轮询取消 + 空闲超时 (UpstreamTransport.java:414-466)
+ 414:     /**
+ 415:      * 读取空闲超时 + 取消。
+ 416:      *
+ 417:      * <p>阻塞读无法被 AtomicBoolean 立刻唤醒，所以把 SO_TIMEOUT 压到 250 ms 轮询：
+ 418:      * 每轮先看取消标志，再判断「距上次读到数据」是否超过 readIdleTimeoutMs。
+ 419:      * 这样既不设总时长上限，也能让客户端断开后及时释放。
+ 420:      */
+ 421:     private static final class IdleInputStream extends InputStream {
+ 422:         private static final int POLL_MS = 250;
+ 423: 
+ 424:         private final InputStream in;
+ 425:         private final Socket socket;
+ 426:         private final Options options;
+ 427:         private volatile long lastActivityMs = System.currentTimeMillis();
+ 428: 
+ 429:         IdleInputStream(InputStream in, Socket socket, Options options) {
+ 430:             this.in = in;
+ 431:             this.socket = socket;
+ 432:             this.options = options;
+ 433:         }
+ 434: 
+ 435:         @Override
+ 436:         public int read() throws IOException {
+ 437:             byte[] one = new byte[1];
+ 438:             int n = read(one, 0, 1);
+ 439:             return n < 0 ? -1 : one[0] & 0xFF;
+ 440:         }
+ 441: 
+ 442:         @Override
+ 443:         public int read(byte[] b, int off, int len) throws IOException {
+ 444:             while (true) {
+ 445:                 if (options.cancelled.get()) throw new IOException("cancelled");
+ 446:                 long idle = System.currentTimeMillis() - lastActivityMs;
+ 447:                 if (idle > options.readIdleTimeoutMs) {
+ 448:                     throw new SocketTimeoutException("read idle timeout after " + idle + "ms");
+ 449:                 }
+ 450:                 int poll = (int) Math.max(1, Math.min(POLL_MS, options.readIdleTimeoutMs - idle));
+ 451:                 socket.setSoTimeout(poll);
+ 452:                 try {
+ 453:                     int n = in.read(b, off, len);
+ 454:                     if (n > 0) lastActivityMs = System.currentTimeMillis();
+ 455:                     return n;
+ 456:                 } catch (SocketTimeoutException e) {
+ 457:                     // 只是轮询超时：继续循环，由上面的取消/空闲判断决定是否真的结束
+ 458:                 }
+ 459:             }
+ 460:         }
+ 461: 
+ 462:         @Override
+ 463:         public void close() throws IOException {
+ 464:             in.close();
+ 465:         }
+ 466:     }
+
+### BoundedInputStream：按 Content-Length 截断，短读不报错 (UpstreamTransport.java:468-501)
+ 468:     private static final class BoundedInputStream extends InputStream {
+ 469:         private final InputStream in;
+ 470:         private final Options options;
+ 471:         private long remaining;
+ 472: 
+ 473:         BoundedInputStream(InputStream in, long length, Options options) {
+ 474:             this.in = in;
+ 475:             this.options = options;
+ 476:             this.remaining = length;
+ 477:         }
+ 478: 
+ 479:         @Override
+ 480:         public int read() throws IOException {
+ 481:             if (remaining <= 0) return -1;
+ 482:             if (options.cancelled.get()) throw new IOException("cancelled");
+ 483:             int c = in.read();
+ 484:             if (c >= 0) remaining--;
+ 485:             return c;
+ 486:         }
+ 487: 
+ 488:         @Override
+ 489:         public int read(byte[] b, int off, int len) throws IOException {
+ 490:             if (remaining <= 0) return -1;
+ 491:             if (options.cancelled.get()) throw new IOException("cancelled");
+ 492:             int n = in.read(b, off, (int) Math.min(len, remaining));
+ 493:             if (n > 0) remaining -= n;
+ 494:             return n;
+ 495:         }
+ 496: 
+ 497:         @Override
+ 498:         public void close() throws IOException {
+ 499:             in.close();
+ 500:         }
+ 501:     }
+
+### ChunkedInputStream：解码分块，读完即交 (UpstreamTransport.java:503-531)
+ 503:     /** 最小 chunked 解码：够用于清单与分片；不缓存，读完一块就交出去。 */
+ 504:     private static final class ChunkedInputStream extends InputStream {
+ 505:         private final InputStream in;
+ 506:         private final Options options;
+ 507:         private long chunkRemaining;
+ 508:         private boolean eof;
+ 509: 
+ 510:         ChunkedInputStream(InputStream in, Options options) {
+ 511:             this.in = in;
+ 512:             this.options = options;
+ 513:         }
+ 514: 
+ 515:         @Override
+ 516:         public int read() throws IOException {
+ 517:             byte[] one = new byte[1];
+ 518:             int n = read(one, 0, 1);
+ 519:             return n < 0 ? -1 : one[0] & 0xFF;
+ 520:         }
+ 521: 
+ 522:         @Override
+ 523:         public int read(byte[] b, int off, int len) throws IOException {
+ 524:             if (eof) return -1;
+ 525:             if (chunkRemaining == 0 && !nextChunk()) return -1;
+ 526:             int n = in.read(b, off, (int) Math.min(len, chunkRemaining));
+ 527:             if (n < 0) throw new EOFException("truncated chunk");
+ 528:             chunkRemaining -= n;
+ 529:             if (chunkRemaining == 0) readCrlf();
+ 530:             return n;
+ 531:         }
+
+### 并发上限：WORKERS=4 / QUEUE=16 (ProxyServer.java:41-43)
+  41:     private static final int QUEUE_CAPACITY = 16;
+  42: 
+  43:     private final String bindHost;
+
+### 固定 4 线程池 + AbortPolicy（满了 503） (ProxyServer.java:75-83)
+  75:         this.workers = new ThreadPoolExecutor(
+  76:                 WORKERS, WORKERS, 30, TimeUnit.SECONDS,
+  77:                 new ArrayBlockingQueue<>(QUEUE_CAPACITY),
+  78:                 r -> {
+  79:                     Thread t = new Thread(r, "app-proxy-worker");
+  80:                     t.setDaemon(true);
+  81:                     return t;
+  82:                 },
+  83:                 new ThreadPoolExecutor.AbortPolicy());
+
+### handle()：5s socket 超时 + watcher 线程取消 token (ProxyServer.java:152-218)
+ 152:     private void handle(Socket client) {
+ 153:         long started = System.currentTimeMillis();
+ 154:         String doValue = "-";
+ 155:         try (Socket socket = client) {
+ 156:             socket.setSoTimeout(SOCKET_TIMEOUT_MS);
+ 157:             InputStream in = socket.getInputStream();
+ 158:             String requestLine = readLine(in, ProxySecurity.MAX_HEADER_BYTES);
+ 159:             if (requestLine == null) {
+ 160:                 writeSimple(socket, 400, "empty request");
+ 161:                 return;
+ 162:             }
+ 163:             String[] parts = requestLine.split(" ");
+ 164:             if (parts.length < 2) {
+ 165:                 writeSimple(socket, 400, "bad request line");
+ 166:                 return;
+ 167:             }
+ 168:             String method = parts[0];
+ 169:             String target = parts[1];
+ 170: 
+ 171:             // 头部读取（有总量上限），Batch A 不使用但仍必须消费，避免污染连接状态
+ 172:             int headerBytes = 0;
+ 173:             while (true) {
+ 174:                 String header = readLine(in, ProxySecurity.MAX_HEADER_BYTES);
+ 175:                 if (header == null) break;
+ 176:                 if (header.isEmpty()) break;
+ 177:                 headerBytes += header.length();
+ 178:                 if (headerBytes > ProxySecurity.MAX_HEADER_BYTES) {
+ 179:                     writeSimple(socket, 431, "request header too large");
+ 180:                     return;
+ 181:                 }
+ 182:             }
+ 183: 
+ 184:             if (!"GET".equals(method) && !"HEAD".equals(method)) {
+ 185:                 writeSimple(socket, 405, "method not allowed");
+ 186:                 return;
+ 187:             }
+ 188: 
+ 189:             Map<String, String> params = parseQuery(target);
+ 190:             doValue = params.containsKey("do") ? params.get("do") : "-";
+ 191: 
+ 192:             // 客户端断开（读返回 -1 / 连接异常）时取消上游请求，避免清单请求挂住线程
+ 193:             ProxyDispatch.CancelToken token = new ProxyDispatch.CancelToken();
+ 194:             Thread watcher = new Thread(() -> {
+ 195:                 try {
+ 196:                     while (in.read() >= 0) {
+ 197:                         // 客户端不会再发数据；读到 -1 说明对端已关闭
+ 198:                     }
+ 199:                 } catch (Exception ignored) {
+ 200:                     // 连接被重置 / socket 已关闭
+ 201:                 } finally {
+ 202:                     token.cancel();
+ 203:                 }
+ 204:             }, "app-proxy-client-watch");
+ 205:             watcher.setDaemon(true);
+ 206:             watcher.start();
+ 207: 
+ 208:             ProxyDispatch.Result result = ProxyDispatch.handle(params, token, runtime);
+ 209:             write(socket, result, "HEAD".equals(method));
+ 210:             log.log("PROXY request " + ProxySecurity.describeForLog(params)
+ 211:                     + " status=" + result.status
+ 212:                     + " ms=" + (System.currentTimeMillis() - started));
+ 213:         } catch (SocketTimeoutException e) {
+ 214:             log.log("PROXY request timeout do=" + doValue);
+ 215:         } catch (Exception e) {
+ 216:             log.log("PROXY request failed do=" + doValue + " err=" + e.getClass().getSimpleName());
+ 217:         }
+ 218:     }
+
+### write()：整块 byte[] + 固定 Content-Length，异常静默 (ProxyServer.java:270-285)
+ 270:     private static void write(Socket socket, ProxyDispatch.Result result, boolean headOnly) {
+ 271:         String reason = reasonOf(result.status);
+ 272:         try {
+ 273:             OutputStream out = new BufferedOutputStream(socket.getOutputStream(), 1024);
+ 274:             String head = "HTTP/1.1 " + result.status + " " + reason + "\r\n"
+ 275:                     + "Content-Type: " + result.contentType + "\r\n"
+ 276:                     + "Content-Length: " + result.body.length + "\r\n"
+ 277:                     + "Cache-Control: no-store\r\n"
+ 278:                     + "Connection: close\r\n\r\n";
+ 279:             out.write(head.getBytes(StandardCharsets.UTF_8));
+ 280:             if (!headOnly) out.write(result.body);
+ 281:             out.flush();
+ 282:         } catch (IOException ignored) {
+ 283:             // 客户端提前断开：无需处理
+ 284:         }
+ 285:     }
+
+### Result：body 是 byte[]（全量物化） (ProxyDispatch.java:99-113)
+  99:     public static boolean capabilityImplemented(String doValue) {
+ 100:         return "ck".equals(doValue) || "m3u8".equals(doValue);
+ 101:     }
+ 102: 
+ 103:     public static final class Result {
+ 104:         public final int status;
+ 105:         public final String contentType;
+ 106:         public final byte[] body;
+ 107: 
+ 108:         Result(int status, String contentType, byte[] body) {
+ 109:             this.status = status;
+ 110:             this.contentType = contentType;
+ 111:             this.body = body == null ? new byte[0] : body;
+ 112:         }
+ 113: 
+
+### handle()：do 分发；m3u8 走 HlsProxy，其余 501 (ProxyDispatch.java:136-160)
+ 136:     public static Result handle(Map<String, String> params, CancelToken token, ProxyRuntime runtime) {
+ 137:         String doValue = params == null ? null : params.get("do");
+ 138:         if (doValue == null || doValue.trim().isEmpty()) return text(400, "missing do");
+ 139:         doValue = doValue.trim();
+ 140:         if ("ck".equals(doValue)) return text(200, "ok");
+ 141:         String cap = capabilityOf(doValue);
+ 142:         if (cap == null) return text(400, "unknown do: " + doValue);
+ 143:         if (!REGISTERED.contains(cap)) return text(501, cap + " not supported");
+ 144:         if (CAP_HLS.equals(cap)) return HlsProxy.handle(params, token, runtime);
+ 145:         return text(501, cap + " not implemented in batch B1");
+ 146:     }
+ 147: 
+ 148:     /**
+ 149:      * 兼容 guard 的 {@code Object[]{status, contentType, InputStream}} 契约。
+ 150:      *
+ 151:      * <p>返回非 null，保证 6678 上的未知/未实现请求得到明确状态码而不是被断开。
+ 152:      */
+ 153:     public static Object[] toGuardArray(Result result) {
+ 154:         return new Object[]{
+ 155:                 result.status,
+ 156:                 result.contentType,
+ 157:                 new ByteArrayInputStream(result.body)
+ 158:         };
+ 159:     }
+ 160: 
+
+### HlsProxy 设置 4 个超时（含 totalBudgetMs） (HlsProxy.java:62-70)
+  62:         UpstreamTransport.Options options = new UpstreamTransport.Options();
+  63:         options.connectTimeoutMs = CONNECT_TIMEOUT_MS;
+  64:         options.headerTimeoutMs = HEADER_TIMEOUT_MS;
+  65:         options.readIdleTimeoutMs = READ_IDLE_TIMEOUT_MS;
+  66:         options.totalBudgetMs = TOTAL_BUDGET_MS;
+  67:         options.maxRedirects = 5;
+  68:         options.allowLoopbackForTest = allowLoopbackForTest;
+  69:         if (token != null) options.cancelled = token.flag;
+  70: 
+
+### readCapped：清单整段读入内存（2 MiB 上限） (HlsProxy.java:87-90)
+  87:             byte[] body = readCapped(response.body, HlsManifest.MAX_MANIFEST_BYTES);
+  88:             if (body == null) {
+  89:                 return ProxyDispatch.text(413, "manifest too large (limit " + HlsManifest.MAX_MANIFEST_BYTES + " bytes)");
+  90:             }
+
+### IOException → 502，finally 关闭 Response (HlsProxy.java:110-117)
+ 110:         } catch (IOException e) {
+ 111:             ProxyDispatch.log("PROXY hls failed url_len=" + target.length()
+ 112:                     + " err=" + e.getClass().getSimpleName()
+ 113:                     + " ms=" + (System.currentTimeMillis() - started));
+ 114:             return ProxyDispatch.text(502, "upstream error: " + e.getClass().getSimpleName());
+ 115:         } finally {
+ 116:             if (response != null) response.close();
+ 117:         }
+
+### totalBudgetMs 使用点（证明未被任何代码执行）
+HlsProxy.java:66: options.totalBudgetMs = TOTAL_BUDGET_MS;
+UpstreamTransport.java:50: /** 传输参数。媒体流不要设 {@code totalBudgetMs}，用 {@code readIdleTimeoutMs} 控制。 */
+UpstreamTransport.java:56: public long totalBudgetMs = 0L;
+UpstreamTransport.java:70: o.totalBudgetMs = totalBudgetMs;
+
+### cancelled 使用点
+HlsProxy.java:40: public static ProxyDispatch.Result handle(Map<String, String> params, ProxyDispatch.CancelToken token, ProxyRuntime runtime) {
+HlsProxy.java:69: if (token != null) options.cancelled = token.flag;
+ProxyDispatch.java:59: public static final class CancelToken {
+ProxyDispatch.java:66: public boolean isCancelled() {
+ProxyDispatch.java:132: public static Result handle(Map<String, String> params, CancelToken token) {
+ProxyDispatch.java:136: public static Result handle(Map<String, String> params, CancelToken token, ProxyRuntime runtime) {
+ProxyServer.java:193: ProxyDispatch.CancelToken token = new ProxyDispatch.CancelToken();
+ProxyServer.java:202: token.cancel();
+UpstreamTransport.java:62: public AtomicBoolean cancelled = new AtomicBoolean(false);
+UpstreamTransport.java:74: o.cancelled = cancelled;
+UpstreamTransport.java:135: if (o.cancelled.get()) throw new IOException("cancelled");
+UpstreamTransport.java:329: if (o.cancelled.get()) throw new IOException("cancelled");
+UpstreamTransport.java:445: if (options.cancelled.get()) throw new IOException("cancelled");
+UpstreamTransport.java:482: if (options.cancelled.get()) throw new IOException("cancelled");
+UpstreamTransport.java:491: if (options.cancelled.get()) throw new IOException("cancelled");

@@ -1,0 +1,1095 @@
+﻿Compiled from "DefaultHttpDataSource.java"
+public class androidx.media3.datasource.DefaultHttpDataSource extends androidx.media3.datasource.BaseDataSource implements androidx.media3.datasource.HttpDataSource {
+  public static final int DEFAULT_CONNECT_TIMEOUT_MILLIS = 8000;
+
+  public static final int DEFAULT_READ_TIMEOUT_MILLIS = 8000;
+
+  private static final java.lang.String TAG = "DefaultHttpDataSource";
+
+  private static final int MAX_REDIRECTS = 20;
+
+  private static final int HTTP_STATUS_TEMPORARY_REDIRECT = 307;
+
+  private static final int HTTP_STATUS_PERMANENT_REDIRECT = 308;
+
+  private final boolean allowCrossProtocolRedirects;
+
+  private final boolean crossProtocolRedirectsForceOriginal;
+
+  private final int connectTimeoutMillis;
+
+  private final int readTimeoutMillis;
+
+  private final java.lang.String userAgent;
+
+  private final androidx.media3.datasource.HttpDataSource$RequestProperties defaultRequestProperties;
+
+  private final androidx.media3.datasource.HttpDataSource$RequestProperties requestProperties;
+
+  private final com.google.common.base.Predicate<java.lang.String> contentTypePredicate;
+
+  private final boolean keepPostFor302Redirects;
+
+  private androidx.media3.datasource.DataSpec dataSpec;
+
+  private java.net.HttpURLConnection connection;
+
+  private java.io.InputStream inputStream;
+
+  private boolean transferStarted;
+
+  private int responseCode;
+
+  private long bytesToRead;
+
+  private long bytesRead;
+
+  private androidx.media3.datasource.DefaultHttpDataSource(java.lang.String, int, int, boolean, boolean, androidx.media3.datasource.HttpDataSource$RequestProperties, com.google.common.base.Predicate<java.lang.String>, boolean);
+    Code:
+       0: aload_0
+       1: iconst_1
+       2: invokespecial #7                  // Method androidx/media3/datasource/BaseDataSource."<init>":(Z)V
+       5: aload_0
+       6: aload_1
+       7: putfield      #12                 // Field userAgent:Ljava/lang/String;
+      10: aload_0
+      11: iload_2
+      12: putfield      #16                 // Field connectTimeoutMillis:I
+      15: aload_0
+      16: iload_3
+      17: putfield      #20                 // Field readTimeoutMillis:I
+      20: aload_0
+      21: iload         4
+      23: putfield      #23                 // Field allowCrossProtocolRedirects:Z
+      26: aload_0
+      27: iload         5
+      29: putfield      #27                 // Field crossProtocolRedirectsForceOriginal:Z
+      32: iload         4
+      34: ifeq          52
+      37: iload         5
+      39: ifeq          52
+      42: new           #30                 // class java/lang/IllegalArgumentException
+      45: dup
+      46: ldc           #32                 // String crossProtocolRedirectsForceOriginal should not be set if allowCrossProtocolRedirects is true
+      48: invokespecial #34                 // Method java/lang/IllegalArgumentException."<init>":(Ljava/lang/String;)V
+      51: athrow
+      52: aload_0
+      53: aload         6
+      55: putfield      #37                 // Field defaultRequestProperties:Landroidx/media3/datasource/HttpDataSource$RequestProperties;
+      58: aload_0
+      59: aload         7
+      61: putfield      #41                 // Field contentTypePredicate:Lcom/google/common/base/Predicate;
+      64: aload_0
+      65: new           #45                 // class androidx/media3/datasource/HttpDataSource$RequestProperties
+      68: dup
+      69: invokespecial #47                 // Method androidx/media3/datasource/HttpDataSource$RequestProperties."<init>":()V
+      72: putfield      #50                 // Field requestProperties:Landroidx/media3/datasource/HttpDataSource$RequestProperties;
+      75: aload_0
+      76: iload         8
+      78: putfield      #53                 // Field keepPostFor302Redirects:Z
+      81: return
+
+  public android.net.Uri getUri();
+    Code:
+       0: aload_0
+       1: getfield      #56                 // Field connection:Ljava/net/HttpURLConnection;
+       4: ifnull        21
+       7: aload_0
+       8: getfield      #56                 // Field connection:Ljava/net/HttpURLConnection;
+      11: invokevirtual #60                 // Method java/net/HttpURLConnection.getURL:()Ljava/net/URL;
+      14: invokevirtual #66                 // Method java/net/URL.toString:()Ljava/lang/String;
+      17: invokestatic  #72                 // Method android/net/Uri.parse:(Ljava/lang/String;)Landroid/net/Uri;
+      20: areturn
+      21: aload_0
+      22: getfield      #78                 // Field dataSpec:Landroidx/media3/datasource/DataSpec;
+      25: ifnull        36
+      28: aload_0
+      29: getfield      #78                 // Field dataSpec:Landroidx/media3/datasource/DataSpec;
+      32: getfield      #82                 // Field androidx/media3/datasource/DataSpec.uri:Landroid/net/Uri;
+      35: areturn
+      36: aconst_null
+      37: areturn
+
+  public int getResponseCode();
+    Code:
+       0: aload_0
+       1: getfield      #56                 // Field connection:Ljava/net/HttpURLConnection;
+       4: ifnull        14
+       7: aload_0
+       8: getfield      #88                 // Field responseCode:I
+      11: ifgt          18
+      14: iconst_m1
+      15: goto          22
+      18: aload_0
+      19: getfield      #88                 // Field responseCode:I
+      22: ireturn
+
+  public java.util.Map<java.lang.String, java.util.List<java.lang.String>> getResponseHeaders();
+    Code:
+       0: aload_0
+       1: getfield      #56                 // Field connection:Ljava/net/HttpURLConnection;
+       4: ifnonnull     11
+       7: invokestatic  #91                 // Method com/google/common/collect/ImmutableMap.of:()Lcom/google/common/collect/ImmutableMap;
+      10: areturn
+      11: new           #97                 // class androidx/media3/datasource/DefaultHttpDataSource$NullFilteringHeadersMap
+      14: dup
+      15: aload_0
+      16: getfield      #56                 // Field connection:Ljava/net/HttpURLConnection;
+      19: invokevirtual #99                 // Method java/net/HttpURLConnection.getHeaderFields:()Ljava/util/Map;
+      22: invokespecial #103                // Method androidx/media3/datasource/DefaultHttpDataSource$NullFilteringHeadersMap."<init>":(Ljava/util/Map;)V
+      25: areturn
+
+  public void setRequestProperty(java.lang.String, java.lang.String);
+    Code:
+       0: aload_1
+       1: invokestatic  #106                // Method com/google/common/base/Preconditions.checkNotNull:(Ljava/lang/Object;)Ljava/lang/Object;
+       4: pop
+       5: aload_2
+       6: invokestatic  #106                // Method com/google/common/base/Preconditions.checkNotNull:(Ljava/lang/Object;)Ljava/lang/Object;
+       9: pop
+      10: aload_0
+      11: getfield      #50                 // Field requestProperties:Landroidx/media3/datasource/HttpDataSource$RequestProperties;
+      14: aload_1
+      15: aload_2
+      16: invokevirtual #112                // Method androidx/media3/datasource/HttpDataSource$RequestProperties.set:(Ljava/lang/String;Ljava/lang/String;)V
+      19: return
+
+  public void clearRequestProperty(java.lang.String);
+    Code:
+       0: aload_1
+       1: invokestatic  #106                // Method com/google/common/base/Preconditions.checkNotNull:(Ljava/lang/Object;)Ljava/lang/Object;
+       4: pop
+       5: aload_0
+       6: getfield      #50                 // Field requestProperties:Landroidx/media3/datasource/HttpDataSource$RequestProperties;
+       9: aload_1
+      10: invokevirtual #116                // Method androidx/media3/datasource/HttpDataSource$RequestProperties.remove:(Ljava/lang/String;)V
+      13: return
+
+  public void clearAllRequestProperties();
+    Code:
+       0: aload_0
+       1: getfield      #50                 // Field requestProperties:Landroidx/media3/datasource/HttpDataSource$RequestProperties;
+       4: invokevirtual #119                // Method androidx/media3/datasource/HttpDataSource$RequestProperties.clear:()V
+       7: return
+
+  public long open(androidx.media3.datasource.DataSpec) throws androidx.media3.datasource.HttpDataSource$HttpDataSourceException;
+    Code:
+       0: aload_0
+       1: aload_1
+       2: putfield      #78                 // Field dataSpec:Landroidx/media3/datasource/DataSpec;
+       5: aload_0
+       6: lconst_0
+       7: putfield      #122                // Field bytesRead:J
+      10: aload_0
+      11: lconst_0
+      12: putfield      #126                // Field bytesToRead:J
+      15: aload_0
+      16: aload_1
+      17: invokevirtual #129                // Method transferInitializing:(Landroidx/media3/datasource/DataSpec;)V
+      20: invokestatic  #133                // Method getCurrentThreadId:()J
+      23: l2i
+      24: invokestatic  #137                // Method android/net/TrafficStats.setThreadStatsTag:(I)V
+      27: aload_0
+      28: aload_0
+      29: aload_1
+      30: invokespecial #143                // Method makeConnection:(Landroidx/media3/datasource/DataSpec;)Ljava/net/HttpURLConnection;
+      33: putfield      #56                 // Field connection:Ljava/net/HttpURLConnection;
+      36: aload_0
+      37: getfield      #56                 // Field connection:Ljava/net/HttpURLConnection;
+      40: astore_3
+      41: aload_0
+      42: aload_3
+      43: invokevirtual #147                // Method java/net/HttpURLConnection.getResponseCode:()I
+      46: putfield      #88                 // Field responseCode:I
+      49: aload_3
+      50: invokevirtual #151                // Method java/net/HttpURLConnection.getResponseMessage:()Ljava/lang/String;
+      53: astore_2
+      54: goto          71
+      57: astore        4
+      59: aload_0
+      60: invokespecial #156                // Method closeConnectionQuietly:()V
+      63: aload         4
+      65: aload_1
+      66: iconst_1
+      67: invokestatic  #161                // Method androidx/media3/datasource/HttpDataSource$HttpDataSourceException.createForIOException:(Ljava/io/IOException;Landroidx/media3/datasource/DataSpec;I)Landroidx/media3/datasource/HttpDataSource$HttpDataSourceException;
+      70: athrow
+      71: aload_0
+      72: getfield      #88                 // Field responseCode:I
+      75: sipush        200
+      78: if_icmplt     91
+      81: aload_0
+      82: getfield      #88                 // Field responseCode:I
+      85: sipush        299
+      88: if_icmple     242
+      91: aload_3
+      92: invokevirtual #99                 // Method java/net/HttpURLConnection.getHeaderFields:()Ljava/util/Map;
+      95: astore        4
+      97: aload_0
+      98: getfield      #88                 // Field responseCode:I
+     101: sipush        416
+     104: if_icmpne     158
+     107: aload_3
+     108: ldc           #167                // String Content-Range
+     110: invokevirtual #169                // Method java/net/HttpURLConnection.getHeaderField:(Ljava/lang/String;)Ljava/lang/String;
+     113: invokestatic  #173                // Method androidx/media3/datasource/HttpUtil.getDocumentSize:(Ljava/lang/String;)J
+     116: lstore        5
+     118: aload_1
+     119: getfield      #179                // Field androidx/media3/datasource/DataSpec.position:J
+     122: lload         5
+     124: lcmp
+     125: ifne          158
+     128: aload_0
+     129: iconst_1
+     130: putfield      #182                // Field transferStarted:Z
+     133: aload_0
+     134: aload_1
+     135: invokevirtual #185                // Method transferStarted:(Landroidx/media3/datasource/DataSpec;)V
+     138: aload_1
+     139: getfield      #187                // Field androidx/media3/datasource/DataSpec.length:J
+     142: ldc2_w        #192                // long -1l
+     145: lcmp
+     146: ifeq          156
+     149: aload_1
+     150: getfield      #187                // Field androidx/media3/datasource/DataSpec.length:J
+     153: goto          157
+     156: lconst_0
+     157: lreturn
+     158: aload_3
+     159: invokevirtual #194                // Method java/net/HttpURLConnection.getErrorStream:()Ljava/io/InputStream;
+     162: astore        5
+     164: aload         5
+     166: ifnull        177
+     169: aload         5
+     171: invokestatic  #198                // Method com/google/common/io/ByteStreams.toByteArray:(Ljava/io/InputStream;)[B
+     174: goto          180
+     177: getstatic     #204                // Field androidx/media3/common/util/Util.EMPTY_BYTE_ARRAY:[B
+     180: astore        6
+     182: goto          192
+     185: astore        7
+     187: getstatic     #204                // Field androidx/media3/common/util/Util.EMPTY_BYTE_ARRAY:[B
+     190: astore        6
+     192: aload_0
+     193: invokespecial #156                // Method closeConnectionQuietly:()V
+     196: aload_0
+     197: getfield      #88                 // Field responseCode:I
+     200: sipush        416
+     203: if_icmpne     219
+     206: new           #210                // class androidx/media3/datasource/DataSourceException
+     209: dup
+     210: sipush        2008
+     213: invokespecial #214                // Method androidx/media3/datasource/DataSourceException."<init>":(I)V
+     216: goto          220
+     219: aconst_null
+     220: astore        7
+     222: new           #216                // class androidx/media3/datasource/HttpDataSource$InvalidResponseCodeException
+     225: dup
+     226: aload_0
+     227: getfield      #88                 // Field responseCode:I
+     230: aload_2
+     231: aload         7
+     233: aload         4
+     235: aload_1
+     236: aload         6
+     238: invokespecial #218                // Method androidx/media3/datasource/HttpDataSource$InvalidResponseCodeException."<init>":(ILjava/lang/String;Ljava/io/IOException;Ljava/util/Map;Landroidx/media3/datasource/DataSpec;[B)V
+     241: athrow
+     242: aload_3
+     243: invokevirtual #221                // Method java/net/HttpURLConnection.getContentType:()Ljava/lang/String;
+     246: astore        4
+     248: aload_0
+     249: getfield      #41                 // Field contentTypePredicate:Lcom/google/common/base/Predicate;
+     252: ifnull        284
+     255: aload_0
+     256: getfield      #41                 // Field contentTypePredicate:Lcom/google/common/base/Predicate;
+     259: aload         4
+     261: invokeinterface #224,  2          // InterfaceMethod com/google/common/base/Predicate.apply:(Ljava/lang/Object;)Z
+     266: ifne          284
+     269: aload_0
+     270: invokespecial #156                // Method closeConnectionQuietly:()V
+     273: new           #230                // class androidx/media3/datasource/HttpDataSource$InvalidContentTypeException
+     276: dup
+     277: aload         4
+     279: aload_1
+     280: invokespecial #232                // Method androidx/media3/datasource/HttpDataSource$InvalidContentTypeException."<init>":(Ljava/lang/String;Landroidx/media3/datasource/DataSpec;)V
+     283: athrow
+     284: aload_0
+     285: getfield      #88                 // Field responseCode:I
+     288: sipush        200
+     291: if_icmpne     310
+     294: aload_1
+     295: getfield      #179                // Field androidx/media3/datasource/DataSpec.position:J
+     298: lconst_0
+     299: lcmp
+     300: ifeq          310
+     303: aload_1
+     304: getfield      #179                // Field androidx/media3/datasource/DataSpec.position:J
+     307: goto          311
+     310: lconst_0
+     311: lstore        5
+     313: aload_3
+     314: invokestatic  #235                // Method isCompressed:(Ljava/net/HttpURLConnection;)Z
+     317: istore        7
+     319: iload         7
+     321: ifne          390
+     324: aload_1
+     325: getfield      #187                // Field androidx/media3/datasource/DataSpec.length:J
+     328: ldc2_w        #192                // long -1l
+     331: lcmp
+     332: ifeq          346
+     335: aload_0
+     336: aload_1
+     337: getfield      #187                // Field androidx/media3/datasource/DataSpec.length:J
+     340: putfield      #126                // Field bytesToRead:J
+     343: goto          398
+     346: aload_3
+     347: ldc           #239                // String Content-Length
+     349: invokevirtual #169                // Method java/net/HttpURLConnection.getHeaderField:(Ljava/lang/String;)Ljava/lang/String;
+     352: aload_3
+     353: ldc           #167                // String Content-Range
+     355: invokevirtual #169                // Method java/net/HttpURLConnection.getHeaderField:(Ljava/lang/String;)Ljava/lang/String;
+     358: invokestatic  #241                // Method androidx/media3/datasource/HttpUtil.getContentLength:(Ljava/lang/String;Ljava/lang/String;)J
+     361: lstore        8
+     363: aload_0
+     364: lload         8
+     366: ldc2_w        #192                // long -1l
+     369: lcmp
+     370: ifeq          381
+     373: lload         8
+     375: lload         5
+     377: lsub
+     378: goto          384
+     381: ldc2_w        #192                // long -1l
+     384: putfield      #126                // Field bytesToRead:J
+     387: goto          398
+     390: aload_0
+     391: aload_1
+     392: getfield      #187                // Field androidx/media3/datasource/DataSpec.length:J
+     395: putfield      #126                // Field bytesToRead:J
+     398: aload_0
+     399: aload_3
+     400: invokevirtual #245                // Method java/net/HttpURLConnection.getInputStream:()Ljava/io/InputStream;
+     403: putfield      #248                // Field inputStream:Ljava/io/InputStream;
+     406: iload         7
+     408: ifeq          426
+     411: aload_0
+     412: new           #252                // class java/util/zip/GZIPInputStream
+     415: dup
+     416: aload_0
+     417: getfield      #248                // Field inputStream:Ljava/io/InputStream;
+     420: invokespecial #254                // Method java/util/zip/GZIPInputStream."<init>":(Ljava/io/InputStream;)V
+     423: putfield      #248                // Field inputStream:Ljava/io/InputStream;
+     426: goto          450
+     429: astore        8
+     431: aload_0
+     432: invokespecial #156                // Method closeConnectionQuietly:()V
+     435: new           #159                // class androidx/media3/datasource/HttpDataSource$HttpDataSourceException
+     438: dup
+     439: aload         8
+     441: aload_1
+     442: sipush        2000
+     445: iconst_1
+     446: invokespecial #257                // Method androidx/media3/datasource/HttpDataSource$HttpDataSourceException."<init>":(Ljava/io/IOException;Landroidx/media3/datasource/DataSpec;II)V
+     449: athrow
+     450: aload_0
+     451: iconst_1
+     452: putfield      #182                // Field transferStarted:Z
+     455: aload_0
+     456: aload_1
+     457: invokevirtual #185                // Method transferStarted:(Landroidx/media3/datasource/DataSpec;)V
+     460: aload_0
+     461: lload         5
+     463: aload_1
+     464: invokespecial #260                // Method skipFully:(JLandroidx/media3/datasource/DataSpec;)V
+     467: goto          505
+     470: astore        8
+     472: aload_0
+     473: invokespecial #156                // Method closeConnectionQuietly:()V
+     476: aload         8
+     478: instanceof    #159                // class androidx/media3/datasource/HttpDataSource$HttpDataSourceException
+     481: ifeq          490
+     484: aload         8
+     486: checkcast     #159                // class androidx/media3/datasource/HttpDataSource$HttpDataSourceException
+     489: athrow
+     490: new           #159                // class androidx/media3/datasource/HttpDataSource$HttpDataSourceException
+     493: dup
+     494: aload         8
+     496: aload_1
+     497: sipush        2000
+     500: iconst_1
+     501: invokespecial #257                // Method androidx/media3/datasource/HttpDataSource$HttpDataSourceException."<init>":(Ljava/io/IOException;Landroidx/media3/datasource/DataSpec;II)V
+     504: athrow
+     505: aload_0
+     506: getfield      #126                // Field bytesToRead:J
+     509: lreturn
+    Exception table:
+       from    to  target type
+          20    54    57   Class java/io/IOException
+         164   182   185   Class java/io/IOException
+         398   426   429   Class java/io/IOException
+         460   467   470   Class java/io/IOException
+
+  public int read(byte[], int, int) throws androidx.media3.datasource.HttpDataSource$HttpDataSourceException;
+    Code:
+       0: aload_0
+       1: aload_1
+       2: iload_2
+       3: iload_3
+       4: invokespecial #264                // Method readInternal:([BII)I
+       7: ireturn
+       8: astore        4
+      10: aload         4
+      12: aload_0
+      13: getfield      #78                 // Field dataSpec:Landroidx/media3/datasource/DataSpec;
+      16: invokestatic  #268                // Method androidx/media3/common/util/Util.castNonNull:(Ljava/lang/Object;)Ljava/lang/Object;
+      19: checkcast     #83                 // class androidx/media3/datasource/DataSpec
+      22: iconst_2
+      23: invokestatic  #161                // Method androidx/media3/datasource/HttpDataSource$HttpDataSourceException.createForIOException:(Ljava/io/IOException;Landroidx/media3/datasource/DataSpec;I)Landroidx/media3/datasource/HttpDataSource$HttpDataSourceException;
+      26: athrow
+    Exception table:
+       from    to  target type
+           0     7     8   Class java/io/IOException
+
+  public void close() throws androidx.media3.datasource.HttpDataSource$HttpDataSourceException;
+    Code:
+       0: aload_0
+       1: getfield      #248                // Field inputStream:Ljava/io/InputStream;
+       4: astore_1
+       5: aload_1
+       6: ifnull        40
+       9: aload_1
+      10: invokevirtual #271                // Method java/io/InputStream.close:()V
+      13: goto          40
+      16: astore_2
+      17: new           #159                // class androidx/media3/datasource/HttpDataSource$HttpDataSourceException
+      20: dup
+      21: aload_2
+      22: aload_0
+      23: getfield      #78                 // Field dataSpec:Landroidx/media3/datasource/DataSpec;
+      26: invokestatic  #268                // Method androidx/media3/common/util/Util.castNonNull:(Ljava/lang/Object;)Ljava/lang/Object;
+      29: checkcast     #83                 // class androidx/media3/datasource/DataSpec
+      32: sipush        2000
+      35: iconst_3
+      36: invokespecial #257                // Method androidx/media3/datasource/HttpDataSource$HttpDataSourceException."<init>":(Ljava/io/IOException;Landroidx/media3/datasource/DataSpec;II)V
+      39: athrow
+      40: aload_0
+      41: aconst_null
+      42: putfield      #248                // Field inputStream:Ljava/io/InputStream;
+      45: aload_0
+      46: invokespecial #156                // Method closeConnectionQuietly:()V
+      49: aload_0
+      50: getfield      #182                // Field transferStarted:Z
+      53: ifeq          65
+      56: aload_0
+      57: iconst_0
+      58: putfield      #182                // Field transferStarted:Z
+      61: aload_0
+      62: invokevirtual #276                // Method transferEnded:()V
+      65: aload_0
+      66: aconst_null
+      67: putfield      #56                 // Field connection:Ljava/net/HttpURLConnection;
+      70: aload_0
+      71: aconst_null
+      72: putfield      #78                 // Field dataSpec:Landroidx/media3/datasource/DataSpec;
+      75: invokestatic  #279                // Method android/net/TrafficStats.clearThreadStatsTag:()V
+      78: goto          122
+      81: astore_3
+      82: aload_0
+      83: aconst_null
+      84: putfield      #248                // Field inputStream:Ljava/io/InputStream;
+      87: aload_0
+      88: invokespecial #156                // Method closeConnectionQuietly:()V
+      91: aload_0
+      92: getfield      #182                // Field transferStarted:Z
+      95: ifeq          107
+      98: aload_0
+      99: iconst_0
+     100: putfield      #182                // Field transferStarted:Z
+     103: aload_0
+     104: invokevirtual #276                // Method transferEnded:()V
+     107: aload_0
+     108: aconst_null
+     109: putfield      #56                 // Field connection:Ljava/net/HttpURLConnection;
+     112: aload_0
+     113: aconst_null
+     114: putfield      #78                 // Field dataSpec:Landroidx/media3/datasource/DataSpec;
+     117: invokestatic  #279                // Method android/net/TrafficStats.clearThreadStatsTag:()V
+     120: aload_3
+     121: athrow
+     122: return
+    Exception table:
+       from    to  target type
+           9    13    16   Class java/io/IOException
+           0    40    81   any
+
+  private java.net.HttpURLConnection makeConnection(androidx.media3.datasource.DataSpec) throws java.io.IOException;
+    Code:
+       0: new           #67                 // class java/net/URL
+       3: dup
+       4: aload_1
+       5: getfield      #82                 // Field androidx/media3/datasource/DataSpec.uri:Landroid/net/Uri;
+       8: invokevirtual #282                // Method android/net/Uri.toString:()Ljava/lang/String;
+      11: invokespecial #283                // Method java/net/URL."<init>":(Ljava/lang/String;)V
+      14: astore_2
+      15: aload_1
+      16: getfield      #284                // Field androidx/media3/datasource/DataSpec.httpMethod:I
+      19: istore_3
+      20: aload_1
+      21: getfield      #287                // Field androidx/media3/datasource/DataSpec.httpBody:[B
+      24: astore        4
+      26: aload_1
+      27: getfield      #179                // Field androidx/media3/datasource/DataSpec.position:J
+      30: lstore        5
+      32: aload_1
+      33: getfield      #187                // Field androidx/media3/datasource/DataSpec.length:J
+      36: lstore        7
+      38: aload_1
+      39: iconst_1
+      40: invokevirtual #290                // Method androidx/media3/datasource/DataSpec.isFlagSet:(I)Z
+      43: istore        9
+      45: aload_0
+      46: getfield      #23                 // Field allowCrossProtocolRedirects:Z
+      49: ifne          86
+      52: aload_0
+      53: getfield      #27                 // Field crossProtocolRedirectsForceOriginal:Z
+      56: ifne          86
+      59: aload_0
+      60: getfield      #53                 // Field keepPostFor302Redirects:Z
+      63: ifne          86
+      66: aload_0
+      67: aload_2
+      68: iload_3
+      69: aload         4
+      71: lload         5
+      73: lload         7
+      75: iload         9
+      77: iconst_1
+      78: aload_1
+      79: getfield      #294                // Field androidx/media3/datasource/DataSpec.httpRequestHeaders:Ljava/util/Map;
+      82: invokespecial #298                // Method makeConnection:(Ljava/net/URL;I[BJJZZLjava/util/Map;)Ljava/net/HttpURLConnection;
+      85: areturn
+      86: iconst_0
+      87: istore        10
+      89: iload         10
+      91: iinc          10, 1
+      94: bipush        20
+      96: if_icmpgt     304
+      99: aload_0
+     100: aload_2
+     101: iload_3
+     102: aload         4
+     104: lload         5
+     106: lload         7
+     108: iload         9
+     110: iconst_0
+     111: aload_1
+     112: getfield      #294                // Field androidx/media3/datasource/DataSpec.httpRequestHeaders:Ljava/util/Map;
+     115: invokespecial #298                // Method makeConnection:(Ljava/net/URL;I[BJJZZLjava/util/Map;)Ljava/net/HttpURLConnection;
+     118: astore        11
+     120: aload         11
+     122: invokevirtual #147                // Method java/net/HttpURLConnection.getResponseCode:()I
+     125: istore        12
+     127: aload         11
+     129: ldc_w         #301                // String Location
+     132: invokevirtual #169                // Method java/net/HttpURLConnection.getHeaderField:(Ljava/lang/String;)Ljava/lang/String;
+     135: astore        13
+     137: iload_3
+     138: iconst_1
+     139: if_icmpeq     147
+     142: iload_3
+     143: iconst_3
+     144: if_icmpne     212
+     147: iload         12
+     149: sipush        300
+     152: if_icmpeq     195
+     155: iload         12
+     157: sipush        301
+     160: if_icmpeq     195
+     163: iload         12
+     165: sipush        302
+     168: if_icmpeq     195
+     171: iload         12
+     173: sipush        303
+     176: if_icmpeq     195
+     179: iload         12
+     181: sipush        307
+     184: if_icmpeq     195
+     187: iload         12
+     189: sipush        308
+     192: if_icmpne     212
+     195: aload         11
+     197: invokevirtual #303                // Method java/net/HttpURLConnection.disconnect:()V
+     200: aload_0
+     201: aload_2
+     202: aload         13
+     204: aload_1
+     205: invokespecial #306                // Method handleRedirect:(Ljava/net/URL;Ljava/lang/String;Landroidx/media3/datasource/DataSpec;)Ljava/net/URL;
+     208: astore_2
+     209: goto          301
+     212: iload_3
+     213: iconst_2
+     214: if_icmpne     298
+     217: iload         12
+     219: sipush        300
+     222: if_icmpeq     249
+     225: iload         12
+     227: sipush        301
+     230: if_icmpeq     249
+     233: iload         12
+     235: sipush        302
+     238: if_icmpeq     249
+     241: iload         12
+     243: sipush        303
+     246: if_icmpne     298
+     249: aload         11
+     251: invokevirtual #303                // Method java/net/HttpURLConnection.disconnect:()V
+     254: aload_0
+     255: getfield      #53                 // Field keepPostFor302Redirects:Z
+     258: ifeq          273
+     261: iload         12
+     263: sipush        302
+     266: if_icmpne     273
+     269: iconst_1
+     270: goto          274
+     273: iconst_0
+     274: istore        14
+     276: iload         14
+     278: ifne          286
+     281: iconst_1
+     282: istore_3
+     283: aconst_null
+     284: astore        4
+     286: aload_0
+     287: aload_2
+     288: aload         13
+     290: aload_1
+     291: invokespecial #306                // Method handleRedirect:(Ljava/net/URL;Ljava/lang/String;Landroidx/media3/datasource/DataSpec;)Ljava/net/URL;
+     294: astore_2
+     295: goto          301
+     298: aload         11
+     300: areturn
+     301: goto          89
+     304: new           #159                // class androidx/media3/datasource/HttpDataSource$HttpDataSourceException
+     307: dup
+     308: new           #310                // class java/net/NoRouteToHostException
+     311: dup
+     312: new           #312                // class java/lang/StringBuilder
+     315: dup
+     316: invokespecial #314                // Method java/lang/StringBuilder."<init>":()V
+     319: ldc_w         #315                // String Too many redirects:
+     322: invokevirtual #317                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     325: iload         10
+     327: invokevirtual #321                // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     330: invokevirtual #324                // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     333: invokespecial #325                // Method java/net/NoRouteToHostException."<init>":(Ljava/lang/String;)V
+     336: aload_1
+     337: sipush        2001
+     340: iconst_1
+     341: invokespecial #257                // Method androidx/media3/datasource/HttpDataSource$HttpDataSourceException."<init>":(Ljava/io/IOException;Landroidx/media3/datasource/DataSpec;II)V
+     344: athrow
+
+  private java.net.HttpURLConnection makeConnection(java.net.URL, int, byte[], long, long, boolean, boolean, java.util.Map<java.lang.String, java.lang.String>) throws java.io.IOException;
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokevirtual #326                // Method openConnection:(Ljava/net/URL;)Ljava/net/HttpURLConnection;
+       5: astore        11
+       7: aload         11
+       9: aload_0
+      10: getfield      #16                 // Field connectTimeoutMillis:I
+      13: invokevirtual #330                // Method java/net/HttpURLConnection.setConnectTimeout:(I)V
+      16: aload         11
+      18: aload_0
+      19: getfield      #20                 // Field readTimeoutMillis:I
+      22: invokevirtual #333                // Method java/net/HttpURLConnection.setReadTimeout:(I)V
+      25: new           #336                // class java/util/HashMap
+      28: dup
+      29: invokespecial #338                // Method java/util/HashMap."<init>":()V
+      32: astore        12
+      34: aload_0
+      35: getfield      #37                 // Field defaultRequestProperties:Landroidx/media3/datasource/HttpDataSource$RequestProperties;
+      38: ifnull        55
+      41: aload         12
+      43: aload_0
+      44: getfield      #37                 // Field defaultRequestProperties:Landroidx/media3/datasource/HttpDataSource$RequestProperties;
+      47: invokevirtual #339                // Method androidx/media3/datasource/HttpDataSource$RequestProperties.getSnapshot:()Ljava/util/Map;
+      50: invokeinterface #342,  2          // InterfaceMethod java/util/Map.putAll:(Ljava/util/Map;)V
+      55: aload         12
+      57: aload_0
+      58: getfield      #50                 // Field requestProperties:Landroidx/media3/datasource/HttpDataSource$RequestProperties;
+      61: invokevirtual #339                // Method androidx/media3/datasource/HttpDataSource$RequestProperties.getSnapshot:()Ljava/util/Map;
+      64: invokeinterface #342,  2          // InterfaceMethod java/util/Map.putAll:(Ljava/util/Map;)V
+      69: aload         12
+      71: aload         10
+      73: invokeinterface #342,  2          // InterfaceMethod java/util/Map.putAll:(Ljava/util/Map;)V
+      78: aload         12
+      80: invokeinterface #347,  1          // InterfaceMethod java/util/Map.entrySet:()Ljava/util/Set;
+      85: invokeinterface #351,  1          // InterfaceMethod java/util/Set.iterator:()Ljava/util/Iterator;
+      90: astore        13
+      92: aload         13
+      94: invokeinterface #357,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+      99: ifeq          142
+     102: aload         13
+     104: invokeinterface #363,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     109: checkcast     #367                // class java/util/Map$Entry
+     112: astore        14
+     114: aload         11
+     116: aload         14
+     118: invokeinterface #369,  1          // InterfaceMethod java/util/Map$Entry.getKey:()Ljava/lang/Object;
+     123: checkcast     #372                // class java/lang/String
+     126: aload         14
+     128: invokeinterface #374,  1          // InterfaceMethod java/util/Map$Entry.getValue:()Ljava/lang/Object;
+     133: checkcast     #372                // class java/lang/String
+     136: invokevirtual #377                // Method java/net/HttpURLConnection.setRequestProperty:(Ljava/lang/String;Ljava/lang/String;)V
+     139: goto          92
+     142: lload         4
+     144: lload         6
+     146: invokestatic  #380                // Method androidx/media3/datasource/HttpUtil.buildRangeRequestHeader:(JJ)Ljava/lang/String;
+     149: astore        13
+     151: aload         13
+     153: ifnull        166
+     156: aload         11
+     158: ldc_w         #384                // String Range
+     161: aload         13
+     163: invokevirtual #377                // Method java/net/HttpURLConnection.setRequestProperty:(Ljava/lang/String;Ljava/lang/String;)V
+     166: aload_0
+     167: getfield      #12                 // Field userAgent:Ljava/lang/String;
+     170: ifnull        185
+     173: aload         11
+     175: ldc_w         #386                // String User-Agent
+     178: aload_0
+     179: getfield      #12                 // Field userAgent:Ljava/lang/String;
+     182: invokevirtual #377                // Method java/net/HttpURLConnection.setRequestProperty:(Ljava/lang/String;Ljava/lang/String;)V
+     185: aload         11
+     187: ldc_w         #388                // String Accept-Encoding
+     190: iload         8
+     192: ifeq          201
+     195: ldc_w         #390                // String gzip
+     198: goto          204
+     201: ldc_w         #392                // String identity
+     204: invokevirtual #377                // Method java/net/HttpURLConnection.setRequestProperty:(Ljava/lang/String;Ljava/lang/String;)V
+     207: aload         11
+     209: iload         9
+     211: invokevirtual #394                // Method java/net/HttpURLConnection.setInstanceFollowRedirects:(Z)V
+     214: aload         11
+     216: aload_3
+     217: ifnull        224
+     220: iconst_1
+     221: goto          225
+     224: iconst_0
+     225: invokevirtual #397                // Method java/net/HttpURLConnection.setDoOutput:(Z)V
+     228: aload         11
+     230: iload_2
+     231: invokestatic  #400                // Method androidx/media3/datasource/DataSpec.getStringForHttpMethod:(I)Ljava/lang/String;
+     234: invokevirtual #404                // Method java/net/HttpURLConnection.setRequestMethod:(Ljava/lang/String;)V
+     237: aload_3
+     238: ifnull        274
+     241: aload         11
+     243: aload_3
+     244: arraylength
+     245: invokevirtual #407                // Method java/net/HttpURLConnection.setFixedLengthStreamingMode:(I)V
+     248: aload         11
+     250: invokevirtual #410                // Method java/net/HttpURLConnection.connect:()V
+     253: aload         11
+     255: invokevirtual #413                // Method java/net/HttpURLConnection.getOutputStream:()Ljava/io/OutputStream;
+     258: astore        14
+     260: aload         14
+     262: aload_3
+     263: invokevirtual #417                // Method java/io/OutputStream.write:([B)V
+     266: aload         14
+     268: invokevirtual #423                // Method java/io/OutputStream.close:()V
+     271: goto          279
+     274: aload         11
+     276: invokevirtual #410                // Method java/net/HttpURLConnection.connect:()V
+     279: aload         11
+     281: areturn
+
+  java.net.HttpURLConnection openConnection(java.net.URL) throws java.io.IOException;
+    Code:
+       0: aload_1
+       1: invokevirtual #424                // Method java/net/URL.openConnection:()Ljava/net/URLConnection;
+       4: checkcast     #61                 // class java/net/HttpURLConnection
+       7: areturn
+
+  private java.net.URL handleRedirect(java.net.URL, java.lang.String, androidx.media3.datasource.DataSpec) throws androidx.media3.datasource.HttpDataSource$HttpDataSourceException;
+    Code:
+       0: aload_2
+       1: ifnonnull     20
+       4: new           #159                // class androidx/media3/datasource/HttpDataSource$HttpDataSourceException
+       7: dup
+       8: ldc_w         #427                // String Null location redirect
+      11: aload_3
+      12: sipush        2001
+      15: iconst_1
+      16: invokespecial #429                // Method androidx/media3/datasource/HttpDataSource$HttpDataSourceException."<init>":(Ljava/lang/String;Landroidx/media3/datasource/DataSpec;II)V
+      19: athrow
+      20: new           #67                 // class java/net/URL
+      23: dup
+      24: aload_1
+      25: aload_2
+      26: invokespecial #432                // Method java/net/URL."<init>":(Ljava/net/URL;Ljava/lang/String;)V
+      29: astore        4
+      31: goto          51
+      34: astore        5
+      36: new           #159                // class androidx/media3/datasource/HttpDataSource$HttpDataSourceException
+      39: dup
+      40: aload         5
+      42: aload_3
+      43: sipush        2001
+      46: iconst_1
+      47: invokespecial #257                // Method androidx/media3/datasource/HttpDataSource$HttpDataSourceException."<init>":(Ljava/io/IOException;Landroidx/media3/datasource/DataSpec;II)V
+      50: athrow
+      51: aload         4
+      53: invokevirtual #437                // Method java/net/URL.getProtocol:()Ljava/lang/String;
+      56: astore        5
+      58: ldc_w         #440                // String https
+      61: aload         5
+      63: invokevirtual #442                // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+      66: ifne          114
+      69: ldc_w         #445                // String http
+      72: aload         5
+      74: invokevirtual #442                // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+      77: ifne          114
+      80: new           #159                // class androidx/media3/datasource/HttpDataSource$HttpDataSourceException
+      83: dup
+      84: new           #312                // class java/lang/StringBuilder
+      87: dup
+      88: invokespecial #314                // Method java/lang/StringBuilder."<init>":()V
+      91: ldc_w         #447                // String Unsupported protocol redirect:
+      94: invokevirtual #317                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+      97: aload         5
+      99: invokevirtual #317                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     102: invokevirtual #324                // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     105: aload_3
+     106: sipush        2001
+     109: iconst_1
+     110: invokespecial #429                // Method androidx/media3/datasource/HttpDataSource$HttpDataSourceException."<init>":(Ljava/lang/String;Landroidx/media3/datasource/DataSpec;II)V
+     113: athrow
+     114: aload_0
+     115: getfield      #23                 // Field allowCrossProtocolRedirects:Z
+     118: ifne          236
+     121: aload         5
+     123: aload_1
+     124: invokevirtual #437                // Method java/net/URL.getProtocol:()Ljava/lang/String;
+     127: invokevirtual #442                // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+     130: ifne          236
+     133: aload_0
+     134: getfield      #27                 // Field crossProtocolRedirectsForceOriginal:Z
+     137: ifne          193
+     140: new           #159                // class androidx/media3/datasource/HttpDataSource$HttpDataSourceException
+     143: dup
+     144: new           #312                // class java/lang/StringBuilder
+     147: dup
+     148: invokespecial #314                // Method java/lang/StringBuilder."<init>":()V
+     151: ldc_w         #449                // String Disallowed cross-protocol redirect (
+     154: invokevirtual #317                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     157: aload_1
+     158: invokevirtual #437                // Method java/net/URL.getProtocol:()Ljava/lang/String;
+     161: invokevirtual #317                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     164: ldc_w         #451                // String  to
+     167: invokevirtual #317                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     170: aload         5
+     172: invokevirtual #317                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     175: ldc_w         #453                // String )
+     178: invokevirtual #317                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     181: invokevirtual #324                // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     184: aload_3
+     185: sipush        2001
+     188: iconst_1
+     189: invokespecial #429                // Method androidx/media3/datasource/HttpDataSource$HttpDataSourceException."<init>":(Ljava/lang/String;Landroidx/media3/datasource/DataSpec;II)V
+     192: athrow
+     193: new           #67                 // class java/net/URL
+     196: dup
+     197: aload         4
+     199: invokevirtual #66                 // Method java/net/URL.toString:()Ljava/lang/String;
+     202: aload         5
+     204: aload_1
+     205: invokevirtual #437                // Method java/net/URL.getProtocol:()Ljava/lang/String;
+     208: invokevirtual #455                // Method java/lang/String.replaceFirst:(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+     211: invokespecial #283                // Method java/net/URL."<init>":(Ljava/lang/String;)V
+     214: astore        4
+     216: goto          236
+     219: astore        6
+     221: new           #159                // class androidx/media3/datasource/HttpDataSource$HttpDataSourceException
+     224: dup
+     225: aload         6
+     227: aload_3
+     228: sipush        2001
+     231: iconst_1
+     232: invokespecial #257                // Method androidx/media3/datasource/HttpDataSource$HttpDataSourceException."<init>":(Ljava/io/IOException;Landroidx/media3/datasource/DataSpec;II)V
+     235: athrow
+     236: aload         4
+     238: areturn
+    Exception table:
+       from    to  target type
+          20    31    34   Class java/net/MalformedURLException
+         193   216   219   Class java/net/MalformedURLException
+
+  private void skipFully(long, androidx.media3.datasource.DataSpec) throws java.io.IOException;
+    Code:
+       0: lload_1
+       1: lconst_0
+       2: lcmp
+       3: ifne          7
+       6: return
+       7: sipush        4096
+      10: newarray       byte
+      12: astore        4
+      14: lload_1
+      15: lconst_0
+      16: lcmp
+      17: ifle          114
+      20: lload_1
+      21: aload         4
+      23: arraylength
+      24: i2l
+      25: invokestatic  #459                // Method java/lang/Math.min:(JJ)J
+      28: l2i
+      29: istore        5
+      31: aload_0
+      32: getfield      #248                // Field inputStream:Ljava/io/InputStream;
+      35: invokestatic  #268                // Method androidx/media3/common/util/Util.castNonNull:(Ljava/lang/Object;)Ljava/lang/Object;
+      38: checkcast     #272                // class java/io/InputStream
+      41: aload         4
+      43: iconst_0
+      44: iload         5
+      46: invokevirtual #465                // Method java/io/InputStream.read:([BII)I
+      49: istore        6
+      51: invokestatic  #468                // Method java/lang/Thread.currentThread:()Ljava/lang/Thread;
+      54: invokevirtual #474                // Method java/lang/Thread.isInterrupted:()Z
+      57: ifeq          80
+      60: new           #159                // class androidx/media3/datasource/HttpDataSource$HttpDataSourceException
+      63: dup
+      64: new           #477                // class java/io/InterruptedIOException
+      67: dup
+      68: invokespecial #479                // Method java/io/InterruptedIOException."<init>":()V
+      71: aload_3
+      72: sipush        2000
+      75: iconst_1
+      76: invokespecial #257                // Method androidx/media3/datasource/HttpDataSource$HttpDataSourceException."<init>":(Ljava/io/IOException;Landroidx/media3/datasource/DataSpec;II)V
+      79: athrow
+      80: iload         6
+      82: iconst_m1
+      83: if_icmpne     99
+      86: new           #159                // class androidx/media3/datasource/HttpDataSource$HttpDataSourceException
+      89: dup
+      90: aload_3
+      91: sipush        2008
+      94: iconst_1
+      95: invokespecial #480                // Method androidx/media3/datasource/HttpDataSource$HttpDataSourceException."<init>":(Landroidx/media3/datasource/DataSpec;II)V
+      98: athrow
+      99: lload_1
+     100: iload         6
+     102: i2l
+     103: lsub
+     104: lstore_1
+     105: aload_0
+     106: iload         6
+     108: invokevirtual #483                // Method bytesTransferred:(I)V
+     111: goto          14
+     114: return
+
+  private int readInternal(byte[], int, int) throws java.io.IOException;
+    Code:
+       0: iload_3
+       1: ifne          6
+       4: iconst_0
+       5: ireturn
+       6: aload_0
+       7: getfield      #126                // Field bytesToRead:J
+      10: ldc2_w        #192                // long -1l
+      13: lcmp
+      14: ifeq          46
+      17: aload_0
+      18: getfield      #126                // Field bytesToRead:J
+      21: aload_0
+      22: getfield      #122                // Field bytesRead:J
+      25: lsub
+      26: lstore        4
+      28: lload         4
+      30: lconst_0
+      31: lcmp
+      32: ifne          37
+      35: iconst_m1
+      36: ireturn
+      37: iload_3
+      38: i2l
+      39: lload         4
+      41: invokestatic  #459                // Method java/lang/Math.min:(JJ)J
+      44: l2i
+      45: istore_3
+      46: aload_0
+      47: getfield      #248                // Field inputStream:Ljava/io/InputStream;
+      50: invokestatic  #268                // Method androidx/media3/common/util/Util.castNonNull:(Ljava/lang/Object;)Ljava/lang/Object;
+      53: checkcast     #272                // class java/io/InputStream
+      56: aload_1
+      57: iload_2
+      58: iload_3
+      59: invokevirtual #465                // Method java/io/InputStream.read:([BII)I
+      62: istore        4
+      64: iload         4
+      66: iconst_m1
+      67: if_icmpne     72
+      70: iconst_m1
+      71: ireturn
+      72: aload_0
+      73: dup
+      74: getfield      #122                // Field bytesRead:J
+      77: iload         4
+      79: i2l
+      80: ladd
+      81: putfield      #122                // Field bytesRead:J
+      84: aload_0
+      85: iload         4
+      87: invokevirtual #483                // Method bytesTransferred:(I)V
+      90: iload         4
+      92: ireturn
+
+  private void closeConnectionQuietly();
+    Code:
+       0: aload_0
+       1: getfield      #56                 // Field connection:Ljava/net/HttpURLConnection;
+       4: ifnull        28
+       7: aload_0
+       8: getfield      #56                 // Field connection:Ljava/net/HttpURLConnection;
+      11: invokevirtual #303                // Method java/net/HttpURLConnection.disconnect:()V
+      14: goto          28
+      17: astore_1
+      18: ldc_w         #488                // String DefaultHttpDataSource
+      21: ldc_w         #490                // String Unexpected error while disconnecting
+      24: aload_1
+      25: invokestatic  #492                // Method androidx/media3/common/util/Log.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+      28: return
+    Exception table:
+       from    to  target type
+           7    14    17   Class java/lang/Exception
+
+  private static boolean isCompressed(java.net.HttpURLConnection);
+    Code:
+       0: aload_0
+       1: ldc_w         #498                // String Content-Encoding
+       4: invokevirtual #169                // Method java/net/HttpURLConnection.getHeaderField:(Ljava/lang/String;)Ljava/lang/String;
+       7: astore_1
+       8: ldc_w         #390                // String gzip
+      11: aload_1
+      12: invokevirtual #500                // Method java/lang/String.equalsIgnoreCase:(Ljava/lang/String;)Z
+      15: ireturn
+
+  private static long getCurrentThreadId();
+    Code:
+       0: invokestatic  #468                // Method java/lang/Thread.currentThread:()Ljava/lang/Thread;
+       3: invokevirtual #504                // Method java/lang/Thread.getId:()J
+       6: lreturn
+
+  androidx.media3.datasource.DefaultHttpDataSource(java.lang.String, int, int, boolean, boolean, androidx.media3.datasource.HttpDataSource$RequestProperties, com.google.common.base.Predicate, boolean, androidx.media3.datasource.DefaultHttpDataSource$1);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: iload_2
+       3: iload_3
+       4: iload         4
+       6: iload         5
+       8: aload         6
+      10: aload         7
+      12: iload         8
+      14: invokespecial #1                  // Method "<init>":(Ljava/lang/String;IIZZLandroidx/media3/datasource/HttpDataSource$RequestProperties;Lcom/google/common/base/Predicate;Z)V
+      17: return
+}

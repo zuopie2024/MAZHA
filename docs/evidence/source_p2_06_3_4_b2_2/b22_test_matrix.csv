@@ -1,0 +1,23 @@
+id,case,input,upstream_behavior,downstream_status,downstream_headers,downstream_body,release_criteria
+T01,小型 TS,do=segment&url=<local server 120KB ts>,200 + Content-Length + video/mp2t,200,"Content-Type: video/mp2t; Content-Length 精确",与上游字节逐一相同,读完后 worker 线程立即归还；上游连接关闭计入 stat
+T02,大型 TS（背压）,60MB ts，下游读速限 200KB/s,200 + Content-Length,200,同上,完整 60MB 且内存峰值 < 2MB,进程内存增量 < 8MB；无 OOM
+T03,fMP4 初始化段（独立 URI）,EXT-X-MAP 指向 init.mp4（同 host）,206 或 200,同上游,Content-Type 透出,字节一致,初始化段请求次数=1（不被重试放大）
+T04,fMP4 普通媒体段,m4s + 上游 chunked,200 + Transfer-Encoding: chunked,200,Transfer-Encoding: chunked（不外推长度）,字节一致,下游不出现 Content-Length
+T05,Range 206,Range: bytes=0-1023,206 + Content-Range: bytes 0-1023/…,206,"206 + Content-Range + Content-Length: 1024",前 1024 字节,与上游 206 头逐项一致
+T06,Range 416,Range: bytes=99999999-,416 + Content-Range: bytes */size,416,Content-Range 透传,空体或上游体,不转成 200
+T07,上游忽略 Range,Range 请求但上游回 200 全长,200,200,Content-Length 为全长,全长（不是切片）,"不伪造 206；日志标注 range_ignored=true"
+T08,AES-128 Key,do=segment&kind=key&url=…,200 + 16 字节,200,application/octet-stream + Content-Length: 16,16 字节,日志中不出现密钥内容；响应 >4KiB 直接 413
+T09,跨 Host,master 在 A，分片在 B,200,200,Content-Type 透出,字节一致,日志记录 host_match=false 且上游解析到的 IP 是 B 的公网地址
+T10,重定向,上游 302 → 公网 C,302 后代理跟随后 200,200,最终 Content-Type,字节一致,"逐跳重新校验；访问日志只记最终 host"
+T11,DNS 解析异常,host 不存在,UnknownHostException,502,text/plain,错误说明,"不重试、不阻塞 > connectTimeout"
+T12,私网地址拒绝,url=http://10.0.0.5/a.ts,不应发起连接,403,text/plain + 原因,无,UpstreamBlockedException 从 ProxySecurity 抛出且被映射为 403
+T13,TLS 证书异常,自签证书 host,握手失败,502,text/plain,无,"不降级、不忽略证书；异常类型在日志里可见"
+T14,上游慢响应（头部慢）,上游 12s 后才回头,headerTimeout 10s,504 或 502,text/plain,无,在 10s 附近终止且 socket 关闭
+T15,上游中途断开,发 50% 后 RST,EOF/IOException,200 已写头 → 断连,不可补,截断,日志 `truncated after N bytes`；worker 释放
+T16,下游主动取消,客户端在 30% 时关闭,上游 cancel,无（连接已断）,无,无,≤1s 内上游 socket 关闭；无异常栈刷屏
+T17,多请求并发,6 个分片同时请求,各自 200,全部 200,各自 Content-Type,各自一致,不再出现 503 server busy（并发上限 ≥ 8）
+T18,连续切集,快速 3 次重建播放器（每轮 4 请求）,全部结束后无残留,200,/,/,结束后 5s 内 worker/socket 全部回收,活跃连接数回到基线
+T19,代理停止,传输中 stop(),上游 cancel,连接断开,无,无,stop() ≤ 800ms 返回且无 NPE
+T20,资源关闭与 Socket 回收,100 次连续请求,全部 200,200,/,字节一致,`ss -tnp` 无 ESTABLISHED 残留；线程数稳定
+T21,客户端静默 5s（B0 缺陷回归）,客户端保持连接但 10s 不发数据,上游仍在传,200,/,完整,不得被 watcher 误 cancel（当前 B0 会）
+T22,清单请求与分片并发,同时 1 个 m3u8 + 4 个 segment,200 各自,全部 200,/,/,清单不被分片挤到 503

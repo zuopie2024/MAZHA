@@ -1,0 +1,25 @@
+item,direction,rule,reason
+GET,下游→上游,唯一允许方法（HEAD 仅用于能力探测，独立实现）,媒体面只需 GET；HEAD 语义在分片场景无收益
+Range,下游→上游,原样透传（`bytes=a-b` / `bytes=a-`）；解析失败→400 并说明,206 语义依赖精确范围；解析失败不能猜测
+If-Range,下游→上游,原样透传（值不改写；ETag/日期都不解析）,条件请求由上游决定 206 还是 200
+Accept-Encoding,下游→上游,强制 `identity`（当存在 Range 时）；无 Range 时也不主张 gzip,压缩会破坏 Content-Length 与字节区间
+User-Agent/Referer/Cookie/Origin,下游→上游,来自清单上下文 `h` 参数，经 ProxySecurity.headerAllowed 过滤；跨 Host 默认沿用（因为 HLS 常见同源），但与清单不同 Host 时先在日志标注 host_match=false,跨 host 的 header 泄漏必须有痕迹，便于排查
+Host/Connection/Content-Length/Transfer-Encoding,下游→上游,拒绝透传；Connection 固定 close,hop-by-hop 与帧长由代理决定
+200,上游→下游,透传 200 + 上游 Content-Type；Content-Length 已知则透传，未知则用 chunked 或 close-delimited,不得把 chunked 改写成固定长度
+206,上游→下游,透传 206 + Content-Range + 上游 Content-Type + Content-Length,不得把 206 折叠成 200
+416,上游→下游,透传 416 + 上游 Content-Range,不得改成 200 空体
+304,上游→下游,不回给播放器（分片无缓存语义），当作 502 处理并记日志,播放器不会发 If-None-Match
+3xx,上游→下游,不转发重定向；由代理按 maxRedirects=5 逐跳重校验后返回最终响应,否则会把校验过的连接换成未校验跳
+4xx/5xx,上游→下游,状态码透传，响应体截断到 16 KiB 并标注 `upstream-error`，Content-Type 保留,Media3 需要状态码定位问题；不把错误页当媒体
+204/304 空体,上游→下游,空体 + 无 Content-Length（或 0）,避免播放器把空体当分片
+Content-Type,上游→下游,透传；缺失时按资源类型兜底（TS=video/mp2t，key=application/octet-stream，m4s=video/iso.segment）,播放器与调试都依赖它
+Content-Range,上游→下游,透传且不改写,范围语义必须与上游一致
+Content-Length,上游→下游,仅当上游给出且未做任何转码时透传；chunked 上游一律用 chunked 下发,绝不用估算值
+Transfer-Encoding,上游→下游,上游 chunked → 下游 chunked（`Transfer-Encoding: chunked`），不做长度化,分片大小不可预知
+Content-Encoding,上游→下游,不透传 gzip；上游若强制 gzip，代理解压后按 identity 下发并去掉该头,否则字节区间语义失效
+Accept-Ranges,上游→下游,透传,让播放器知道能否 seek
+Cache-Control/ETag/Last-Modified,上游→下游,不透传（代理无缓存层）,避免播放器缓存 501/错误页
+下游已写出部分内容后出错,连接层,直接 close 连接（不补 chunked 结束符），并在日志记 `truncated after N bytes`,HTTP 无法在流中途改状态码；唯一正确做法是断连
+上游中途断流,连接层,若尚未写头→502；已写头→断连并记 truncated,同上
+下游写入失败,连接层,立即 cancel 上游并 close，不重试,避免线程与连接滞留
+HEAD,下游→上游,仅用于自检/能力探测，不承载媒体,播放器不会对分片发 HEAD

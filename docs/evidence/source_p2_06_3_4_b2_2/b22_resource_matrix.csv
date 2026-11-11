@@ -1,0 +1,13 @@
+kind,current_b1_state,current_can_play,design_decision,batch,evidence
+TS 普通分片,URI 被重写为 do=segment；请求返回 501,否,统一媒体流管线：上游 GET→按上游帧长/分块流式下发；不缓存整片；Content-Type 透出（video/mp2t）,B2-2a,b21_playback_shijie_proxylog.txt（496 个 segment 请求全 501）
+Range 分片（206）,未实现；UpstreamTransport 可透范围头但响应层无法 206,否,透传 Range/If-Range；上游 206 原样回 206+Content-Range+Accept-Ranges；上游忽略 Range 回 200 时如实回 200 并整段下发（不伪造 206，不前端切片）,B2-2a,b22_b0_capability.txt（Result 固定 Content-Length）
+fMP4 EXT-X-MAP 初始化段,B1 已把它重写为 do=segment,否,与普通分片同管线，但要求：Map URI 必下、不被当媒体缓存；Range 版 MAP 走 206 分支,B2-2b,SOURCE_P2_06_3_4_B1_HLS_MANIFEST.md §4 标签映射
+fMP4 普通媒体段,同上,否,同 TS：流式透传，不解析 moof/mdat,B2-2b,同上
+AES-128 密钥（EXT-X-KEY）,B1 重写为 do=segment,否,复用同一管线但带 kind=key 上下文：单响应硬上限（建议 4 KiB）、禁止落日志、禁止缓存、Content-Type 固定 application/octet-stream,仅 B2-2b,b22_b0_capability.txt（当前无 kind 概念）
+EXT-X-SESSION-KEY,同上,否,同 EXT-X-KEY,B2-2b,—
+EXT-X-PART 低延迟分片,B1 归到 segment,否,当前明确不支持（需与 PART-INF/预加载协同），推迟,B2-2c,—
+EXT-X-PRELOAD-HINT,B1 归到 segment,否,当前明确不支持,B2-2c,—
+I-FRAME-STREAM-INF（仅取帧）,B1 改写为 do=m3u8,否,清单层已能取；内容层与普通 variant 同管线,B2-2b,—
+RENDITION-REPORT,B1 改写为 do=m3u8,否,当前明确不支持（仅上报用，缺了不影响播放）,—,—
+字幕/音轨 URI（MEDIA）,B1 改写为 do=m3u8,否,当前明确不支持（WebVTT/TTML 不是 TS 帧长模型；需要按文本透传）,B2-2c,—
+SAMPLE-AES / DRM,未重写,否,明确不支持，且在清单层识别到就不改写并在日志标注,B2-2c,SOURCE_P2_06_3_4_B2_2_TRANSPORT_DESIGN.md §6

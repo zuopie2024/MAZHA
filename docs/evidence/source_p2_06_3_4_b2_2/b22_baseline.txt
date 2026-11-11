@@ -1,0 +1,19 @@
+== HEAD ==
+e9275a6 docs(source): SOURCE-P2-06-3-4-B2-1 HLS 类型接入报告与真机证据
+branch=main
+== ancestry (exit=0 means ancestor) ==
+e9275a6 exit=0
+cdb06eb exit=0
+d7ad7e2 exit=0
+7b38342 exit=0
+971cfaf exit=0
+572c9a3 exit=0
+7dfef45 exit=0
+apk_bytes=17060839
+apk_sha256=1EC14751E9E6F97A9821DB97CBB55D7A70B0AFD31D929A9E40E405F3283BA2BC
+device_model=SM-W9025
+device_android=15
+installed=versionName=0.1.0;     lastUpdateTime=2026-11-11 08:37:40
+== working tree (only this audit's new files) ==
+?? docs/SOURCE_P2_06_3_4_B2_2_TRANSPORT_DESIGN.md
+?? docs/evidence/source_p2_06_3_4_b2_2/

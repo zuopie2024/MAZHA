@@ -1,0 +1,134 @@
+### isLocalProxy：阻止自指递归 (ProxyUrls.java:84-100)
+  84:     public static boolean isLocalProxy(String url) {
+  85:         URI uri = safeParse(url);
+  86:         if (uri == null || uri.getHost() == null) return false;
+  87:         String host = uri.getHost().toLowerCase(Locale.ROOT);
+  88:         boolean loopback = "127.0.0.1".equals(host) || "localhost".equals(host) || "::1".equals(host)
+  89:                 || "[::1]".equals(host);
+  90:         if (!loopback) return false;
+  91:         String path = uri.getPath();
+  92:         return path != null && path.startsWith("/proxy");
+  93:     }
+  94: 
+  95:     /** 是否是 http/https 绝对地址（相对地址交给 base 解析后判断）。 */
+  96:     public static boolean isHttpUri(URI uri) {
+  97:         if (uri == null || uri.getScheme() == null) return false;
+  98:         String scheme = uri.getScheme().toLowerCase(Locale.ROOT);
+  99:         return "http".equals(scheme) || "https".equals(scheme);
+ 100:     }
+
+### build()：do + url + h 三段式本地 URL (ProxyUrls.java:121-133)
+ 121:     private static String build(ProxyRuntime runtime, String doValue, String target,
+ 122:                                Map<String, String> headers) {
+ 123:         if (runtime == null || !runtime.isReady()) {
+ 124:             throw new ProxyUnavailableException("proxy not ready");
+ 125:         }
+ 126:         StringBuilder sb = new StringBuilder(128);
+ 127:         sb.append("http://").append(runtime.bindAddress()).append(':').append(runtime.port())
+ 128:                 .append("/proxy?do=").append(doValue)
+ 129:                 .append("&url=").append(encode(target));
+ 130:         String headerParam = encodeHeaders(headers);
+ 131:         if (!headerParam.isEmpty()) sb.append("&h=").append(encode(headerParam));
+ 132:         return sb.toString();
+ 133:     }
+
+### encodeHeaders/decodeHeaders：白名单键 + 拒绝 CR/LF + 不猜非法行 (ProxyUrls.java:136-166)
+ 136:     public static String encodeHeaders(Map<String, String> headers) {
+ 137:         if (headers == null || headers.isEmpty()) return "";
+ 138:         StringBuilder sb = new StringBuilder();
+ 139:         for (Map.Entry<String, String> e : headers.entrySet()) {
+ 140:             String name = e.getKey() == null ? "" : e.getKey().trim();
+ 141:             String value = e.getValue() == null ? "" : e.getValue().trim();
+ 142:             if (name.isEmpty() || value.isEmpty()) continue;
+ 143:             if (!ProxySecurity.headerAllowed(name)) continue;
+ 144:             if (name.indexOf(':') >= 0 || name.indexOf('\n') >= 0 || name.indexOf('\r') >= 0) continue;
+ 145:             if (value.indexOf('\n') >= 0 || value.indexOf('\r') >= 0) continue;
+ 146:             if (sb.length() > 0) sb.append('\n');
+ 147:             sb.append(name).append(": ").append(value);
+ 148:         }
+ 149:         return sb.toString();
+ 150:     }
+ 151: 
+ 152:     /** 反序列化头上下文；非法行直接丢弃（不猜测）。 */
+ 153:     public static Map<String, String> decodeHeaders(String encoded) {
+ 154:         Map<String, String> out = new LinkedHashMap<>();
+ 155:         if (encoded == null || encoded.trim().isEmpty()) return out;
+ 156:         for (String line : encoded.split("\n")) {
+ 157:             int colon = line.indexOf(':');
+ 158:             if (colon <= 0) continue;
+ 159:             String name = line.substring(0, colon).trim();
+ 160:             String value = line.substring(colon + 1).trim();
+ 161:             if (name.isEmpty() || value.isEmpty()) continue;
+ 162:             if (!ProxySecurity.headerAllowed(name)) continue;
+ 163:             out.put(name, value);
+ 164:         }
+ 165:         return out;
+ 166:     }
+
+### parseQuery：url/h/headers 保留原始值（可边解边停） (ProxyServer.java:220-237)
+ 220:     private static Map<String, String> parseQuery(String target) {
+ 221:         Map<String, String> params = new LinkedHashMap<>();
+ 222:         int q = target.indexOf('?');
+ 223:         if (q < 0 || q == target.length() - 1) return params;
+ 224:         String query = target.substring(q + 1);
+ 225:         for (String pair : query.split("&")) {
+ 226:             if (pair.isEmpty()) continue;
+ 227:             int eq = pair.indexOf('=');
+ 228:             String rawKey = eq < 0 ? pair : pair.substring(0, eq);
+ 229:             String rawValue = eq < 0 ? "" : pair.substring(eq + 1);
+ 230:             String key = decodeComponent(rawKey);
+ 231:             // url 原始值保留（Batch B 会做"边解边停"），只对 do 之类的短参数解码
+ 232:             String value = "url".equals(key) || "h".equals(key) || "headers".equals(key)
+ 233:                     ? rawValue : decodeComponent(rawValue);
+ 234:             if (!params.containsKey(key)) params.put(key, value);
+ 235:         }
+ 236:         return params;
+ 237:     }
+
+### 清单入口 decodeOnce + isLocalProxy 检查 (HlsProxy.java:45-51)
+  45:         // 只解一次：'%2F' 保持编码语义，不会被二次解码
+  46:         String target = ProxyUrls.decodeOnce(rawUrl).trim();
+  47:         if (target.isEmpty()) return ProxyDispatch.text(400, "empty url");
+  48:         if (ProxyUrls.isLocalProxy(target)) {
+  49:             // 已在本地代理里再套一层：直接拒绝，避免自指递归
+  50:             return ProxyDispatch.text(400, "recursive proxy url");
+  51:         }
+
+### rewriteUri：headers 一并写入每个分片 URL (HlsManifest.java:159-194)
+ 159:     private static String rewriteUri(String uriText, URI baseUri, ProxyRuntime runtime,
+ 160:                                      Map<String, String> headers, boolean playlist, Stats s,
+ 161:                                      String leading) {
+ 162:         String raw = uriText.trim();
+ 163:         if (raw.isEmpty()) {
+ 164:             s.skipped++;
+ 165:             return uriText;
+ 166:         }
+ 167:         if (ProxyUrls.isLocalProxy(raw)) {
+ 168:             // 已经是本地代理地址：不重复包装
+ 169:             s.alreadyProxied++;
+ 170:             return uriText;
+ 171:         }
+ 172:         URI resolved;
+ 173:         try {
+ 174:             resolved = baseUri.resolve(new URI(raw));
+ 175:         } catch (Exception e) {
+ 176:             s.skipped++;
+ 177:             return uriText;
+ 178:         }
+ 179:         if (!ProxyUrls.isHttpUri(resolved)) {
+ 180:             // data:/skd:/blob: 等非 HTTP 目标不改写，避免伪造不可播放地址
+ 181:             s.skipped++;
+ 182:             return uriText;
+ 183:         }
+ 184:         String target = resolved.toString();
+ 185:         String local = playlist
+ 186:                 ? ProxyUrls.manifestUrl(runtime, target, headers)
+ 187:                 : ProxyUrls.segmentUrl(runtime, target, headers);
+ 188:         if (playlist) {
+ 189:             s.manifestUris++;
+ 190:         } else {
+ 191:             s.segmentUris++;
+ 192:         }
+ 193:         return leading + local;
+ 194:     }
+
