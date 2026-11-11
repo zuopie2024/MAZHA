@@ -1,0 +1,41 @@
+﻿--------- beginning of main
+11-11 13:52:47.809  4141  4141 I flutter : ROUTECTX stage=DETAIL site=视界 track=UNKNOWN fp= flag=FF有广 resolver=NONE
+11-11 13:52:47.853  4141  4141 I flutter : PLAYER page create site=视界 flag=FF有广 vod.len=8 ep.len=4 id.len=80
+11-11 13:52:47.854  4141  4141 I flutter : ROUTECTX stage=PLAY site=视界 track=UNKNOWN fp= flag=FF有广 resolver=NONE url.len=322 parse=0
+11-11 13:52:47.854  4141  4141 I flutter : PLAYER stage create site=视界 track=UNKNOWN fp=- flag=FF有广 ep.len=4 id.len=80 url.len=322
+11-11 13:52:47.855  4141  4141 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=UNKNOWN(none)@no-folding-feature:window-fallback layout=C(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 13:52:47.855  4141  4141 I flutter : PLAYER orient apply=landscape policy=follow folded=false
+11-11 13:52:47.882  4141  4141 I flutter : PLAYER watch hit site=视界 flag=FF有广 -> hitFlag=FF有广 sameUrl=true pos=35008 dur=1449657
+11-11 13:52:47.882  4141  4141 I flutter : PLAYER watch site=视界 flag=FF有广 state=inProgress pos=35008 dur=1449657
+11-11 13:52:47.882  4141  4141 I flutter : PLAYER watch bulk site=视界 flag=FF有广 hits=1
+11-11 13:52:47.882  4141  4141 I flutter : PLAYER watch map flag=FF有广 entries=1 watched=0
+11-11 13:52:47.950  4141  4141 I flutter : PLAYER posture FLAT src=window-manager features=1 max=707x822 disp=0 onLargest=null displays=1 hinge=-
+11-11 13:52:47.956  4141  4141 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=FLAT(window-manager) layout=C(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 13:52:47.975  4141  4141 I flutter : PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=FLAT(window-manager) layout=D(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 13:52:47.983  4141  4141 I flutter : PLAYER posture FLAT src=window-manager features=1 max=822x707 disp=0 onLargest=null displays=1 hinge=-
+11-11 13:52:50.855  4141  4141 I flutter : PLAYER wait t=3s
+11-11 13:52:51.228  4141  4141 I flutter : PLAYER phase initializing -> paused err=-
+11-11 13:52:51.235  4141  4141 I flutter : PLAYER init ok dur=0:24:09.657000 size=1920x1080 aspect=1.7777777777777777
+11-11 13:52:51.235  4141  4141 I flutter : PLAYER state[after-init] pos=0 buf=0 dur=1449657 init=true playing=false buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 13:52:51.235  4141  4141 I flutter : PLAYER phase paused -> playing err=-
+11-11 13:52:51.242  4141  4141 I flutter : PLAYER phase playing -> buffering err=-
+11-11 13:52:51.243  4141  4141 I flutter : PLAYER save pos=131253 dur=1449657
+11-11 13:52:53.236  4141  4141 I flutter : PLAYER state[t2s] pos=131253 buf=131253 dur=1449657 init=true playing=true buffering=true speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 13:52:53.748  4141  4141 I flutter : PLAYER phase buffering -> playing err=-
+11-11 13:52:55.237  4141  4141 I flutter : PLAYER state[t4s] pos=132367 buf=133467 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 13:52:56.251  4141  4141 I flutter : PLAYER save pos=133353 dur=1449657
+11-11 13:52:57.236  4141  4141 I flutter : PLAYER state[t6s] pos=134182 buf=138097 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 13:52:59.237  4141  4141 I flutter : PLAYER state[t8s] pos=136191 buf=139473 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 13:53:01.237  4141  4141 I flutter : PLAYER state[t10s] pos=138186 buf=140809 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 13:53:01.252  4141  4141 I flutter : PLAYER save pos=138288 dur=1449657
+11-11 13:53:03.236  4141  4141 I flutter : PLAYER state[t12s] pos=140191 buf=145021 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 13:53:05.236  4141  4141 I flutter : PLAYER state[t14s] pos=142185 buf=145021 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 13:53:06.351  4141  4141 I flutter : PLAYER save pos=143391 dur=1449657
+11-11 13:53:07.236  4141  4141 I flutter : PLAYER state[t16s] pos=144184 buf=149192 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 13:53:09.236  4141  4141 I flutter : PLAYER state[t18s] pos=146191 buf=153363 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 13:53:11.236  4141  4141 I flutter : PLAYER state[t20s] pos=148188 buf=157534 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 13:53:11.351  4141  4141 I flutter : PLAYER save pos=148389 dur=1449657
+11-11 13:53:13.237  4141  4141 I flutter : PLAYER state[t22s] pos=150183 buf=163957 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 13:53:15.236  4141  4141 I flutter : PLAYER state[t24s] pos=152188 buf=168211 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 13:53:16.351  4141  4141 I flutter : PLAYER save pos=153391 dur=1449657
+11-11 13:53:17.236  4141  4141 I flutter : PLAYER state[t26s] pos=154189 buf=169754 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294

@@ -1,0 +1,104 @@
+2026-11-11T13:48:20.934967 SOURCE_03_B history.read begin
+2026-11-11T13:48:20.947679 SOURCE_03_B subscription.read len=31 kind=url
+2026-11-11T13:48:21.697678 SOURCE_03_B site.initialize sites=48 lives=6 parses=0
+2026-11-11T13:48:54.053340 SOURCE_03_B media.resolve site=视界 flag=FF有广 parse=0 hdr=1 url.host=127.0.0.1 url.len=322
+2026-11-11T13:48:54.053353 SOURCE_03_B header.extract n=1 keys=User-Agent
+2026-11-11T13:48:55.135580 SOURCE_03_B header.map n=1 keys=User-Agent
+2026-11-11T13:48:55.136528 SOURCE_03_B header.datasource n=1 keys=User-Agent host=127.0.0.1 hint=hls
+2026-11-11T13:48:58.954464 SOURCE_03_B media3.buffered pos=0 buf=0 dur=1449657 buffering=false playing=false
+2026-11-11T13:48:58.954479 SOURCE_03_B history.skip reason=pos-zero site=视界 ep.len=80 pos=0 dur=1449657
+2026-11-11T13:48:58.955946 SOURCE_03_B media3.prepare ok host=127.0.0.1 hdr=1
+2026-11-11T13:48:58.955958 SOURCE_03_B media3.buffered pos=0 buf=0 dur=1449657 buffering=false playing=false
+2026-11-11T13:48:58.956146 SOURCE_03_B media3.ready pos=0 dur=1449657
+2026-11-11T13:48:58.956152 SOURCE_03_B media3.buffered pos=0 buf=0 dur=1449657 buffering=false playing=true
+2026-11-11T13:48:58.959303 SOURCE_03_B media3.buffered pos=0 buf=0 dur=1449657 buffering=true playing=true
+2026-11-11T13:48:58.959779 SOURCE_03_B media3.buffered pos=104582 buf=0 dur=1449657 buffering=true playing=true
+2026-11-11T13:48:58.959836 SOURCE_03_B media3.position pos=104582 dur=1449657
+2026-11-11T13:48:58.960066 SOURCE_03_B history.write site=视界 vod=url(scheme=https,host=vip.ffzy-plays.com,ext=-,len=80) flag=FF有广 ep.len=80 pos=104582 dur=1449657
+2026-11-11T13:49:02.257772 SOURCE_03_B media3.ready pos=104582 dur=1449657
+2026-11-11T13:49:03.968634 SOURCE_03_B media3.buffered pos=105997 buf=108817 dur=1449657 buffering=false playing=true
+2026-11-11T13:49:03.968835 SOURCE_03_B media3.position pos=105997 dur=1449657
+2026-11-11T13:49:03.969233 SOURCE_03_B history.write site=视界 vod=url(scheme=https,host=vip.ffzy-plays.com,ext=-,len=80) flag=FF有广 ep.len=80 pos=105997 dur=1449657
+2026-11-11T13:49:09.068857 SOURCE_03_B media3.buffered pos=110947 buf=116950 dur=1449657 buffering=false playing=true
+2026-11-11T13:49:09.069055 SOURCE_03_B media3.position pos=110947 dur=1449657
+2026-11-11T13:49:09.069406 SOURCE_03_B history.write site=视界 vod=url(scheme=https,host=vip.ffzy-plays.com,ext=-,len=80) flag=FF有广 ep.len=80 pos=110947 dur=1449657
+2026-11-11T13:49:14.168952 SOURCE_03_B media3.buffered pos=116046 buf=127836 dur=1449657 buffering=false playing=true
+2026-11-11T13:49:14.169145 SOURCE_03_B media3.position pos=116046 dur=1449657
+2026-11-11T13:49:14.169534 SOURCE_03_B history.write site=视界 vod=url(scheme=https,host=vip.ffzy-plays.com,ext=-,len=80) flag=FF有广 ep.len=80 pos=116046 dur=1449657
+2026-11-11T13:49:19.268468 SOURCE_03_B media3.buffered pos=121145 buf=137262 dur=1449657 buffering=false playing=true
+2026-11-11T13:49:19.268681 SOURCE_03_B media3.position pos=121145 dur=1449657
+2026-11-11T13:49:19.269062 SOURCE_03_B history.write site=视界 vod=url(scheme=https,host=vip.ffzy-plays.com,ext=-,len=80) flag=FF有广 ep.len=80 pos=121145 dur=1449657
+2026-11-11T13:49:24.368092 SOURCE_03_B media3.buffered pos=126251 buf=145021 dur=1449657 buffering=false playing=true
+2026-11-11T13:49:24.368252 SOURCE_03_B media3.position pos=126251 dur=1449657
+2026-11-11T13:49:24.368593 SOURCE_03_B history.write site=视界 vod=url(scheme=https,host=vip.ffzy-plays.com,ext=-,len=80) flag=FF有广 ep.len=80 pos=126251 dur=1449657
+2026-11-11T13:49:29.368574 SOURCE_03_B media3.buffered pos=131253 buf=153322 dur=1449657 buffering=false playing=true
+2026-11-11T13:49:29.368771 SOURCE_03_B media3.position pos=131253 dur=1449657
+2026-11-11T13:49:29.369065 SOURCE_03_B history.write site=视界 vod=url(scheme=https,host=vip.ffzy-plays.com,ext=-,len=80) flag=FF有广 ep.len=80 pos=131253 dur=1449657
+2026-11-11T13:49:35.959021 SOURCE_03_B media3.buffered pos=134450 buf=169754 dur=1449657 buffering=false playing=false
+2026-11-11T13:49:35.959234 SOURCE_03_B media3.position pos=134450 dur=1449657
+2026-11-11T13:49:42.956910 SOURCE_03_B media3.buffered pos=134450 buf=181808 dur=1449657 buffering=false playing=false
+2026-11-11T13:51:38.083419 SOURCE_03_B media.resolve site=Dm84 flag=线路1 parse=1 hdr=0 url.host=hhjx.hhplayer.com url.len=127
+2026-11-11T13:51:38.083442 SOURCE_03_B header.extract n=0 keys=
+2026-11-11T13:51:38.498701 SOURCE_03_B media.sniff ok page.host=hhjx.hhplayer.com media.host=groupvideo.photo.qq.com
+2026-11-11T13:51:38.615139 SOURCE_03_B header.map n=0 keys=
+2026-11-11T13:51:38.616117 SOURCE_03_B header.datasource n=0 keys= host=groupvideo.photo.qq.com hint=-
+2026-11-11T13:51:39.221755 SOURCE_03_B media3.buffered pos=0 buf=0 dur=1429828 buffering=false playing=false
+2026-11-11T13:51:39.221767 SOURCE_03_B history.skip reason=pos-zero site=Dm84 ep.len=16 pos=0 dur=1429828
+2026-11-11T13:51:39.229237 SOURCE_03_B media3.prepare ok host=groupvideo.photo.qq.com hdr=0
+2026-11-11T13:51:39.229255 SOURCE_03_B media3.buffered pos=0 buf=0 dur=1429828 buffering=false playing=false
+2026-11-11T13:51:39.229373 SOURCE_03_B media3.ready pos=0 dur=1429828
+2026-11-11T13:51:39.229376 SOURCE_03_B media3.buffered pos=0 buf=0 dur=1429828 buffering=false playing=true
+2026-11-11T13:51:39.232888 SOURCE_03_B media3.buffered pos=0 buf=0 dur=1429828 buffering=true playing=true
+2026-11-11T13:51:39.233262 SOURCE_03_B media3.buffered pos=1400752 buf=0 dur=1429828 buffering=true playing=true
+2026-11-11T13:51:39.233282 SOURCE_03_B media3.position pos=1400752 dur=1429828
+2026-11-11T13:51:39.233361 SOURCE_03_B history.write site=Dm84 vod=id(len=9) flag=线路1 ep.len=16 pos=1400752 dur=1429828
+2026-11-11T13:51:39.563651 SOURCE_03_B media3.ready pos=1400752 dur=1429828
+2026-11-11T13:51:44.237405 SOURCE_03_B media3.buffered pos=1405072 buf=1429828 dur=1429828 buffering=false playing=true
+2026-11-11T13:51:44.237731 SOURCE_03_B media3.position pos=1405072 dur=1429828
+2026-11-11T13:51:44.238153 SOURCE_03_B history.write site=Dm84 vod=id(len=9) flag=线路1 ep.len=16 pos=1405072 dur=1429828
+2026-11-11T13:51:49.337993 SOURCE_03_B media3.buffered pos=1410168 buf=1429828 dur=1429828 buffering=false playing=true
+2026-11-11T13:51:49.338486 SOURCE_03_B media3.position pos=1410168 dur=1429828
+2026-11-11T13:51:49.338830 SOURCE_03_B history.write site=Dm84 vod=id(len=9) flag=线路1 ep.len=16 pos=1410168 dur=1429828
+2026-11-11T13:51:54.338025 SOURCE_03_B media3.buffered pos=1415172 buf=1429828 dur=1429828 buffering=false playing=true
+2026-11-11T13:51:54.338152 SOURCE_03_B media3.position pos=1415172 dur=1429828
+2026-11-11T13:51:54.338577 SOURCE_03_B history.write site=Dm84 vod=id(len=9) flag=线路1 ep.len=16 pos=1415172 dur=1429828
+2026-11-11T13:51:59.437974 SOURCE_03_B media3.buffered pos=1420269 buf=1429828 dur=1429828 buffering=false playing=true
+2026-11-11T13:51:59.438212 SOURCE_03_B media3.position pos=1420269 dur=1429828
+2026-11-11T13:51:59.438857 SOURCE_03_B history.write site=Dm84 vod=id(len=9) flag=线路1 ep.len=16 pos=1420269 dur=1429828
+2026-11-11T13:52:04.538040 SOURCE_03_B media3.buffered pos=1425370 buf=1429828 dur=1429828 buffering=false playing=true
+2026-11-11T13:52:04.538238 SOURCE_03_B media3.position pos=1425370 dur=1429828
+2026-11-11T13:52:04.538577 SOURCE_03_B history.write site=Dm84 vod=id(len=9) flag=线路1 ep.len=16 pos=1425370 dur=1429828
+2026-11-11T13:52:47.854249 SOURCE_03_B header.map n=1 keys=User-Agent
+2026-11-11T13:52:47.855205 SOURCE_03_B header.datasource n=1 keys=User-Agent host=127.0.0.1 hint=hls
+2026-11-11T13:52:51.228112 SOURCE_03_B media3.buffered pos=0 buf=0 dur=1449657 buffering=false playing=false
+2026-11-11T13:52:51.228141 SOURCE_03_B history.skip reason=pos-zero site=视界 ep.len=80 pos=0 dur=1449657
+2026-11-11T13:52:51.235550 SOURCE_03_B media3.prepare ok host=127.0.0.1 hdr=1
+2026-11-11T13:52:51.235578 SOURCE_03_B media3.buffered pos=0 buf=0 dur=1449657 buffering=false playing=false
+2026-11-11T13:52:51.235819 SOURCE_03_B media3.ready pos=0 dur=1449657
+2026-11-11T13:52:51.235825 SOURCE_03_B media3.buffered pos=0 buf=0 dur=1449657 buffering=false playing=true
+2026-11-11T13:52:51.243001 SOURCE_03_B media3.buffered pos=0 buf=0 dur=1449657 buffering=true playing=true
+2026-11-11T13:52:51.243766 SOURCE_03_B media3.buffered pos=131253 buf=0 dur=1449657 buffering=true playing=true
+2026-11-11T13:52:51.243804 SOURCE_03_B media3.position pos=131253 dur=1449657
+2026-11-11T13:52:51.243963 SOURCE_03_B history.write site=视界 vod=id(len=5) flag=FF有广 ep.len=80 pos=131253 dur=1449657
+2026-11-11T13:52:53.748789 SOURCE_03_B media3.ready pos=131253 dur=1449657
+2026-11-11T13:52:56.251092 SOURCE_03_B media3.buffered pos=133353 buf=134635 dur=1449657 buffering=false playing=true
+2026-11-11T13:52:56.251297 SOURCE_03_B media3.position pos=133353 dur=1449657
+2026-11-11T13:52:56.251669 SOURCE_03_B history.write site=视界 vod=id(len=5) flag=FF有广 ep.len=80 pos=133353 dur=1449657
+2026-11-11T13:53:01.251990 SOURCE_03_B media3.buffered pos=138288 buf=140809 dur=1449657 buffering=false playing=true
+2026-11-11T13:53:01.252183 SOURCE_03_B media3.position pos=138288 dur=1449657
+2026-11-11T13:53:01.252563 SOURCE_03_B history.write site=视界 vod=id(len=5) flag=FF有广 ep.len=80 pos=138288 dur=1449657
+2026-11-11T13:53:06.351264 SOURCE_03_B media3.buffered pos=143391 buf=146481 dur=1449657 buffering=false playing=true
+2026-11-11T13:53:06.351451 SOURCE_03_B media3.position pos=143391 dur=1449657
+2026-11-11T13:53:06.351672 SOURCE_03_B history.write site=视界 vod=id(len=5) flag=FF有广 ep.len=80 pos=143391 dur=1449657
+2026-11-11T13:53:11.351555 SOURCE_03_B media3.buffered pos=148389 buf=157534 dur=1449657 buffering=false playing=true
+2026-11-11T13:53:11.351691 SOURCE_03_B media3.position pos=148389 dur=1449657
+2026-11-11T13:53:11.351913 SOURCE_03_B history.write site=视界 vod=id(len=5) flag=FF有广 ep.len=80 pos=148389 dur=1449657
+2026-11-11T13:53:16.351627 SOURCE_03_B media3.buffered pos=153391 buf=168211 dur=1449657 buffering=false playing=true
+2026-11-11T13:53:16.351833 SOURCE_03_B media3.position pos=153391 dur=1449657
+2026-11-11T13:53:16.352092 SOURCE_03_B history.write site=视界 vod=id(len=5) flag=FF有广 ep.len=80 pos=153391 dur=1449657
+2026-11-11T13:53:21.451077 SOURCE_03_B media3.buffered pos=158484 buf=175760 dur=1449657 buffering=false playing=true
+2026-11-11T13:53:21.451259 SOURCE_03_B media3.position pos=158484 dur=1449657
+2026-11-11T13:53:21.451518 SOURCE_03_B history.write site=视界 vod=id(len=5) flag=FF有广 ep.len=80 pos=158484 dur=1449657
+2026-11-11T13:53:26.451119 SOURCE_03_B media3.buffered pos=163483 buf=186646 dur=1449657 buffering=false playing=true
+2026-11-11T13:53:26.451412 SOURCE_03_B media3.position pos=163483 dur=1449657
+2026-11-11T13:53:26.451644 SOURCE_03_B history.write site=视界 vod=id(len=5) flag=FF有广 ep.len=80 pos=163483 dur=1449657

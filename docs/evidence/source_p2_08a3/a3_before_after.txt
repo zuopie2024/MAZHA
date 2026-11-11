@@ -1,0 +1,25 @@
+P2-08A3 修复前后对照（真机 SM-W9025 / Android 15 / versionName 0.1.0）
+
+[N1] Sniffer miss
+before: Log.w(TAG, "sniff miss: $pageUrl")  —— 完整页面 URL（含 path 与 ?url=<hex 载荷>）
+after : Log.w(TAG, SniffLog.miss(pageUrl)) → "sniff miss: url(scheme=…,host=…,ext=…,len=…)"
+真机: 本轮未能稳定触发真实 miss（白名单内可稳定播放的解析型线路仅 Dm84，命中路径总是成功）→ 标记 PARTIAL；
+      miss 分支由 SniffLogSelfTest.caseMiss（含 null/空/带载荷）在最终字符串层面覆盖。
+
+[N1] Sniffer start / hit（修复后真机实测，巴士 fresh 播放）
+sniff start: url(scheme=https,host=hhjx.hhplayer.com,ext=-,len=127)
+sniff hit: url(scheme=https,host=groupvideo.photo.qq.com,ext=mp4,len=142)
+（无 path、无查询串、无 dis_k/dis_t；播放正常 PLAYER init ok dur=0:23:49.828）
+
+[N2] history.write
+before（source_03_b.log.pre-a3，5256 行）：history.* 共 1109 行，其中 17 行形如
+  history.write site=视界 vod=https://vip.ffzy-plays.com/<path>@ffm3u8@<剧名>@01 flag=… 
+after（新 source_03_b.log，104 行）：history.* 共 25 行，含 http/https 0 行、含 ? 0 行，形如
+  history.write site=视界 vod=url(scheme=https,host=vip.ffzy-plays.com,ext=-,len=80) flag=FF有广 ep.len=80 pos=… dur=…
+  history.write site=视界 vod=id(len=5) flag=FF有广 ep.len=80 pos=… dur=…
+
+[业务未变] 观看记录与续播（真机）
+- 记录列表：11+ 条记录在列（黑色五叶草 第二季 线路1·6 100%、FF有广 13%、寻凶、牧神记、走马上任…），条数/进度/百分比与修复前一致
+- 续播：点击视界记录 → PLAYER watch hit site=视界 flag=FF有广 -> hitFlag=FF有广 sameUrl=true pos=104582 dur=1449657（回到 01:44）
+- 续播：点击巴士记录 → watch hit site=Dm84 flag=线路1 sameUrl=true pos=1400752 dur=1429828（回到 23:20）并正常 init ok
+- 持久化仍走 SharedPreferences key watch_history（lib/providers/history_providers.dart:110/183-186），日志文件与业务无关

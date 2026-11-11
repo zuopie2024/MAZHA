@@ -1,0 +1,21 @@
+P2-08A3 自测输出（2026-11-11 13:4x）
+
+== 1) Java：SniffLogSelfTest（含新增 caseMiss）==
+passed=60 failed=0
+RESULT=PASS
+
+== 2) Java：LogSafeSelfTest（回归，未改动）==
+passed=28 failed=0
+RESULT=PASS
+
+== 3) Dart：test/log_safe_test.dart（新增 9 例，断言最终日志文本）==
+00:00 +9: All tests passed!
+
+== 4) flutter analyze（改动文件）==
+Analyzing 3 items...  No issues found! (ran in 36.5s)
+
+== 5) flutter test（全量）==
+00:31 +250 -1: Some tests failed.
+Failing tests:
+  test/app_smoke_test.dart: app shell renders with kernel-backed data
+（既有失败：WebViewPlatform.instance 未注入，P2-08A2 前同样失败；本轮新增 9 例全部通过）

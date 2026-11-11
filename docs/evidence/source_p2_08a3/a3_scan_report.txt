@@ -1,0 +1,36 @@
+P2-08A3 日志敏感值扫描
+captured_at=2026-11-11 13:53 (after fix APK 30ED63E1..., lastUpdateTime=2026-11-11 13:48:04)
+
+== 1) 设备文件日志（修复前样本 source_03_b.log.pre-a3，已脱敏副本 a3_filelog_before_fix.log）==
+lines=5256
+history_lines=1109
+history_lines_with_plain_url_BEFORE(原始样本统计，见下方 BEFORE 计数)=17
+
+== 2) 设备文件日志（修复后，a3_filelog_after_fix_redacted.log）==
+lines=104
+history_lines=25
+history_lines_with_http=0
+history_lines_with_query=0
+occurrences_of_dis_k=0
+occurrences_of_32hex=0
+sample:
+2026-11-11T13:53:21.451518 SOURCE_03_B history.write site=视界 vod=id(len=5) flag=FF有广 ep.len=80 pos=158484 dur=1449657
+2026-11-11T13:53:26.451644 SOURCE_03_B history.write site=视界 vod=id(len=5) flag=FF有广 ep.len=80 pos=163483 dur=1449657
+
+== 3) logcat（修复后，本轮 a3_logcat_play_bus.log：巴士 fresh 播放）==
+sniff_lines=2
+  sniff start: url(scheme=https,host=hhjx.hhplayer.com,ext=-,len=127)
+  sniff hit: url(scheme=https,host=groupvideo.photo.qq.com,ext=mp4,len=142)
+sniff_lines_containing_http=0
+sniff_lines_containing_query=0
+sniff_lines_containing_path=0  （按去掉 tag 后的正文统计）
+
+== 4) logcat（修复后 a3_logcat_full.log：8821 行全量过滤后仅留 M3CatVod/flutter/Sniffer 行）==
+m3catvod_tag_lines=172（过滤后文件共 216 行）
+m3catvod_lines_with_http=0
+sniff_miss_with_raw_url=0
+
+== 5) 结论 ==
+- history.write 修复后：0 条含 http/https、0 条含查询串；仅 url(scheme=,host=,ext=,len=) 结构
+- sniff start/hit/miss 修复后：仅 scheme/host/port/ext/len，无 path、无查询串、无载荷
+- 全量 logcat 中 M3CatVod 标签行 0 条含原始 URL

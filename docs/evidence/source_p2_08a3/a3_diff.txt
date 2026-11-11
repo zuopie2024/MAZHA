@@ -1,0 +1,104 @@
+== git diff --stat（本轮改动，相对 cd1e3b5）==
+android/app/src/main/kotlin/com/m3catvod/Sniffer.kt         |  3 ++-
+ .../catvod/src/main/java/com/m3catvod/catvod/SniffLog.java  |  5 +++++
+ .../src/test/java/com/m3catvod/catvod/SniffLogSelfTest.java | 13 +++++++++++++
+ lib/providers/history_providers.dart                        |  7 +++++--
+ 4 files changed, 25 insertions(+), 3 deletions(-)
+
+== Sniffer.kt diff ==
+diff --git a/android/app/src/main/kotlin/com/m3catvod/Sniffer.kt b/android/app/src/main/kotlin/com/m3catvod/Sniffer.kt
+index 3f2d652..b0ec444 100644
+--- a/android/app/src/main/kotlin/com/m3catvod/Sniffer.kt
++++ b/android/app/src/main/kotlin/com/m3catvod/Sniffer.kt
+@@ -80,7 +80,8 @@ object Sniffer {
+                 return
+             }
+             if (url.isNullOrEmpty()) {
+-                Log.w(TAG, "sniff miss: $pageUrl")
++                // P2-08A3：miss 与 start 用同一个 pageUrl，查询串里可能是加密载荷。
++                Log.w(TAG, SniffLog.miss(pageUrl))
+             } else {
+                 // P2-08A2：媒体直链带 dis_k/dis_t 等临时签名，只输出结构描述。
+                 Log.i(TAG, SniffLog.hit(url))
+
+== history_providers.dart diff ==
+diff --git a/lib/providers/history_providers.dart b/lib/providers/history_providers.dart
+index 15291d7..de5e968 100644
+--- a/lib/providers/history_providers.dart
++++ b/lib/providers/history_providers.dart
+@@ -3,6 +3,7 @@ import 'dart:convert';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:m3_catvod/catvod/pan_identity.dart';
+ import 'package:m3_catvod/diag/diag_log.dart';
++import 'package:m3_catvod/diag/log_safe.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+ 
+ /// 一条观看记录：够用来「继续看 + 回到那一集」。
+@@ -191,13 +192,15 @@ class WatchHistoryNotifier extends Notifier<List<WatchRecord>> {
+     // 还会把同一条目的有效进度覆盖掉。这里直接丢弃并留痕。
+     if (record.durationMs <= 0 && record.positionMs <= 0) {
+       sourceLog(
+-        'SOURCE_03_B history.preserve site=${record.siteKey} vod=${record.vodId} '
++        'SOURCE_03_B history.preserve site=${record.siteKey} '
++        'vod=${logDescribeRef(record.vodId)} '
+         'flag=${record.flag} pos=${record.positionMs} dur=${record.durationMs}',
+       );
+       return;
+     }
+     sourceLog(
+-      'SOURCE_03_B history.write site=${record.siteKey} vod=${record.vodId} '
++      'SOURCE_03_B history.write site=${record.siteKey} '
++      'vod=${logDescribeRef(record.vodId)} '
+       'flag=${record.flag} ep.len=${record.episodeUrl.length} '
+       'pos=${record.positionMs} dur=${record.durationMs}',
+     );
+== SniffLog.java diff（新增 miss）==
+diff --git a/android/catvod/src/main/java/com/m3catvod/catvod/SniffLog.java b/android/catvod/src/main/java/com/m3catvod/catvod/SniffLog.java
+index c6b0701..6e55e6a 100644
+--- a/android/catvod/src/main/java/com/m3catvod/catvod/SniffLog.java
++++ b/android/catvod/src/main/java/com/m3catvod/catvod/SniffLog.java
+@@ -32,6 +32,11 @@ public final class SniffLog {
+         return "sniff hit: " + describe(mediaUrl);
+     }
+ 
++    /** P2-08A3：嗅探超时/失败：只描述播放页地址的结构，不再输出整条 pageUrl。 */
++    public static String miss(String pageUrl) {
++        return "sniff miss: " + describe(pageUrl);
++    }
++
+     /**
+      * 结构描述：{@code url(scheme=https,host=example.com[,port=8443],ext=mp4,len=127)}。
+      * 无法安全解析时输出 {@code url(bad,len=N)}。
+
+== SniffLogSelfTest.java diff（新增 caseMiss）==
+diff --git a/android/catvod/src/test/java/com/m3catvod/catvod/SniffLogSelfTest.java b/android/catvod/src/test/java/com/m3catvod/catvod/SniffLogSelfTest.java
+index 19b5154..38bb7a3 100644
+--- a/android/catvod/src/test/java/com/m3catvod/catvod/SniffLogSelfTest.java
++++ b/android/catvod/src/test/java/com/m3catvod/catvod/SniffLogSelfTest.java
+@@ -22,6 +22,7 @@ public final class SniffLogSelfTest {
+         caseInvalidAndEmpty();
+         caseOpaqueExtension();
+         caseLongHost();
++        caseMiss();
+         System.out.println();
+         System.out.println("passed=" + passed + " failed=" + failed);
+         System.out.println(failed == 0 ? "RESULT=PASS" : "RESULT=FAIL");
+@@ -143,6 +144,18 @@ public final class SniffLogSelfTest {
+         deny(out, sb.toString());
+     }
+ 
++    // 11. P2-08A3：miss 路径（超时/失败）同样只输出结构
++    private static void caseMiss() {
++        String payload = "53F98150066845D65F6453C5CB4AC6280B65364BC260670B4F92844FC05A436C";
++        String url = "https://hhjx.hhplayer.com/?url=" + payload;
++        String out = SniffLog.miss(url);
++        want(out, "sniff miss: url(scheme=https,host=hhjx.hhplayer.com,ext=-,len=" + url.length() + ")");
++        deny(out, payload, "?url", "53F981", "/");
++
++        want(SniffLog.miss(null), "sniff miss: url(bad,len=0)");
++        want(SniffLog.miss(""), "sniff miss: url(bad,len=0)");
++    }
++
+     // ---- 断言辅助 ----
+ 
+     private static void want(String actual, String expected) {

@@ -1,0 +1,16 @@
+P2-08A3 baseline
+branch=main
+head=cd1e3b570b836547bee623b9b9a4cd617b7a1506  (= cd1e3b5, 启动本轮前实测 clean)
+head_expected=cd1e3b570b836547bee623b9b9a4cd617b7a1506
+ancestor cd1e3b5 exit=0
+ancestor 4f712d7 exit=0
+ancestor 9dcea34 exit=0
+ancestor 65d178d exit=0
+apk_before_size=17072259
+apk_before_sha256=961BEEEDBA2D2854308FB0F4F4004AB6329BB228644052506AAE64AC89B55811
+apk_after_size=17074767
+apk_after_sha256=30ED63E1059AFFE003E9EAB0D1C5C16B1259044ACAF21089A333D9219082806E
+device_model=SM-W9025
+android=15
+device_lastUpdateTime=2026-11-11 13:48:04
+device_versionName=0.1.0
