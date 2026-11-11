@@ -11,8 +11,8 @@ B2-2-PLAN 是**只读设计审计**：没有改生产代码、没有重建/安�
 | `b22_media3_notes.txt` | 从上述字节码提炼的 6 条事实（重定向 20 跳、Range 构建、416 Content-Range、Accept-Encoding identity/gzip、GZIPInputStream、InvalidResponseCodeException 携带状态码/头/1KB 体） | 人读字节码 + 行定位 |
 | `b22_gap_matrix.csv` | B0 十问的判定矩阵（PASS/PARTIAL/FAIL + 行号 + 备注） | 审计结论 |
 | `b22_resource_matrix.csv` | HLS 资源类型 × 当前状态 × 设计决策 × 批次 × 证据 | 审计结论 |
-| `b22_http_contract.csv` | 29 条下游/上游 HTTP 语义规则（R1 改写 2 条 + 新增 5 条） | 审计结论 |
-| `b22_test_matrix.csv` | 34 例可执行测试（T01–T22 原设计 + T23–T34 R1 新增） | 审计结论 |
+| `b22_http_contract.csv` | 34 条下游/上游 HTTP 语义规则（R1 改写 2 + 新增 5；R2 改写 1 + 新增 5） | 审计结论 |
+| `b22_test_matrix.csv` | 44 例可执行测试（T01–T22 原设计 + T23–T34 R1 + T35–T44 R2），含 `evidence_status` 分级列 | 审计结论 |
 
 关键证据的三条硬事实：
 
@@ -55,3 +55,17 @@ R1 新增的三条硬事实：
 1. `ChunkedInputStream` 返回**解块后的媒体字节**，并且会把 trailer 读到空行后丢弃（`UpstreamTransport.java:549-554`）——因此下游**绝不能透传 `Transfer-Encoding: chunked`**；
 2. Java `Socket.setSoTimeout()` **不作用于 write**（E1：1000 ms 设置下仍阻塞 3 s+），但另一线程 `close()` 能在 **1 ms** 内解除（`SocketException: Socket closed`）——写看门狗只能靠 `close()`；
 3. Media3 在 `响应 200 且 position != 0` 时自行 `skipFully(position)`（`b22r1_media3_range_skip.txt`）——代理的"200 回退"是安全且必要的，不应伪造 206。
+
+## R2 追加证据（2026-11-11，`SOURCE-P2-06-3-4-B2-2-PLAN-R2`）
+
+| 文件 | 内容 | 生成方式 |
+|---|---|---|
+| `PoolSaturationProbe.java` | 真实 `ThreadPoolExecutor` 饱和实验：media core4/max8/queue24 与 manifest core2/max2/queue8 的首次拒绝阈值、`pool`/`queue` 快照、释放后清空、`shutdownNow` 终止、`close()` 幂等 | 纯 JDK 17，无第三方依赖 |
+| `b22r2_pool_probe.txt` | 上述实验完整输出（**18/18 断言**） | `javac -encoding UTF-8` + `java -cp out` |
+
+R2 新增的两条硬事实：
+
+1. **拒绝阈值由 `ThreadPoolExecutor.execute()` 的真实顺序决定**：`workerCount < core` 建线程 → `queue.offer` → `workerCount < max` 再建线程 → 拒绝。因此**在制容量 = max + queue**（media 32 / manifest 10），实测首次拒绝发生在其后的第 1 个（media 第 33、manifest 第 11）；区间上界 37 只在线程启动慢到"每次提交都要补线程"时出现（实测本机 33）。
+2. **`close()` 幂等可测**：CAS 成功后第二次调用返回 `false` 且副作用只执行一次——这是 §9.4 双释放防护的可执行依据。
+
+原 T33 的"第 11 个 503"是把 manifest 阈值套到 media 上的错误，R2 已作废并改写为"第 33 个"，同时补 T44 覆盖 manifest 侧（第 11 个）。

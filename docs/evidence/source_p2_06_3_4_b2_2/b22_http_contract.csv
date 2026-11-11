@@ -2,7 +2,7 @@ item,direction,rule,reason
 GET,下游→上游,唯一允许方法（HEAD 仅用于能力探测，独立实现）,媒体面只需 GET；HEAD 语义在分片场景无收益
 Range,下游→上游,原样透传（`bytes=a-b` / `bytes=a-`）；解析失败→400；多段→501（R2）,206 语义依赖精确范围；解析失败不能猜测
 If-Range,下游→上游,原样透传（值不改写；ETag/日期都不解析）,条件请求由上游决定 206 还是 200
-Accept-Encoding,下游→上游,清单与分片统一发 `identity`（R5）；上游仍压缩时：清单解压后重写，分片解压并删 Content-Encoding/Content-Length、丢弃 Content-Range，退化为 EOF 定界,压缩会破坏 Content-Length 与字节区间映射
+Accept-Encoding,下游→上游,清单与分片统一发 identity；上游仍压缩且原请求带 Range → 丢 Range 重发一次完整 GET 再流式解压（R2-2）；br 不支持直接 502,压缩会破坏 Content-Length 与字节区间映射
 User-Agent/Referer/Cookie/Origin,下游→上游,来自清单上下文 `h` 参数，经 ProxySecurity.headerAllowed 过滤；跨 Host 默认沿用（因为 HLS 常见同源），但与清单不同 Host 时先在日志标注 host_match=false,跨 host 的 header 泄漏必须有痕迹，便于排查
 Host/Connection/Content-Length/Transfer-Encoding,下游→上游,拒绝透传；Connection 固定 close,hop-by-hop 与帧长由代理决定
 200,上游→下游,透传 200 + 上游 Content-Type；Content-Length 已知则透传，未知则用 chunked 或 close-delimited,不得把 chunked 改写成固定长度
@@ -28,3 +28,8 @@ Content-Range,上游→下游,仅在真 206 时透传；与 Content-Length 不�
 Content-Length 一致性,下游,Content-Length == 实际写出字节 == Content-Range 推出的长度；任一不符→改用 EOF 定界并记 length_mismatch,短读/压缩/截断都可能造成不一致
 写阻塞,连接层,SO_TIMEOUT 不作用于 write；progress 计数器 20s 无进展→client.close()（E1 实测 1ms 解除）（R3）,Java Socket 无写超时机制
 线程池,服务层,manifest 2 / media core4·max8 / 队列 8·24 / Abort→503；并行上限 10（R4）,清单不可被长流饿死
+定界决策,下游,写头时一次性决定 declared 或 eof，之后不可切换（R2-1）,中途切换等于欺骗已收头的客户端
+短读,下游,已声明 CL 后短读 → 关闭连接并记 framing_violation=short（不改定界）,客户端必须观察到明确截断而非静默短响应
+超长,下游,上游超出声明长度 → 只发前 N 字节后终止，记 overflow_dropped=K,多写会让客户端把多余字节当下一响应
+压缩+Range,下游→上游,"Range + Content-Encoding 非 identity → 重发无 Range 请求（只重试一次，不继承 Range/If-Range）→ 流式解压 → 删 CE/CL/CR → EOF 定界",压缩流字节区间不可映射到明文；部分解压无法验证完整性
+解压内存,服务层,流式解压（GZIPInputStream 32KiB 窗口 + 8KiB 缓冲），禁止物化整段,60MB 分片必须满足 ≤64KiB/请求

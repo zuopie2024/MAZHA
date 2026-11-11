@@ -1,11 +1,12 @@
-SOURCE-P2-06-3-4-B2-2-PLAN-R1 baseline
+SOURCE-P2-06-3-4-B2-2-PLAN-R2 baseline
 captured_at=2026-11-11 (local)
 repo=M3CatVod
 branch=main
-head=2782f2638d7143933303a4ae19c032673a701060
-worktree_status_at_baseline_check=clean  (git status --porcelain 空，HEAD 2782f26，编辑前实测)
-worktree_status_at_capture=dirty  (本行=R1 修订产物；全部位于 docs/，见下)
+head=4150710eaec6843b802d60dd2545ba926edafc54
+worktree_status_at_baseline_check=clean  (git status --porcelain 空，编辑前实测)
+worktree_status_at_capture=dirty  (R2 修订产物，全部位于 docs/)
 ancestors:
+  4150710 exit=0
   2782f26 exit=0
   e9275a6 exit=0
   cdb06eb exit=0
@@ -14,8 +15,8 @@ ancestors:
   971cfaf exit=0
   572c9a3 exit=0
   7dfef45 exit=0
-apk=17060839 B / 1EC14751E9E6F97A9821DB97CBB55D7A70B0AFD31D929A9E40E405F3283BA2BC
+apk=17060839 B / 1EC14751E9E6F97A9821DB97CBB55D7A70B0AFD31D929A9E40E405F3283BA2BC  (未重建)
 device_reported:
   versionName=0.1.0
-  lastUpdateTime=2026-11-11 08:37:40
-scope=P2-06-3-4-B2-2-PLAN-R1 仅修订 docs/ 与 docs/evidence/；lib/、android/、pubspec.yaml、spider/ 零改动；未重建/未安装 APK
+  lastUpdateTime=2026-11-11 08:37:40  (未安装)
+scope=P2-06-3-4-B2-2-PLAN-R2 仅修订 docs/ 与 docs/evidence/；lib/、android/、pubspec.yaml、spider/ 零改动

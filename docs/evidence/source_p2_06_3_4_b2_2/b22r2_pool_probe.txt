@@ -1,0 +1,22 @@
+# B2-2-PLAN-R2 线程池饱和实验（真实 ThreadPoolExecutor，JDK 17.0.20.1）
+== media core4/max8/queue24 (zero completion, tight burst) ==
+  submit#33 REJECTED  pool=8 queue=24
+  capacity(max+queue)=32  accepted=32  first_reject=33  range=[33,37]
+  at reject: pool=8 queue=24
+  after release: pool=8 queue=0
+
+== media core4/max8/queue24 (zero completion, 20ms gap) ==
+  submit#33 REJECTED  pool=8 queue=24
+  capacity(max+queue)=32  accepted=32  first_reject=33  range=[33,37]
+  at reject: pool=8 queue=24
+  after release: pool=8 queue=0
+
+== manifest core2/max2/queue8 (zero completion, tight burst) ==
+  submit#11 REJECTED  pool=2 queue=8
+  capacity(max+queue)=10  accepted=10  first_reject=11  range=[11,11]
+  at reject: pool=2 queue=8
+  after release: pool=2 queue=0
+
+== idempotent close ==
+
+RESULT: 18/18 assertions passed

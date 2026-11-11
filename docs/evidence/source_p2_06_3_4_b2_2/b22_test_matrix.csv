@@ -1,36 +1,46 @@
-id,case,input,upstream_behavior,downstream_status,downstream_headers,downstream_body,release_criteria
-T01,小型 TS,do=segment&url=<local server 120KB ts>,200 + Content-Length + video/mp2t,200,"Content-Type: video/mp2t; Content-Length 精确",与上游字节逐一相同,读完后 worker 线程立即归还；上游连接关闭计入 stat
-T02,大型 TS（背压）,60MB ts，下游读速限 200KB/s,200 + Content-Length,200,同上,完整 60MB 且内存峰值 < 2MB,进程内存增量 < 8MB；无 OOM
-T03,fMP4 初始化段（独立 URI）,EXT-X-MAP 指向 init.mp4（同 host）,206 或 200,同上游,Content-Type 透出,字节一致,初始化段请求次数=1（不被重试放大）
-T04,fMP4 普通媒体段,m4s + 上游 chunked,200 + Transfer-Encoding: chunked,200,Transfer-Encoding: chunked（不外推长度）,字节一致,下游不出现 Content-Length
-T05,Range 206,Range: bytes=0-1023,206 + Content-Range: bytes 0-1023/…,206,"206 + Content-Range + Content-Length: 1024",前 1024 字节,与上游 206 头逐项一致
-T06,Range 416,Range: bytes=99999999-,416 + Content-Range: bytes */size,416,Content-Range 透传,空体或上游体,不转成 200
-T07,上游忽略 Range,Range 请求但上游回 200 全长,200,200,Content-Length 为全长,全长（不是切片）,"不伪造 206；日志标注 range_ignored=true"
-T08,AES-128 Key,do=segment&kind=key&url=…,200 + 16 字节,200,application/octet-stream + Content-Length: 16,16 字节,日志中不出现密钥内容；响应 >4KiB 直接 413
-T09,跨 Host,master 在 A，分片在 B,200,200,Content-Type 透出,字节一致,日志记录 host_match=false 且上游解析到的 IP 是 B 的公网地址
-T10,重定向,上游 302 → 公网 C,302 后代理跟随后 200,200,最终 Content-Type,字节一致,"逐跳重新校验；访问日志只记最终 host"
-T11,DNS 解析异常,host 不存在,UnknownHostException,502,text/plain,错误说明,"不重试、不阻塞 > connectTimeout"
-T12,私网地址拒绝,url=http://10.0.0.5/a.ts,不应发起连接,403,text/plain + 原因,无,UpstreamBlockedException 从 ProxySecurity 抛出且被映射为 403
-T13,TLS 证书异常,自签证书 host,握手失败,502,text/plain,无,"不降级、不忽略证书；异常类型在日志里可见"
-T14,上游慢响应（头部慢）,上游 12s 后才回头,headerTimeout 10s,504 或 502,text/plain,无,在 10s 附近终止且 socket 关闭
-T15,上游中途断开,发 50% 后 RST,EOF/IOException,200 已写头 → 断连,不可补,截断,日志 `truncated after N bytes`；worker 释放
-T16,下游主动取消,客户端在 30% 时关闭,上游 cancel,无（连接已断）,无,无,≤1s 内上游 socket 关闭；无异常栈刷屏
-T17,多请求并发,6 个分片同时请求,各自 200,全部 200,各自 Content-Type,各自一致,不再出现 503 server busy（并发上限 ≥ 8）
-T18,连续切集,快速 3 次重建播放器（每轮 4 请求）,全部结束后无残留,200,/,/,结束后 5s 内 worker/socket 全部回收,活跃连接数回到基线
-T19,代理停止,传输中 stop(),上游 cancel,连接断开,无,无,stop() ≤ 800ms 返回且无 NPE
-T20,资源关闭与 Socket 回收,100 次连续请求,全部 200,200,/,字节一致,`ss -tnp` 无 ESTABLISHED 残留；线程数稳定
-T21,客户端静默 5s（B0 缺陷回归）,客户端保持连接但 10s 不发数据,上游仍在传,200,/,完整,不得被 watcher 误 cancel（当前 B0 会）
-T22,清单请求与分片并发,同时 1 个 m3u8 + 4 个 segment,200 各自,全部 200,/,/,清单不被分片挤到 503
+id,case,input,upstream_behavior,downstream_status,downstream_headers,downstream_body,release_criteria,evidence_status,evidence_ref
+T01,小型 TS,do=segment&url=<local server 120KB ts>,200 + Content-Length + video/mp2t,200,"Content-Type: video/mp2t; Content-Length 精确",与上游字节逐一相同,读完后 worker 线程立即归还；上游连接关闭计入 stat,待实现,依赖 B2-2a 的 open()/writeStream()
+T02,大型 TS（背压）,60MB ts，下游读速限 200KB/s,200 + Content-Length,200,同上,完整 60MB 且内存峰值 < 2MB,进程内存增量 < 8MB；无 OOM,真机待验,须在 B2-2a 真机播放时测 RSS
+T03,fMP4 初始化段（独立 URI）,EXT-X-MAP 指向 init.mp4（同 host）,206 或 200,同上游,Content-Type 透出,字节一致,初始化段请求次数=1（不被重试放大）,待实现,依赖 B2-2a 的 open()/writeStream()
+T04,fMP4 普通媒体段,m4s + 上游 chunked,200 + Transfer-Encoding: chunked,200,Transfer-Encoding: chunked（不外推长度）,字节一致,下游不出现 Content-Length,待实现,依赖 B2-2a 的 open()/writeStream()
+T05,Range 206,Range: bytes=0-1023,206 + Content-Range: bytes 0-1023/…,206,"206 + Content-Range + Content-Length: 1024",前 1024 字节,与上游 206 头逐项一致,待实现,依赖 B2-2a 的 open()/writeStream()
+T06,Range 416,Range: bytes=99999999-,416 + Content-Range: bytes */size,416,Content-Range 透传,空体或上游体,不转成 200,待实现,依赖 B2-2a 的 open()/writeStream()
+T07,上游忽略 Range,Range 请求但上游回 200 全长,200,200,Content-Length 为全长,全长（不是切片）,"不伪造 206；日志标注 range_ignored=true",待实现,依赖 B2-2a 的 open()/writeStream()
+T08,AES-128 Key,do=segment&kind=key&url=…,200 + 16 字节,200,application/octet-stream + Content-Length: 16,16 字节,日志中不出现密钥内容；响应 >4KiB 直接 413,待实现,依赖 B2-2a 的 open()/writeStream()
+T09,跨 Host,master 在 A，分片在 B,200,200,Content-Type 透出,字节一致,日志记录 host_match=false 且上游解析到的 IP 是 B 的公网地址,待实现,依赖 B2-2a 的 open()/writeStream()
+T10,重定向,上游 302 → 公网 C,302 后代理跟随后 200,200,最终 Content-Type,字节一致,"逐跳重新校验；访问日志只记最终 host",待实现,依赖 B2-2a 的 open()/writeStream()
+T11,DNS 解析异常,host 不存在,UnknownHostException,502,text/plain,错误说明,"不重试、不阻塞 > connectTimeout",待实现,依赖 B2-2a 的 open()/writeStream()
+T12,私网地址拒绝,url=http://10.0.0.5/a.ts,不应发起连接,403,text/plain + 原因,无,UpstreamBlockedException 从 ProxySecurity 抛出且被映射为 403,待实现,依赖 B2-2a 的 open()/writeStream()
+T13,TLS 证书异常,自签证书 host,握手失败,502,text/plain,无,"不降级、不忽略证书；异常类型在日志里可见",待实现,依赖 B2-2a 的 open()/writeStream()
+T14,上游慢响应（头部慢）,上游 12s 后才回头,headerTimeout 10s,504 或 502,text/plain,无,在 10s 附近终止且 socket 关闭,待实现,依赖 B2-2a 的 open()/writeStream()
+T15,上游中途断开,发 50% 后 RST,EOF/IOException,200 已写头 → 断连,不可补,截断,日志 `truncated after N bytes`；worker 释放,待实现,依赖 B2-2a 的 open()/writeStream()
+T16,下游主动取消,客户端在 30% 时关闭,上游 cancel,无（连接已断）,无,无,≤1s 内上游 socket 关闭；无异常栈刷屏,待实现,依赖 B2-2a 的 open()/writeStream()
+T17,多请求并发,6 个分片同时请求,各自 200,全部 200,各自 Content-Type,各自一致,不再出现 503 server busy（并发上限 ≥ 8）,待实现,依赖 B2-2a 的 open()/writeStream()
+T18,连续切集,快速 3 次重建播放器（每轮 4 请求）,全部 200 但连接被逐轮取消,200,/,/,结束后 5s 内 worker/socket 全部回收；活跃连接数回到基线,待实现,依赖 B2-2a 的 open()/writeStream()
+T19,代理停止,传输中 stop(),上游 cancel,连接断开,无,无,stop() ≤ 800ms 返回且无 NPE,待实现,依赖 B2-2a 的 open()/writeStream()
+T20,资源关闭与 Socket 回收,100 次连续请求,全部 200,200,/,字节一致,`ss -tnp` 无 ESTABLISHED 残留；线程数稳定,真机待验,ss -tnp + 线程数，须在设备上
+T21,客户端静默 5s（B0 缺陷回归）,客户端保持连接但 10s 不发数据,上游仍在传,200,/,完整,不得被 watcher 误 cancel（当前 B0 会）,待实现,依赖 B2-2a 的 open()/writeStream()
+T22,清单请求与分片并发,同时 1 个 m3u8 + 4 个 segment,200 各自,全部 200,/,/,清单不被分片挤到 503,待实现,依赖 B2-2a 的 open()/writeStream()
+T23,上游 chunked 解块后下游帧界,do=segment，上游 Transfer-Encoding: chunked（1000+500+0，带 X-Trailer）,chunked + trailer,200,不得出现 Transfer-Encoding；有 Content-Length 则精确、否则 Connection: close 且无 Content-Length,解块后的 1500B 与原始 payload 逐字节相同,读完 trailer 后上游流到 EOF；下游连接关闭计入 stat,已执行,b22r1_socket_probe.txt E4（上游语义）
+T24,上游 trailer 处理,同上但 trailer 含 Content-MD5,chunked + 1 条 trailer,200,/,/,trailer 被读掉且不影响后续；不转发 Trailer 头；日志只记 trailer_count=1,已执行,b22r1_socket_probe.txt E4（trailer 读尽）
+T25,Range 非零偏移且上游回 200,Range: bytes=150000-150999；上游忽略 Range 回 200 全长,200 + Content-Length=全长,200,无 Content-Range；Content-Length=全长,全长 body（客户端自行 skip 后与前缀一致）,连接读完关闭；代理不缓存全长,已执行,b22r1_socket_probe.txt E3 /ignore（客户端 skip 后一致）
+T26,Range 206 的 Content-Range 与实际字节一致,Range: bytes=150000-150999；上游 206 + Content-Range: bytes 150000-150999/200000,206 且长度 1000,206,"Content-Range 原样；Content-Length=1000",1000B 与 payload 对应区间一致,写完即关闭；无额外 Range 请求,已执行,E3 /honor + b22r1_segment_headers.txt B
+T27,416 的 Content-Range 正确与缺失两种情况,(a) 416 + Content-Range: bytes */200000；(b) 416 无 Content-Range（真机 nginx 实测）,416,416,原样透传 Content-Range（若上游有）,空 body,不把 416 当 EOF；日志记 range_status=416 与 has_content_range,已执行,E3 /416 + b22r1_segment_headers.txt C（无 Content-Range）
+T28,上游 Content-Encoding 与 Range 冲突,Range + 上游强制 gzip,200 gzip + Content-Encoding: gzip,200,删除 Content-Encoding 与 Content-Length；无 Content-Range,解压后的完整字节,按 EOF 定界；日志记 range_dropped_for_encoding=true,待实现,依赖 B2-2a 的 open()/writeStream()
+T29,下游停止读取后写阻塞可解除,客户端连上后不再读取（SO_RCVBUF 填满）,持续发送 60MB,200（头部已发）,/,不完整（连接被关）,20s 后 write_stall 计数 +1；close() 后 write 抛 SocketException；worker 归还,已执行,E1（SO_TIMEOUT 无效、close 1ms 解除）
+T30,慢速但持续读取不被误杀,客户端每 180ms 读 16KB，共 3MB,持续发送,200,/,3MB 完整,耗时 >30s 但 write_stall=0；连接正常关闭,已执行,E2（36.7s/3MB，stall=0）
+T31,快速切集后旧请求释放资源,发起 6 个 segment 后立即 cancel 旧会话并发起新会话,全部 200,200（新）/旧连接被关,/,/,旧 6 个请求 250ms 内抛 cancelled 并释放；worker 计数回到基线,待实现,依赖 B2-2a 的 open()/writeStream()
+T32,媒体压力下清单仍可执行,8 个长分片占满 media 池，再请求 do=m3u8,200,200,/,清单 body 正确,清单耗时不因媒体饱和而 >2s；未被 503,待实现,依赖 B2-2a 的 open()/writeStream()
+T33,线程池饱和与拒绝阈值（真实 ThreadPoolExecutor 规则）,连续提交 33 个 segment（零完成、无空闲 worker）,200,前 32 个受理（8 运行 + 24 排队）；第 33 个 503,503 + Retry-After 可选,503 body=pool_saturated；不得建上游连接,pool==8 且 queue==24 时才可能拒绝；拒绝不占用 socket；manifest 池同期仍可受理（第 11 个才是它的阈值）,已执行,b22r2_pool_probe.txt（阈值）；代理 503 分支待实现
+T34,代理停止时全资源清理,8 个活动流 + 队列中 5 个任务，调用 stop(),200,活动流断连,/,/,open==close+abort；线程池终止；ss 无残留 ESTABLISHED；排队任务被丢弃且不建连接,已执行,b22r2_pool_probe.txt（幂等 close）；连接清理待实现
 
-T23,上游 chunked 解块后下游帧界,do=segment，上游 Transfer-Encoding: chunked（1000+500+0，带 X-Trailer）,chunked + trailer,200,不得出现 Transfer-Encoding；有 Content-Length 则精确、否则 Connection: close 且无 Content-Length,解块后的 1500B 与原始 payload 逐字节相同,读完 trailer 后上游流到 EOF；下游连接关闭计入 stat
-T24,上游 trailer 处理,同上但 trailer 含 Content-MD5,chunked + 1 条 trailer,200,/,/,trailer 被读掉且不影响后续；不转发 Trailer 头；日志只记 trailer_count=1
-T25,Range 非零偏移且上游回 200,Range: bytes=150000-150999；上游忽略 Range 回 200 全长,200 + Content-Length=全长,200,无 Content-Range；Content-Length=全长,全长 body（客户端自行 skip 后与前缀一致）,连接读完关闭；代理不缓存全长
-T26,Range 206 的 Content-Range 与实际字节一致,Range: bytes=150000-150999；上游 206 + Content-Range: bytes 150000-150999/200000,206 且长度 1000,206,"Content-Range 原样；Content-Length=1000",1000B 与 payload 对应区间一致,写完即关闭；无额外 Range 请求
-T27,416 的 Content-Range 正确与缺失两种情况,(a) 416 + Content-Range: bytes */200000；(b) 416 无 Content-Range（真机 nginx 实测）,416,416,原样透传 Content-Range（若上游有）,空 body,不把 416 当 EOF；日志记 range_status=416 与 has_content_range
-T28,上游 Content-Encoding 与 Range 冲突,Range + 上游强制 gzip,200 gzip + Content-Encoding: gzip,200,删除 Content-Encoding 与 Content-Length；无 Content-Range,解压后的完整字节,按 EOF 定界；日志记 range_dropped_for_encoding=true
-T29,下游停止读取后写阻塞可解除,客户端连上后不再读取（SO_RCVBUF 填满）,持续发送 60MB,200（头部已发）,/,不完整（连接被关）,20s 后 write_stall 计数 +1；close() 后 write 抛 SocketException；worker 归还
-T30,慢速但持续读取不被误杀,客户端每 180ms 读 16KB，共 3MB,持续发送,200,/,3MB 完整,耗时 >30s 但 write_stall=0；连接正常关闭
-T31,快速切集后旧请求释放资源,发起 6 个 segment 后立即 cancel 旧会话并发起新会话,全部 200,200（新）/旧连接被关,/,/,旧 6 个请求 250ms 内抛 cancelled 并释放；worker 计数回到基线
-T32,媒体压力下清单仍可执行,8 个长分片占满 media 池，再请求 do=m3u8,200,200,/,清单 body 正确,清单耗时不因媒体饱和而 >2s；未被 503
-T33,线程池饱和与拒绝策略,并发 11 个 segment（max=8）且队列满,200,前 10 个 200；超出者 503,Retry-After 可选,503 body 明确 pool_saturated,503 不建上游连接；不泄漏 socket
-T34,代理停止时全资源清理,8 个活动流 + 队列中 5 个任务，调用 stop(),200,活动流断连,/,/,open==close+abort；线程池终止；ss 无残留 ESTABLISHED；排队任务被丢弃且不建连接
+T35,响应头发送前不知道长度（EOF 定界）,上游无 Content-Length 且非 chunked，发 5000B 后关连接,200 + Connection: close,200,不得出现 Content-Length 与 Transfer-Encoding；Connection: close,5000B 完整，客户端读到 EOF 即完成,framing=eof；连接关闭一次；worker 归还,待实现,依赖 writeStream() 的定界决策
+T36,已声明 Content-Length 后短读,上游声明 5000B 实际只发 2000B 后关连接,200 + Content-Length: 5000,200（头已写）,Content-Length: 5000（不可改口）,2000B 后连接中断,客户端必须观察到明确截断（IOException/unexpected end of stream）；日志 framing_violation=short truncated_after=2000/5000,待实现,依赖短读检测（G8 修复）
+T37,上游数据超过声明长度,上游声明 1000B 实际发 4000B,200 + Content-Length: 1000,200,Content-Length: 1000,恰好 1000B（多余丢弃）,日志 overflow_dropped=3000；不续写；连接随后关闭,待实现,依赖 writeStream() 计数器
+T38,长度一致正常完成,上游声明 1000B 且正好发 1000B,200,200,Content-Length: 1000,1000B 逐字节一致,正常 close；framing_violation=none；open==close+abort,待实现,依赖 writeStream()
+T39,identity 不被遵守且无 Range,上游无视 Accept-Encoding: identity 返回 gzip 全量（无 Range）,200 + Content-Encoding: gzip,200,无 Content-Encoding、无 Content-Length；Connection: close,解压后的完整字节与原始 payload 一致,流式解压（内存 ≤64KiB）；日志 enc=gzip enc_stream=1,待实现,依赖 §6.2.2 步骤 4-6
+T40,Range + gzip 206 冲突,请求 Range: bytes=100-199；上游回 206 + Content-Encoding: gzip,206 + gzip,200（重发后）,无 Content-Encoding/Content-Length/Content-Range,重发完整请求后解压的全文,必须观察到 range_dropped=1 enc_retry=1；不得返回"解压后的 100B"当 200B 完整响应,待实现,依赖 §6.2.2 步骤 3-6
+T41,压缩冲突时重发失败,同上但重发返回 500/超时,500 或超时,502,/,空或简短错误体,日志 encoding_range_conflict；不得回退到"部分解压",待实现,依赖 §6.2.2 步骤 7
+T42,六种终态的所有权守恒,依次制造 正常完成/取消/写异常/写停滞/上游异常/stop 六种终态各 3 次,200 或断连,混合（200/断连）,/,/,每种终态结束后 open==close+abort；无 ESTABLISHED 残留；无存活看门狗线程,待实现,依赖 §9.4 实现
+T43,关闭幂等与双释放防护,对同一 Response/client 并发调用 close() 4 次（2 线程×2）,200,/,/,/,第二次起返回 false 且不抛异常；副作用只执行一次；无 IllegalStateException,已执行,b22r2_pool_probe.txt idempotent close 段
+T44,池阈值与停止清理（manifest 侧 + shutdownNow）,"manifest 连续 11 个请求（零完成），同期 media 8 个长分片，随后 stop()",200,"前 10 个受理，第 11 个 503；media 不受影响；stop 后全部断连",503 body=pool_saturated,/,"manifest 首次拒绝=第 11 个；stop 后 getQueue().isEmpty()、activeCount()==0、open==close+abort",待实现,依赖池拆分与 stop() 实现
