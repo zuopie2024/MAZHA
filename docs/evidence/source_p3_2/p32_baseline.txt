@@ -1,0 +1,27 @@
+SOURCE-P3-2 基线（采集于开工时）
+=================================
+
+git
+---
+branch                 main
+HEAD                   5bad6b7221aa801e4d8392ac8c24ef841687a409
+HEAD 说明               docs: P3-1 聚合搜索报告与证据（代码在 350ca17）
+git status --porcelain  空
+祖先检查                5bad6b7 / 350ca17 / c9bf78e 均为 ancestor（exit=0）
+
+设备
+----
+型号                    SM-W9025
+系统                    Android 15
+versionName             0.1.0
+lastUpdateTime（基线）   2026-11-11 20:12:32
+APK（基线）             17,130,931 B
+                        SHA256 739FDB6D2C72951DFCB6559DF20B2B304CA17CD38C94BD6C19021D147EF133AB
+
+本轮构建（P3-2）
+----------------
+APK                     build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+大小                    17,161,147 B
+SHA256                  0F25B41F2D219473E4BB2A9526A853FBC410BEBD4B0DEC57569F15C88352DA8C
+安装                    adb install -r 成功
+lastUpdateTime          2026-11-11 20:46:45

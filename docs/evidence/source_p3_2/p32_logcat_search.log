@@ -1,0 +1,92 @@
+﻿--------- beginning of main
+11-11 20:50:33.376 25312 25312 I flutter : ROUTECTX stage=DETAIL site=Dm84 track=UNKNOWN fp= flag=线路1 resolver=NONE
+11-11 20:50:33.414 25312 25312 I flutter : PLAYER page create site=Dm84 flag=线路1 vod.len=11 ep.len=1 id.len=14
+11-11 20:50:37.304 25312 25312 I flutter : PLAY probe cibn-edge-5g.1ljx.com status=200 type=image/png @lirose_tv
+11-11 20:50:37.304 25312 25312 I flutter : PLAYER flag=线路1 url.len=216 jx=0 parse=0
+11-11 20:50:37.304 25312 25312 I flutter : AGG playback sid=Dm84 level=playUrlReturned state=verified
+11-11 20:50:37.313 25312 25312 I flutter : ROUTECTX stage=PLAY site=Dm84 track=UNKNOWN fp= flag=线路1 resolver=NONE url.len=216 parse=0
+11-11 20:50:37.313 25312 25312 I flutter : PLAYER stage create site=Dm84 track=UNKNOWN fp=- flag=线路1 ep.len=1 id.len=14 url.len=216
+11-11 20:50:37.314 25312 25312 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=UNKNOWN(none)@no-folding-feature:window-fallback layout=C(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 20:50:37.314 25312 25312 I flutter : PLAYER orient apply=landscape policy=follow folded=false
+11-11 20:50:37.331 25312 25312 I flutter : PLAYER watch miss site=Dm84 flag=线路1 url.len=14
+11-11 20:50:37.331 25312 25312 I flutter : PLAYER watch site=Dm84 flag=线路1 state=unwatched pos=0 dur=0
+11-11 20:50:37.331 25312 25312 I flutter : PLAYER watch bulk site=Dm84 flag=线路1 hits=0
+11-11 20:50:37.331 25312 25312 I flutter : PLAYER watch map flag=线路1 entries=0 watched=0
+11-11 20:50:37.447 25312 25312 I flutter : PLAYER posture FLAT src=window-manager features=1 max=707x822 disp=0 onLargest=null displays=1 hinge=-
+11-11 20:50:37.449 25312 25312 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=FLAT(window-manager) layout=C(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 20:50:37.488 25312 25312 I flutter : PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=FLAT(window-manager) layout=D(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 20:50:37.492 25312 25312 I flutter : PLAYER posture FLAT src=window-manager features=1 max=822x707 disp=0 onLargest=null displays=1 hinge=-
+11-11 20:50:40.314 25312 25312 I flutter : PLAYER wait t=3s
+11-11 20:50:42.421 25312 25312 I flutter : PLAYER phase initializing -> paused err=-
+11-11 20:50:42.429 25312 25312 I flutter : PLAYER init ok dur=0:24:13.781000 size=1920x1080 aspect=1.7777777777777777
+11-11 20:50:42.430 25312 25312 I flutter : PLAYER state[after-init] pos=0 buf=0 dur=1453781 init=true playing=false buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=cibn-edge-5g.1ljx.com qlen=91
+11-11 20:50:42.430 25312 25312 I flutter : PLAYER phase paused -> playing err=-
+11-11 20:50:42.640 25312 25312 I flutter : PLAYER save pos=41 dur=1453781
+11-11 20:50:44.430 25312 25312 I flutter : PLAYER state[t2s] pos=1362 buf=58558 dur=1453781 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=cibn-edge-5g.1ljx.com qlen=91
+11-11 20:50:46.430 25312 25312 I flutter : PLAYER state[t4s] pos=3287 buf=58558 dur=1453781 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=cibn-edge-5g.1ljx.com qlen=91
+11-11 20:50:47.640 25312 25312 I flutter : PLAYER save pos=4584 dur=1453781
+11-11 20:50:48.430 25312 25312 I flutter : PLAYER state[t6s] pos=5289 buf=58558 dur=1453781 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=cibn-edge-5g.1ljx.com qlen=91
+11-11 20:50:50.430 25312 25312 I flutter : PLAYER state[t8s] pos=7284 buf=58558 dur=1453781 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=cibn-edge-5g.1ljx.com qlen=91
+11-11 20:50:52.430 25312 25312 I flutter : PLAYER state[t10s] pos=9287 buf=70487 dur=1453781 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=cibn-edge-5g.1ljx.com qlen=91
+11-11 20:50:52.740 25312 25312 I flutter : PLAYER save pos=9682 dur=1453781
+11-11 20:50:54.430 25312 25312 I flutter : PLAYER state[t12s] pos=11285 buf=70487 dur=1453781 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=cibn-edge-5g.1ljx.com qlen=91
+11-11 20:50:56.430 25312 25312 I flutter : PLAYER state[t14s] pos=13283 buf=70487 dur=1453781 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=cibn-edge-5g.1ljx.com qlen=91
+11-11 20:50:57.840 25312 25312 I flutter : PLAYER save pos=14787 dur=1453781
+11-11 20:50:58.430 25312 25312 I flutter : PLAYER state[t16s] pos=15286 buf=70487 dur=1453781 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=cibn-edge-5g.1ljx.com qlen=91
+11-11 20:51:00.430 25312 25312 I flutter : PLAYER state[t18s] pos=17286 buf=70487 dur=1453781 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=cibn-edge-5g.1ljx.com qlen=91
+11-11 20:51:02.430 25312 25312 I flutter : PLAYER state[t20s] pos=19289 buf=70487 dur=1453781 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=cibn-edge-5g.1ljx.com qlen=91
+11-11 20:51:02.840 25312 25312 I flutter : PLAYER save pos=19789 dur=1453781
+11-11 20:51:04.430 25312 25312 I flutter : PLAYER state[t22s] pos=21282 buf=82415 dur=1453781 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=unwatched posture=FLAT host=cibn-edge-5g.1ljx.com qlen=91
+11-11 20:51:05.417 25312 25312 I flutter : PLAYER phase playing -> paused err=-
+11-11 20:51:05.421 25312 25312 I flutter : PLAYER stage dispose id.len=14 phase=paused
+11-11 20:51:05.422 25312 25312 I flutter : flutter error: Bad state: No ProviderScope found
+11-11 20:51:15.777 25312 25312 I flutter : STRIP start site= tid=
+11-11 20:51:15.777 25312 25312 I flutter : STRIP start site= tid=
+11-11 20:51:15.778 25312 25312 I flutter : STRIP start site= tid=
+11-11 20:51:15.779 25312 25312 I flutter : STRIP start site= tid=
+11-11 20:51:15.779 25312 25312 I flutter : STRIP start site= tid=
+11-11 20:51:15.780 25312 25312 I flutter : STRIP start site= tid=
+11-11 20:51:15.781 25312 25312 I flutter : STRIP start site= tid=
+11-11 20:51:15.781 25312 25312 I flutter : STRIP start site= tid=
+11-11 20:51:16.132 25312 25312 I flutter : STRIP ok tid= items=
+11-11 20:51:16.421 25312 25312 I flutter : STRIP ok tid= items=
+11-11 20:51:16.865 25312 25312 I flutter : STRIP ok tid= items=
+11-11 20:51:17.494 25312 25312 I flutter : STRIP ok tid= items=
+11-11 20:51:17.933 25312 25312 I flutter : STRIP ok tid= items=
+11-11 20:51:18.612 25312 25312 I flutter : STRIP ok tid= items=
+11-11 20:52:40.258 25312 25312 I flutter : AGG plan sid=2 kw=naruto src=30 conc=6 per_src_ms=20000 overall_ms=45000 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0
+11-11 20:52:40.259 25312 25312 I flutter : AGG request sid=2 src=Dm84 kw=naruto budget_ms=20000
+11-11 20:52:40.259 25312 25312 I flutter : AGG request sid=2 src=光影 kw=naruto budget_ms=20000
+11-11 20:52:40.259 25312 25312 I flutter : AGG request sid=2 src=玩偶 kw=naruto budget_ms=20000
+11-11 20:52:40.260 25312 25312 I flutter : AGG request sid=2 src=视界 kw=naruto budget_ms=20000
+11-11 20:52:40.260 25312 25312 I flutter : AGG request sid=2 src=Bili kw=naruto budget_ms=20000
+11-11 20:52:40.260 25312 25312 I flutter : AGG request sid=2 src=UC kw=naruto budget_ms=20000
+11-11 20:52:40.500 25312 25312 I flutter : AGG search sid=2 src=视界(🌸茉莉┃多线) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=240ms status=hasResults n=14
+11-11 20:52:40.500 25312 25312 I flutter : AGG request sid=2 src=剧圈 kw=naruto budget_ms=20000
+11-11 20:52:40.622 25312 25312 I flutter : AGG search sid=2 src=Bili(🅱哔哔合集┃弹幕) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=362ms status=empty n=0
+11-11 20:52:40.622 25312 25312 I flutter : AGG request sid=2 src=奶酪 kw=naruto budget_ms=20000
+11-11 20:52:40.689 25312 25312 I flutter : AGG search sid=2 src=Dm84(🚌巴士┃动漫) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=430ms status=hasResults n=3
+11-11 20:52:40.689 25312 25312 I flutter : AGG request sid=2 src=斗鱼js kw=naruto budget_ms=20000
+11-11 20:52:40.946 25312 25312 I flutter : AGG search sid=2 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=686ms status=hasResults n=5
+11-11 20:52:40.947 25312 25312 I flutter : AGG request sid=2 src=比特 kw=naruto budget_ms=20000
+11-11 20:52:41.744 25312 25312 I flutter : AGG search sid=2 src=奶酪(🧀奶酪┃秒播) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1122ms status=empty n=0
+11-11 20:52:41.744 25312 25312 I flutter : AGG request sid=2 src=海绵 kw=naruto budget_ms=20000
+11-11 20:52:41.746 25312 25312 I flutter : AGG search sid=2 src=斗鱼js(🐟斗鱼┃直播) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1057ms status=empty n=0
+11-11 20:52:41.746 25312 25312 I flutter : AGG request sid=2 src=热播 kw=naruto budget_ms=20000
+11-11 20:52:42.717 25312 25312 I flutter : AGG search sid=2 src=比特(🍄比特┃不卡) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1770ms status=empty n=0
+11-11 20:52:42.717 25312 25312 I flutter : AGG request sid=2 src=瓜子 kw=naruto budget_ms=20000
+11-11 20:52:42.965 25312 25312 I flutter : AGG search sid=2 src=光影(🌞光影┃不卡) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=2707ms status=empty n=0
+11-11 20:52:42.966 25312 25312 I flutter : AGG request sid=2 src=虎牙js kw=naruto budget_ms=20000
+11-11 20:52:42.967 25312 25312 I flutter : AGG search sid=2 src=热播(📺热播┃多线) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1222ms status=empty n=0
+11-11 20:52:42.967 25312 25312 I flutter : AGG request sid=2 src=风云 kw=naruto budget_ms=20000
+11-11 20:52:42.969 25312 25312 I flutter : AGG search sid=2 src=瓜子(👀瓜子┃不卡) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=252ms status=empty n=0
+11-11 20:52:42.969 25312 25312 I flutter : AGG request sid=2 src=MDrive kw=naruto budget_ms=20000
+11-11 20:52:43.738 25312 25312 I flutter : AGG search sid=2 src=海绵(🐬海绵┃不卡) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1993ms status=empty n=0
+11-11 20:52:43.738 25312 25312 I flutter : AGG search sid=2 src=风云(☁️风云┃多线) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=771ms status=empty n=0
+11-11 20:52:43.741 25312 25312 I flutter : AGG search sid=2 src=MDrive(🗂我的云盘┃配置) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=772ms status=needsAuth n=0
+11-11 20:52:43.965 25312 25312 I flutter : AGG search sid=2 src=虎牙js(🐯虎牙┃直播) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=999ms status=empty n=0
+11-11 20:52:46.659 25312 25312 I flutter : AGG health sid=2 src=UC state=candidate reason=search_hits_incomplete(4) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-11 20:52:46.659 25312 25312 I flutter : AGG search sid=2 src=UC(🌈优汐┃搜搜) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=6399ms status=hasResults n=4
+11-11 20:52:50.692 25312 25312 I flutter : AGG health sid=2 src=剧圈 state=unhealthy reason=consecutive_faults(3) timeouts=1 fails=2 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-11 20:52:50.692 25312 25312 I flutter : AGG search sid=2 src=剧圈(🐻剧圈┃多线) kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=10192ms status=timeout n=0 err=SiteTimeout
+11-11 20:52:50.692 25312 25312 I flutter : AGG summary sid=2 kw=naruto ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=30 hit=4 empty=10 timeout=1 fail=0 busy=0 isolated=0 unhealthy=14 auth=1 n=26 ms=10433

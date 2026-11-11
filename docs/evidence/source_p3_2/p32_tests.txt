@@ -1,0 +1,29 @@
+SOURCE-P3-2 测试结果
+====================
+
+新增/扩展用例
+-------------
+test/vod_ref_test.dart                       6 例  全部通过
+test/tmdb_match_test.dart                   13 例  全部通过（normalize / kindHint / 年份 / 打分 / 保守挑选）
+test/aggregate_search_n2_test.dart           3 例  全部通过（前台预算不降级、真站超时仍计故障、连续 3 次仍降级）
+test/aggregate_search_coordinator_test.dart 26 例  全部通过（既有用例回归）
+
+合计新增 22 例（6 + 13 + 3），全部通过。
+
+全量 flutter test
+-----------------
+passed  309
+failed    5
+  - test/app_smoke_test.dart                       WebViewPlatform.instance 未注入（基线即失败）
+  - test/source_health_test.dart                   连续 3 次真实超时 → unhealthy
+  - test/source_health_persistence_test.dart       26) 冷启动指纹未知
+  - test/source_health_e2e_test.dart               1) 连续 3 次 TIMEOUT → unhealthy
+  - test/source_health_e2e_test.dart               3) TIMEOUT 与 FAILED 交替累计
+说明：4 条健康度用例是**既有日期脆弱性**（用例把 2026-11-10 12:00Z 写死为基准，
+      真实时钟已越过 kHealthHalfOpenAfter=24h，canParticipate 由 false 变 true）。
+      与 P3-2 改动无关，本轮不改这些测试（超范围），已在报告 §8 记为 N1。
+
+flutter analyze
+---------------
+flutter analyze lib            169 issues / 0 error（基线 168 issues / 0 error，新增 1 条 info）
+flutter analyze <本轮改动文件>  No issues found!
