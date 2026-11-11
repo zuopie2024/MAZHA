@@ -1,0 +1,16 @@
+﻿HTTP/1.1 206 Partial Content
+
+Content-Type: video/mp2t
+
+Content-Length: 1024
+
+Accept-Ranges: bytes
+
+Content-Range: bytes 0-1023/851452
+
+Cache-Control: no-store
+
+Connection: close
+
+
+

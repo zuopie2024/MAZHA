@@ -1,0 +1,45 @@
+id,case,layer,status,evidence,note
+T01,小型 TS,JVM,已执行,PASS,MediaStreamSelfTest T01：status=200 / ct=video/mp2t / CL=4096 / 字节一致 / 无 TE / streams 与 connections 归零
+T02,大型 TS（背压 60MB）,JVM+设备,已执行,PASS,"JVM T02 heap delta=678 KiB；设备 60MB 经 9978 传输 20.52s，RSS max=844204KB vs 基线 849912KB"
+T03,fMP4 初始化段,JVM,未执行,NOT_EXECUTED,本轮不做 EXT-X-MAP
+T04,fMP4 普通媒体段,JVM,未执行,NOT_EXECUTED,本轮不做 fMP4
+T05,Range 206,JVM+设备,已执行,PASS,"T03：206 + Content-Range bytes 100000-100999/851452 + 首末字节校验；设备端 0-1023 → 206"
+T06,Range 416,JVM,已执行,PASS,T05：上游 416 → 下游 416（不被当作 200/EOF）
+T07,上游忽略 Range 返回 200,JVM,已执行,PASS,T04：下游 200 全量 + 无 Content-Range，Media3 侧靠 skip 对齐（B2-2 R1 已由字节码证明）
+T08,AES-128 Key,JVM,未执行,NOT_EXECUTED,本轮不做 AES-128
+T09,跨 Host,JVM,部分,PARTIAL,"T13/T14：跨 Host 丢 Cookie/Authorization、同 Host 保留；真机仅视界（同 host 分片），未跑异 host 分片"
+T10,重定向,JVM,部分,PARTIAL,UpstreamTransportSelfTest redirectRules（逐跳校验/防环/跳数上限）；媒体层未单独复测
+T11,DNS 解析异常,JVM,部分,PARTIAL,UpstreamTransportSelfTest dnsRules（解析失败/私网结果拦截）
+T12,私网地址拒绝,JVM,已执行,PASS,T15：169.254.169.254 → 403
+T13,TLS 证书异常,JVM,部分,PARTIAL,UpstreamTransportSelfTest tlsRules（自签/主机名不匹配拒绝）
+T14,上游头部慢,JVM,部分,PARTIAL,UpstreamTransportSelfTest timeoutRules（headerTimeoutMs）
+T15,上游中途断开,JVM,已执行,PASS,T08：短读被检出（body 长度 < 声明 CL）
+T16,下游主动取消,JVM,已执行,PASS,T17：客户端断开后 stream 与 connection 归零
+T17,多请求并发,JVM,部分,PARTIAL,T19 同时 8 条在制；未单列并发计数用例
+T18,连续切集,JVM+设备,部分,PARTIAL,"T17 覆盖旧请求取消；设备侧为退出播放→新会话（旧流冻结），未在应用内点选集切集"
+T19,代理停止,JVM,已执行,PASS,T20：stop 后 port 关闭、streams/connections/watchdogs 归零
+T20,资源关闭与 Socket 回收,JVM+设备,已执行,PASS,"T01/T20 计数归零；设备退出后 ss 中 9978 established=0"
+T21,客户端静默 5s（B0 缺陷回归）,JVM,部分,PARTIAL,看门狗已不再把 SO_TIMEOUT 当断开（代码级修正），无独立 5s 静默用例
+T22,清单与分片并发,JVM,已执行,PASS,T19：媒体池 8 条在制时清单仍 <3000ms 返回
+T23,chunked 解块后下游帧界,JVM,已执行,PASS,T07：下游无 TE、无 CL（EOF 定界），字节一致
+T24,上游 trailer,JVM,已执行,PASS,T07：上游带 trailer 的 chunked 正常读尽，不影响后续字节
+T25,Range 非零偏移且上游 200,JVM,已执行,PASS,T04：非零偏移请求得到 200 全量
+T26,206 的 Content-Range 与字节一致,JVM,已执行,PASS,T03：CR 与首末字节校验
+T27,416 的 Content-Range 有/无两种,JVM,部分,PARTIAL,T05 只覆盖"上游 416 无 CR"；带 CR 的分支未单独断言
+T28,Content-Encoding 与 Range 冲突,JVM,已执行,PASS,T09：gzip+Range → 丢 Range 重发 → 流式解压 → 200 无 CE/CL/CR
+T29,下游停止读取后写阻塞可解除,JVM,已执行,PASS,T18：看门狗触发后停滞流被释放（<15000ms）
+T30,慢速但持续读取不误杀,JVM,部分,PARTIAL,B2-2 R1 的 E2 实验（36.7s 慢读不误杀）；本批 JVM 未重复该用例
+T31,快速切集后旧请求释放,JVM,部分,PARTIAL,T17 覆盖取消语义；无"切集"编排用例
+T32,媒体压力下清单仍及时,JVM,已执行,PASS,T19：清单 <3000ms
+T33,线程池饱和与拒绝阈值,JVM,部分,PARTIAL,池参数已按 2/2/8 与 4/8/24 落地；B2-2 R2 的 18/18 阈值实验未被本批 JVM 复跑
+T34,代理停止时全资源清理,JVM,已执行,PASS,T20：stop 后全计数归零且端口关闭
+T35,不知道长度（EOF 定界）,JVM,已执行,PASS,T07：无 CL、无 TE、连接关闭定界
+T36,已声明 CL 后短读,JVM,已执行,PASS,T08：下游收到 <CL 字节并按截断处理
+T37,上游数据超过声明长度,JVM,未执行,NOT_EXECUTED,本轮未构造 overflow 用例
+T38,长度一致正常完成,JVM,已执行,PASS,T01：CL=4096 且实际 4096
+T39,identity 不被遵守且无 Range,JVM,部分,PARTIAL,T09 只覆盖"带 Range 时仍压缩"；无 Range 仍压缩的分支未单独断言
+T40,Range + gzip 206 冲突,JVM,已执行,PASS,T09：重发后 200 + 解压 + 去 CE/CL/CR
+T41,压缩冲突时重发失败,JVM,未执行,NOT_EXECUTED,本轮未构造重发失败用例
+T42,六种终态的所有权守恒,JVM,部分,PARTIAL,T17/T18/T20 覆盖取消/停滞/停止三类；写异常/读异常/正常完成未逐类断言
+T43,关闭幂等与双释放防护,JVM,部分,PARTIAL,StreamReply.close/Response.close 用 AtomicBoolean 幂等；无独立双释放用例
+T44,池阈值与停止清理（manifest 侧）,JVM,部分,PARTIAL,manifest 池参数与 stop 清理已实现并随 T19/T20 观察；阈值拒绝未单测

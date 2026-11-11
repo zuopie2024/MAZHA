@@ -1,0 +1,12 @@
+﻿post_exit_plus_90s=2026-11-11T10:36:28.0986812+08:00
+total_threads=135
+      3 AudioTrack
+      1 ExoPlayer:Backg
+      9 ExoPlayer:Loade
+     12 ExoPlayer:Media
+      3 ExoPlayer:Playb
+      6 MediaCodec_loop
+      1 app-proxy-accep
+      2 app-proxy-manif
+      4 app-proxy-media
+mem:            TOTAL PSS:   750072            TOTAL RSS:   889864       TOTAL SWAP PSS:    16439

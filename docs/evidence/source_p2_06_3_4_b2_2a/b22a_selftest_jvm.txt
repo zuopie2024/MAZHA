@@ -1,0 +1,258 @@
+﻿com.m3catvod.proxy.MediaStreamSelfTest exit=0 :: ---- | all 87 assertions passed
+  T02 heap delta = 719 KiB
+  ----
+  all 87 assertions passed
+com.m3catvod.proxy.ProxyRuntimeSelfTest exit=0 :: ---- | all 89 assertions passed
+  PROXY ready label=app port=64312 preferred=64312 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+  PROXY request do=ck url_len=0 status=200 ms=11
+  PROXY release label=app port=64312
+  PROXY stopped label=app port=-1
+  PROXY bind fallback label=app preferred=61501 reason=BindException
+  PROXY ready label=app port=61502 preferred=61501 fallback=1 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+  PROXY request do=ck url_len=0 status=200 ms=1
+  PROXY release label=app port=61502
+  PROXY stopped label=app port=-1
+  PROXY bind fallback label=app preferred=19979 reason=BindException
+  PROXY failed label=app preferred=19979 reason=BindException: Cannot assign requested address: bind
+  PROXY stopped label=app port=-1
+  PROXY ready label=app port=61504 preferred=61504 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+  PROXY reuse label=app state=READY port=61504
+  PROXY reuse label=app state=READY port=61504
+  PROXY request do=ck url_len=0 status=200 ms=2
+  PROXY release label=app port=61504
+  PROXY stopped label=app port=-1
+  PROXY ready label=app port=61506 preferred=61506 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+  PROXY release label=app port=61506
+  PROXY stopped label=app port=-1
+  PROXY ready label=app port=61508 preferred=61508 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+  PROXY release label=app port=61508
+  PROXY stopped label=app port=-1
+  PROXY ready label=app port=61508 preferred=61508 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+  PROXY request do=ck url_len=0 status=200 ms=1
+  PROXY release label=app port=61508
+  PROXY stopped label=app port=-1
+  PROXY ready label=app port=61510 preferred=61510 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+  PROXY request do=whatever url_len=0 status=400 ms=2
+  PROXY request do=- url_len=0 status=400 ms=0
+  PROXY release label=app port=61510
+  PROXY stopped label=app port=-1
+  PROXY ready label=app port=61513 preferred=61513 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+  PROXY request do=m3u8 url_len=0 status=400 ms=2
+  PROXY hls blocked url_len=29 reason=blocked address 169.254.0.0/16
+  PROXY request do=m3u8 url_len=37 status=403 ms=10
+  PROXY media blocked url_len=29 reason=blocked address 169.254.0.0/16
+  PROXY stream done do=segment written=48 declared=48 violation=none
+  PROXY request do=segment url_len=37 status=403 ms=11
+  PROXY release label=app port=61513
+  PROXY stopped label=app port=-1
+  PROXY ready label=app port=61517 preferred=61517 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+  PROXY request do=jar url_len=0 status=501 ms=2
+  PROXY request do=drive url_len=1 status=501 ms=0
+  PROXY request do=danmu url_len=1 status=501 ms=1
+  PROXY release label=app port=61517
+  PROXY stopped label=app port=-1
+  PROXY ready label=app port=61521 preferred=61521 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+  PROXY release label=app port=61521
+  PROXY stopped label=app port=-1
+  PROXY ready label=app port=61522 preferred=61522 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+  PROXY release label=app port=61522
+  PROXY stopped label=app port=-1
+  PROXY ready label=app port=61524 preferred=61524 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+  PROXY release label=app port=61524
+  PROXY stopped label=app port=-1
+  PROXY ready label=app port=61526 preferred=61526 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+  PROXY release label=app port=61526
+  PROXY stopped label=app port=-1
+  ----
+  all 89 assertions passed
+com.m3catvod.proxy.HlsManifestSelfTest exit=0 :: assertions: passed=99 failed=0 ms=218 | RESULT: PASS
+  
+  assertions: passed=99 failed=0 ms=218
+  RESULT: PASS
+com.m3catvod.proxy.UpstreamTransportSelfTest exit=0 :: assertions: passed=103 failed=0 skipped=2 | RESULT: PASS
+  
+  ## IPv4 literals
+    PASS  blocked 127.0.0.1
+    PASS  blocked 127.1
+    PASS  blocked 127.0.0.1:8080
+    PASS  blocked 2130706433
+    PASS  blocked 0x7f000001
+    PASS  blocked 0177.0.0.1
+    PASS  blocked 0
+    PASS  blocked 0.0.0.0
+    PASS  blocked 10.1.2.3
+    PASS  blocked 172.16.0.1
+    PASS  blocked 172.31.255.255
+    PASS  blocked 192.168.1.1
+    PASS  blocked 169.254.169.254
+    PASS  blocked 100.64.0.1
+    PASS  blocked 100.127.255.255
+    PASS  blocked 198.18.0.1
+    PASS  blocked 192.0.2.1
+    PASS  blocked 198.51.100.7
+    PASS  blocked 203.0.113.5
+    PASS  blocked 224.0.0.1
+    PASS  blocked 239.255.255.255
+    PASS  blocked 240.0.0.1
+    PASS  blocked 255.255.255.255
+    PASS  allowed 1.1.1.1
+    PASS  allowed 8.8.8.8
+    PASS  allowed 93.184.216.34
+    PASS  allowed 172.15.0.1
+    PASS  allowed 172.32.0.1
+    PASS  allowed 100.63.255.255
+    PASS  allowed 100.128.0.1
+  
+  ## IPv6 literals
+    PASS  blocked ::1
+    PASS  blocked ::
+    PASS  blocked fc00::1
+    PASS  blocked fd12:3456:789a::1
+    PASS  blocked fe80::1
+    PASS  blocked ff02::1
+    PASS  blocked 2001:db8::1
+    PASS  blocked ::ffff:127.0.0.1
+    PASS  blocked ::ffff:10.0.0.1
+    PASS  blocked ::ffff:169.254.169.254
+    PASS  blocked ::ffff:8.8.8.8
+    PASS  blocked 64:ff9b::7f00:1
+    PASS  blocked 64:ff9b::a9fe:a9fe
+    PASS  blocked 64:ff9b:1::1
+    PASS  blocked 2002:7f00:0001::1
+    PASS  blocked 2002:a9fe:a9fe::1
+    PASS  allowed 2606:4700:4700::1111
+    PASS  allowed 2001:4860:4860::8888
+    PASS  allowed 2002:0808:0808::1
+  
+  ## URLs
+    PASS  blocked url http://127.0.0.1/x
+    PASS  blocked url http://[::1]/x
+    PASS  blocked url http://[::ffff:127.0.0.1]/x
+    PASS  blocked url http://localhost/x
+    PASS  blocked url http://localhost./x
+    PASS  blocked url http://foo.local/x
+    PASS  blocked url http://intranet/x
+    PASS  blocked url ftp://example.com/x
+    PASS  blocked url file:///etc/passwd
+    PASS  blocked url javascript:alert(1)
+    PASS  blocked url http://user:pass@127.0.0.1/x
+    PASS  blocked url http://169.254.169.254/latest/meta-data/
+    PASS  allowed url https://example.com/a.m3u8
+    PASS  allowed url http://93.184.216.34/a.ts
+  
+  ## DNS
+    PASS  nip.io resolves to loopback and is blocked
+    PASS  mixed A records rejected when any blocked
+    PASS  peer is loopback for localhost
+    PASS  status from resolved target
+  
+  ## HTTP basics
+    PASS  status 200
+    PASS  content-type
+    PASS  body
+    PASS  peer pinned
+    PASS  request line seen by server
+    PASS  host header includes port
+    PASS  connection close
+    PASS  chunked body
+    PASS  204 status
+    PASS  204 empty body
+    PASS  64KB body length
+    PASS  whitelisted UA forwarded
+    PASS  whitelisted Referer forwarded
+    PASS  non-whitelisted header dropped
+  
+  ## redirects
+    PASS  followed redirect status
+    PASS  redirect count
+    PASS  final body
+    PASS  final url is target
+    PASS  redirect to metadata blocked
+    PASS  redirect to private blocked
+    PASS  redirect loop detected
+    PASS  max redirects enforced
+  
+  ## timeouts
+    PASS  private target blocked before connect
+    PASS  blocked path is fast (<500ms)
+    PASS  header timeout raised
+    PASS  header timeout ~600ms
+    PASS  read idle timeout raised
+  
+  ## cancel
+    PASS  cancelled read returns promptly
+    PASS  cancel surfaced as cancelled/closed
+    PASS  server saw client close
+  
+  ## TLS
+    PASS  TLS status
+    PASS  TLS body
+    PASS  TLS flag set
+    PASS  TLS peer
+    PASS  untrusted TLS rejected by default context
+    PASS  hostname verification enforced
+  
+  ## public network (real DNS/TCP/TLS)
+    SKIP  public https skipped (offline?): com.m3catvod.proxy.ProxySecurity$UpstreamBlockedException: blocked address 198.18.0.0/15 (example.com)
+    SKIP  public http skipped (offline?): com.m3catvod.proxy.ProxySecurity$UpstreamBlockedException: blocked address 198.18.0.0/15 (example.com)
+  
+  assertions: passed=103 failed=0 skipped=2
+  RESULT: PASS
+com.m3catvod.catvod.SpiderTaskSchedulerSelfTest exit=0 :: ok  �ͷź�ͬ key ������ִ�� | all 30 assertions passed
+  ok  blocker ��ռ��Ψһ��λ
+  ok  ǰ̨�����ڶ����SPIDER snapshot fg=1 bg=2 running=1 running_bg=0 bg_limit=1 keys=[blocker] abandoned=[] bg_cancelled=false
+  ok  ������̨�����ڶ����SPIDER snapshot fg=1 bg=2 running=1 running_bg=0 bg_limit=1 keys=[blocker] abandoned=[] bg_cancelled=false
+  ok  ǰ̨���̨��ִ����
+  ok  ǰ̨���ں�̨�ɷ���fg=5, bg=6��
+  ok  ͬһ key ��󲢷�=1��ʵ�� 1
+  ok  1s Ԥ���ڳ�ʱ�׳�
+  ok  ��ʱû�аѵ��÷���ס
+  ok  ������ռ���ڼ䣬ͬվ���������õ� busy
+  ok  busy û���Ŷӵȴ�������
+  ok  ���ܾ��ĵ���û��ִ��
+  ok  ��ʱ���񱻱�� orphan=1
+  ok  ��վ������������ 2��ʵ�� 2
+  ok  ȡ����־����λ
+  ok  ��̨��������գ�SPIDER snapshot fg=0 bg=0 running=1 running_bg=1 bg_limit=1 keys=[busy] abandoned=[] bg_cancelled=true
+  ok  ��ǰ̨�Ŷ�ʱ̽��Ӧ��·
+  ok  hasForegroundWork=true
+  ok  ǰ̨���� 1.5s ��̽��ɼ���
+  ok  abandoned �ڼ�ͬ key �������� BusyException
+  ok  busy �������أ�ʵ�� 2ms
+  ok  busy Я��ռ��ʱ����ʵ�� 205ms
+  ok  ռ��ʱ������ʵֵ�����Ǻ� 0��205ms
+  ok  ��־�ǵ� SPIDER busy
+  ok  busy ��־�� since_abandon
+  ok  �Ŷ��е�ͬ key �����ھ�����ʱ���� busy ����
+  ok  �������������δִ��
+  ok  ������ʾ abandoned key
+  ok  ����������� abandoned ��գ�SPIDER snapshot fg=0 bg=0 running=0 running_bg=0 bg_limit=1 keys=[] abandoned=[] bg_cancelled=false
+  ok  �ǵ� key �ͷ�
+  ok  �ͷź�ͬ key ������ִ��
+  all 30 assertions passed
+com.m3catvod.catvod.SpiderJarSpecSelfTest exit=0 :: PASS md5Of missing file throws | TOTAL passed=21 failed=0
+  ----
+  PASS valid spec parsed
+  PASS url has no md5 suffix
+  PASS md5 captured
+  PASS uppercase md5 lowercased
+  PASS legacy spec valid
+  PASS legacy has no md5
+  PASS legacy url unchanged
+  PASS short md5 rejected
+  PASS non-hex md5 rejected
+  PASS empty md5 rejected
+  PASS null rejected
+  PASS blank rejected
+  PASS empty url rejected
+  PASS file scheme rejected
+  PASS duplicate md5 keeps first
+  PASS cacheKey differs on md5
+  PASS md5Of(hello) == 5d41402abc4b2a76b9719d911017c592
+  PASS matches is case insensitive
+  PASS matches null is false
+  PASS mismatch detected
+  PASS md5Of missing file throws
+  TOTAL passed=21 failed=0
+ProbeAnalysisSelfTest exit=0 :: all 69 assertions passed
+  all 69 assertions passed
