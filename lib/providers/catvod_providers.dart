@@ -12,6 +12,8 @@ import 'package:m3_catvod/catvod/catvod_repository.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/config/config_fingerprint.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
+import 'package:m3_catvod/diag/diag_event.dart';
+import 'package:m3_catvod/diag/playback_diag.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
 
 /// 聚合结果的来源身份模型在这里定义，供搜索页 / 详情页共用。
@@ -145,6 +147,8 @@ final subscriptionProvider = FutureProvider<TvBoxConfig?>((ref) async {
   // 指纹与下面的有效配置同源：内容段看全量，启用段看过滤后的集合。
   final fingerprint = fingerprintOf(config, disabledSites: disabled);
   _logFingerprintIfChanged(fingerprint);
+  // P2-08B1：诊断事件的 `cfg` 字段与本次生效指纹同源。
+  PlaybackDiag.instance.configureConfig(fingerprint.version);
   if (disabled.isEmpty) {
     // 护栏 A：配置一加载就核对隔离名单（不是等用户点搜索才核对）。
     auditIsolationKeys(
@@ -487,6 +491,9 @@ final playerProvider = FutureProvider.family<PlayerContent, PlayerQuery>((
   query,
 ) {
   final health = ref.watch(sourceHealthProvider);
+  // P2-08B1：只记耗时与 URL 摘要（scheme/host_domain/port/ext/长度/键名数）。
+  final DateTime diagStartedAt = DateTime.now();
+  final PlaybackDiag diag = PlaybackDiag.instance;
   return ref
       .watch(catVodRepositoryProvider)
       .player(siteKey: query.siteKey, flag: query.flag, id: query.id)
@@ -496,6 +503,41 @@ final playerProvider = FutureProvider.family<PlayerContent, PlayerQuery>((
           'PLAYER flag=${query.flag} url.len=${content.url.length} '
           'jx=${content.jx} parse=${content.parse}',
         );
+        final int diagMs = DateTime.now().difference(diagStartedAt).inMilliseconds;
+        final String diagUrl = content.url.isEmpty ? content.playUrl : content.url;
+        if (diagUrl.trim().isEmpty) {
+          diag.emit(
+            DiagEvent.playerUrlEmpty,
+            stage: DiagStage.resolve,
+            outcome: DiagOutcome.failed,
+            site: query.siteKey,
+            flag: query.flag,
+            payload: <String, Object?>{
+              'parse': content.parse,
+              'jx': content.jx,
+              'ms': diagMs,
+              'error_cls': 'empty',
+            },
+          );
+        } else {
+          final DiagUrlSummary summary = DiagUrlSummary.of(diagUrl);
+          final String kind = summary.ext == 'm3u8'
+              ? 'hls'
+              : (summary.ext == 'mp4' || summary.ext == 'mkv' ? 'file' : 'other');
+          diag.emit(
+            DiagEvent.playerUrlReturned,
+            stage: DiagStage.resolve,
+            outcome: DiagOutcome.success,
+            site: query.siteKey,
+            flag: query.flag,
+            payload: <String, Object?>{
+              'kind': kind,
+              'parse': content.parse,
+              'ms': diagMs,
+              ...summary.payload,
+            },
+          );
+        }
         // 只有"拿到了可用的播放地址"才记 PLAY_URL_RETURNED；
         // 真正的起播（PLAYER_PREPARED/PLAYBACK_STARTED）由播放器侧上报，
         // 这里绝不因为 URL 回来了就当成能播。
@@ -511,5 +553,21 @@ final playerProvider = FutureProvider.family<PlayerContent, PlayerQuery>((
           );
         }
         return content;
+      }).catchError((Object error, StackTrace stack) {
+        final DiagErrorSummary summary = DiagErrorSummary.of(error);
+        diag.emit(
+          DiagEvent.playbackError,
+          stage: DiagStage.resolve,
+          outcome: DiagOutcome.failed,
+          site: query.siteKey,
+          flag: query.flag,
+          payload: <String, Object?>{
+            'cls': summary.cls,
+            'code': summary.code,
+            'msg_digest': summary.digest,
+            'stage_name': 'player',
+          },
+        );
+        throw error;
       });
 });

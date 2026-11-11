@@ -258,6 +258,18 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       _wait?.cancel();
       final PlayerSnapshot v = _facade.snapshot.value;
       debugPrint('PLAYER init ok dur=${v.duration} size=${v.sizeLabel} aspect=${v.aspectRatio}');
+      // P2-08B1：起播成功的真实坐标（时长/分辨率），失败另有 playback_error。
+      PlaybackDiag.instance.emit(
+        DiagEvent.playerInitialized,
+        stage: DiagStage.playback,
+        outcome: DiagOutcome.success,
+        payload: <String, Object?>{
+          'ms': DateTime.now().difference(startedAt).inMilliseconds,
+          'dur_ms': v.duration.inMilliseconds,
+          'width': v.size?.width.round() ?? 0,
+          'height': v.size?.height.round() ?? 0,
+        },
+      );
       _logState('after-init');
       _startDiag();
       if (!mounted) {
@@ -279,6 +291,18 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     }).catchError((Object e, StackTrace s) {
       debugPrint('PLAYER init failed: $e');
       debugPrint('PLAYER init detail $s');
+      final DiagErrorSummary diagError = DiagErrorSummary.of(e);
+      PlaybackDiag.instance.emit(
+        DiagEvent.playbackError,
+        stage: DiagStage.playback,
+        outcome: DiagOutcome.failed,
+        payload: <String, Object?>{
+          'cls': diagError.cls,
+          'code': diagError.code,
+          'msg_digest': diagError.digest,
+          'stage_name': 'stage_init',
+        },
+      );
       _wait?.cancel();
       if (mounted) {
         setState(() => _ready = false);

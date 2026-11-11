@@ -10,7 +10,9 @@ import 'package:m3_catvod/catvod/catvod_repository.dart' show QuarkAuthRequired;
 import 'package:m3_catvod/catvod/route_context.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_bridge.dart';
+import 'package:m3_catvod/diag/diag_event.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
+import 'package:m3_catvod/diag/playback_diag.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_entry.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_hub.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_models.dart';
@@ -175,6 +177,22 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       'vod.len=${widget.vodName.length} ep.len=${_episodeName.length} '
       'id.len=${_episodeId.length}',
     );
+    // P2-08B1：一次播放操作 = 一个诊断会话。只写本地诊断文件，
+    // 不带 URL 与参数值；sid 由 PlaybackDiag 生成，与业务无关。
+    final PlaybackDiag diag = PlaybackDiag.instance;
+    diag.startSession(site: widget.siteKey, flag: _flag);
+    diag.emit(
+      DiagEvent.sourceSelected,
+      stage: DiagStage.resolve,
+      outcome: DiagOutcome.success,
+      payload: <String, Object?>{'id_kind': 'episode', 'id_len': _episodeId.length},
+    );
+    diag.emit(
+      DiagEvent.playerStarted,
+      stage: DiagStage.playback,
+      outcome: DiagOutcome.success,
+      payload: <String, Object?>{'ep_len': _episodeName.length, 'ms': 0},
+    );
   }
 
   @override
@@ -183,11 +201,26 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       'PLAYER page dispose site=${widget.siteKey} flag=$_flag '
       'id.len=${_episodeId.length}',
     );
+    // P2-08B1：页面退出即结束会话（只记时长与原因）。
+    final PlaybackDiag closer = PlaybackDiag.instance;
+    final DateTime? since = closer.sessionStartedAt;
+    closer.emit(
+      DiagEvent.playbackReleased,
+      stage: DiagStage.playback,
+      outcome: DiagOutcome.success,
+      payload: <String, Object?>{
+        'reason': 'dispose',
+        'streams_open': 0,
+        'ms': since == null ? 0 : DateTime.now().difference(since).inMilliseconds,
+      },
+    );
     super.dispose();
   }
 
   void _switchTo(String flag, Episode episode) {
     Haptics.select();
+    // P2-08B1：切集/换线是同一会话内的新 epoch，不新开会话。
+    PlaybackDiag.instance.nextEpoch();
     setState(() {
       _flag = flag;
       _episodeId = episode.url;

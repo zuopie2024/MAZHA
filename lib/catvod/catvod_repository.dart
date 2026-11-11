@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
 
 import 'package:m3_catvod/common/idna.dart';
+import 'package:m3_catvod/diag/diag_event.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
+import 'package:m3_catvod/diag/playback_diag.dart';
 
 import 'package:dio/dio.dart';
 import 'package:m3_catvod/catvod/catvod_api.dart';
@@ -680,27 +682,54 @@ class CatVodRepository {
 
   Future<Vod?> detail(String siteKey, String vodId) =>
       _dispatch(siteKey, 'DETAIL', () async {
-        final root = _macCmsRoot(siteKey);
-        if (root != null && _guardBroken(siteKey)) {
-          final viaMac = await _tryMacCms(() async {
-            final result = await _macCms.detail(root, vodId);
-            return result.vod;
-          });
-          if (viaMac != null) {
-            return viaMac;
+        // P2-08B1：详情阶段只记耗时/选集数，不记 vodId 原文。
+        final DateTime diagStartedAt = DateTime.now();
+        final PlaybackDiag diag = PlaybackDiag.instance;
+        bool diagOk = false;
+        diag.emit(
+          DiagEvent.detailStarted,
+          stage: DiagStage.detail,
+          outcome: DiagOutcome.success,
+          site: siteKey,
+          payload: <String, Object?>{'id_kind': 'vod', 'id_len': vodId.length, 'ms': 0},
+        );
+        try {
+          final root = _macCmsRoot(siteKey);
+          if (root != null && _guardBroken(siteKey)) {
+            final viaMac = await _tryMacCms(() async {
+              final result = await _macCms.detail(root, vodId);
+              return result.vod;
+            });
+            if (viaMac != null) {
+              diagOk = true;
+              return viaMac;
+            }
           }
+          final json = decodeKernelJson(await _api.detail(siteKey, [vodId]));
+          final list = json['list'];
+          if (list is! List || list.isEmpty) {
+            return null;
+          }
+          final first = list.first;
+          if (first is! Map) {
+            return null;
+          }
+          final Vod vod = Vod.fromJson(first.cast<String, dynamic>());
+          final Vod expanded = await _expandPanShare(vod);
+          diagOk = true;
+          return expanded;
+        } finally {
+          // 选集/线路数量当前未采集：宁可不写，也不写 0 冒充真实值。
+          diag.emit(
+            DiagEvent.detailCompleted,
+            stage: DiagStage.detail,
+            outcome: diagOk ? DiagOutcome.success : DiagOutcome.failed,
+            site: siteKey,
+            payload: <String, Object?>{
+              'ms': DateTime.now().difference(diagStartedAt).inMilliseconds,
+            },
+          );
         }
-        final json = decodeKernelJson(await _api.detail(siteKey, [vodId]));
-        final list = json['list'];
-        if (list is! List || list.isEmpty) {
-          return null;
-        }
-        final first = list.first;
-        if (first is! Map) {
-          return null;
-        }
-        final Vod vod = Vod.fromJson(first.cast<String, dynamic>());
-        return _expandPanShare(vod);
       });
 
   /// 云盘源：详情里的选集其实是「一条分享链接」占位，这里换成分享里的真实文件。

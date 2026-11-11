@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:video_player/video_player.dart';
 
+import 'package:m3_catvod/diag/diag_event.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
+import 'package:m3_catvod/diag/playback_diag.dart';
 
 import 'player_snapshot.dart';
 
@@ -137,6 +139,17 @@ class VideoPlayerFacade implements PlayerFacade {
       return;
     }
     final bool hls = isHlsSourceUrl(url);
+    // P2-08B1：媒体类型只按显式信号判定（与 formatHint 同一判据）。
+    PlaybackDiag.instance.emit(
+      DiagEvent.mediaTypeDetected,
+      stage: DiagStage.playback,
+      outcome: DiagOutcome.success,
+      payload: <String, Object?>{
+        'kind': hls ? 'hls' : 'other',
+        'by': 'url',
+        'hint': hls ? 'hls' : 'none',
+      },
+    );
     final VideoPlayerController c = buildNetworkController(url, headers);
     _controller = c;
     sourceLog(
@@ -155,6 +168,18 @@ class VideoPlayerFacade implements PlayerFacade {
       _onValue();
     } catch (error, stack) {
       sourceLog('SOURCE_03_B media3.prepare failed: $error');
+      final DiagErrorSummary diagError = DiagErrorSummary.of(error);
+      PlaybackDiag.instance.emit(
+        DiagEvent.playbackError,
+        stage: DiagStage.playback,
+        outcome: DiagOutcome.failed,
+        payload: <String, Object?>{
+          'cls': diagError.cls,
+          'code': diagError.code,
+          'msg_digest': diagError.digest,
+          'stage_name': 'media3_prepare',
+        },
+      );
       debugPrint('PLAYER init failed: $error');
       debugPrint('PLAYER init detail $stack');
       // UI-2B-1：优先保留 controller 给出的真实原因（如 `Source error`），
