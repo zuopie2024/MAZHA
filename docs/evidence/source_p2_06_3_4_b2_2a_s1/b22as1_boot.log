@@ -1,0 +1,2 @@
+﻿11-11 11:09:29.357 24244 24384 I System.out: PROXY ready label=app port=9978 preferred=9978 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+11-11 11:09:30.549 24244 24244 I flutter : AGG config ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 content=caa8f73927f82eec8974a3ad47428ecd enabled=9032d8ac0dc3b8187ef620096ed412b0 sites=48 enabled_sites=47 changed=initial

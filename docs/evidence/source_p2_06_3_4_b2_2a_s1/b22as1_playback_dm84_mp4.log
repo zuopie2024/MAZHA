@@ -1,0 +1,7 @@
+﻿--------- beginning of main
+11-11 11:15:37.016 24244 24244 I flutter : PLAYER save pos=1429828 dur=1429828
+11-11 11:15:37.029 24244 24244 I flutter : PLAYER phase ended -> buffering err=-
+11-11 11:15:37.289 24244 24244 I flutter : PLAYER phase buffering -> playing err=-
+11-11 11:15:42.036 24244 24244 I flutter : PLAYER save pos=4332 dur=1429828
+11-11 11:15:47.036 24244 24244 I flutter : PLAYER save pos=9330 dur=1429828
+11-11 11:15:52.037 24244 24244 I flutter : PLAYER save pos=14330 dur=1429828

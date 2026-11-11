@@ -1,0 +1,28 @@
+﻿PASS T01 direct 200
+PASS T01a direct cookie kept (same host)
+PASS T02 same-host 302 200
+PASS T02a same-host redirect keeps Cookie
+PASS T02b same-host redirect keeps Authorization
+PASS T03 cross-host 302 200
+FAIL T03a cross-host final has no Cookie
+FAIL T03b cross-host final has no Authorization
+PASS T04 multi-hop 200
+FAIL T04a hop2 (B) dropped Cookie
+FAIL T04b hop2 (B) dropped Authorization
+PASS T04c hop3 (A again) Cookie restored per-hop
+PASS T05a B got User-Agent
+PASS T05b B got X-Requested-With
+PASS T05c B still receives Referer (documented behaviour)
+PASS T05d client-only header not forwarded
+FAIL T06a mixed-case Cookie dropped
+FAIL T06b mixed-case Authorization dropped
+FAIL T07a duplicate Cookie dropped
+FAIL T07b duplicate Authorization dropped
+PASS T08a hop1 Host from URI
+PASS T08b hop2 Host from URI
+PASS T08c forged Host not forwarded
+PASS T09 Proxy-Authorization never forwarded
+PASS T10a 206 passed through
+PASS T10b upstream saw client Range
+PASS T10c upstream saw identity
+redirect-header selftest: passed=19 failed=8
