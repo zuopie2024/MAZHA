@@ -878,7 +878,9 @@ public final class CatVodEngine {
             String html = new String(bos.toByteArray(), "UTF-8");
             java.util.regex.Matcher m = PAN_SHARE.matcher(html);
             if (m.find()) {
-                Log.i(TAG, "PAN share found: " + m.group() + " (page " + html.length() + "B)");
+                // P2-08A5：分享链接含分享 ID，可再次打开该资源；只输出主机与 ID 长度。
+                Log.i(TAG, "PAN share found: " + PanLog.shareSummary(m.group())
+                        + " (page " + html.length() + "B)");
                 return m.group();
             }
             Log.i(TAG, "PAN share none (page " + html.length() + "B) " + url);
