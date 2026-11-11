@@ -6,6 +6,7 @@ import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
+import 'package:m3_catvod/ui/about/about_view.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
@@ -14,7 +15,6 @@ import 'package:m3_catvod/ui/pan/quark_drive_view.dart';
 import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
 import 'package:m3_catvod/ui/settings/player_settings_view.dart';
 import 'package:m3_catvod/ui/shape.dart';
-import 'package:m3_catvod/ui/shell/app_shell.dart';
 import 'package:m3_catvod/ui/subscription/subscription_view.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/theme/theme_center_view.dart';
@@ -28,7 +28,6 @@ class MineView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ColorScheme cs = context.colorScheme;
     final ParsedConfig? parsed = ref.watch(parsedConfigProvider).value;
     final ParseTiming? timing = ref.watch(lastParseProvider);
     final int sites = parsed?.siteCount ?? timing?.siteCount ?? 0;
@@ -110,7 +109,7 @@ class MineView extends ConsumerWidget {
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.info,
-          label: '关于 M3CatVod',
+          label: '关于 MAZHA',
           trailing: '解析 $cost',
           onTap: () => _openAbout(context),
         ),
@@ -121,33 +120,11 @@ class MineView extends ConsumerWidget {
 
   Future<void> _openAbout(BuildContext context) async {
     Haptics.tap();
-    final ThemeData t = Theme.of(context);
-    await showDialog<void>(
-      context: context,
-      builder: (BuildContext ctx) => AlertDialog(
-        title: const Text('关于 M3CatVod'),
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text('M3CatVod 0.1.0', style: t.textTheme.bodyMedium),
-            const SizedBox(height: 6),
-            Text(
-              'CatVod 内核 + Material 3 界面\n订阅解析与播放均在本地完成',
-              style: t.textTheme.bodySmall,
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('关闭'),
-          ),
-        ],
-      ),
+    // P3-2：抽屉详情页已改造成独立的「关于」页。
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const AboutView()),
     );
   }
-
   /// 防止连点开出多个授权会话（ConsumerWidget 无 State，用类级标记）。
   static bool _authing = false;
 

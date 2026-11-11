@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -12,7 +11,6 @@ import 'package:m3_catvod/catvod/quark_tv_api.dart';
 import 'package:m3_catvod/catvod/route_context.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/common/poster_palette.dart';
-import 'package:m3_catvod/providers/backdrop_provider.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
@@ -66,7 +64,11 @@ String? _msearchKeyword(String vodId) {
   return name.isEmpty ? null : name;
 }
 
-/// 详情页：抽屉 + 顶满上半部分的自适应大海报 + 海报色驱动 + 跟随主题。
+/// 单站源资源页：线路 / 选集 / 播放。
+///
+/// P3-2 起影视资料归 [UnifiedDetailView]（`lib/ui/detail/unified_detail_view.dart`）；
+/// 这里只负责"这一条站源资源怎么播"，因此从抽屉改成整页，
+/// 抽屉外壳与玻璃/动效资产移交「关于」页（`lib/ui/about/about_view.dart`）。
 class DetailView extends ConsumerWidget {
   const DetailView({
     super.key,
@@ -98,7 +100,7 @@ class DetailView extends ConsumerWidget {
                 : '「$vodName」在该源没有详情，可长按底部「首页」换一个源',
           );
         }
-        return _DetailDrawer(vod: vod, siteKey: siteKey);
+        return _ResourceScaffold(vod: vod, siteKey: siteKey);
       },
       error: (error, _) =>
           _DetailMessage(label: '该源无响应', description: '$error'),
@@ -107,54 +109,23 @@ class DetailView extends ConsumerWidget {
   }
 }
 
-/// 数据未到时的收起态骨架：透明底 + 磨砂 + 抽屉面板，push 瞬间不会闪黑。
+/// 数据未到时的加载态：整页底色 + 居中指示器（不再叠抽屉面板）。
 class _DetailSkeleton extends StatelessWidget {
   const _DetailSkeleton();
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final radius = const BorderRadius.vertical(top: Radius.circular(28));
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-              child: ColoredBox(
-                color: colorScheme.surface.withValues(alpha: 0.34),
-              ),
-            ),
-          ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: FractionallySizedBox(
-              heightFactor: 0.62,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: radius,
-                  color: colorScheme.surface,
-                  boxShadow: [
-                    BoxShadow(
-                      color: colorScheme.shadow.withValues(alpha: 0.26),
-                      blurRadius: 26,
-                      spreadRadius: -4,
-                      offset: const Offset(0, -6),
-                    ),
-                  ],
-                ),
-                child: const Center(child: CommonCircleLoading()),
-              ),
-            ),
-          ),
-        ],
+      backgroundColor: context.colorScheme.surface,
+      body: const SafeArea(
+        child: Center(child: CommonCircleLoading.page()),
       ),
     );
   }
 }
-
-/// 统一的打开方式：非不透明路由 + 从底部滑入，抽屉后面的上一层做真模糊。
+/// 打开某条站源资源（线路 / 选集 / 播放）。
+///
+/// P3-2 起这是整页而不是抽屉；影视资料请看 UnifiedDetailView。
 void openDetail(
   BuildContext context, {
   required String siteKey,
@@ -163,11 +134,8 @@ void openDetail(
 }) {
   Navigator.of(context).push(
     PageRouteBuilder<void>(
-      opaque: false,
-      barrierColor: const Color(0x00000000),
-      barrierDismissible: true,
-      transitionDuration: const Duration(milliseconds: 300),
-      reverseTransitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: const Duration(milliseconds: 260),
+      reverseTransitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (_, __, ___) => DetailView(
         siteKey: siteKey,
         vodId: vodId,
@@ -181,7 +149,7 @@ void openDetail(
         );
         return SlideTransition(
           position: Tween<Offset>(
-            begin: const Offset(0, 1),
+            begin: const Offset(0, 0.06),
             end: Offset.zero,
           ).animate(curved),
           child: FadeTransition(opacity: curved, child: child),
@@ -190,9 +158,11 @@ void openDetail(
     ),
   );
 }
-/// 抽屉外壳。
-class _DetailDrawer extends StatelessWidget {
-  const _DetailDrawer({required this.vod, required this.siteKey});
+/// 单站源资源页外壳：整页 + 海报色驱动 + 跟随主题。
+///
+/// P3-2：抽屉外壳与玻璃资产移交「关于」页；这里只承载资源本身的线路与选集。
+class _ResourceScaffold extends StatelessWidget {
+  const _ResourceScaffold({required this.vod, required this.siteKey});
 
   final Vod vod;
   final String siteKey;
@@ -205,66 +175,13 @@ class _DetailDrawer extends StatelessWidget {
       builder: (context, accent) {
         final hero = accent ?? colorScheme.primary;
         return Scaffold(
-          backgroundColor: Colors.transparent,
-          body: Stack(
-            children: [
-              // 上一层页面的快照：路由推上去后下层往往不再重绘，
-              // 光靠 BackdropFilter 只会糊到纯色，所以直接把快照垫在玻璃下面。
-              const Positioned.fill(child: _BackdropSnapshot()),
-              Positioned.fill(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-                  child: ColoredBox(
-                    color: colorScheme.surface.withValues(alpha: 0.24),
-                  ),
-                ),
-              ),
-              DraggableScrollableSheet(
-            initialChildSize: 0.62,
-            minChildSize: 0.45,
-            maxChildSize: 1,
-            snap: true,
-            snapSizes: const [0.62, 1],
-            builder: (context, controller) {
-              return Container(
-                decoration: BoxDecoration(
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(28)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colorScheme.shadow.withValues(alpha: 0.28),
-                      blurRadius: 28,
-                      spreadRadius: -4,
-                      offset: const Offset(0, -8),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(28)),
-                  child: ColoredBox(
-                    color: colorScheme.surface,
-                    child: PrimaryScrollController(
-                      controller: controller,
-                      child: _DetailBody(
-                        vod: vod,
-                        siteKey: siteKey,
-                        accent: hero,
-                      ),
-                    ),
-                  ),
-                ),
-              );
-                },
-              ),
-            ],
-          ),
+          backgroundColor: colorScheme.surface,
+          body: _DetailBody(vod: vod, siteKey: siteKey, accent: hero),
         );
       },
     );
   }
 }
-
 class _DetailBody extends StatelessWidget {
   const _DetailBody({
     required this.vod,
@@ -1146,19 +1063,5 @@ class _AggregateScaffold extends StatelessWidget {
         },
       ),
     );
-  }
-}
-
-/// 把「上一层页面的快照」铺满并，供上面的 BackdropFilter 模糊。
-class _BackdropSnapshot extends ConsumerWidget {
-  const _BackdropSnapshot();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final image = ref.watch(backdropProvider);
-    if (image == null) {
-      return const SizedBox.shrink();
-    }
-    return RawImage(image: image, fit: BoxFit.cover);
   }
 }

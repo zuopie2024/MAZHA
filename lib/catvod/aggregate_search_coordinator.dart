@@ -515,8 +515,17 @@ class AggregateSearchCoordinator {
             'AGG fg_wait sid=$sessionId src=${d.key} waited=${waited}ms '
             'budget_ms=${perSourceTimeout.inMilliseconds} result=timeout',
           );
+          // P3-2 / N2：这条超时是**我们自己**的前台预算到点，不是站源的回答。
+          // 6 并发的调度器里，一个源可能整段时间都在排队（Java 侧还要 quick
+          // 失败后再试一次），把排队时长算成「源站连续超时」会让健康度在几轮
+          // 搜索后把 30 个源砍到 20 个。
+          //
+          // UI 仍然显示 timeout（用户看到的就是"这轮没等到"），但健康度只留痕
+          // （unknown），不推进故障计数；真正的站源超时由 Java 侧抛
+          // `源站 N 秒没有响应`，走下面的 [PlatformException] 分支计为 timeout。
           states[d.key] = states[d.key]!.copyWith(
             status: SourceSearchStatus.timeout,
+            errorType: 'ForegroundBudget',
             durationMs: watch.elapsedMilliseconds - t0,
           );
         } on Object catch (error) {
@@ -525,16 +534,21 @@ class AggregateSearchCoordinator {
           }
           final busy = _isBusyError(error);
           final network = !busy && _isNetworkError(error);
+          final siteTimeout = !busy && !network && _isSiteTimeoutError(error);
           states[d.key] = states[d.key]!.copyWith(
             status: busy
                 ? SourceSearchStatus.busy
                 : network
                 ? SourceSearchStatus.networkError
+                : siteTimeout
+                ? SourceSearchStatus.timeout
                 : SourceSearchStatus.failed,
             errorType: busy
                 ? 'SourceBusy'
                 : network
                 ? 'NetworkError'
+                : siteTimeout
+                ? 'SiteTimeout'
                 : error.runtimeType.toString(),
             durationMs: watch.elapsedMilliseconds - t0,
           );
@@ -544,6 +558,7 @@ class AggregateSearchCoordinator {
           d.key,
           states[d.key]!.status,
           keyword: keyword,
+          errorType: states[d.key]!.errorType,
         );
         final state = states[d.key]!;
         _log(
@@ -609,12 +624,13 @@ class AggregateSearchCoordinator {
     String siteKey,
     SourceSearchStatus status, {
     String? keyword,
+    String? errorType,
   }) {
     final store = health;
     if (store == null) {
       return;
     }
-    final HealthOutcome? outcome = switch (status) {
+    var outcome = switch (status) {
       SourceSearchStatus.hasResults => HealthOutcome.hasResults,
       SourceSearchStatus.empty => HealthOutcome.empty,
       SourceSearchStatus.timeout => HealthOutcome.timeout,
@@ -628,6 +644,11 @@ class AggregateSearchCoordinator {
       SourceSearchStatus.searching => null,
       SourceSearchStatus.unhealthy => null,
     };
+    // P3-2 / N2：前台预算到点只能证明「这一轮没等到」，证明不了站源坏了。
+    // 记成 unknown（只留痕、不推进故障计数），避免运行时争用把源打成长期 unhealthy。
+    if (errorType == 'ForegroundBudget') {
+      outcome = HealthOutcome.unknown;
+    }
     if (outcome == null) {
       return;
     }
@@ -675,6 +696,16 @@ class AggregateSearchCoordinator {
   /// 原生侧抛的是 `IllegalStateException`/`PlatformException`，消息以
   /// `源站忙：上一次请求仍在执行` 开头（见 `SpiderTaskScheduler.BUSY_MESSAGE`）。
   static bool _isBusyError(Object error) => error.toString().contains('源站忙');
+
+  /// 是否为**站源自己**的超时（Java 侧前台预算跑完抛出的异常）。
+  ///
+  /// `CatVodEngine` 抛的是 `IllegalStateException("源站 8 秒没有响应…")`，
+  /// 经平台通道变成 `PlatformException`。只有这类才计入站源超时；
+  /// 调度器排队导致的 Dart 侧 `TimeoutException` 走 `ForegroundBudget`，不计故障。
+  static bool _isSiteTimeoutError(Object error) {
+    final text = error.toString();
+    return text.contains('没有响应') || text.contains('SiteTimeout');
+  }
 
   /// 是否为**明确**的网络错误。
   ///

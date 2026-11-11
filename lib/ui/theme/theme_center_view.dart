@@ -6,6 +6,7 @@ import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/theme/theme_preview.dart';
 import 'package:m3_catvod/ui/settings/diag_section.dart';
+import 'package:m3_catvod/ui/settings/tmdb_section.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
@@ -205,6 +206,10 @@ class ThemeCenterView extends ConsumerWidget {
 
           // ── 播放诊断（SOURCE-P2-08B2-2）─────────────────────────────
           const DiagSection(),
+          const SizedBox(height: 16),
+
+          // ── TMDB 影视资料（SOURCE-P3-2）─────────────────────────────
+          const TmdbSection(),
           const SizedBox(height: 20),
           Text(
             '当前配色：${settings.colorStyle.label} · '

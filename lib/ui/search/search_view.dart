@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
 import 'package:m3_catvod/ui/detail/detail_view.dart';
+import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/aggregate_search_coordinator.dart';
+import 'package:m3_catvod/catvod/vod_ref.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
@@ -114,28 +116,39 @@ class _SearchViewState extends ConsumerState<SearchView> {
     }
   }
 
-  /// 从结果进入原站详情：参数**只取结果自身**，不读全局当前站源。
-  void _openHit(AggregateHit hit) {
+  /// 进入 MAZHA 统一详情页（P3-2）：TMDB 资料 + 这部作品的全部真实站源资源。
+  ///
+  /// 资源行点进去仍然是原站详情（线路 / 选集 / 播放），播放链路一行没改。
+  void _openUnified({
+    required String title,
+    required String year,
+    required List<AggregateHit> hits,
+  }) {
+    if (hits.isEmpty) {
+      return;
+    }
     final version = ref.read(configVersionProvider);
-    if (isHitStale(hit, version)) {
+    final alive = hits.where((hit) => !isHitStale(hit, version)).toList();
+    for (final hit in hits.where((hit) => isHitStale(hit, version))) {
       // 只记一行诊断：命中的版本与当前版本都留档，便于核对"谁变了"。
       debugPrint(
         'AGG stale hit=${hit.identity} ver_hit=${hit.configVersion} '
         'ver_now=$version',
       );
+    }
+    if (alive.isEmpty) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         const SnackBar(content: Text('订阅已更新，这条结果已失效，请重新搜索')),
       );
       return;
     }
-    final args = detailArgsOf(hit);
     Haptics.select();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => DetailView(
-          siteKey: args.siteKey,
-          vodId: args.vodId,
-          vodName: args.vodName,
+        builder: (_) => UnifiedDetailView(
+          title: title,
+          year: year,
+          hits: alive,
         ),
       ),
     );
@@ -179,10 +192,12 @@ class _SearchViewState extends ConsumerState<SearchView> {
                       color: tokens.colorScheme.primary,
                     ),
                     title: Text(hit.sourceName),
+                    // P3-2 / N3：网盘源的 vodId 就是分享链接，不能原样显示；
+                    // 统一收敛成「域名 · 标识长度」，真正的调用仍用原始 vodId。
                     subtitle: Text(
                       hit.vod.vodRemarks.isEmpty
-                          ? hit.vodId
-                          : '${hit.vod.vodRemarks} · ${hit.vodId}',
+                          ? describeVodRef(hit.vodId)
+                          : '${hit.vod.vodRemarks} · ${describeVodRef(hit.vodId)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -196,7 +211,15 @@ class _SearchViewState extends ConsumerState<SearchView> {
       },
     );
     if (picked != null && mounted) {
-      _openHit(picked);
+      // 选好来源后进统一详情页，并把选中的那条排在最前（其余来源仍可切换）。
+      _openUnified(
+        title: group.title,
+        year: group.year,
+        hits: <AggregateHit>[
+          picked,
+          ...group.hits.where((hit) => hit.identity != picked.identity),
+        ],
+      );
     }
   }
 
@@ -372,7 +395,13 @@ class _SearchViewState extends ConsumerState<SearchView> {
                   sourceCount: group?.sourceCount ?? 1,
                   onTap: () => group != null && group.sourceCount > 1
                       ? unawaited(_chooseSource(group))
-                      : _openHit(hit),
+                      : _openUnified(
+                          title: hit.vod.vodName.isEmpty
+                              ? group?.title ?? ''
+                              : hit.vod.vodName,
+                          year: hit.vod.vodYear,
+                          hits: <AggregateHit>[hit],
+                        ),
                 );
               }
               final group = groups[index];
@@ -382,7 +411,11 @@ class _SearchViewState extends ConsumerState<SearchView> {
                 subtitleOverride: _groupSubtitle(group),
                 onTap: () => group.sourceCount > 1
                     ? unawaited(_chooseSource(group))
-                    : _openHit(group.primary),
+                    : _openUnified(
+                        title: group.title,
+                        year: group.year,
+                        hits: group.hits,
+                      ),
               );
             },
           ),
