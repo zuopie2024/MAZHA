@@ -167,9 +167,9 @@ public final class ProxyRuntimeSelfTest {
         check("m3u8 missing url body", hls.body.contains("missing url"));
         Response hlsBlocked = get(port, "/proxy?do=m3u8&url=http%3A%2F%2F169.254.169.254%2Flatest");
         eq("m3u8 blocked metadata status", 403, hlsBlocked.status);
-        Response segment = get(port, "/proxy?do=segment&url=https%3A%2F%2Fexample.com%2Fb.ts");
-        eq("segment status", 501, segment.status);
-        check("segment explicit", segment.body.contains("segment_proxy"));
+        Response segment = get(port, "/proxy?do=segment&url=http%3A%2F%2F169.254.169.254%2Flatest");
+        eq("segment blocked metadata status", 403, segment.status);
+        check("segment explicit", segment.body.contains("blocked"));
         check("never closes connection", hls.status != 0 && segment.status != 0);
         runtime.stop();
     }

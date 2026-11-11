@@ -4,6 +4,8 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 应用侧代理运行时：生命周期 / 端口 / 能力注册 / URL 生成契约。
@@ -55,6 +57,13 @@ public final class ProxyRuntime {
     private int stopCount;
     private long lastStartAtMs;
     private long lastStopAtMs;
+
+    // ---- 资源计数（B2-2a：用于证明"关闭后不遗留 socket / 流 / 看门狗"）
+    private final AtomicInteger activeConnections = new AtomicInteger();
+    private final AtomicInteger activeStreams = new AtomicInteger();
+    private final AtomicInteger activeWatchdogs = new AtomicInteger();
+    private final AtomicLong totalStreams = new AtomicLong();
+    private final AtomicLong totalBytes = new AtomicLong();
 
     public ProxyRuntime() {
         this("127.0.0.1");
@@ -120,6 +129,57 @@ public final class ProxyRuntime {
 
     public String bindAddress() {
         return bindHost;
+    }
+
+    // ---------------------------------------------------------------- 资源计数
+
+    void connectionStarted() {
+        activeConnections.incrementAndGet();
+    }
+
+    void connectionFinished() {
+        activeConnections.updateAndGet(v -> v > 0 ? v - 1 : 0);
+    }
+
+    void streamStarted() {
+        activeStreams.incrementAndGet();
+        totalStreams.incrementAndGet();
+    }
+
+    void streamFinished() {
+        activeStreams.updateAndGet(v -> v > 0 ? v - 1 : 0);
+    }
+
+    void watchdogStarted() {
+        activeWatchdogs.incrementAndGet();
+    }
+
+    void watchdogFinished() {
+        activeWatchdogs.updateAndGet(v -> v > 0 ? v - 1 : 0);
+    }
+
+    public int activeConnections() {
+        return activeConnections.get();
+    }
+
+    public int activeStreams() {
+        return activeStreams.get();
+    }
+
+    public int activeWatchdogs() {
+        return activeWatchdogs.get();
+    }
+
+    public long totalStreams() {
+        return totalStreams.get();
+    }
+
+    /** 一条可核对的资源摘要：连接/流/看门狗都应回到 0。 */
+    public String resourceSummary() {
+        return "active_conn=" + activeConnections.get()
+                + " active_stream=" + activeStreams.get()
+                + " active_watchdog=" + activeWatchdogs.get()
+                + " total_stream=" + totalStreams.get();
     }
 
     /** 已注册能力（direct/hls_proxy/segment_proxy）。 */

@@ -77,6 +77,16 @@ public final class UpstreamTransport {
         }
     }
 
+    /** 正文定界方式：上游用什么边界，调用方据此决定下游怎么定界。 */
+    public enum Framing {
+        /** 有 Content-Length：正文恰为 N 字节。 */
+        LENGTH,
+        /** Transfer-Encoding: chunked：已在本地解块，正文是媒体字节。 */
+        CHUNKED,
+        /** 无长度信息：读到 EOF 为止。 */
+        EOF
+    }
+
     /** 响应：状态、头、正文流、实际连接的对端地址。 */
     public static final class Response implements Closeable {
         public final int status;
@@ -86,11 +96,16 @@ public final class UpstreamTransport {
         public final InetAddress peer;
         public final boolean tls;
         public final int redirectCount;
+        /** 上游声明的正文长度（仅 LENGTH 有值，否则 -1）。 */
+        public final long declaredLength;
+        public final Framing framing;
 
         private final Socket socket;
+        private final AtomicBoolean closed = new AtomicBoolean(false);
 
         Response(int status, String finalUrl, Map<String, String> headers, InputStream body,
-                 InetAddress peer, boolean tls, int redirectCount, Socket socket) {
+                 InetAddress peer, boolean tls, int redirectCount, Socket socket,
+                 long declaredLength, Framing framing) {
             this.status = status;
             this.finalUrl = finalUrl;
             this.headers = Collections.unmodifiableMap(headers);
@@ -99,22 +114,40 @@ public final class UpstreamTransport {
             this.tls = tls;
             this.redirectCount = redirectCount;
             this.socket = socket;
+            this.declaredLength = declaredLength;
+            this.framing = framing;
         }
 
         public String header(String name) {
             return headers.get(name.toLowerCase(Locale.ROOT));
         }
 
+        /** 上游是否用了压缩编码（gzip/br/deflate）。 */
+        public boolean compressed() {
+            String ce = header("content-encoding");
+            if (ce == null) return false;
+            String v = ce.trim().toLowerCase(Locale.ROOT);
+            return !v.isEmpty() && !"identity".equals(v);
+        }
+
+        /**
+         * 立即打断上游连接（用于取消/看门狗），不等待正文读完。
+         *
+         * <p>与 close() 的区别：这里只关 socket，让阻塞中的 read 立刻抛
+         * {@code SocketException: Socket closed}；两者都幂等，重复调用安全。
+         */
+        public void abort() {
+            closeQuietly(socket);
+        }
+
         @Override
         public void close() {
+            if (!closed.compareAndSet(false, true)) return;
             try {
                 if (body != null) body.close();
             } catch (IOException ignored) {
             }
-            try {
-                if (socket != null) socket.close();
-            } catch (IOException ignored) {
-            }
+            closeQuietly(socket);
         }
     }
 
@@ -126,6 +159,22 @@ public final class UpstreamTransport {
      * @param options      超时 / 重定向 / 取消
      */
     public static Response get(String url, Map<String, String> extraHeaders, Options options)
+            throws IOException, ProxySecurity.UpstreamBlockedException {
+        return open(url, extraHeaders, options);
+    }
+
+    /**
+     * 流式打开一个上游响应（Batch B2-2a）。
+     *
+     * <p>与 {@link #get(String, Map, Options)} 是同一套连接与校验逻辑：只解析一次 DNS、
+     * 钉住已验证的 IP、逐跳校验重定向、保留 TLS 主机名校验。区别只在语义：
+     * 调用方拿到 {@link Response} 后自己决定读多少、什么时候关，本方法<b>不预先读取正文</b>，
+     * 因此不会把大分片物化进内存。
+     *
+     * <p>所有权：返回的 {@code Response} 同时持有上游 socket 与正文流，调用方必须在
+     * {@code finally} 里 {@link Response#close()}；取消时用 {@link Response#abort()}。
+     */
+    public static Response open(String url, Map<String, String> extraHeaders, Options options)
             throws IOException, ProxySecurity.UpstreamBlockedException {
         Options o = options == null ? new Options() : options;
         String current = url;
@@ -154,9 +203,9 @@ public final class UpstreamTransport {
                     current = next;
                     continue;
                 }
-                InputStream body = bodyStream(buffered, socket, head, o);
-                return new Response(head.status, current, head.headers, body,
-                        socket.getInetAddress(), tls, hops, socket);
+                Body body = bodyStream(buffered, socket, head, o);
+                return new Response(head.status, current, head.headers, body.stream,
+                        socket.getInetAddress(), tls, hops, socket, body.length, body.framing);
             } catch (IOException | RuntimeException e) {
                 closeQuietly(socket);
                 throw e;
@@ -359,24 +408,40 @@ public final class UpstreamTransport {
         }
     }
 
-    private static InputStream bodyStream(InputStream in, Socket socket, Head head, Options o) throws IOException {
+    /** 正文流 + 它的定界方式（上游怎么定界，调用方就怎么决定下游定界）。 */
+    private static final class Body {
+        final InputStream stream;
+        final long length;
+        final Framing framing;
+
+        Body(InputStream stream, long length, Framing framing) {
+            this.stream = stream;
+            this.length = length;
+            this.framing = framing;
+        }
+    }
+
+    private static Body bodyStream(InputStream in, Socket socket, Head head, Options o) throws IOException {
         int status = head.status;
-        if (status == 204 || status == 304) return new BoundedInputStream(in, 0, o);
-        String te = head.header("transfer-encoding");
+        if (status == 204 || status == 304) {
+            return new Body(new BoundedInputStream(in, 0, o), 0, Framing.LENGTH);
+        }
         InputStream raw = new IdleInputStream(in, socket, o);
+        String te = head.header("transfer-encoding");
         if (te != null && te.toLowerCase(Locale.ROOT).contains("chunked")) {
-            return new ChunkedInputStream(raw, o);
+            // 解块后交给下游的是媒体字节，长度未知 → 下游必须用 EOF 定界
+            return new Body(new ChunkedInputStream(raw, o), -1, Framing.CHUNKED);
         }
         String cl = head.header("content-length");
         if (cl != null) {
             try {
                 long len = Long.parseLong(cl.trim());
-                return new BoundedInputStream(raw, len, o);
+                if (len >= 0) return new Body(new BoundedInputStream(raw, len, o), len, Framing.LENGTH);
             } catch (NumberFormatException ignored) {
                 // 长度非法：退化为读到 EOF，由 idle 超时兜底
             }
         }
-        return raw;
+        return new Body(raw, -1, Framing.EOF);
     }
 
     // -------------------------------------------------------------- 工具

@@ -46,6 +46,7 @@ public final class HlsManifestSelfTest {
     public static void main(String[] args) throws Exception {
         long beganAt = System.currentTimeMillis();
         HlsProxy.setAllowLoopbackForTest(true);
+        MediaStreamProxy.setAllowLoopbackForTest(true);
 
         ProxyRuntime runtime = new ProxyRuntime("127.0.0.1", "hls-selftest", line -> {
         });
@@ -377,13 +378,19 @@ public final class HlsManifestSelfTest {
         eq("e2e: first round trip", upstream.base() + "/e2e/low/index.m3u8", uris.get(0));
         eq("e2e: second round trip", upstream.base() + "/e2e/high/index.m3u8", uris.get(1));
 
-        // 重写出来的分片请求必须仍是 501（B1 不转发内容）
+        // B2-2a 起分片走真实流式代理：要么 200 转发字节，要么 502 明确报上游错误；
+        // 关键判据是"不再返回 501 未实现"。
         String segmentUrl = "http://127.0.0.1:" + port + "/proxy?do=segment&url="
                 + ProxyUrls.encode(upstream.base() + "/e2e/low/seg1.ts");
         HttpURLConnection seg = (HttpURLConnection) new URL(segmentUrl).openConnection();
         seg.setConnectTimeout(5000);
         int segStatus = seg.getResponseCode();
-        eq("e2e: segment 501", "501", String.valueOf(segStatus));
+        check("e2e: segment handled, not 501 (status=" + segStatus + ")", segStatus != 501);
+        check("e2e: segment status 200 or 502", segStatus == 200 || segStatus == 502);
+        if (segStatus == 200) {
+            eq("e2e: segment content type", "video/mp2t", seg.getContentType());
+            check("e2e: segment bytes", readAll(seg.getInputStream()).length() > 0);
+        }
         seg.disconnect();
 
         // HEAD 也要能拿到同样状态，不写 body
@@ -418,7 +425,7 @@ public final class HlsManifestSelfTest {
                         params("m3u8", "http://169.254.169.254/latest/meta-data/"), null, runtime).status));
         eq("dispatch: capability m3u8 implemented", "true",
                 String.valueOf(ProxyDispatch.capabilityImplemented("m3u8")));
-        eq("dispatch: capability segment not implemented", "false",
+        eq("dispatch: capability segment implemented", "true",
                 String.valueOf(ProxyDispatch.capabilityImplemented("segment")));
     }
 

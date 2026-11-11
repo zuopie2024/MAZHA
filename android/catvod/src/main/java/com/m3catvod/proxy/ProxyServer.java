@@ -14,53 +14,73 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * 应用侧本地代理服务（Batch A：只提供 HTTP 骨架 + 明确错误语义，不做任何上游转发）。
+ * 应用侧本地代理服务（Batch B2-2a：清单缓冲 + 媒体流式）。
  *
- * <p>约束：
+ * <p>两条独立的执行路径，互不饿死：
  * <ul>
- *   <li>只绑定 {@code 127.0.0.1}（回环）；</li>
- *   <li>请求头总量上限 {@link ProxySecurity#MAX_HEADER_BYTES}，超限回 431；</li>
- *   <li>只接受 GET/HEAD，其它 405；</li>
- *   <li>未知 do 400、未注册/未实现 do 501，绝不 return null 或断开连接；</li>
- *   <li>响应始终带 Content-Length 与 Connection: close，便于客户端确定边界。</li>
+ *   <li><b>manifest 池</b> 2/2/8：{@code do=m3u8|ck|其它}；</li>
+ *   <li><b>media 池</b> 4/8/24：{@code do=segment}，长传输只占 media 线程。</li>
  * </ul>
+ * 容量口径 = max + queue（media 32 / manifest 10），超出即 503，不无限堆积。
+ *
+ * <p>流式写出的定界规则（R2-1）：写头时一次性决定 —— 有 {@code Content-Length} 就定长，
+ * 否则只发 {@code Connection: close} 用 EOF 定界；<b>绝不在发头之后切换定界方式</b>。
+ * 短读关连接并记 {@code framing_violation=short}，超长只发前 N 字节并记 {@code overflow_dropped}。
  */
 public final class ProxyServer {
 
-    /** 单连接读取超时。 */
+    /** 读请求行/头的超时（只在解析阶段生效，不影响媒体传输）。 */
     private static final int SOCKET_TIMEOUT_MS = 5000;
 
-    /** 工作线程与排队上限：满了直接回 503，不无限堆积。 */
-    private static final int WORKERS = 4;
-    private static final int QUEUE_CAPACITY = 16;
+    /** manifest 池：清单必须随时可用，不被分片挤占。 */
+    private static final int MANIFEST_CORE = 2;
+    private static final int MANIFEST_MAX = 2;
+    private static final int MANIFEST_QUEUE = 8;
+
+    /** media 池：长传输为主，允许更多并发。 */
+    private static final int MEDIA_CORE = 4;
+    private static final int MEDIA_MAX = 8;
+    private static final int MEDIA_QUEUE = 24;
+
+    /** 下游写看门狗：距上次成功写出超过该值即判定停滞（E1 实测 close() 1 ms 解除阻塞）。 */
+    private static volatile long writeStallMs = 20000;
+
+    /** 仅自检：缩短写停滞阈值，避免测试等 20 s。生产恒为 20000。 */
+    static void setWriteStallMsForTest(long ms) {
+        writeStallMs = ms > 0 ? ms : 20000;
+    }
+
+    /** 读写缓冲：32 KiB，与分片大小无关（流式，不整体缓冲）。 */
+    private static final int IO_BUFFER = 32 * 1024;
 
     private final String bindHost;
     private final ProxyRuntime.LogSink log;
     private final ProxyRuntime runtime;
+    private final Set<ProxyDispatch.CancelToken> activeTokens = ConcurrentHashMap.newKeySet();
+
     private ServerSocket serverSocket;
     private Thread acceptThread;
-    private ThreadPoolExecutor workers;
+    private ThreadPoolExecutor manifestPool;
+    private ThreadPoolExecutor mediaPool;
     private volatile boolean running;
 
     ProxyServer(String bindHost, ProxyRuntime.LogSink log, ProxyRuntime runtime) {
         this.bindHost = bindHost;
         this.log = log;
         this.runtime = runtime;
+        ProxyDispatch.setLogSink(log);
     }
 
-    /**
-     * 绑定端口并启动 accept 循环。
-     *
-     * @param preferredPort 首选端口；0 表示由系统分配
-     * @return 实际绑定的端口
-     * @throws IOException 绑定失败（端口被占用、地址不可用等）
-     */
     int start(int preferredPort) throws IOException {
         ServerSocket socket = new ServerSocket();
         try {
@@ -72,20 +92,24 @@ public final class ProxyServer {
             throw e;
         }
         this.serverSocket = socket;
-        this.workers = new ThreadPoolExecutor(
-                WORKERS, WORKERS, 30, TimeUnit.SECONDS,
-                new ArrayBlockingQueue<>(QUEUE_CAPACITY),
-                r -> {
-                    Thread t = new Thread(r, "app-proxy-worker");
-                    t.setDaemon(true);
-                    return t;
-                },
-                new ThreadPoolExecutor.AbortPolicy());
+        this.manifestPool = newPool("app-proxy-manifest", MANIFEST_CORE, MANIFEST_MAX, MANIFEST_QUEUE);
+        this.mediaPool = newPool("app-proxy-media", MEDIA_CORE, MEDIA_MAX, MEDIA_QUEUE);
         this.running = true;
         this.acceptThread = new Thread(this::acceptLoop, "app-proxy-accept");
         this.acceptThread.setDaemon(true);
         this.acceptThread.start();
         return socket.getLocalPort();
+    }
+
+    private static ThreadPoolExecutor newPool(String name, int core, int max, int queue) {
+        return new ThreadPoolExecutor(core, max, 30, TimeUnit.SECONDS,
+                new ArrayBlockingQueue<>(queue),
+                r -> {
+                    Thread t = new Thread(r, name);
+                    t.setDaemon(true);
+                    return t;
+                },
+                new ThreadPoolExecutor.AbortPolicy());
     }
 
     int port() {
@@ -102,21 +126,37 @@ public final class ProxyServer {
         return bindHost;
     }
 
+    /** 当前在 media 池里排队 + 执行中的任务数（供资源释放核对）。 */
+    int mediaInFlight() {
+        ThreadPoolExecutor pool = mediaPool;
+        return pool == null ? 0 : pool.getActiveCount() + pool.getQueue().size();
+    }
+
+    int manifestInFlight() {
+        ThreadPoolExecutor pool = manifestPool;
+        return pool == null ? 0 : pool.getActiveCount() + pool.getQueue().size();
+    }
+
+    int activeTokenCount() {
+        return activeTokens.size();
+    }
+
     void stop() {
         running = false;
+        // 先取消所有在途请求：让阻塞中的上游读立刻抛 SocketException，而不是等 15 s 空闲超时
+        for (ProxyDispatch.CancelToken token : activeTokens) {
+            token.cancel();
+        }
+        activeTokens.clear();
         ServerSocket socket = serverSocket;
         serverSocket = null;
         closeQuietly(socket);
-        ThreadPoolExecutor pool = workers;
-        workers = null;
-        if (pool != null) {
-            pool.shutdownNow();
-            try {
-                pool.awaitTermination(500, TimeUnit.MILLISECONDS);
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-            }
-        }
+        ThreadPoolExecutor manifest = manifestPool;
+        ThreadPoolExecutor media = mediaPool;
+        manifestPool = null;
+        mediaPool = null;
+        shutdown(manifest);
+        shutdown(media);
         Thread thread = acceptThread;
         acceptThread = null;
         if (thread != null && thread != Thread.currentThread()) {
@@ -126,6 +166,16 @@ public final class ProxyServer {
             } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
+        }
+    }
+
+    private static void shutdown(ThreadPoolExecutor pool) {
+        if (pool == null) return;
+        pool.shutdownNow();
+        try {
+            pool.awaitTermination(500, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
         }
     }
 
@@ -142,33 +192,33 @@ public final class ProxyServer {
                 continue;
             }
             try {
-                workers.execute(() -> handle(client));
-            } catch (RejectedExecutionException | NullPointerException e) {
-                writeSimple(client, 503, "server busy");
+                route(client);
+            } catch (Exception e) {
+                closeQuietly(client);
             }
         }
     }
 
-    private void handle(Socket client) {
+    /** 解析请求并选择池；请求行/头只在 accept 线程里读，不占用工作线程。 */
+    private void route(Socket client) {
+        if (runtime != null) runtime.connectionStarted();
         long started = System.currentTimeMillis();
-        String doValue = "-";
-        try (Socket socket = client) {
-            socket.setSoTimeout(SOCKET_TIMEOUT_MS);
-            InputStream in = socket.getInputStream();
+        try {
+            client.setSoTimeout(SOCKET_TIMEOUT_MS);
+            InputStream in = client.getInputStream();
             String requestLine = readLine(in, ProxySecurity.MAX_HEADER_BYTES);
             if (requestLine == null) {
-                writeSimple(socket, 400, "empty request");
+                writeSimple(client, 400, "empty request");
                 return;
             }
             String[] parts = requestLine.split(" ");
             if (parts.length < 2) {
-                writeSimple(socket, 400, "bad request line");
+                writeSimple(client, 400, "bad request line");
                 return;
             }
             String method = parts[0];
             String target = parts[1];
-
-            // 头部读取（有总量上限），Batch A 不使用但仍必须消费，避免污染连接状态
+            Map<String, String> headers = new LinkedHashMap<>();
             int headerBytes = 0;
             while (true) {
                 String header = readLine(in, ProxySecurity.MAX_HEADER_BYTES);
@@ -176,45 +226,242 @@ public final class ProxyServer {
                 if (header.isEmpty()) break;
                 headerBytes += header.length();
                 if (headerBytes > ProxySecurity.MAX_HEADER_BYTES) {
-                    writeSimple(socket, 431, "request header too large");
+                    writeSimple(client, 431, "request header too large");
                     return;
                 }
+                int colon = header.indexOf(':');
+                if (colon <= 0) continue;
+                String name = header.substring(0, colon).trim().toLowerCase(java.util.Locale.ROOT);
+                String value = header.substring(colon + 1).trim();
+                if (!headers.containsKey(name)) headers.put(name, value);
             }
-
             if (!"GET".equals(method) && !"HEAD".equals(method)) {
-                writeSimple(socket, 405, "method not allowed");
+                writeSimple(client, 405, "method not allowed");
                 return;
             }
-
+            headers.put(":method", method);
             Map<String, String> params = parseQuery(target);
-            doValue = params.containsKey("do") ? params.get("do") : "-";
+            String doValue = params.containsKey("do") ? params.get("do") : "-";
+            boolean media = "segment".equals(doValue);
 
-            // 客户端断开（读返回 -1 / 连接异常）时取消上游请求，避免清单请求挂住线程
             ProxyDispatch.CancelToken token = new ProxyDispatch.CancelToken();
-            Thread watcher = new Thread(() -> {
-                try {
-                    while (in.read() >= 0) {
-                        // 客户端不会再发数据；读到 -1 说明对端已关闭
-                    }
-                } catch (Exception ignored) {
-                    // 连接被重置 / socket 已关闭
-                } finally {
-                    token.cancel();
-                }
-            }, "app-proxy-client-watch");
-            watcher.setDaemon(true);
-            watcher.start();
+            activeTokens.add(token);
+            startClientWatcher(client, in, token);
 
-            ProxyDispatch.Result result = ProxyDispatch.handle(params, token, runtime);
-            write(socket, result, "HEAD".equals(method));
+            Runnable task = () -> handleRequest(client, params, headers, token, started);
+            ThreadPoolExecutor pool = media ? mediaPool : manifestPool;
+            if (pool == null) {
+                writeSimple(client, 503, "server stopping");
+                return;
+            }
+            try {
+                pool.execute(task);
+            } catch (RejectedExecutionException e) {
+                log.log("PROXY pool saturated pool=" + (media ? "media" : "manifest")
+                        + " active=" + pool.getActiveCount() + " queue=" + pool.getQueue().size());
+                writeSimple(client, 503, "server busy");
+            }
+        } catch (SocketTimeoutException e) {
+            closeQuietly(client);
+        } catch (IOException e) {
+            closeQuietly(client);
+        } finally {
+            if (!running) closeQuietly(client);
+        }
+    }
+
+    private void handleRequest(Socket client, Map<String, String> params,
+                               Map<String, String> headers, ProxyDispatch.CancelToken token,
+                               long started) {
+        String doValue = params.containsKey("do") ? params.get("do") : "-";
+        try (Socket socket = client) {
+            if (token.isCancelled()) {
+                // 已出队但客户端已断开：不浪费一次上游往返
+                log.log("PROXY skip cancelled do=" + doValue);
+                return;
+            }
+            ProxyDispatch.Reply reply = ProxyDispatch.reply(params, token, runtime, headers);
+            boolean headOnly = "HEAD".equals(headers.get(":method"));
+            int status;
+            if (reply.stream != null) {
+                status = reply.stream.status;
+                writeStream(socket, reply.stream, headOnly, doValue);
+            } else {
+                status = reply.result.status;
+                write(socket, reply.result, headOnly);
+            }
             log.log("PROXY request " + ProxySecurity.describeForLog(params)
-                    + " status=" + result.status
+                    + " status=" + status
                     + " ms=" + (System.currentTimeMillis() - started));
         } catch (SocketTimeoutException e) {
             log.log("PROXY request timeout do=" + doValue);
         } catch (Exception e) {
             log.log("PROXY request failed do=" + doValue + " err=" + e.getClass().getSimpleName());
+        } finally {
+            token.cancel();
+            activeTokens.remove(token);
+            if (runtime != null) runtime.connectionFinished();
         }
+    }
+
+    /**
+     * 客户端断开检测。
+     *
+     * <p>关键点：{@code SO_TIMEOUT} 到了只说明"这一段时间没数据"，<b>不等于断开</b>。
+     * 旧实现把超时也当断开，导致超过 5 s 的正常传输被自己取消（G3）；这里区分对待。
+     */
+    private void startClientWatcher(Socket client, InputStream in, ProxyDispatch.CancelToken token) {
+        Thread watcher = new Thread(() -> {
+            try {
+                while (true) {
+                    if (token.isCancelled()) return;
+                    int b;
+                    try {
+                        b = in.read();
+                    } catch (SocketTimeoutException e) {
+                        continue;          // 静默 ≠ 断开
+                    }
+                    if (b < 0) {
+                        token.cancel();    // 对端关闭
+                        return;
+                    }
+                }
+            } catch (Exception ignored) {
+                token.cancel();            // 连接被重置 / socket 已关闭
+            }
+        }, "app-proxy-client-watch");
+        watcher.setDaemon(true);
+        watcher.start();
+    }
+
+    /** 缓冲写出（清单、ck、错误文案）：定长，无看门狗。 */
+    private void write(Socket socket, ProxyDispatch.Result result, boolean headOnly) {
+        String reason = reasonOf(result.status);
+        try {
+            OutputStream out = new BufferedOutputStream(socket.getOutputStream(), 1024);
+            StringBuilder head = new StringBuilder(160);
+            head.append("HTTP/1.1 ").append(result.status).append(' ').append(reason).append("\r\n")
+                    .append("Content-Type: ").append(result.contentType).append("\r\n")
+                    .append("Content-Length: ").append(result.body.length).append("\r\n")
+                    .append("Cache-Control: no-store\r\n")
+                    .append("Connection: close\r\n\r\n");
+            out.write(head.toString().getBytes(StandardCharsets.UTF_8));
+            if (!headOnly) out.write(result.body);
+            out.flush();
+        } catch (IOException ignored) {
+            // 客户端提前断开：无需处理
+        }
+    }
+
+    /**
+     * 流式写出（媒体分片）：先定界写头，再边读边写。
+     *
+     * <p>定界在写头时一次性决定；短读关连接并记 {@code framing_violation=short}；
+     * 超出声明长度只发前 N 字节并记 {@code overflow_dropped}；写停滞由看门狗 close() 解除。
+     */
+    void writeStream(Socket socket, ProxyDispatch.StreamReply reply, boolean headOnly, String doValue) {
+        long declared = reply.contentLength;
+        boolean framed = declared >= 0;
+        AtomicLong lastProgress = new AtomicLong(System.currentTimeMillis());
+        AtomicBoolean finished = new AtomicBoolean(false);
+        if (runtime != null) runtime.streamStarted();
+        Thread watchdog = startWriteWatchdog(socket, reply, lastProgress, finished, doValue);
+        long written = 0;
+        String violation = "none";
+        try {
+            OutputStream out = new BufferedOutputStream(socket.getOutputStream(), IO_BUFFER);
+            StringBuilder head = new StringBuilder(256);
+            head.append("HTTP/1.1 ").append(reply.status).append(' ').append(reasonOf(reply.status)).append("\r\n")
+                    .append("Content-Type: ").append(reply.contentType).append("\r\n");
+            if (framed) head.append("Content-Length: ").append(declared).append("\r\n");
+            for (Map.Entry<String, String> e : reply.headers.entrySet()) {
+                if (e.getKey() == null || e.getValue() == null) continue;
+                head.append(e.getKey()).append(": ").append(e.getValue()).append("\r\n");
+            }
+            head.append("Cache-Control: no-store\r\n")
+                    .append("Connection: close\r\n\r\n");
+            out.write(head.toString().getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            lastProgress.set(System.currentTimeMillis());
+
+            if (!headOnly && reply.body != null) {
+                byte[] buffer = new byte[IO_BUFFER];
+                while (true) {
+                    int want = buffer.length;
+                    if (framed) {
+                        long remaining = declared - written;
+                        if (remaining <= 0) break;
+                        want = (int) Math.min(want, remaining);
+                    }
+                    int n = reply.body.read(buffer, 0, want);
+                    if (n < 0) break;
+                    if (n == 0) continue;
+                    out.write(buffer, 0, n);
+                    out.flush();                    // 边写边出，播放器才能尽快拿到分片
+                    written += n;
+                    lastProgress.set(System.currentTimeMillis());
+                }
+                if (framed && written < declared) violation = "short";
+            }
+            if (framed && !headOnly && written < declared) {
+                // 已声明长度却读不到那么多：只能关连接，不能改口用 EOF 定界
+                violation = "short";
+                log.log("PROXY stream framing_violation=short do=" + doValue
+                        + " wrote=" + written + "/" + declared);
+            }
+        } catch (IOException e) {
+            log.log("PROXY stream aborted do=" + doValue + " err=" + e.getClass().getSimpleName()
+                    + " wrote=" + written + (framed ? "/" + declared : ""));
+        } finally {
+            finished.set(true);
+            if (watchdog != null) {
+                watchdog.interrupt();
+                try {
+                    watchdog.join(300);
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            reply.close();
+            if (runtime != null) runtime.streamFinished();
+            if (framed) {
+                log.log("PROXY stream done do=" + doValue + " written=" + written
+                        + " declared=" + declared + " violation=" + violation);
+            }
+        }
+    }
+
+    /**
+     * 下游写看门狗：{@code SO_TIMEOUT} 只作用于 read，对 write 无效（E1 已实测），
+     * 所以只能用另一线程 {@code close()} 客户端 socket 来解除阻塞写。
+     */
+    private Thread startWriteWatchdog(Socket socket, ProxyDispatch.StreamReply reply,
+                                      AtomicLong lastProgress, AtomicBoolean finished, String doValue) {
+        Thread watchdog = new Thread(() -> {
+            try {
+                while (!finished.get()) {
+                    try {
+                        Thread.sleep(500);
+                    } catch (InterruptedException e) {
+                        return;
+                    }
+                    if (finished.get()) return;
+                    long idle = System.currentTimeMillis() - lastProgress.get();
+                    if (idle > writeStallMs) {
+                        log.log("PROXY stream stall do=" + doValue + " idle=" + idle + "ms -> close client");
+                        closeQuietly(socket);
+                        reply.abortUpstream();
+                        return;
+                    }
+                }
+            } finally {
+                if (runtime != null) runtime.watchdogFinished();
+            }
+        }, "app-proxy-stream-watch");
+        watchdog.setDaemon(true);
+        if (runtime != null) runtime.watchdogStarted();
+        watchdog.start();
+        return watchdog;
     }
 
     private static Map<String, String> parseQuery(String target) {
@@ -228,7 +475,7 @@ public final class ProxyServer {
             String rawKey = eq < 0 ? pair : pair.substring(0, eq);
             String rawValue = eq < 0 ? "" : pair.substring(eq + 1);
             String key = decodeComponent(rawKey);
-            // url 原始值保留（Batch B 会做"边解边停"），只对 do 之类的短参数解码
+            // url/h/headers 保留原始值（由 ProxyUrls/HlsProxy 做"只解一次"）
             String value = "url".equals(key) || "h".equals(key) || "headers".equals(key)
                     ? rawValue : decodeComponent(rawValue);
             if (!params.containsKey(key)) params.put(key, value);
@@ -244,7 +491,6 @@ public final class ProxyServer {
         }
     }
 
-    /** 读取一行（\r\n 或 \n 结束），超过上限返回 null。 */
     private static String readLine(InputStream in, int cap) throws IOException {
         ByteArrayOutputStream buffer = new ByteArrayOutputStream(128);
         int previous = -1;
@@ -256,10 +502,7 @@ public final class ProxyServer {
                 previous = b;
                 continue;
             }
-            if (previous == '\r') {
-                // 单独的 \r 后跟普通字符：保留
-                buffer.write('\r');
-            }
+            if (previous == '\r') buffer.write('\r');
             previous = b;
             buffer.write(b);
             if (buffer.size() > cap) return null;
@@ -267,54 +510,44 @@ public final class ProxyServer {
         return buffer.toString("UTF-8");
     }
 
-    private static void write(Socket socket, ProxyDispatch.Result result, boolean headOnly) {
-        String reason = reasonOf(result.status);
-        try {
-            OutputStream out = new BufferedOutputStream(socket.getOutputStream(), 1024);
-            String head = "HTTP/1.1 " + result.status + " " + reason + "\r\n"
-                    + "Content-Type: " + result.contentType + "\r\n"
-                    + "Content-Length: " + result.body.length + "\r\n"
-                    + "Cache-Control: no-store\r\n"
-                    + "Connection: close\r\n\r\n";
-            out.write(head.getBytes(StandardCharsets.UTF_8));
-            if (!headOnly) out.write(result.body);
-            out.flush();
-        } catch (IOException ignored) {
-            // 客户端提前断开：无需处理
-        }
-    }
-
-    private static void writeSimple(Socket socket, int status, String body) {
+    private void writeSimple(Socket socket, int status, String body) {
         write(socket, new ProxyDispatch.Result(
                 status, "text/plain; charset=utf-8", body.getBytes(StandardCharsets.UTF_8)), false);
+        closeQuietly(socket);
     }
 
     private static String reasonOf(int status) {
         switch (status) {
-            case 200:
-                return "OK";
-            case 400:
-                return "Bad Request";
-            case 403:
-                return "Forbidden";
-            case 405:
-                return "Method Not Allowed";
-            case 413:
-                return "Payload Too Large";
-            case 431:
-                return "Request Header Fields Too Large";
-            case 501:
-                return "Not Implemented";
-            case 502:
-                return "Bad Gateway";
-            case 503:
-                return "Service Unavailable";
-            default:
-                return "Error";
+            case 200: return "OK";
+            case 204: return "No Content";
+            case 206: return "Partial Content";
+            case 301: return "Moved Permanently";
+            case 302: return "Found";
+            case 304: return "Not Modified";
+            case 400: return "Bad Request";
+            case 403: return "Forbidden";
+            case 404: return "Not Found";
+            case 405: return "Method Not Allowed";
+            case 413: return "Payload Too Large";
+            case 416: return "Range Not Satisfiable";
+            case 431: return "Request Header Fields Too Large";
+            case 500: return "Internal Server Error";
+            case 501: return "Not Implemented";
+            case 502: return "Bad Gateway";
+            case 503: return "Service Unavailable";
+            default: return "Error";
         }
     }
 
     private static void closeQuietly(ServerSocket socket) {
+        if (socket == null) return;
+        try {
+            socket.close();
+        } catch (IOException ignored) {
+        }
+    }
+
+    private static void closeQuietly(Socket socket) {
         if (socket == null) return;
         try {
             socket.close();

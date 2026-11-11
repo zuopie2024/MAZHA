@@ -1,0 +1,385 @@
+package com.m3catvod.proxy;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.zip.GZIPInputStream;
+
+/**
+ * HLS 媒体资源流式代理（Batch B2-2a）。
+ *
+ * <p>本类只做"分片/密钥/初始化段"的<b>流式</b>转发：拿到上游连接后立刻交出一对
+ * (InputStream, 定界信息)，由 {@link ProxyServer} 边读边写，<b>不整体缓冲</b>。
+ *
+ * <p>硬约束：
+ * <ol>
+ *   <li>每个上游 URL 都独立走 {@link UpstreamTransport#open}（一次 DNS 解析 + IP 钉住 + 私网拦截）；</li>
+ *   <li>上游已解块（chunked）时绝不把 {@code Transfer-Encoding} 透传给下游，改用 EOF 定界；</li>
+ *   <li>上游忽略 {@code Range} 回 200 时按 200 透传（Media3 会自己 skip 前缀），不伪造 206；</li>
+ *   <li>206 必须校验 {@code Content-Range} 与 {@code Content-Length} 自洽；</li>
+ *   <li>416 原样透出（不是 EOF）；</li>
+ *   <li>压缩 + Range 冲突时丢 Range 重发一次；仍压缩则流式解压（gzip），br 明确 502；</li>
+ *   <li>错误页面（text/html、application/json）绝不当作媒体字节下发。</li>
+ * </ol>
+ */
+final class MediaStreamProxy {
+
+    private static final int CONNECT_TIMEOUT_MS = 8000;
+    private static final int HEADER_TIMEOUT_MS = 10000;
+    private static final int READ_IDLE_TIMEOUT_MS = 15000;
+    private static final int MAX_REDIRECTS = 5;
+
+    /** 416 这类小响应允许整体缓冲的上限（只用于错误体，不用于媒体）。 */
+    private static final int SMALL_BODY_LIMIT = 8 * 1024;
+
+    private MediaStreamProxy() {
+    }
+
+    /** 客户端请求里与本层相关的头（Range / If-Range）。 */
+    static final class RequestRange {
+        final String raw;
+        final long start;
+        final long end;
+
+        private RequestRange(String raw, long start, long end) {
+            this.raw = raw;
+            this.start = start;
+            this.end = end;
+        }
+
+        boolean hasStart() {
+            return start > 0;
+        }
+    }
+
+    /**
+     * 解析客户端 {@code Range}：只接受单段 {@code bytes=a-b} / {@code bytes=a-}。
+     * 多段、非法值一律当作"没有 Range"（回 200 全量），不让畸形头影响上游。
+     */
+    static RequestRange parseRange(String header) {
+        if (header == null) return null;
+        String v = header.trim();
+        if (v.isEmpty()) return null;
+        String lower = v.toLowerCase(Locale.ROOT);
+        if (!lower.startsWith("bytes=")) return null;
+        String spec = v.substring(6).trim();
+        if (spec.indexOf(',') >= 0) return null;          // 多段：不支持
+        int dash = spec.indexOf('-');
+        if (dash <= 0) return null;
+        String a = spec.substring(0, dash).trim();
+        String b = spec.substring(dash + 1).trim();
+        try {
+            long start = Long.parseLong(a);
+            if (start < 0) return null;
+            long end = b.isEmpty() ? -1 : Long.parseLong(b);
+            if (end >= 0 && end < start) return null;
+            return new RequestRange(v, start, end);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    static ProxyDispatch.StreamReply handle(Map<String, String> params,
+                                            ProxyDispatch.CancelToken token,
+                                            ProxyRuntime runtime,
+                                            Map<String, String> clientHeaders) {
+        String rawUrl = params.get("url");
+        if (rawUrl == null || rawUrl.isEmpty()) {
+            return ProxyDispatch.StreamReply.of(400, "text/plain; charset=utf-8", "missing url");
+        }
+        // 只解一次：'%2F' 保持编码语义
+        String target = ProxyUrls.decodeOnce(rawUrl).trim();
+        if (target.isEmpty()) {
+            return ProxyDispatch.StreamReply.of(400, "text/plain; charset=utf-8", "empty url");
+        }
+        URI uri = ProxyUrls.safeParse(target);
+        if (uri == null || !ProxyUrls.isHttpUri(uri)) {
+            return ProxyDispatch.StreamReply.of(400, "text/plain; charset=utf-8", "invalid media url");
+        }
+        if (ProxyUrls.isLocalProxy(target)) {
+            // 本地代理再套本地代理：拒绝，避免自指递归
+            return ProxyDispatch.StreamReply.of(400, "text/plain; charset=utf-8", "recursive proxy url");
+        }
+        ProxyRuntime readyRuntime = runtime != null ? runtime : ProxyRuntime.get();
+        if (readyRuntime == null || !readyRuntime.isReady()) {
+            return ProxyDispatch.StreamReply.of(503, "text/plain; charset=utf-8", "proxy not ready");
+        }
+
+        String rawHeaders = params.containsKey("h") ? params.get("h") : params.get("headers");
+        Map<String, String> headers = sanitizeHeaders(target, HlsProxy.parseHeaders(rawHeaders));
+
+        RequestRange range = parseRange(clientHeaders == null ? null : clientHeaders.get("range"));
+        String ifRange = clientHeaders == null ? null : clientHeaders.get("if-range");
+        boolean headOnly = clientHeaders != null && "HEAD".equalsIgnoreCase(clientHeaders.get(":method"));
+
+        long started = System.currentTimeMillis();
+        UpstreamTransport.Response response = null;
+        boolean retried = false;
+        try {
+            response = open(target, headers, token, range, ifRange);
+            // R2-2：上游压缩 + 客户端要的是部分内容 → 部分解压会伪装完整响应，必须重发完整请求
+            if (response.compressed() && range != null) {
+                ProxyDispatch.log("PROXY media enc_retry do=segment url_len=" + target.length()
+                        + " enc=" + response.header("content-encoding"));
+                response.close();
+                response = null;
+                retried = true;
+                response = open(target, headersWithoutRange(headers), token, null, null);
+            }
+            int status = response.status;
+
+            if (status == 416) {
+                return passThrough416(response, target, started, retried);
+            }
+            if (status != 200 && status != 206) {
+                // 其它状态一律不把上游错误页当媒体下发
+                ProxyDispatch.log("PROXY media upstream status=" + status
+                        + " url_len=" + target.length() + " -> 502");
+                response.close();
+                return ProxyDispatch.StreamReply.of(502, "text/plain; charset=utf-8",
+                        "upstream status " + status);
+            }
+
+            String contentType = response.header("content-type");
+            String ct = contentType == null ? "" : contentType.toLowerCase(Locale.ROOT);
+            if (ct.contains("text/html") || ct.contains("application/json")) {
+                ProxyDispatch.log("PROXY media rejected content-type=" + ct + " status=" + status);
+                response.close();
+                return ProxyDispatch.StreamReply.of(502, "text/plain; charset=utf-8",
+                        "upstream returned " + ct);
+            }
+            if (headOnly) {
+                // HEAD 只回头：长度仍按定界信息给出
+                long len = lengthFor(response, range, status, target);
+                ProxyDispatch.StreamReply reply = ProxyDispatch.StreamReply.stream(
+                        status, mediaType(contentType), response.body, len, response);
+                response.close();
+                reply.headers.put("Accept-Ranges", "bytes");
+                return reply;
+            }
+
+            if (response.compressed()) {
+                return compressedStream(response, target, started, retried);
+            }
+
+            long length = lengthFor(response, range, status, target);
+            Map<String, String> extra = new LinkedHashMap<>();
+            extra.put("Accept-Ranges", "bytes");
+            if (status == 206) {
+                String cr = response.header("content-range");
+                if (!contentRangeMatches(cr, range)) {
+                    ProxyDispatch.log("PROXY media bad content-range='" + safeHeader(cr) + "'");
+                    response.close();
+                    return ProxyDispatch.StreamReply.of(502, "text/plain; charset=utf-8",
+                            "bad content-range");
+                }
+                extra.put("Content-Range", cr.trim());
+            } else if (range != null && range.hasStart()) {
+                // 上游忽略 Range 回 200：透传给播放器，由 Media3 自己 skip 前缀（R2 已用字节码证明）
+                ProxyDispatch.log("PROXY media range_ignored_by_upstream start=" + range.start);
+            }
+            ProxyDispatch.log("PROXY media status=" + status
+                    + " len=" + length
+                    + " framing=" + response.framing.name().toLowerCase(Locale.ROOT)
+                    + " ct=" + mediaType(contentType)
+                    + " enc_retry=" + retried
+                    + " ms=" + (System.currentTimeMillis() - started));
+            return ProxyDispatch.StreamReply.stream(status, mediaType(contentType),
+                    response.body, length, response, extra);
+        } catch (ProxySecurity.UpstreamBlockedException e) {
+            ProxyDispatch.log("PROXY media blocked url_len=" + target.length() + " reason=" + e.getMessage());
+            if (response != null) response.close();
+            return ProxyDispatch.StreamReply.of(403, "text/plain; charset=utf-8",
+                    "blocked upstream: " + e.getMessage());
+        } catch (IOException e) {
+            ProxyDispatch.log("PROXY media failed url_len=" + target.length()
+                    + " err=" + e.getClass().getSimpleName()
+                    + " ms=" + (System.currentTimeMillis() - started));
+            if (response != null) response.close();
+            return ProxyDispatch.StreamReply.of(502, "text/plain; charset=utf-8",
+                    "upstream error: " + e.getClass().getSimpleName());
+        }
+    }
+
+    private static UpstreamTransport.Response open(String target, Map<String, String> headers,
+                                                  ProxyDispatch.CancelToken token,
+                                                  RequestRange range, String ifRange)
+            throws IOException, ProxySecurity.UpstreamBlockedException {
+        UpstreamTransport.Options options = new UpstreamTransport.Options();
+        options.connectTimeoutMs = CONNECT_TIMEOUT_MS;
+        options.headerTimeoutMs = HEADER_TIMEOUT_MS;
+        options.readIdleTimeoutMs = READ_IDLE_TIMEOUT_MS;
+        options.totalBudgetMs = 0L;              // 媒体流不设总时长
+        options.maxRedirects = MAX_REDIRECTS;
+        options.allowLoopbackForTest = allowLoopbackForTest;
+        if (token != null) options.cancelled = token.flag;
+
+        Map<String, String> send = new LinkedHashMap<>(headers);
+        // 统一要求不压缩：避免"压缩 + Range"这条最容易出错的组合（R2 §7）
+        send.remove("Accept-Encoding");
+        send.put("Accept-Encoding", "identity");
+        if (range != null) {
+            send.put("Range", range.raw);
+            if (ifRange != null && !ifRange.trim().isEmpty()) send.put("If-Range", ifRange.trim());
+        }
+        return UpstreamTransport.open(target, send, options);
+    }
+
+    private static Map<String, String> headersWithoutRange(Map<String, String> headers) {
+        Map<String, String> out = new LinkedHashMap<>(headers);
+        out.remove("Range");
+        out.remove("If-Range");
+        return out;
+    }
+
+    private static ProxyDispatch.StreamReply passThrough416(UpstreamTransport.Response response,
+                                                            String target, long started, boolean retried)
+            throws IOException {
+        Map<String, String> extra = new LinkedHashMap<>();
+        String cr = response.header("content-range");
+        if (cr != null && !cr.trim().isEmpty()) extra.put("Content-Range", cr.trim());
+        long declared = response.declaredLength;
+        ProxyDispatch.log("PROXY media status=416"
+                + " cr=" + (cr == null ? "-" : safeHeader(cr))
+                + " len=" + declared
+                + " enc_retry=" + retried
+                + " ms=" + (System.currentTimeMillis() - started));
+        if (declared >= 0) {
+            return ProxyDispatch.StreamReply.stream(416, "text/plain; charset=utf-8",
+                    response.body, declared, response, extra);
+        }
+        // 无长度的 416：体很小，缓冲后按定长回（绝不能变成"读到 EOF 的成功响应"）
+        byte[] body = readSmall(response.body, SMALL_BODY_LIMIT);
+        response.close();
+        ProxyDispatch.StreamReply reply = ProxyDispatch.StreamReply.of(416,
+                "text/plain; charset=utf-8", new String(body, java.nio.charset.StandardCharsets.UTF_8));
+        reply.headers.putAll(extra);
+        return reply;
+    }
+
+    private static ProxyDispatch.StreamReply compressedStream(UpstreamTransport.Response response,
+                                                              String target, long started, boolean retried)
+            throws IOException {
+        String enc = response.header("content-encoding");
+        String e = enc == null ? "" : enc.trim().toLowerCase(Locale.ROOT);
+        if (!e.contains("gzip")) {
+            // br/deflate：不在本批支持范围，明确失败而不是下发无法解释的字节
+            ProxyDispatch.log("PROXY media unsupported encoding=" + e + " -> 502");
+            response.close();
+            return ProxyDispatch.StreamReply.of(502, "text/plain; charset=utf-8",
+                    "unsupported content-encoding: " + e);
+        }
+        InputStream decoded;
+        try {
+            decoded = new GZIPInputStream(response.body, 32 * 1024);
+        } catch (IOException e2) {
+            response.close();
+            return ProxyDispatch.StreamReply.of(502, "text/plain; charset=utf-8", "bad gzip stream");
+        }
+        // 解压后长度未知、Range 失效：删掉 CE/CL/CR，用 EOF 定界回 200
+        ProxyDispatch.log("PROXY media enc_stream=gzip url_len=" + target.length()
+                + " enc_retry=" + retried
+                + " ms=" + (System.currentTimeMillis() - started));
+        return ProxyDispatch.StreamReply.stream(200, mediaType(response.header("content-type")),
+                decoded, -1, response);
+    }
+
+    private static long lengthFor(UpstreamTransport.Response response, RequestRange range,
+                                  int status, String target) {
+        long declared = response.declaredLength;
+        if (status == 206) return declared;
+        return declared;   // 200：有 CL 就定长，没有就是 -1（EOF 定界）
+    }
+
+    /** 206 的 Content-Range 必须与请求起点一致，且长度与区间自洽。 */
+    static boolean contentRangeMatches(String contentRange, RequestRange range) {
+        if (contentRange == null) return false;
+        String v = contentRange.trim();
+        String lower = v.toLowerCase(Locale.ROOT);
+        if (!lower.startsWith("bytes ")) return false;
+        String spec = v.substring(6).trim();
+        int slash = spec.indexOf('/');
+        if (slash <= 0) return false;
+        String span = spec.substring(0, slash).trim();
+        int dash = span.indexOf('-');
+        if (dash <= 0) return false;
+        try {
+            long start = Long.parseLong(span.substring(0, dash).trim());
+            long end = Long.parseLong(span.substring(dash + 1).trim());
+            if (start < 0 || end < start) return false;
+            return range == null || range.start == start;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    /**
+     * 跨 Host 敏感头裁剪：Cookie/Authorization 只在 Referer 与目标同 Host 时才带；
+     * 站点给的 Range/Accept-Encoding 一律丢弃（Range 由客户端请求决定）。
+     */
+    static Map<String, String> sanitizeHeaders(String target, Map<String, String> in) {
+        Map<String, String> out = new LinkedHashMap<>();
+        if (in == null || in.isEmpty()) return out;
+        String targetHost = hostOf(target);
+        String refererHost = hostOf(in.get("Referer"));
+        boolean sameHost = targetHost != null && targetHost.equals(refererHost);
+        for (Map.Entry<String, String> e : in.entrySet()) {
+            String name = e.getKey();
+            if (name == null) continue;
+            String lower = name.toLowerCase(Locale.ROOT);
+            if (lower.equals("range") || lower.equals("if-range") || lower.equals("accept-encoding")) continue;
+            if (lower.equals("cookie") || lower.equals("authorization")) {
+                if (!sameHost) continue;   // 跨 Host 不带上游身份
+            }
+            out.put(name, e.getValue());
+        }
+        return out;
+    }
+
+    private static String hostOf(String url) {
+        if (url == null) return null;
+        URI uri = ProxyUrls.safeParse(url);
+        if (uri == null || uri.getHost() == null) return null;
+        return uri.getHost().toLowerCase(Locale.ROOT);
+    }
+
+    private static String mediaType(String upstreamType) {
+        if (upstreamType == null || upstreamType.trim().isEmpty()) return "video/mp2t";
+        String v = upstreamType.trim();
+        String lower = v.toLowerCase(Locale.ROOT);
+        if (lower.contains("text/html") || lower.contains("application/json")) return "video/mp2t";
+        return v;
+    }
+
+    private static String safeHeader(String value) {
+        if (value == null) return "-";
+        StringBuilder sb = new StringBuilder(value.length());
+        for (int i = 0; i < value.length() && i < 64; i++) {
+            char c = value.charAt(i);
+            if (c == '\r' || c == '\n') continue;
+            sb.append(c);
+        }
+        return sb.toString();
+    }
+
+    private static byte[] readSmall(InputStream in, int cap) throws IOException {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(1024);
+        byte[] buf = new byte[1024];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            if (out.size() + n > cap) break;
+            out.write(buf, 0, n);
+        }
+        return out.toByteArray();
+    }
+
+    /** 仅 JVM 自检：允许上游解析到回环地址（生产恒 false）。 */
+    private static volatile boolean allowLoopbackForTest = false;
+
+    static void setAllowLoopbackForTest(boolean allow) {
+        allowLoopbackForTest = allow;
+    }
+}
