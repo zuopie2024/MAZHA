@@ -1,0 +1,12 @@
+00:17 +277 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T15 ±3 秒内复用当前 sid，并把结果标为 success
+00:17 +278 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T16 超出窗口不伪造 sid，记 unobserved
+00:17 +279 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T17 没有会话时也能落盘，sid 写 - 且不抛异常
+00:17 +280 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T18 两次会话的代理事件互不串联
+00:17 +281 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T19 代理事件不携带地址/签名，通道也不透传未知键
+00:17 +282 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T20 代理事件写入失败只计数，不影响调用方
+00:17 +283 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T21 同一会话重复 endSession 只记录一次释放
+00:17 +284 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/playback_diag_test.dart: T22 新会话顶掉未释放的旧会话：补记旧 sid 且新 sid 不同
+00:17 +285 -1: Some tests failed.
+
+Failing tests:
+  D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/app_smoke_test.dart: app shell renders with kernel-backed data

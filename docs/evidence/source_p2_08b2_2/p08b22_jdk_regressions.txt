@@ -1,0 +1,17 @@
+== com.m3catvod.catvod.LogSafeSelfTest ==
+
+passed=28 failed=0
+RESULT=PASS
+
+== com.m3catvod.catvod.SniffLogSelfTest ==
+
+passed=60 failed=0
+RESULT=PASS
+
+== com.m3catvod.catvod.PanLogSelfTest ==
+
+passed=84 failed=0
+RESULT=PASS
+
+== ProxyDiagSelfTest ==
+RESULT=PASS passed=30 failed=0

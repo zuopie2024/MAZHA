@@ -1,0 +1,12 @@
+# SOURCE-P2-08B2-2 基线（执行前实测）
+branch=main
+head=0697973b1a5b1227e4ca646a2090e4befdda1d36  (docs: 0697973, code: be254e3)
+worktree_status_at_baseline_check=clean
+ancestors: be254e3/0697973/fe749f8/17881a2 exit=0
+apk_baseline=17094455 B / FD3B04018A88340239C43C63779EFC68849F8C6D67EF83D66504344894B778C1
+device=SM-W9025 Android 15 versionName=0.1.0 lastUpdateTime=2026-11-11 17:28:28
+
+## 交付 APK（本轮构建）
+apk=17125639 B / CDCFA38825790A67850E433251A584936E5F194821874BEA3F514F348C6BF04B
+install=Success
+lastUpdateTime=2026-11-11 18:04:17

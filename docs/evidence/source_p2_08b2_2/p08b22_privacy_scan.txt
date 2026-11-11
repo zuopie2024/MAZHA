@@ -1,0 +1,40 @@
+# 诊断记录与导出内容脱敏扫描
+
+== p08b22_events_hls.jsonl ==
+lines=79
+http://        0
+https://       0
+pwd=           0
+passcode       0
+fid=           0
+token=         0
+sign=          0
+hash=          0
+Authorization  0
+Cookie         0
+pwdId=         0
+pan.quark      0
+dis_k          0
+dis_t          0
+
+== p08b22_events_after_clear.jsonl ==
+lines=16
+http://        0
+https://       0
+pwd=           0
+passcode       0
+fid=           0
+token=         0
+sign=          0
+hash=          0
+Authorization  0
+Cookie         0
+pwdId=         0
+pan.quark      0
+dis_k          0
+dis_t          0
+
+导出文件名（系统分享面板）= MAZHA-playback-diagnostics-20261111-181923.jsonl（见 ui_export_share_sheet.png）
+
+说明：上面 32+hex 命中全部来自 cfg 字段 = 配置指纹 fp2:caa8f739…9032d8ac…（64 hex，被正则拆成两段命中），
+      共 158 段 / 2 个唯一值，无其它 hex 串；该指纹与设备日志 AGG config ver= 明文同源，非凭据。

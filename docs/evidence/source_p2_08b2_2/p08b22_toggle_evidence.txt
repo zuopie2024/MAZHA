@@ -1,0 +1,7 @@
+# 开关行为证据（设备实测，playback_diag.jsonl 行数）
+
+1) 关闭前（诊断开启，播放视界 HLS 后）：before=82
+2) 关闭开关后播放《火影忍者剧场版》（界面正常播放，截图 ui_diag_off_playback.png）：before_play=82 -> after_play=82（+0，含代理分片事件也为 0）
+3) 重新开启后再播放：before=82 -> after=95（+13，恢复写入）
+4) 清空记录：before_clear=108 -> 文件被删除（ls 仅剩历史备份 playback_diag.jsonl.pre-b21）
+5) 清空后再次播放：0 -> 16 条新事件（sid=3504bc9a，含 hls_master/variant/segment 与 playback_released）

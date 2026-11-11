@@ -1,0 +1,15 @@
+﻿--------- beginning of main
+11-11 18:23:42.188  3406  3406 I flutter : AGG request sid=2 src=Dm84 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-11 18:23:42.188  3406  3406 I flutter : AGG request sid=2 src=光影 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-11 18:23:42.188  3406  3406 I flutter : AGG request sid=2 src=玩偶 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-11 18:23:42.188  3406  3406 I flutter : AGG request sid=2 src=视界 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-11 18:23:42.188  3406  3406 I flutter : AGG request sid=2 src=奶酪 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-11 18:23:42.188  3406  3406 I flutter : AGG request sid=2 src=海绵 kw=救下蛟龙我坐拥整片大海 budget_ms=9000
+11-11 18:23:42.384  3406  3406 I flutter : AGG search sid=2 src=视界(🌸茉莉┃多线) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=195ms status=hasResults n=1
+11-11 18:23:42.559  3406  3406 I flutter : AGG search sid=2 src=Dm84(🚌巴士┃动漫) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=371ms status=empty n=0
+11-11 18:23:42.682  3406  3406 I flutter : AGG health sid=2 src=玩偶 state=verified reason=search_ok timeouts=0 fails=0 faults=0 search_ok=true detail_ok=true unknown=0 net=0
+11-11 18:23:42.682  3406  3406 I flutter : AGG search sid=2 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=493ms status=hasResults n=1
+11-11 18:23:42.801  3406  3406 I flutter : AGG search sid=2 src=奶酪(🧀奶酪┃秒播) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=613ms status=empty n=0
+11-11 18:23:43.047  3406  3406 I flutter : AGG search sid=2 src=海绵(🐬海绵┃不卡) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=859ms status=empty n=0
+11-11 18:23:45.206  3406  3406 I flutter : AGG search sid=2 src=光影(🌞光影┃不卡) kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=3018ms status=hasResults n=1
+11-11 18:23:45.206  3406  3406 I flutter : AGG summary sid=2 kw=救下蛟龙我坐拥整片大海 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=3 empty=3 timeout=0 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=3 ms=3018
