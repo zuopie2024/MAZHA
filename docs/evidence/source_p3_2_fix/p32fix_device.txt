@@ -1,0 +1,17 @@
+﻿P3-2 纠偏 真机取证（SM-W9025, 2026-11-11 22:07-22:10）
+APK: 17165179 B / 1F941E58A07A34AAFF84C64BB1BB0E949B0118DD5169FE70E4A781399E9918B3
+install lastUpdateTime=2026-11-11 22:06:51
+
+[单页详情] 搜索 naruto -> 点击 火影忍者 -> 统一详情页；资源中心选中后在同页出现「线路与选集」（无第二层详情路由）
+截图: fix_unified_single.png
+
+[页内选集起播] 点击集号 -> 仅一跳进入播放器；日志：
+ROUTECTX stage=UNIFIED site=玩偶 track=UNKNOWN fp= flag=轉存原畫 resolver=NONE
+PLAYER page create site=玩偶 flag=轉存原畫 vod.len=4 ep.len=64 id.len=53
+截图: fix_player_portrait.png
+
+[默认竖屏] 播放器进入后为 1856x2160 竖屏（fix_player_portrait.png）
+本次样本为玩偶「轉存原畫」，播放因夸克网盘配额受阻（既有问题，非本改动）：
+QUARK play failed: 夸克网盘空间不足，这集转存不进去；清理网盘（或扩容）后再点一次就行，这集暂时播不了
+
+[未验证] 全屏->横屏：本轮点击未命中控件（控件 3s 自动隐藏），未取得横屏截图，标 NOT_TESTED
