@@ -98,11 +98,23 @@ public final class HlsProxy {
             HlsManifest.Stats stats = new HlsManifest.Stats();
             String rewritten = HlsManifest.rewrite(text, base, readyRuntime, headers, stats);
 
+            long elapsed = System.currentTimeMillis() - started;
             ProxyDispatch.log("PROXY hls status=200 in=" + body.length
                     + " out=" + rewritten.length()
                     + " base=" + safeHost(base)
                     + " " + stats
-                    + " ms=" + (System.currentTimeMillis() - started));
+                    + " ms=" + elapsed);
+            // P2-08B2-1：只上报结构（主机/字节/数量/标签布尔），不上报地址，不改变响应
+            String diagUrl = response.finalUrl != null ? response.finalUrl : target;
+            if (stats.manifestUris > 0 && stats.segmentUris == 0) {
+                ProxyDiag.master(diagUrl, body.length, stats.manifestUris, elapsed);
+            } else {
+                ProxyDiag.variant(diagUrl, body.length, stats.segmentUris, elapsed,
+                        ProxyDiag.containsTag(text, "#EXT-X-MAP"),
+                        ProxyDiag.containsTag(text, "#EXT-X-KEY")
+                                || ProxyDiag.containsTag(text, "#EXT-X-SESSION-KEY"),
+                        ProxyDiag.containsTag(text, "#EXT-X-BYTERANGE"));
+            }
             return ProxyDispatch.raw(200, HlsManifest.CONTENT_TYPE, rewritten.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (ProxySecurity.UpstreamBlockedException e) {
             ProxyDispatch.log("PROXY hls blocked url_len=" + target.length() + " reason=" + e.getMessage());

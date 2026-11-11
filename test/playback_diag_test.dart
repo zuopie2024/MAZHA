@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:m3_catvod/diag/diag_event.dart';
 import 'package:m3_catvod/diag/diag_store.dart';
 import 'package:m3_catvod/diag/playback_diag.dart';
+import 'package:m3_catvod/diag/proxy_diag_channel.dart';
 
 /// SOURCE-P2-08B1：诊断记录核心的 13 项验收测试。
 ///
@@ -414,6 +415,259 @@ void main() {
     expect(File(pathOf('diag')).lengthSync(), before, reason: '关闭后不再落盘');
     expect(diag.enabled, isFalse);
   });
+
+  // ---------------------------------------------------------------------------
+  // SOURCE-P2-08B2-1：代理侧三个事件（master / variant / segment）
+  // ---------------------------------------------------------------------------
+
+  test('T14 代理三事件的字段集合等于白名单，且都标 corr=time', () async {
+    final PlaybackDiag diag = buildDiag(name: 'proxy');
+    final DateTime now = DateTime(2026, 11, 11, 16, 0, 0);
+    diag.startSession(site: '视界', flag: 'FF有广');
+
+    diag.emitProxy(
+      DiagEvent.hlsMasterReceived,
+      host: 'vip.ffzy-plays.com',
+      bytes: 97,
+      count: 1,
+      ms: 1889,
+      at: now.add(const Duration(seconds: 1)),
+    );
+    diag.emitProxy(
+      DiagEvent.hlsVariantReceived,
+      host: 'vip.ffzy-plays.com',
+      bytes: 33659,
+      count: 363,
+      ms: 966,
+      hasMap: false,
+      hasKey: false,
+      byterange: false,
+      at: now.add(const Duration(seconds: 2)),
+    );
+    diag.emitProxy(
+      DiagEvent.hlsSegmentReceived,
+      host: 'vip.ffzy-plays.com',
+      status: 206,
+      bytes: 1788068,
+      ms: 584,
+      range: true,
+      ctClass: 'ts',
+      at: now.add(const Duration(seconds: 3)),
+    );
+    await diag.flush();
+
+    final List<Map<String, dynamic>> rows = _jsonRows(pathOf('proxy'));
+    expect(rows.length, 3);
+    final List<String> allowed = kDiagEventKeys['hls_master_received']!;
+    expect(
+      rows[0].keys.where((String k) => !kDiagCommonKeys.contains(k)),
+      everyElement(isIn(allowed)),
+    );
+    expect(rows[0]['stage'], 'proxy');
+    expect(rows[0]['corr'], 'time');
+    expect(rows[0]['variant_count'], 1);
+    expect(rows[1]['segments'], 363);
+    expect(rows[1]['has_map'], isFalse);
+    expect(rows[2]['status'], 206);
+    expect(rows[2]['has_range'], isTrue);
+    expect(rows[2]['ct_class'], 'ts');
+  });
+
+  test('T15 ±3 秒内复用当前 sid，并把结果标为 success', () async {
+    final PlaybackDiag diag = buildDiag(name: 'corr');
+    final DateTime now = DateTime(2026, 11, 11, 16, 0, 0);
+    final String sid = diag.startSession(site: '视界');
+    diag.emit(DiagEvent.playerInitialized, at: now);
+
+    final DiagRecord? r = diag.emitProxy(
+      DiagEvent.hlsSegmentReceived,
+      host: 'vip.ffzy-plays.com',
+      status: 200,
+      bytes: 1024,
+      ms: 10,
+      at: now.add(const Duration(milliseconds: 2500)),
+    );
+    await diag.flush();
+    expect(r, isNotNull);
+    expect(r!.sid, sid);
+    expect(r.outcome, DiagOutcome.success);
+    expect(r.payload['corr'], 'time');
+  });
+
+  test('T16 超出窗口不伪造 sid，记 unobserved', () async {
+    final PlaybackDiag diag = buildDiag(name: 'late');
+    final DateTime now = DateTime(2026, 11, 11, 16, 0, 0);
+    final String sid = diag.startSession();
+    diag.emit(DiagEvent.playerInitialized, at: now);
+
+    final DiagRecord? r = diag.emitProxy(
+      DiagEvent.hlsMasterReceived,
+      host: 'vip.ffzy-plays.com',
+      bytes: 97,
+      count: 1,
+      at: now.add(const Duration(milliseconds: 3001)),
+    );
+    await diag.flush();
+    expect(r!.sid, '-');
+    expect(r.sid, isNot(sid));
+    expect(r.outcome, DiagOutcome.unobserved);
+  });
+
+  test('T17 没有会话时也能落盘，sid 写 - 且不抛异常', () async {
+    final PlaybackDiag diag = buildDiag(name: 'nosession');
+    final DiagRecord? r = diag.emitProxy(
+      DiagEvent.hlsSegmentReceived,
+      host: '',
+      status: 0,
+      bytes: -1,
+      ms: 0,
+      ctClass: 'other',
+    );
+    await diag.flush();
+    expect(r, isNotNull);
+    expect(r!.sid, '-');
+    expect(r.outcome, DiagOutcome.unobserved);
+    expect(_jsonRows(pathOf('nosession')).length, 1);
+  });
+
+  test('T18 两次会话的代理事件互不串联', () async {
+    final PlaybackDiag diag = buildDiag(name: 'isolation');
+    final DateTime now = DateTime(2026, 11, 11, 16, 0, 0);
+
+    final String first = diag.startSession(site: 'A');
+    diag.emit(DiagEvent.playerInitialized, at: now);
+    final DiagRecord? r1 = diag.emitProxy(
+      DiagEvent.hlsSegmentReceived,
+      host: 'a.example.com',
+      status: 200,
+      bytes: 1,
+      at: now.add(const Duration(seconds: 1)),
+    );
+
+    final String second = diag.startSession(site: 'B');
+    diag.emit(DiagEvent.playerInitialized, at: now.add(const Duration(seconds: 10)));
+    final DiagRecord? r2 = diag.emitProxy(
+      DiagEvent.hlsSegmentReceived,
+      host: 'b.example.com',
+      status: 200,
+      bytes: 1,
+      at: now.add(const Duration(seconds: 11)),
+    );
+    await diag.flush();
+
+    expect(first, isNot(second));
+    expect(r1!.sid, first);
+    expect(r2!.sid, second);
+    expect(r2.sid, isNot(first));
+  });
+
+  test('T19 代理事件不携带地址/签名，通道也不透传未知键', () async {
+    final PlaybackDiag diag = buildDiag(name: 'privacy');
+    PlaybackDiag.instance = diag;
+    addTearDown(() => PlaybackDiag.instance = PlaybackDiag());
+    diag.startSession(site: '视界');
+
+    final int before = ProxyDiagChannel.received;
+    ProxyDiagChannel.handle(<String, Object?>{
+      'evt': 'segment',
+      'host': 'vip.ffzy-plays.com',
+      'status': 206,
+      'bytes': 4096,
+      'count': 0,
+      'ms': 12,
+      'range': true,
+      'ct': 'ts',
+      // 下面这些即使原生误传也必须被丢弃
+      'url': 'https://vip.ffzy-plays.com/a/b.ts?sign=SECRET_SIGN',
+      'path': '/a/b.ts',
+      'pwd': 'SECRET_PWD',
+      'fid': 'SECRET_FID',
+    });
+    ProxyDiagChannel.handle(<String, Object?>{'evt': 'unknown-event'});
+    await diag.flush();
+
+    expect(ProxyDiagChannel.received, before + 2);
+    final List<Map<String, dynamic>> rows = _jsonRows(pathOf('privacy'));
+    expect(rows.length, 1, reason: '未知事件不落盘');
+    final String raw = _read(pathOf('privacy'));
+    expect(raw.contains('SECRET'), isFalse);
+    expect(raw.contains('://'), isFalse);
+    expect(raw.contains('/a/b.ts'), isFalse);
+    expect(raw.contains('"url"'), isFalse);
+    expect(rows.first['ct_class'], 'ts');
+  });
+
+  test('T20 代理事件写入失败只计数，不影响调用方', () async {
+    final File blocker = File('${tmp.path}/blocked');
+    blocker.writeAsStringSync('x');
+    final PlaybackDiag diag = PlaybackDiag(
+      store: DiagFileStore(path: '${blocker.path}/diag.jsonl'),
+      random: Random(21),
+    );
+    diag.startSession();
+    expect(
+      () => diag.emitProxy(
+        DiagEvent.hlsMasterReceived,
+        host: 'a.example.com',
+        bytes: 1,
+        count: 1,
+      ),
+      returnsNormally,
+    );
+    await diag.flush();
+    expect(diag.store.writeFailures, greaterThan(0));
+  });
+
+  test('T21 同一会话重复 endSession 只记录一次释放', () async {
+    final PlaybackDiag diag = buildDiag(name: 'release_once');
+    final String sid = diag.startSession(site: '视界', flag: 'FF有广');
+    diag.emit(DiagEvent.playerStarted);
+    final DiagRecord? first = diag.endSession('dispose');
+    final DiagRecord? second = diag.endSession('dispose');
+    final DiagRecord? third = diag.endSession('session_replaced');
+    await diag.flush();
+
+    expect(first, isNotNull);
+    expect(second, isNull, reason: '重复 dispose 不得重复记录');
+    expect(third, isNull, reason: '已释放会话不得再次记录');
+
+    final List<Map<String, dynamic>> rows = _jsonRows(
+      pathOf('release_once'),
+    ).where((Map<String, dynamic> r) => r['evt'] == 'playback_released').toList();
+    expect(rows.length, 1);
+    expect(rows.single['sid'], sid);
+    expect(rows.single['reason'], 'dispose');
+    expect(rows.single['outcome'], 'success');
+    expect(rows.single['stage'], 'release');
+    expect(rows.single['streams_open'], 0);
+  });
+
+  test('T22 新会话顶掉未释放的旧会话：补记旧 sid 且新 sid 不同', () async {
+    final PlaybackDiag diag = buildDiag(name: 'replaced');
+    final String sid1 = diag.startSession(site: '视界');
+    diag.emit(DiagEvent.playerStarted);
+    // 旧会话没有 dispose（页面被 keep-alive 保留），直接开新会话。
+    final String sid2 = diag.startSession(site: 'Dm84');
+    diag.emit(DiagEvent.playerStarted);
+    await diag.flush();
+
+    expect(sid2, isNot(equals(sid1)));
+    final List<Map<String, dynamic>> rows = _jsonRows(pathOf('replaced'));
+    final List<Map<String, dynamic>> released = rows
+        .where((Map<String, dynamic> r) => r['evt'] == 'playback_released')
+        .toList();
+    expect(released.length, 1);
+    expect(released.single['sid'], sid1);
+    expect(released.single['reason'], 'session_replaced');
+    // 释放记录必须排在旧会话事件之后、新会话事件之前。
+    final int releaseIndex = rows.indexWhere(
+      (Map<String, dynamic> r) => r['evt'] == 'playback_released',
+    );
+    final int newSessionIndex = rows.lastIndexWhere(
+      (Map<String, dynamic> r) => r['sid'] == sid2,
+    );
+    expect(newSessionIndex, greaterThan(releaseIndex));
+  });
 }
 
 Object? _sampleFor(String key) {
@@ -489,4 +743,15 @@ List<String> _lines(String path) {
       .split('\n')
       .where((String l) => l.trim().isNotEmpty)
       .toList(growable: false);
+}
+
+List<Map<String, dynamic>> _jsonRows(String path) {
+  return _lines(path)
+      .map((String l) => jsonDecode(l) as Map<String, dynamic>)
+      .toList(growable: false);
+}
+
+String _read(String path) {
+  final File f = File(path);
+  return f.existsSync() ? f.readAsStringSync() : '';
 }

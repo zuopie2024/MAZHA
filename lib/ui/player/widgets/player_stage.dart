@@ -108,6 +108,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   Timer? _diag;
   Timer? _wait;
 
+  /// P2-08B2-1：舞台所在的路由（用于区分「离开页面」与「同页重建」）。
+  ModalRoute<dynamic>? _hostRoute;
+
   /// B 态相对跳转后收起预览用的短定时器。
   Timer? _seekPreviewTimer;
   int _diagTicks = 0;
@@ -219,6 +222,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       'id.len=${widget.episodeId.length} '
       'url.len=${widget.url.length}',
     );
+    // P2-08B2-1：记住所在路由，dispose 时据此判断「是离开页面」还是「重建」。
+    _hostRoute = ModalRoute.of(context);
     unawaited(_enterImmersive());
     _facade = VideoPlayerFacade(url: widget.url, headers: widget.headers);
     widget.onFacadeReady?.call(_facade);
@@ -751,6 +756,12 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     _wait?.cancel();
     _seekPreviewTimer?.cancel();
     _foldSub?.cancel();
+    // P2-08B2-1：舞台销毁 = 播放控制器真正释放。只在「离开页面」时记一次
+    // `playback_released`；横竖屏切换等重建（路由仍是当前页）不记，避免误报。
+    final ModalRoute<dynamic>? host = _hostRoute;
+    if (host != null && !host.isCurrent) {
+      PlaybackDiag.instance.endSession('stage_dispose');
+    }
     // UI-2C-4 补充：解绑折叠测试探针（只解自己，不误伤新舞台）。
     if (kFoldProbe) {
       FoldProbeHub.instance.detach(identityHashCode(this));

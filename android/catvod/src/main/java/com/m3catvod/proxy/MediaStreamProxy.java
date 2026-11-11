@@ -183,12 +183,16 @@ final class MediaStreamProxy {
                 // 上游忽略 Range 回 200：透传给播放器，由 Media3 自己 skip 前缀（R2 已用字节码证明）
                 ProxyDispatch.log("PROXY media range_ignored_by_upstream start=" + range.start);
             }
+            long elapsed = System.currentTimeMillis() - started;
             ProxyDispatch.log("PROXY media status=" + status
                     + " len=" + length
                     + " framing=" + response.framing.name().toLowerCase(Locale.ROOT)
                     + " ct=" + mediaType(contentType)
                     + " enc_retry=" + retried
-                    + " ms=" + (System.currentTimeMillis() - started));
+                    + " ms=" + elapsed);
+            // P2-08B2-1：分片事件只带主机/状态/长度/Range 布尔/类型类别，不带地址
+            ProxyDiag.segment(target, status, length, elapsed,
+                    range != null, ProxyDiag.ctClassOf(contentType));
             return ProxyDispatch.StreamReply.stream(status, mediaType(contentType),
                     response.body, length, response, extra);
         } catch (ProxySecurity.UpstreamBlockedException e) {
@@ -289,6 +293,7 @@ final class MediaStreamProxy {
                 + " len=" + declared
                 + " enc_retry=" + retried
                 + " ms=" + (System.currentTimeMillis() - started));
+        ProxyDiag.segment(target, 416, declared, System.currentTimeMillis() - started, true, "other");
         if (declared >= 0) {
             return ProxyDispatch.StreamReply.stream(416, "text/plain; charset=utf-8",
                     response.body, declared, response, extra);
@@ -322,9 +327,12 @@ final class MediaStreamProxy {
             return ProxyDispatch.StreamReply.of(502, "text/plain; charset=utf-8", "bad gzip stream");
         }
         // 解压后长度未知、Range 失效：删掉 CE/CL/CR，用 EOF 定界回 200
+        long elapsed = System.currentTimeMillis() - started;
         ProxyDispatch.log("PROXY media enc_stream=gzip url_len=" + target.length()
                 + " enc_retry=" + retried
-                + " ms=" + (System.currentTimeMillis() - started));
+                + " ms=" + elapsed);
+        ProxyDiag.segment(target, 200, -1, elapsed, false,
+                ProxyDiag.ctClassOf(response.header("content-type")));
         return ProxyDispatch.StreamReply.stream(200, mediaType(response.header("content-type")),
                 decoded, -1, response);
     }

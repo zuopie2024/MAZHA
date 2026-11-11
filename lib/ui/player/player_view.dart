@@ -201,19 +201,10 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       'PLAYER page dispose site=${widget.siteKey} flag=$_flag '
       'id.len=${_episodeId.length}',
     );
-    // P2-08B1：页面退出即结束会话（只记时长与原因）。
+    // P2-08B1/P2-08B2-1：页面退出即结束会话（只记时长与原因）。
+    // `endSession` 对同一 sid 幂等：重复 dispose / 重复退出不会重复记录。
     final PlaybackDiag closer = PlaybackDiag.instance;
-    final DateTime? since = closer.sessionStartedAt;
-    closer.emit(
-      DiagEvent.playbackReleased,
-      stage: DiagStage.playback,
-      outcome: DiagOutcome.success,
-      payload: <String, Object?>{
-        'reason': 'dispose',
-        'streams_open': 0,
-        'ms': since == null ? 0 : DateTime.now().difference(since).inMilliseconds,
-      },
-    );
+    closer.endSession('dispose');
     super.dispose();
   }
 
