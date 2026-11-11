@@ -1,0 +1,15 @@
+﻿SOURCE-P2-08A2 修复前后对照（tag M3CatVod/Sniff，同一 Dm84 解析型线路）
+
+== BEFORE（P2-08A 采集，2026-11-11 12:54，修复前 APK 882978CD…）==
+  sniff start: https://hhjx.hhplayer.com/?url=<100+ hex 载荷>
+  sniff hit: https://groupvideo.photo.qq.com/<path>.mp4?dis_k=<32hex>&dis_t=<10digits>
+  （原文见 source_p2_08a/p08a_logcat_full_scan.log 的脱敏记录与 p08a_scan_report.txt）
+
+== AFTER（本轮，2026-11-11 13:18，修复后 APK 961BEEED…）==
+  sniff start: url(scheme=https,host=hhjx.hhplayer.com,ext=-,len=127)
+  sniff hit: url(scheme=https,host=groupvideo.photo.qq.com,ext=mp4,len=142)
+
+== 嗅探功能未受影响 ==
+  PLAYER flag=线路1 url.len=142 jx=0 parse=0        （嗅探结果仍交给播放器，长度与 hit 行 len 一致）
+  PLAY probe groupvideo.photo.qq.com status=206 type=video/mp4
+  PLAYER init ok dur=0:23:49.828000 size=1920x1080 aspect=1.7777777777777777

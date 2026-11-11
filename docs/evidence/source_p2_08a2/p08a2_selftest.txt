@@ -1,0 +1,12 @@
+﻿SOURCE-P2-08A2 单元测试记录（2026-11-11 13:2x）
+javac: 4 files (SniffLog + SniffLogSelfTest + LogSafe + LogSafeSelfTest)
+
+== SniffLogSelfTest（本轮新增，断言最终日志字符串）==
+
+passed=53 failed=0
+RESULT=PASS
+
+== LogSafeSelfTest（SOURCE-P2-08A 回归）==
+
+passed=28 failed=0
+RESULT=PASS

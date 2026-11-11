@@ -1,0 +1,82 @@
+SOURCE-P2-08A2 B 组日志只读分级（本轮不修改）
+依据：source_p2_08a/p08a_other_leaks.txt 列出的位置；分级结合静态代码与真机实测
+说明：'实测' 指本轮或历史真机日志中确实出现过该类行；'静态' 指仅在代码层确认、本机未触发。
+
+== 逐项 ==
+B1  CatVodEngine.java:785  home[...] raw 前 260 字符
+    证据: 实测 — probe_p2_07.log 11:33:40.482
+          home[玩偶] 55511B class: {"class":[{"type_id":"1","type_name":"玩偶电影"},...]
+    实测含: 分类 id/名称（本样本无 URL、无凭据）
+    风险: 低（站源可控字段，但其它源可能把 URL 塞进 name 字段）
+    建议: 可延后；若统一治理则截断为 class 数量 + 前若干 type_name
+
+B2  CatVodEngine.java:807  category[...] raw 前 240 字符
+    证据: 实测 — probe_p2_07.log 11:33:40.737
+          category[玩偶] tid=6 pg=1 quick=false extend={} -> 14917B: {"list":[{"vod_id":"/voddetail/134218.html","vod_name":"...","vod_pic":"https://gimg0.baidu.com/<path>?<params>",...]
+    实测含: 站源原始 JSON、vod_id 路径、图片 CDN URL（含参数）
+    风险: 中（第三方 CDN 链接与站源路径进 logcat；不同源可能带签名参数）
+    建议: 修复（改用结构化描述：条目数 + host 列表）
+
+B3  CatVodEngine.java:821  detail[...] raw 前 400 字符
+    证据: 静态（本机未触发；代码为 raw 前 400 字符）
+    预期含: 详情 JSON，通常包含 vod_pic / vod_play_url（可能直接是 m3u8 直链或带 token 的播放页）
+    风险: 中高（静态推断，未经实测）
+    建议: 修复
+
+B4  CatVodEngine.java:867  PAN fetch <url> -> HTTP <code>
+    证据: 静态（本机 quark 走独立通道，未触发该分支）
+    预期含: 网盘分享页 URL（可能含 pwd / fid / share id）
+    风险: 高（静态推断）
+    建议: 修复
+
+B5  CatVodEngine.java:881  PAN share found: <m.group()>
+    证据: 静态
+    预期含: 正则命中的分享链接原文
+    风险: 高（静态推断）
+    建议: 修复
+
+B6  CatVodEngine.java:884  PAN share none (page NB) <url>
+    证据: 静态
+    预期含: 网盘 URL
+    风险: 高（静态推断）
+    建议: 修复
+
+B7  CatVodEngine.java:886  PAN fetch failed: <url> :: <error>
+    证据: 静态
+    预期含: 网盘 URL + 异常文本（异常可能回显带参 URL）
+    风险: 高（静态推断）
+    建议: 修复
+
+B8  CatVodEngine.java:1003  player[...] failed: <类名> :: <message> :: stack=<链>
+    证据: 静态（本轮 logcat 与历史 probe 日志中该模式 0 命中）
+    预期含: 异常 message（站源抛出的解析错误常带原始 JSON/URL 片段）
+    风险: 中（静态推断）
+    建议: 修复（只留异常类名 + 已脱敏 message）
+
+B9  CatVodEngine.java:1008  player[...] at <StackTraceElement>
+    证据: 静态
+    预期含: 类名/方法名/文件名/行号（通常无 URL）
+    风险: 低
+    建议: 可保留；若统一治理则限 2 帧
+
+B10 CatVodEngine.java:1104  spider jar ready: url=<spec.url> md5=<...>
+    证据: 实测 — probe_p2_07.log 11:33:39.412
+          spider jar ready: url=https://xiuxiu-pro-new.meitudata.com/posters/<32hex>.jpg md5=<32hex> actual=<32hex>
+    实测含: 远端地址（该配置里指向一张图片，非私密 jar）、md5
+    风险: 低-中（换配置后可能是内部 jar 地址）
+    建议: 修复（只留 host + md5 前 8 位）
+
+== 本轮新发现、未修（超出 A1/A2 授权范围）==
+N1  android/app/src/main/kotlin/com/m3catvod/Sniffer.kt:82  sniff miss: <pageUrl>
+    证据: 静态 + 与 A2 同一变量；A2 修复前真机确曾输出该 pageUrl 全文（见 source_p2_08a/p08a_before_after.txt）
+    说明: 该行只在嗅探超时/失败（url 为空）时触发，本轮真机是 hit 路径，未实际打出。
+    风险: 高（与 A2 同级：播放页查询串含加密载荷）
+    建议: 下一轮按同一 SniffLog 方式修复（本轮严格遵守'仅两处'约束未动）
+
+N2  设备文件日志 history.write（Dart 侧 sourceLog，非 Sniffer.kt）
+    证据: 实测 — source_03_b.log 2026-11-11T12:43:15 起 17 行
+          SOURCE_03_B history.write site=视界 vod=https://vip.ffzy-plays.com/<path>@ffm3u8@<剧名>@01 flag=FF有广 ep.len=80 pos=…
+          同文件亦有 media.sniff ok page.host=… media.host=…（仅 host，安全）
+    实测含: 完整播放 URL（含 host/path/剧名/集号），写入应用私有目录文件
+    风险: 中（不进 logcat，但落盘且随备份/导出可能外流；播放 URL 若换带签名的源即等同 P0）
+    建议: 与 P2-08 事件模型一起收敛为 host + 结构化字段（本轮未改）

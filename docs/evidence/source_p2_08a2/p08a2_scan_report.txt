@@ -1,0 +1,31 @@
+﻿SOURCE-P2-08A2 Sniffer 日志脱敏扫描报告
+采集时间: 2026-11-11 13:18-13:19（APK 961BEEED…55811，真机 SM-W9025 / Android 15）
+采集方式: adb shell logcat -d（全 buffer=6364 行）+ 设备文件日志
+
+[1] M3CatVod/Sniff 行（修复后）
+  sniff start: url(scheme=https,host=hhjx.hhplayer.com,ext=-,len=127)
+  sniff hit: url(scheme=https,host=groupvideo.photo.qq.com,ext=mp4,len=142)
+
+[2] 敏感模式命中（仅统计 M3CatVod/Sniff）
+  dis_k                          = 0
+  dis_t                          = 0
+  groupvideo.photo.qq.com/       = 0
+  hhjx.hhplayer.com/?url         = 0
+  53F98150                       = 0
+  http://                        = 0
+  https://                       = 0
+
+[3] 全 buffer 中其它 tag 的同类输出（本轮范围外，仅供对照）
+  M3CatVod/Sniff total = 2
+  含 'https://' 的行   = 0
+
+[4] 设备文件日志
+  /storage/emulated/0/Android/data/com.m3catvod/files/source_03_b.log
+  size = 444857 B, mtime = 2026-11-11 13:19, lines = 4374
+  含 'sniff' 的行 = 28，全部形如：
+    SOURCE_03_B media.sniff ok page.host=hhjx.hhplayer.com media.host=groupvideo.photo.qq.com
+  → 只有 host，无 path / 查询串 / 签名；dis_k / dis_t 计数 = 0
+
+[5] 结论
+  A1（sniff hit）与 A2（sniff start）已无原始 URL、无 path、无查询值、无嵌套载荷。
+  嗅探结果仍正常：媒体 host 与长度变化后播放器 init ok（见 p08a2_logcat_sniff_after_fix.log）。

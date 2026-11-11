@@ -1,0 +1,32 @@
+﻿diff --git a/android/app/src/main/kotlin/com/m3catvod/Sniffer.kt b/android/app/src/main/kotlin/com/m3catvod/Sniffer.kt
+index 28e30fa..3f2d652 100644
+--- a/android/app/src/main/kotlin/com/m3catvod/Sniffer.kt
++++ b/android/app/src/main/kotlin/com/m3catvod/Sniffer.kt
+@@ -11,6 +11,7 @@ import android.webkit.WebResourceResponse
+ import android.webkit.WebSettings
+ import android.webkit.WebView
+ import android.webkit.WebViewClient
++import com.m3catvod.catvod.SniffLog
+ import java.util.concurrent.atomic.AtomicBoolean
+ 
+ /**
+@@ -81,7 +82,8 @@ object Sniffer {
+             if (url.isNullOrEmpty()) {
+                 Log.w(TAG, "sniff miss: $pageUrl")
+             } else {
+-                Log.i(TAG, "sniff hit: $url")
++                // P2-08A2：媒体直链带 dis_k/dis_t 等临时签名，只输出结构描述。
++                Log.i(TAG, SniffLog.hit(url))
+             }
+             main.post {
+                 try {
+@@ -142,7 +144,8 @@ object Sniffer {
+                     }
+                 }
+                 view.loadUrl(pageUrl)
+-                Log.i(TAG, "sniff start: $pageUrl")
++                // P2-08A2：播放页 URL 的查询串里可能是加密载荷，只输出结构描述。
++                Log.i(TAG, SniffLog.start(pageUrl))
+             } catch (error: Throwable) {
+                 Log.w(TAG, "sniff failed to start", error)
+                 finish(null)
