@@ -8,6 +8,7 @@ import 'package:m3_catvod/catvod/vod_ref.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_match.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
+import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/detail_view.dart';
@@ -23,7 +24,7 @@ import 'package:m3_catvod/ui/widgets/vod_image.dart';
 ///
 /// 资料来自 TMDB（可能没有），资源来自真实站源命中（一定有）。
 /// 两者彻底解耦：TMDB 没密钥 / 没匹配上，页面照常展示、照常能进原站选集播放。
-class UnifiedDetailView extends ConsumerWidget {
+class UnifiedDetailView extends ConsumerStatefulWidget {
   const UnifiedDetailView({
     super.key,
     required this.title,
@@ -35,26 +36,35 @@ class UnifiedDetailView extends ConsumerWidget {
   final String year;
   final List<AggregateHit> hits;
 
-  AggregateHit get _primary => hits.first;
+  @override
+  ConsumerState<UnifiedDetailView> createState() => _UnifiedDetailViewState();
+}
+
+class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
+  /// 当前在页内选中的资源来源（不跳页、不叠加第二层详情）。
+  int _selected = 0;
+
+  AggregateHit get _hit =>
+      _selected >= 0 && _selected < widget.hits.length
+      ? widget.hits[_selected]
+      : widget.hits.first;
+
+  AggregateHit get _primary => widget.hits.first;
 
   TmdbQuery get _query => TmdbQuery(
-    title: title,
-    year: year.isNotEmpty ? year : _primary.vod.vodYear,
+    title: widget.title,
+    year: widget.year.isNotEmpty ? widget.year : _primary.vod.vodYear,
     typeName: _primary.vod.typeName,
   );
 
-  void _openResource(BuildContext context, AggregateHit hit) {
+  void _selectResource(int index) {
+    if (index == _selected) return;
     Haptics.tap();
-    openDetail(
-      context,
-      siteKey: hit.site.key,
-      vodId: hit.vod.vodId,
-      vodName: hit.vod.vodName,
-    );
+    setState(() => _selected = index);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final info = ref.watch(tmdbInfoProvider(_query));
     final tmdb = info.value;
@@ -76,7 +86,7 @@ class UnifiedDetailView extends ConsumerWidget {
             ),
             flexibleSpace: FlexibleSpaceBar(
               background: _Hero(
-                title: tmdb?.title.isNotEmpty == true ? tmdb!.title : title,
+                title: tmdb?.title.isNotEmpty == true ? tmdb!.title : widget.title,
                 posterUrl: tmdb?.posterUrl.isNotEmpty == true
                     ? tmdb!.posterUrl
                     : _primary.vod.vodPic,
@@ -89,11 +99,13 @@ class UnifiedDetailView extends ConsumerWidget {
             sliver: SliverList.list(
               children: <Widget>[
                 _TitleBlock(
-                  title: tmdb?.title.isNotEmpty == true ? tmdb!.title : title,
+                  title: tmdb?.title.isNotEmpty == true ? tmdb!.title : widget.title,
                   originalTitle: tmdb?.originalTitle ?? '',
                   year: (tmdb?.year.isNotEmpty == true
                       ? tmdb!.year
-                      : (year.isNotEmpty ? year : _primary.vod.vodYear)),
+                      : (widget.year.isNotEmpty
+                            ? widget.year
+                            : _primary.vod.vodYear)),
                   genres: tmdb?.genres ?? const <String>[],
                   area: _primary.vod.vodArea,
                   rating: tmdb?.voteAverage ?? 0,
@@ -129,8 +141,14 @@ class UnifiedDetailView extends ConsumerWidget {
                 _PeopleSection(tmdb: tmdb, primary: _primary.vod),
                 const SizedBox(height: 18),
                 _ResourceCenter(
-                  hits: hits,
-                  onOpen: (hit) => _openResource(context, hit),
+                  hits: widget.hits,
+                  selected: _selected,
+                  onOpen: _selectResource,
+                ),
+                const SizedBox(height: 18),
+                _SourcePanel(
+                  key: ValueKey<String>(_hit.site.key + _hit.vod.vodId),
+                  hit: _hit,
                 ),
               ],
             ),
@@ -441,14 +459,207 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
+/// 页内资源面板：当前选中来源的线路与选集。
+///
+/// P3-2 纠偏：这里取代「点资源 → 打开第二个详情页」的旧链路，
+/// 切换来源只重建本面板，选中的集数直接交给播放器。
+class _SourcePanel extends ConsumerStatefulWidget {
+  const _SourcePanel({super.key, required this.hit});
+
+  final AggregateHit hit;
+
+  @override
+  ConsumerState<_SourcePanel> createState() => _SourcePanelState();
+}
+
+class _SourcePanelState extends ConsumerState<_SourcePanel> {
+  int _group = 0;
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final query = (siteKey: widget.hit.site.key, vodId: widget.hit.vod.vodId);
+    final detail = ref.watch(detailProvider(query));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Text(
+              '线路与选集',
+              style: AppTextStyle.headline.of(context, emphasized: true),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              widget.hit.sourceName,
+              style: AppTextStyle.caption1.of(
+                context,
+              ).copyWith(color: colorScheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        detail.when(
+          loading: () => const _Note(text: '正在读取该来源的线路…', icon: AppGlyphs.sync),
+          error: (Object error, _) => _Note(text: '该来源无响应：$error', icon: AppGlyphs.warning),
+          data: (Vod? vod) {
+            if (vod == null) {
+              return const _Note(text: '该来源没有返回详情', icon: AppGlyphs.info);
+            }
+            final List<EpisodeGroup> groups = vod.episodeGroups;
+            if (groups.isEmpty) {
+              return const _Note(text: '该来源没有可用线路', icon: AppGlyphs.info);
+            }
+            final int gi = _group.clamp(0, groups.length - 1);
+            final EpisodeGroup group = groups[gi];
+            final List<Episode> episodes = group.episodes;
+            final int shown = _expanded ? episodes.length : 24;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    for (var i = 0; i < groups.length; i++)
+                      _LineChip(
+                        label: groups[i].flag.isEmpty
+                            ? '线路 ${i + 1}'
+                            : groups[i].flag,
+                        count: groups[i].episodes.length,
+                        selected: i == gi,
+                        onTap: () => setState(() {
+                          _group = i;
+                          _expanded = false;
+                        }),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    for (final Episode e in episodes.take(shown))
+                      _EpisodeChip(
+                        label: _episodeLabel(e),
+                        onTap: () => playSourceEpisode(
+                          context,
+                          siteKey: widget.hit.site.key,
+                          vod: vod,
+                          group: group,
+                          episode: e,
+                        ),
+                      ),
+                  ],
+                ),
+                if (episodes.length > 24) ...<Widget>[
+                  const SizedBox(height: 10),
+                  TextButton(
+                    onPressed: () => setState(() => _expanded = !_expanded),
+                    child: Text(
+                      _expanded
+                          ? '收起'
+                          : '查看全部 ${episodes.length} 集',
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  String _episodeLabel(Episode episode) {
+    final String name = episode.name.trim();
+    if (name.isNotEmpty) return name;
+    final int slash = episode.url.lastIndexOf('/');
+    return slash >= 0 ? episode.url.substring(slash + 1) : episode.url;
+  }
+}
+
+class _LineChip extends StatelessWidget {
+  const _LineChip({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = context.colorScheme;
+    return Material(
+      color: selected
+          ? colorScheme.primary.withValues(alpha: 0.14)
+          : SurfaceLevel.block.colorOf(colorScheme),
+      borderRadius: AppRadius.all(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Text(
+            '$label · $count',
+            style: AppTextStyle.caption1.of(context).copyWith(
+              color: selected ? colorScheme.primary : colorScheme.onSurface,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EpisodeChip extends StatelessWidget {
+  const _EpisodeChip({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = context.colorScheme;
+    return Material(
+      color: SurfaceLevel.block.colorOf(colorScheme),
+      borderRadius: AppRadius.all(10),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Text(label, style: AppTextStyle.caption1.of(context)),
+        ),
+      ),
+    );
+  }
+}
+
+///
+/// 点击只在**当前页内**切换来源（不 push 第二层详情、不叠加旧页面）。
 /// 资源中心：这部作品在**真实站源**里的全部命中。
 ///
-/// 每一项都保留原始 `siteKey + vodId`，点进去就是原站详情（线路 / 选集 / 播放）。
+/// 点击只在**当前页内**切换来源（不 push 第二层详情、不叠加旧页面）。
 class _ResourceCenter extends StatelessWidget {
-  const _ResourceCenter({required this.hits, required this.onOpen});
+  const _ResourceCenter({
+    required this.hits,
+    required this.selected,
+    required this.onOpen,
+  });
 
   final List<AggregateHit> hits;
-  final ValueChanged<AggregateHit> onOpen;
+  final int selected;
+  final ValueChanged<int> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -473,15 +684,17 @@ class _ResourceCenter extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        for (final hit in hits)
+        for (var i = 0; i < hits.length; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Material(
-              color: SurfaceLevel.block.colorOf(colorScheme),
+              color: i == selected
+                  ? colorScheme.primary.withValues(alpha: 0.10)
+                  : SurfaceLevel.block.colorOf(colorScheme),
               borderRadius: AppRadius.all(16),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: () => onOpen(hit),
+                onTap: () => onOpen(i),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
                   child: Row(
@@ -494,9 +707,9 @@ class _ResourceCenter extends StatelessWidget {
                               children: <Widget>[
                                 Flexible(
                                   child: Text(
-                                    hit.vod.vodName.isEmpty
-                                        ? hit.sourceName
-                                        : hit.vod.vodName,
+                                    hits[i].vod.vodName.isEmpty
+                                        ? hits[i].sourceName
+                                        : hits[i].vod.vodName,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTextStyle.callout.of(
@@ -518,7 +731,7 @@ class _ResourceCenter extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
-                                    hit.sourceName,
+                                    hits[i].sourceName,
                                     style: AppTextStyle.caption2
                                         .of(context)
                                         .copyWith(color: colorScheme.primary),
@@ -529,10 +742,10 @@ class _ResourceCenter extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               <String>[
-                                if (hit.vod.vodYear.isNotEmpty)
-                                  hit.vod.vodYear,
-                                hit.vod.vodRemarks,
-                                describeVodRef(hit.vodId),
+                                if (hits[i].vod.vodYear.isNotEmpty)
+                                  hits[i].vod.vodYear,
+                                hits[i].vod.vodRemarks,
+                                describeVodRef(hits[i].vodId),
                               ].where((e) => e.trim().isNotEmpty).join(' · '),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,

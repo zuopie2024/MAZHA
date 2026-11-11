@@ -612,7 +612,12 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       'PLAYER fullscreen ${next ? 'on' : 'off'} '
       'layout=${_lastWindow?.layout.name}',
     );
-    // UI-2C-2：全屏只切系统栏，不再改方向（方向由方向控制与窗口决定）。
+    // P3-2 纠偏：默认竖屏；只有主动进入全屏才切横屏，退出全屏恢复竖屏。
+    if (next) {
+      _orientation.selectPolicy(PlayerOrientationPolicy.lockLandscape);
+    } else {
+      _orientation.selectPolicy(PlayerOrientationPolicy.lockPortrait);
+    }
     await SystemChrome.setEnabledSystemUIMode(
       next ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
     );
@@ -766,9 +771,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     if (kFoldProbe) {
       FoldProbeHub.instance.detach(identityHashCode(this));
     }
-    // 交还方向控制权：传空列表 = 由系统决定（尊重用户旋转锁），
-    // 传 DeviceOrientation.values 会变成 FULL_SENSOR，忽略旋转锁导致退出后仍横屏。
-    SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
+    // P3-2：退出播放页恢复竖屏（应用默认竖屏）。
+    SystemChrome.setPreferredOrientations(
+      const <DeviceOrientation>[DeviceOrientation.portraitUp],
+    );
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     final PlayerSnapshot s = _facade.snapshot.value;
     widget.onPositionChanged(s.position.inMilliseconds, s.duration.inMilliseconds);

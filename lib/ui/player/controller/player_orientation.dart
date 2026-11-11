@@ -46,7 +46,8 @@ class PlayerOrientationController extends ChangeNotifier {
 
   bool _folded = false;
   bool _windowLandscape = true;
-  PlayerOrientationPolicy _policy = PlayerOrientationPolicy.follow;
+  // P3-2 纠偏：默认锁竖屏；横屏只在「全屏」动作里显式下发（见 PlayerStage）。
+  PlayerOrientationPolicy _policy = PlayerOrientationPolicy.lockPortrait;
 
   /// [freeze] 状态下冻结的方向（true = 横屏）。
   bool _frozenLandscape = true;

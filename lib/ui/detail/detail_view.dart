@@ -158,6 +158,50 @@ void openDetail(
     ),
   );
 }
+/// P3-2 纠偏：从统一详情页的**页内选集**直接起播（不再经过第二层详情页）。
+///
+/// 只做一件事：把这一集的真实身份交给播放器。线路/选集的展示由调用方负责。
+void playSourceEpisode(
+  BuildContext context, {
+  required String siteKey,
+  required Vod vod,
+  required EpisodeGroup group,
+  required Episode episode,
+}) {
+  Haptics.select();
+  SiteRouteInfo? route;
+  try {
+    route = ProviderScope.containerOf(context, listen: false)
+        .read(siteRouteOfProvider(siteKey));
+  } on Object {
+    route = null;
+  }
+  final RouteContext ctx = RouteContext.fromRoute(
+    route,
+    siteKey: siteKey,
+    flag: group.flag,
+    episodeUrl: episode.url,
+    vodId: vod.vodId,
+    vodName: vod.vodName,
+    vodPic: vod.vodPic,
+  );
+  debugPrint('ROUTECTX stage=UNIFIED ${ctx.tag}');
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => PlayerView(
+        siteKey: siteKey,
+        flag: group.flag,
+        episodeId: episode.url,
+        episodeUrl: episode.url,
+        vodName: vod.vodName,
+        episodeName: _decodeMaybeBase64(episode.name),
+        vod: vod,
+        route: ctx,
+      ),
+    ),
+  );
+}
+
 /// 单站源资源页外壳：整页 + 海报色驱动 + 跟随主题。
 ///
 /// P3-2：抽屉外壳与玻璃资产移交「关于」页；这里只承载资源本身的线路与选集。

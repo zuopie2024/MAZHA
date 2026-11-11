@@ -172,6 +172,12 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   @override
   void initState() {
     super.initState();
+    // P3-2 纠偏：播放页默认竖屏，只有主动进入全屏才切横屏。
+    unawaited(
+      SystemChrome.setPreferredOrientations(
+        const <DeviceOrientation>[DeviceOrientation.portraitUp],
+      ),
+    );
     debugPrint(
       'PLAYER page create site=${widget.siteKey} flag=$_flag '
       'vod.len=${widget.vodName.length} ep.len=${_episodeName.length} '
