@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/pan_identity.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
+import 'package:m3_catvod/diag/log_safe.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 一条观看记录：够用来「继续看 + 回到那一集」。
@@ -191,13 +192,15 @@ class WatchHistoryNotifier extends Notifier<List<WatchRecord>> {
     // 还会把同一条目的有效进度覆盖掉。这里直接丢弃并留痕。
     if (record.durationMs <= 0 && record.positionMs <= 0) {
       sourceLog(
-        'SOURCE_03_B history.preserve site=${record.siteKey} vod=${record.vodId} '
+        'SOURCE_03_B history.preserve site=${record.siteKey} '
+        'vod=${logDescribeRef(record.vodId)} '
         'flag=${record.flag} pos=${record.positionMs} dur=${record.durationMs}',
       );
       return;
     }
     sourceLog(
-      'SOURCE_03_B history.write site=${record.siteKey} vod=${record.vodId} '
+      'SOURCE_03_B history.write site=${record.siteKey} '
+      'vod=${logDescribeRef(record.vodId)} '
       'flag=${record.flag} ep.len=${record.episodeUrl.length} '
       'pos=${record.positionMs} dur=${record.durationMs}',
     );

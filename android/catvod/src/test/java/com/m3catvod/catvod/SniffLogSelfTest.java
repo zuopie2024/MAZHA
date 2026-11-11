@@ -22,6 +22,7 @@ public final class SniffLogSelfTest {
         caseInvalidAndEmpty();
         caseOpaqueExtension();
         caseLongHost();
+        caseMiss();
         System.out.println();
         System.out.println("passed=" + passed + " failed=" + failed);
         System.out.println(failed == 0 ? "RESULT=PASS" : "RESULT=FAIL");
@@ -141,6 +142,18 @@ public final class SniffLogSelfTest {
         String out = SniffLog.hit(url);
         want(out, "sniff hit: url(scheme=https,host=long,ext=mp4,len=" + url.length() + ")");
         deny(out, sb.toString());
+    }
+
+    // 11. P2-08A3：miss 路径（超时/失败）同样只输出结构
+    private static void caseMiss() {
+        String payload = "53F98150066845D65F6453C5CB4AC6280B65364BC260670B4F92844FC05A436C";
+        String url = "https://hhjx.hhplayer.com/?url=" + payload;
+        String out = SniffLog.miss(url);
+        want(out, "sniff miss: url(scheme=https,host=hhjx.hhplayer.com,ext=-,len=" + url.length() + ")");
+        deny(out, payload, "?url", "53F981", "/");
+
+        want(SniffLog.miss(null), "sniff miss: url(bad,len=0)");
+        want(SniffLog.miss(""), "sniff miss: url(bad,len=0)");
     }
 
     // ---- 断言辅助 ----

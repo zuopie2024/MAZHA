@@ -32,6 +32,11 @@ public final class SniffLog {
         return "sniff hit: " + describe(mediaUrl);
     }
 
+    /** P2-08A3：嗅探超时/失败：只描述播放页地址的结构，不再输出整条 pageUrl。 */
+    public static String miss(String pageUrl) {
+        return "sniff miss: " + describe(pageUrl);
+    }
+
     /**
      * 结构描述：{@code url(scheme=https,host=example.com[,port=8443],ext=mp4,len=127)}。
      * 无法安全解析时输出 {@code url(bad,len=N)}。

@@ -80,7 +80,8 @@ object Sniffer {
                 return
             }
             if (url.isNullOrEmpty()) {
-                Log.w(TAG, "sniff miss: $pageUrl")
+                // P2-08A3：miss 与 start 用同一个 pageUrl，查询串里可能是加密载荷。
+                Log.w(TAG, SniffLog.miss(pageUrl))
             } else {
                 // P2-08A2：媒体直链带 dis_k/dis_t 等临时签名，只输出结构描述。
                 Log.i(TAG, SniffLog.hit(url))
