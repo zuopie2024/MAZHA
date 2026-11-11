@@ -1,0 +1,134 @@
+﻿--------- beginning of main
+11-11 14:56:06.577 13136 13171 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(62)] Using the Impeller rendering backend (Vulkan).
+11-11 14:56:06.657 13136 13136 I flutter : AGG health restore assumed_fp=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 (cold start)
+11-11 14:56:06.657 13136 13136 I flutter : AGG health restore ok v=1 schema_ok=true fp_match=true fp=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 auto=6 manual=0 dropped=0 pruned=0 records=6
+11-11 14:56:06.657 13136 13136 I flutter : AGG health boot reason=restored auto=6 manual=0 dropped=0 records=6
+11-11 14:56:06.664 13136 13205 I System.out: PROXY ready label=app port=9978 preferred=9978 fallback=0 bind=127.0.0.1 caps=direct,hls_proxy,segment_proxy
+11-11 14:56:06.739 13136 13136 I flutter : GRIP anchor side=right compact=true dx=0.0
+11-11 14:56:06.740 13136 13136 I flutter : QUARKWEB host attached
+11-11 14:56:06.771 13136 13136 I flutter : GRIP anchor side=left compact=true dx=0.0
+11-11 14:56:06.872 13136 13136 I flutter : GRIP anchor side=left compact=false dx=-0.17
+11-11 14:56:07.193 13136 13136 I flutter : QUARKWEB host attached
+11-11 14:56:07.207 13136 13136 I flutter : QUARKWEB host attached
+11-11 14:56:07.394 13136 13136 I flutter : QUARKWEB host attached
+11-11 14:56:07.791 13136 13136 I flutter : AGG config ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 content=caa8f73927f82eec8974a3ad47428ecd enabled=9032d8ac0dc3b8187ef620096ed412b0 sites=48 enabled_sites=47 changed=initial
+11-11 14:56:07.791 13136 13136 I flutter : AGG isolate ok ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 known=新6V,AiDj
+11-11 14:56:09.010 13136 13136 I flutter : HOME[玩偶] rawLen=55594 keys=[class, list, parse, jx] classType=List<dynamic> classLen=8
+11-11 14:56:09.014 13136 13136 I flutter : STRIP start site= tid=
+11-11 14:56:09.014 13136 13136 I flutter : STRIP start site= tid=
+11-11 14:56:09.015 13136 13136 I flutter : STRIP start site= tid=
+11-11 14:56:09.015 13136 13136 I flutter : STRIP start site= tid=
+11-11 14:56:09.015 13136 13136 I flutter : STRIP start site= tid=
+11-11 14:56:09.016 13136 13136 I flutter : STRIP start site= tid=
+11-11 14:56:09.016 13136 13136 I flutter : STRIP start site= tid=
+11-11 14:56:09.017 13136 13136 I flutter : STRIP start site= tid=
+11-11 14:56:09.595 13136 13136 I flutter : STRIP ok tid= items=
+11-11 14:56:09.845 13136 13136 I flutter : STRIP ok tid= items=
+11-11 14:56:10.132 13136 13136 I flutter : STRIP ok tid= items=
+11-11 14:56:10.736 13136 13136 I flutter : STRIP ok tid= items=
+11-11 14:56:11.230 13136 13136 I flutter : STRIP ok tid= items=
+11-11 14:56:11.504 13136 13136 I flutter : STRIP ok tid= items=
+11-11 14:56:11.774 13136 13136 I flutter : STRIP ok tid= items=
+11-11 14:56:12.039 13136 13136 I flutter : STRIP ok tid= items=
+11-11 14:56:28.770 13136 13136 I flutter : AGG request sid=1 src=光影 kw=黑色五叶草 第二季 budget_ms=9000
+11-11 14:56:28.770 13136 13136 I flutter : AGG request sid=1 src=玩偶 kw=黑色五叶草 第二季 budget_ms=9000
+11-11 14:56:28.770 13136 13136 I flutter : AGG request sid=1 src=视界 kw=黑色五叶草 第二季 budget_ms=9000
+11-11 14:56:28.770 13136 13136 I flutter : AGG request sid=1 src=Dm84 kw=黑色五叶草 第二季 budget_ms=9000
+11-11 14:56:28.770 13136 13136 I flutter : AGG request sid=1 src=奶酪 kw=黑色五叶草 第二季 budget_ms=9000
+11-11 14:56:28.770 13136 13136 I flutter : AGG request sid=1 src=海绵 kw=黑色五叶草 第二季 budget_ms=9000
+11-11 14:56:28.785 13136 13136 E flutter : [ERROR:flutter/lib/ui/window/platform_configuration.cc(475)] Reported frame time is older than the last one; clamping. 206841016862 < 206841033528 ~= 16666
+11-11 14:56:28.793 13136 13136 E flutter : [ERROR:flutter/lib/ui/window/platform_configuration.cc(475)] Reported frame time is older than the last one; clamping. 206841025195 < 206841033528 ~= 8333
+11-11 14:56:28.999 13136 13612 I System.out: IINt{"code":0,"msg":"init","action":"systemInit","player":{"ks":{"id":22,"source_name":"KS","code":"ks","name":"秒播","type":1,"sort":9999,"website":"","parseUrl":"1","isParse":1,"status":1,"remark":"","headers":"{}","player_priority":"","extend":{"level":0,"groups":[],"not_permission_tip":"","js_m3u8_script":"","enable_dm":false,"is_server_parser":0,"claw_ext_conttion":[],"claw_url_conttion":[],"skip_ad":false},"note":"","isProxy":0,"enable_show":1,"is_server_parser":0},"hb":{"id":34,"source_name":"黑白动漫","code":"hb","name":"自建蓝光","type":1,"sort":1200,"website":"","parseUrl":"1","isParse":0,"status":1,"remark":"","headers":"{}","player_priority":"","extend":{"contain":".mp4|.m3u8","enable_dm":false,"start_at":0,"logo":{"url":"","size":"160,30","postion":"10,80"},"level":0,"groups":[],"not_permission_tip":"","js_m3u8_script":"","is_server_parser":0,"claw_ext_conttion":[],"claw_url_conttion":[],"skip_ad":false},"note":"","isProxy":1,"enable_show":1,"is_server_parser":0},"cy4k":{"id":20,"source_name":"囧次元","code":"cy4k","name":"4K","type":1,"sort":1100,"website":"","parseUrl":"8","isParse":1,"status":1,"remark":"","headers":"{}","player_priority":"","extend":{"level":0,"groups":[],"not_permission_tip":"","js_m3u8_script":"","enable_dm":false,"is_server_parser":0,"claw_ext_conttion":[],"claw_url_conttion":[],"skip_ad":false},"note":"","isProxy":1,"enable_show":1,"is_server_parser":0},"cy2k1":{"id":13,"source_name":"囧次元","code":"cy2k1","name":"2K","type":1,"sort":1050,"website":"","parseUrl":"8","isParse":1,"status":1,"remark":"","headers":"{\"User-Agent\":\"Mozilla\/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit\/537.36 (KHTML, like Gecko) Chrome\/147.0.0.0 Safari\/537.36\",\"Referer\":\"https:\/\/dfsfd.jjfeji3.com\/\",\"Origin\":\"https:\/\/dfsfd.jjfeji3.com\"}","player_priority":"","extend":{"level":0,"groups":[],"not_permission_tip":"","js_m3u8_script":"","enable_dm":false,"skip_ad":false,"is_server_parser":0,"claw_ext_conttion":[],"claw_url_conttion":[]},"note":"","isProxy":1,"enable_show":1,"is_server_parser":0},"JD4K":{"id":25,"source_name":"JD4K","code":"JD4K","name":"4K","type":1,"sort":999,"website":"","parseUrl":"9","isParse":1,"status":1,"remark":"","headers":"{}","player_priority":"ijk,exo","extend":{"level":0,"groups":[3],"not_permission_tip":"","js_m3u8_script":"","enable_dm":false,"is_server_parser":0,"claw_ext_conttion":[],"claw_url_conttion":[],"skip_ad":false},"note":"","isProxy":0,"enable_show":1,"is_server_parser":0},"m4u8":{"id":11,"source_name":"M3","code":"m4u8","name":"2K","type":0,"sort":998,"website":"","parseUrl":"","isParse":0,"status":1,"remark":"","headers":"{}","player_priority":"","extend":{"level":0,"groups":[],"not_permission_tip":"","js_m3u8_script":"","enable_dm":false,"is_server_parser":0,"claw_ext_conttion":[],"claw_url_conttion":[]},"note":"","isProxy":0,"enable_show":1,"is_server_parser":0},"zijianm3u8":{"id":24,"source_name":"新4K","code":"zijianm3u8","name":"新4K","type":1,"sort":998,"website":"","parseUrl":"14","isParse":1,"status":1,"remark":"","headers":"{}","player_priority":"ijk,exo","extend":{"level":0,"groups":[3],"not_permission_tip":"","js_m3u8_script":"","enable_dm":false,"is_server_parser":0,"claw_ext_conttion":[],"claw_url_conttion":[],"skip_ad":false},"note":"","isProxy":0,"enable_show":1,"is_server_parser":0},"yd":{"id":10,"source_name":"移动自建","code":"yd","name":"YD蓝光","type":1,"sort":997,"website":"","parseUrl":"1","isParse":1,"status":1,"remark":"","headers":"{}","player_priority":"","extend":{"level":0,"groups":[],"not_permission_tip":"","js_m3u8_script":"","enable_dm":false,"is_server_parser":0,"claw_ext_conttion":[],"claw_url_conttion":[]},"note":"","isProxy":1,"enable_show":1,"is_server_parser":0},"zl":{"id":7,"source_name":"直链","code":"zl","name":"ZL蓝光","type":0,"sort":995,"website":"","parseUrl":"","isParse":0,"status":1,"remark":"","headers":"{}","player_priority":"","extend":{"level":0,"groups":[],"not_permission_tip":"","js_m3u8_script":"","enable_dm":false,"is_server_
+11-11 14:56:29.046 13136 13612 I System.out: decode11{"code":0,"msg":"user info update","userInfo":{"user_id":16037,"group_id":2,"user_name":"khez4349","user_nick_name":"影迷khez4349","user_qq":"","user_email":"","user_phone":"","user_status":1,"user_portrait":"2","user_portrait_thumb":"","user_openid_qq":"","user_openid_weixin":"","user_question":"","user_answer":"","user_points":0,"user_points_froze":0,"user_reg_time":1778483392,"user_reg_ip":0,"user_login_time":0,"user_login_ip":0,"user_last_login_time":1794380189,"user_last_login_ip":0,"user_login_num":0,"user_extend":0,"user_random":"","user_end_time":1778483392,"user_pid":0,"user_pid_2":0,"user_pid_3":0,"user_token":"","default_wd":"sgc5nsj","user_star":null,"user_money":"0.00","invite_code":"8701278"}}
+11-11 14:56:29.089 13136 13612 I System.out: decode11{"code":0,"msg":"user info update","userInfo":{"user_id":16037,"group_id":2,"user_name":"khez4349","user_nick_name":"影迷khez4349","user_qq":"","user_email":"","user_phone":"","user_status":1,"user_portrait":"2","user_portrait_thumb":"","user_openid_qq":"","user_openid_weixin":"","user_question":"","user_answer":"","user_points":0,"user_points_froze":0,"user_reg_time":1778483392,"user_reg_ip":0,"user_login_time":0,"user_login_ip":0,"user_last_login_time":1794380189,"user_last_login_ip":0,"user_login_num":0,"user_extend":0,"user_random":"","user_end_time":1778483392,"user_pid":0,"user_pid_2":0,"user_pid_3":0,"user_token":"","default_wd":"sgc5nsj","user_star":null,"user_money":"0.00","invite_code":"8701278"}}
+11-11 14:56:29.137 13136 13136 I flutter : AGG search sid=1 src=视界(🌸茉莉┃多线) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=367ms status=hasResults n=2
+11-11 14:56:29.445 13136 13136 I flutter : AGG search sid=1 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=675ms status=hasResults n=1
+11-11 14:56:29.787 13136 13136 I flutter : AGG search sid=1 src=奶酪(🧀奶酪┃秒播) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1016ms status=empty n=0
+11-11 14:56:30.449 13136 13136 I flutter : AGG search sid=1 src=海绵(🐬海绵┃不卡) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1679ms status=empty n=0
+11-11 14:56:30.672 13136 13136 I flutter : AGG health sid=1 src=Dm84 state=candidate reason=search_hits_incomplete(9) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=true unknown=0 net=0
+11-11 14:56:30.672 13136 13136 I flutter : AGG search sid=1 src=Dm84(🚌巴士┃动漫) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=1902ms status=hasResults n=1
+11-11 14:56:31.127 13136 13136 I flutter : AGG search sid=1 src=光影(🌞光影┃不卡) kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 dur=2357ms status=empty n=0
+11-11 14:56:31.127 13136 13136 I flutter : AGG summary sid=1 kw=黑色五叶草 第二季 ver=fp2:caa8f73927f82eec8974a3ad47428ecd.9032d8ac0dc3b8187ef620096ed412b0 src=8 hit=3 empty=3 timeout=0 fail=0 busy=0 isolated=2 unhealthy=0 auth=0 n=4 ms=2357
+11-11 14:57:09.226 13136 13964 I System.out: decode11{"code":0,"msg":"user info update","userInfo":{"user_id":16037,"group_id":2,"user_name":"khez4349","user_nick_name":"影迷khez4349","user_qq":"","user_email":"","user_phone":"","user_status":1,"user_portrait":"2","user_portrait_thumb":"","user_openid_qq":"","user_openid_weixin":"","user_question":"","user_answer":"","user_points":0,"user_points_froze":0,"user_reg_time":1778483392,"user_reg_ip":0,"user_login_time":0,"user_login_ip":0,"user_last_login_time":1794380229,"user_last_login_ip":0,"user_login_num":0,"user_extend":0,"user_random":"","user_end_time":1778483392,"user_pid":0,"user_pid_2":0,"user_pid_3":0,"user_token":"","default_wd":"sgc5nsj","user_star":null,"user_money":"0.00","invite_code":"8701278"}}
+11-11 14:57:09.272 13136 13136 I flutter : AGG detail sid=视界 vod=93964 ok=true detail_ok=true detail_fails=0 state=verified reason=search_ok
+11-11 14:57:23.202 13136 13136 I flutter : ROUTECTX stage=DETAIL site=视界 track=UNKNOWN fp= flag=FF有广 resolver=NONE
+11-11 14:57:23.268 13136 13136 I flutter : PLAYER page create site=视界 flag=FF有广 vod.len=8 ep.len=4 id.len=80
+11-11 14:57:23.277 13136 14149 I System.out: 8889code{"id":2,"source_name":"非凡","code":"ffm3u8","name":"FF有广","type":0,"sort":1,"website":"","parseUrl":"","isParse":0,"status":1,"remark":"","headers":"{}","player_priority":"","extend":{"level":0,"groups":[],"not_permission_tip":"","js_m3u8_script":"","enable_dm":false,"is_server_parser":0,"claw_ext_conttion":[],"claw_url_conttion":[]},"note":"","isProxy":1,"enable_show":1,"is_server_parser":0}
+11-11 14:57:23.288 13136 14153 I System.out: PROXY request do=ck url_len=0 status=200 ms=2
+11-11 14:57:25.187 13136 14158 I System.out: PROXY hls status=200 in=97 out=404 base=vip.ffzy-plays.com manifest=1 segment=0 skipped=0 already=0 ms=1889
+11-11 14:57:25.189 13136 14158 I System.out: PROXY request do=m3u8 url_len=73 status=200 ms=1893
+11-11 14:57:25.190 13136 13136 I flutter : PLAY probe 127.0.0.1 status=200 type=application/vnd.apple.mpegurl
+11-11 14:57:25.190 13136 13136 I flutter : PLAYER flag=FF有广 url.len=322 jx= parse=0
+11-11 14:57:25.190 13136 13136 I flutter : AGG playback sid=视界 level=playUrlReturned state=verified
+11-11 14:57:25.191 13136 13136 I flutter : ROUTECTX stage=PLAY site=视界 track=UNKNOWN fp= flag=FF有广 resolver=NONE url.len=322 parse=0
+11-11 14:57:25.191 13136 13136 I flutter : PLAYER stage create site=视界 track=UNKNOWN fp=- flag=FF有广 ep.len=4 id.len=80 url.len=322
+11-11 14:57:25.192 13136 13136 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=UNKNOWN(none)@no-folding-feature:window-fallback layout=C(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 14:57:25.192 13136 13136 I flutter : PLAYER orient apply=landscape policy=follow folded=false
+11-11 14:57:25.220 13136 13136 I flutter : PLAYER watch hit site=视界 flag=FF有广 -> hitFlag=FF有广 sameUrl=true pos=183790 dur=1449657
+11-11 14:57:25.220 13136 13136 I flutter : PLAYER watch site=视界 flag=FF有广 state=inProgress pos=183790 dur=1449657
+11-11 14:57:25.220 13136 13136 I flutter : PLAYER watch bulk site=视界 flag=FF有广 hits=1
+11-11 14:57:25.220 13136 13136 I flutter : PLAYER watch map flag=FF有广 entries=1 watched=0
+11-11 14:57:25.301 13136 13136 I flutter : PLAYER posture FLAT src=window-manager features=1 max=707x822 disp=0 onLargest=null displays=1 hinge=-
+11-11 14:57:25.326 13136 13136 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=FLAT(window-manager) layout=C(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 14:57:25.362 13136 13136 I flutter : PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=FLAT(window-manager) layout=D(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 14:57:25.394 13136 13136 I flutter : PLAYER posture FLAT src=window-manager features=1 max=822x707 disp=0 onLargest=null displays=1 hinge=-
+11-11 14:57:26.675 13136 14153 I System.out: PROXY hls status=200 in=97 out=404 base=vip.ffzy-plays.com manifest=1 segment=0 skipped=0 already=0 ms=1439
+11-11 14:57:26.676 13136 14153 I System.out: PROXY request do=m3u8 url_len=73 status=200 ms=1442
+11-11 14:57:27.647 13136 14158 I System.out: PROXY hls status=200 in=33659 out=151271 base=vip.ffzy-plays.com manifest=0 segment=363 skipped=0 already=0 ms=966
+11-11 14:57:27.648 13136 14158 I System.out: PROXY request do=m3u8 url_len=87 status=200 ms=969
+11-11 14:57:28.192 13136 13136 I flutter : PLAYER wait t=3s
+11-11 14:57:28.248 13136 14323 I System.out: PROXY media status=200 len=1788068 framing=length ct=video/mp2t enc_retry=false ms=584
+11-11 14:57:28.755 13136 13136 I flutter : PLAYER phase initializing -> paused err=-
+11-11 14:57:28.762 13136 13136 I flutter : PLAYER init ok dur=0:24:09.657000 size=1920x1080 aspect=1.7777777777777777
+11-11 14:57:28.762 13136 13136 I flutter : PLAYER state[after-init] pos=0 buf=0 dur=1449657 init=true playing=false buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 14:57:28.763 13136 13136 I flutter : PLAYER phase paused -> playing err=-
+11-11 14:57:28.774 13136 13136 I flutter : PLAYER phase playing -> buffering err=-
+11-11 14:57:28.781 13136 13136 I flutter : PLAYER save pos=183790 dur=1449657
+11-11 14:57:28.799 13136 14323 I System.out: PROXY stream aborted do=segment err=IOException wrote=95186/1788068
+11-11 14:57:28.800 13136 14323 I System.out: PROXY stream done do=segment written=95186 declared=1788068 violation=none
+11-11 14:57:28.800 13136 14323 I System.out: PROXY request do=segment url_len=154 status=200 ms=1139
+11-11 14:57:29.519 13136 14362 I System.out: PROXY media status=200 len=1470724 framing=length ct=video/mp2t enc_retry=false ms=713
+11-11 14:57:30.763 13136 13136 I flutter : PLAYER state[t2s] pos=183790 buf=183790 dur=1449657 init=true playing=true buffering=true speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 14:57:31.269 13136 14362 I System.out: PROXY stream done do=segment written=1470724 declared=1470724 violation=none
+11-11 14:57:31.269 13136 14362 I System.out: PROXY request do=segment url_len=154 status=200 ms=2467
+11-11 14:57:31.851 13136 14387 I System.out: PROXY media status=200 len=1582960 framing=length ct=video/mp2t enc_retry=false ms=567
+11-11 14:57:32.763 13136 13136 I flutter : PLAYER state[t4s] pos=183790 buf=184144 dur=1449657 init=true playing=true buffering=true speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 14:57:33.007 13136 13136 I flutter : PLAYER phase buffering -> playing err=-
+11-11 14:57:33.578 13136 14387 I System.out: PROXY stream done do=segment written=1582960 declared=1582960 violation=none
+11-11 14:57:33.578 13136 14387 I System.out: PROXY request do=segment url_len=154 status=200 ms=2301
+11-11 14:57:33.793 13136 13136 I flutter : PLAYER save pos=184367 dur=1449657
+11-11 14:57:34.196 13136 14405 I System.out: PROXY media status=200 len=620964 framing=length ct=video/mp2t enc_retry=false ms=601
+11-11 14:57:34.763 13136 13136 I flutter : PLAYER state[t6s] pos=185171 buf=188148 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 14:57:35.260 13136 14405 I System.out: PROXY stream done do=segment written=620964 declared=620964 violation=none
+11-11 14:57:35.260 13136 14405 I System.out: PROXY request do=segment url_len=154 status=200 ms=1674
+11-11 14:57:35.907 13136 14323 I System.out: PROXY media status=200 len=1557392 framing=length ct=video/mp2t enc_retry=false ms=637
+11-11 14:57:36.765 13136 13136 I flutter : PLAYER state[t8s] pos=186991 buf=190650 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 14:57:37.516 13136 14323 I System.out: PROXY stream done do=segment written=1557392 declared=1557392 violation=none
+11-11 14:57:37.516 13136 14323 I System.out: PROXY request do=segment url_len=154 status=200 ms=2252
+11-11 14:57:38.321 13136 14362 I System.out: PROXY media status=200 len=885104 framing=length ct=video/mp2t enc_retry=false ms=794
+11-11 14:57:38.766 13136 13136 I flutter : PLAYER state[t10s] pos=188984 buf=194404 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 14:57:38.893 13136 13136 I flutter : PLAYER save pos=189189 dur=1449657
+11-11 14:57:40.089 13136 14362 I System.out: PROXY stream done do=segment written=885104 declared=885104 violation=none
+11-11 14:57:40.089 13136 14362 I System.out: PROXY request do=segment url_len=154 status=200 ms=2568
+11-11 14:57:40.765 13136 13136 I flutter : PLAYER state[t12s] pos=190992 buf=197407 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 14:57:40.956 13136 14387 I System.out: PROXY media status=200 len=2196780 framing=length ct=video/mp2t enc_retry=false ms=855
+11-11 14:57:42.765 13136 13136 I flutter : PLAYER state[t14s] pos=192993 buf=199826 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 14:57:43.244 13136 14387 I System.out: PROXY stream done do=segment written=2196780 declared=2196780 violation=none
+11-11 14:57:43.244 13136 14387 I System.out: PROXY request do=segment url_len=154 status=200 ms=3150
+11-11 14:57:43.991 13136 14405 I System.out: PROXY media status=200 len=466616 framing=length ct=video/mp2t enc_retry=false ms=735
+11-11 14:57:43.993 13136 13136 I flutter : PLAYER save pos=194290 dur=1449657
+11-11 14:57:44.764 13136 13136 I flutter : PLAYER state[t16s] pos=194990 buf=203538 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 14:57:45.073 13136 14153 I System.out: PROXY request do=- url_len=0 status=400 ms=3
+11-11 14:57:45.082 13136 14158 I System.out: PROXY request do=- url_len=0 status=400 ms=3
+11-11 14:57:45.091 13136 14153 I System.out: PROXY request do=- url_len=0 status=400 ms=3
+11-11 14:57:45.240 13136 14405 I System.out: PROXY stream done do=segment written=466616 declared=466616 violation=none
+11-11 14:57:45.240 13136 14405 I System.out: PROXY request do=segment url_len=154 status=200 ms=1990
+11-11 14:57:45.830 13136 14323 I System.out: PROXY media status=200 len=190444 framing=length ct=video/mp2t enc_retry=false ms=577
+11-11 14:57:46.537 13136 14323 I System.out: PROXY stream done do=segment written=190444 declared=190444 violation=none
+11-11 14:57:46.537 13136 14323 I System.out: PROXY request do=segment url_len=154 status=200 ms=1291
+11-11 14:57:46.764 13136 13136 I flutter : PLAYER state[t18s] pos=196987 buf=208502 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 14:57:47.163 13136 14362 I System.out: PROXY media status=200 len=1346832 framing=length ct=video/mp2t enc_retry=false ms=616
+11-11 14:57:48.763 13136 13136 I flutter : PLAYER state[t20s] pos=198989 buf=211713 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 14:57:48.800 13136 14362 I System.out: PROXY stream done do=segment written=1346832 declared=1346832 violation=none
+11-11 14:57:48.800 13136 14362 I System.out: PROXY request do=segment url_len=154 status=200 ms=2259
+11-11 14:57:48.993 13136 13136 I flutter : PLAYER save pos=199283 dur=1449657

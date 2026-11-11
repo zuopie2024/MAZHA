@@ -1,0 +1,14 @@
+P2-08A5 baseline
+branch=main
+head=000fb775d8cbb17e05f26fbe78feac7b06979b9f
+status_count=0
+ancestor 000fb77 exit=0 / 4a3dba8 exit=0 / b6bd247 exit=0
+apk_baseline_size=17074767
+apk_baseline_sha256=30ED63E1059AFFE003E9EAB0D1C5C16B1259044ACAF21089A333D9219082806E
+device=SM-W9025 / Android 15
+lastUpdateTime_at_baseline=2026-11-11 13:48:04
+
+APK after fix:
+apk_size=17075227
+apk_sha256=105D3AA16E9B100465E499621C4F6DE24C35CAAD326C642E583F3ED73135C175
+lastUpdateTime_after_install=2026-11-11 14:49:30

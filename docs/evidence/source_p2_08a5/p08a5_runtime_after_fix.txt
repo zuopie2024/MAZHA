@@ -1,0 +1,5 @@
+# P2-08A5 真机 logcat（修复后 APK 105D3AA1… lastUpdateTime=2026-11-11 14:49:30）
+# 采集：adb shell logcat -d 全量后过滤 PAN / QUARK share / QuarkTvAuth: SHARE（写入本文件的行已脱敏）
+
+11-11 14:49:58.592  8035  8396 I M3CatVod: PAN share found: host=pan.quark.cn id.len=12 (page 52033B)
+11-11 14:50:00.432  8035  8035 I flutter : QUARK share <SHARE_ID_REDACTED> files=54 first=2009.B站.1080PS1.07.mp4

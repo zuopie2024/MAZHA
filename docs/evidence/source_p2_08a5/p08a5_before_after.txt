@@ -1,0 +1,9 @@
+# 修复前后日志对照（同一业务路径：玩偶详情页 → fillMissingPlayUrl → panShareOf 命中）
+
+[修复前 APK 30ED63E1…，P2-08A4 采集]
+I M3CatVod: PAN share found: https://pan.quark.cn/s/<SHARE_ID_REDACTED> (page 52033B)
+
+[修复后 APK 105D3AA1…，本轮采集]
+I M3CatVod: PAN share found: host=pan.quark.cn id.len=12 (page 52033B)
+
+差异：去掉 scheme + host + /s/ + 分享 ID，只留主机与 ID 长度；页面字节数保留（诊断用，无敏感信息）。

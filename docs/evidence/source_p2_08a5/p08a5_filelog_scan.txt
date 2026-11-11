@@ -1,0 +1,10 @@
+# 修复后设备文件日志扫描（新 source_03_b.log；旧文件已改名为 source_03_b.log.pre-a5）
+lines=4
+lines_PAN=0
+lines_pan.quark.cn=0
+lines_http=0
+lines_pwdId=1
+lines_fid=0
+
+== pan.* 行（原样，仅含长度） ==
+2026-11-11T14:50:00.432735 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=54 first.name=2009.B站.1080PS1.07.mp4

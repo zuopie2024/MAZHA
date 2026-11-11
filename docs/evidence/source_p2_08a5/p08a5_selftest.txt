@@ -1,0 +1,15 @@
+# JVM 自测（javac 17 / 纯 JDK，无 android 依赖）
+
+javac -encoding UTF-8 -d out PanLog.java PanLogSelfTest.java LogSafe.java LogSafeSelfTest.java SniffLog.java SniffLogSelfTest.java
+
+== PanLogSelfTest ==
+passed=84 failed=0
+RESULT=PASS
+
+== LogSafeSelfTest ==
+passed=28 failed=0
+RESULT=PASS
+
+== SniffLogSelfTest ==
+passed=60 failed=0
+RESULT=PASS

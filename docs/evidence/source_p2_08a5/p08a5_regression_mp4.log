@@ -1,0 +1,42 @@
+﻿--------- beginning of main
+11-11 14:58:40.441 13136 13136 I flutter : ROUTECTX stage=DETAIL site=Dm84 track=UNKNOWN fp= flag=线路1 resolver=NONE
+11-11 14:58:40.500 13136 13136 I flutter : PLAYER page create site=Dm84 flag=线路1 vod.len=9 ep.len=1 id.len=16
+11-11 14:58:40.505 13136 13205 I M3CatVod: player[Dm84] flag=线路1 id=id(ext=html,len=16) vip=0
+11-11 14:58:40.506 13136 13205 I M3CatVod: SPIDER queue key=Dm84 prio=fg fg=1 bg=0 running=0
+11-11 14:58:40.506 13136 15146 I M3CatVod: SPIDER start key=Dm84 prio=fg wait=1ms thread=spider-Dm84-123
+11-11 14:58:40.992 13136 15146 I M3CatVod: SPIDER done key=Dm84 prio=fg run=486ms slot=123 result=ok
+11-11 14:58:40.992 13136 13205 I M3CatVod: player[Dm84] -> 473B parse=1 jx=0 url=url(scheme=https,host=hhplayer.com,ext=-,qk=url,len=127)
+11-11 14:58:42.253 13136 13136 I flutter : PLAY probe groupvideo.photo.qq.com status=206 type=video/mp4
+11-11 14:58:42.253 13136 13136 I flutter : PLAYER flag=线路1 url.len=142 jx=0 parse=0
+11-11 14:58:42.253 13136 13136 I flutter : AGG playback sid=Dm84 level=playUrlReturned state=candidate
+11-11 14:58:42.257 13136 13136 I flutter : ROUTECTX stage=PLAY site=Dm84 track=UNKNOWN fp= flag=线路1 resolver=NONE url.len=142 parse=0
+11-11 14:58:42.258 13136 13136 I flutter : PLAYER stage create site=Dm84 track=UNKNOWN fp=- flag=线路1 ep.len=1 id.len=16 url.len=142
+11-11 14:58:42.258 13136 13136 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=UNKNOWN(none)@no-folding-feature:window-fallback layout=C(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 14:58:42.258 13136 13136 I flutter : PLAYER orient apply=landscape policy=follow folded=false
+11-11 14:58:42.273 13136 13136 I flutter : PLAYER watch hit site=Dm84 flag=线路1 -> hitFlag=线路1 sameUrl=true pos=1425370 dur=1429828
+11-11 14:58:42.273 13136 13136 I flutter : PLAYER watch site=Dm84 flag=线路1 state=watched pos=1425370 dur=1429828
+11-11 14:58:42.273 13136 13136 I flutter : PLAYER watch bulk site=Dm84 flag=线路1 hits=1
+11-11 14:58:42.273 13136 13136 I flutter : PLAYER watch map flag=线路1 entries=1 watched=1
+11-11 14:58:42.339 13136 13136 I flutter : PLAYER posture FLAT src=window-manager features=1 max=707x822 disp=0 onLargest=null displays=1 hinge=-
+11-11 14:58:42.349 13136 13136 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=FLAT(window-manager) layout=C(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 14:58:42.372 13136 13136 I flutter : PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=FLAT(window-manager) layout=D(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 14:58:42.379 13136 13136 I flutter : PLAYER posture FLAT src=window-manager features=1 max=822x707 disp=0 onLargest=null displays=1 hinge=-
+11-11 14:58:42.815 13136 13136 I flutter : PLAYER phase initializing -> paused err=-
+11-11 14:58:42.820 13136 13136 I flutter : PLAYER init ok dur=0:23:49.828000 size=1920x1080 aspect=1.7777777777777777
+11-11 14:58:42.820 13136 13136 I flutter : PLAYER state[after-init] pos=0 buf=0 dur=1429828 init=true playing=false buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=watched posture=FLAT host=groupvideo.photo.qq.com qlen=55
+11-11 14:58:42.820 13136 13136 I flutter : PLAYER phase paused -> playing err=-
+11-11 14:58:42.825 13136 13136 I flutter : PLAYER phase playing -> buffering err=-
+11-11 14:58:42.825 13136 13136 I flutter : PLAYER save pos=1425370 dur=1429828
+11-11 14:58:43.271 13136 13136 I flutter : PLAYER phase buffering -> playing err=-
+11-11 14:58:44.821 13136 13136 I flutter : PLAYER state[t2s] pos=1426647 buf=1429828 dur=1429828 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=watched posture=FLAT host=groupvideo.photo.qq.com qlen=55
+11-11 14:58:46.821 13136 13136 I flutter : PLAYER state[t4s] pos=1428500 buf=1429828 dur=1429828 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=watched posture=FLAT host=groupvideo.photo.qq.com qlen=55
+11-11 14:58:47.830 13136 13136 I flutter : PLAYER phase playing -> ended err=-
+11-11 14:58:47.831 13136 13136 I flutter : PLAYER save pos=1429593 dur=1429828
+11-11 14:58:48.821 13136 13136 I flutter : PLAYER state[t6s] pos=1429828 buf=1429828 dur=1429828 init=true playing=false buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=watched posture=FLAT host=groupvideo.photo.qq.com qlen=55
+11-11 14:58:50.821 13136 13136 I flutter : PLAYER state[t8s] pos=1429828 buf=1429828 dur=1429828 init=true playing=false buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=watched posture=FLAT host=groupvideo.photo.qq.com qlen=55
+11-11 14:58:52.821 13136 13136 I flutter : PLAYER state[t10s] pos=1429828 buf=1429828 dur=1429828 init=true playing=false buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=watched posture=FLAT host=groupvideo.photo.qq.com qlen=55
+11-11 14:58:54.822 13136 13136 I flutter : PLAYER state[t12s] pos=1429828 buf=1429828 dur=1429828 init=true playing=false buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=watched posture=FLAT host=groupvideo.photo.qq.com qlen=55
+11-11 14:58:56.822 13136 13136 I flutter : PLAYER state[t14s] pos=1429828 buf=1429828 dur=1429828 init=true playing=false buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=watched posture=FLAT host=groupvideo.photo.qq.com qlen=55
+11-11 14:58:58.821 13136 13136 I flutter : PLAYER state[t16s] pos=1429828 buf=1429828 dur=1429828 init=true playing=false buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=watched posture=FLAT host=groupvideo.photo.qq.com qlen=55
+11-11 14:59:00.821 13136 13136 I flutter : PLAYER state[t18s] pos=1429828 buf=1429828 dur=1429828 init=true playing=false buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=watched posture=FLAT host=groupvideo.photo.qq.com qlen=55
+11-11 14:59:02.821 13136 13136 I flutter : PLAYER state[t20s] pos=1429828 buf=1429828 dur=1429828 init=true playing=false buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=watched posture=FLAT host=groupvideo.photo.qq.com qlen=55
