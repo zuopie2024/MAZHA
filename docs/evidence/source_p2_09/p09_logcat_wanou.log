@@ -1,0 +1,41 @@
+﻿--------- beginning of main
+11-11 18:41:10.843 24323 24323 I flutter : PANPLAY save share.len=12 needLogin=null ok=false msg=夸克网盘空间不足，这集转存不进去；清理网盘（或扩容）后再点一次就行
+11-11 18:41:10.843 24323 24323 I flutter : PANPLAY failed: 夸克网盘空间不足，这集转存不进去；清理网盘（或扩容）后再点一次就行
+11-11 18:41:10.843 24323 24323 I flutter : ROUTECTX stage=DETAIL site=玩偶 track=UNKNOWN fp= flag=轉存原畫#01 resolver=NONE
+11-11 18:41:10.855 24323 24323 I flutter : PLAYER page create site=玩偶 flag=轉存原畫#01 vod.len=9 ep.len=15 id.len=53
+11-11 18:41:10.855 24323 24323 I flutter : QUARK play begin pwdId=<redacted> fid=<redacted> tv=false
+11-11 18:41:11.296 24323 24323 I flutter : QUARK play tv-direct src=null ok=false url.len=0 msg=视频文件找不到
+11-11 18:41:11.299 24323 24323 I flutter : QUARK play pc.ready=true
+11-11 18:41:20.817 24323 24323 I flutter : QUARK play fid-save ok=false needLogin=null url.len=0 name=06繁.mp4 msg=夸克网盘空间不足，这集转存不进去；清理网盘（或扩容）后再点一次就行
+11-11 18:41:20.935 24323 24323 I flutter : QUARK play probe:
+11-11 18:41:20.935 24323 24323 I flutter : /share/sharepage/token: http=400 {"status":-1,"errno":10001,"error_info":"签名验证失败，禁止访问"}
+11-11 18:41:20.935 24323 24323 I flutter : /share/sharepage/detail: http=400 {"status":-1,"errno":10001,"error_info":"签名验证失败，禁止访问"}
+11-11 18:41:20.935 24323 24323 I flutter : QUARK play failed: 夸克网盘空间不足，这集转存不进去；清理网盘（或扩容）后再点一次就行，这集暂时播不了
+11-11 18:41:20.936 24323 24323 I flutter : QUARK play at #0      CatVodRepository._playQuark (package:m3_catvod/catvod/catvod_repository.dart:996) | <asynchronous suspension> | #1      Future.timeout.<anonymous closure> (dart:async/future_impl.dart:1061)
+11-11 18:41:21.139 24323 24323 I flutter : QUARK play begin pwdId=<redacted> fid=<redacted> tv=false
+11-11 18:41:21.617 24323 24323 I flutter : QUARK play tv-direct src=null ok=false url.len=0 msg=视频文件找不到
+11-11 18:41:21.620 24323 24323 I flutter : QUARK play pc.ready=true
+11-11 18:41:31.100 24323 24323 I flutter : QUARK play fid-save ok=false needLogin=null url.len=0 name=06繁.mp4 msg=夸克网盘空间不足，这集转存不进去；清理网盘（或扩容）后再点一次就行
+11-11 18:41:31.246 24323 24323 I flutter : QUARK play probe:
+11-11 18:41:31.246 24323 24323 I flutter : /share/sharepage/token: http=400 {"status":-1,"errno":10001,"error_info":"签名验证失败，禁止访问"}
+11-11 18:41:31.246 24323 24323 I flutter : /share/sharepage/detail: http=400 {"status":-1,"errno":10001,"error_info":"签名验证失败，禁止访问"}
+11-11 18:41:31.247 24323 24323 I flutter : QUARK play failed: 夸克网盘空间不足，这集转存不进去；清理网盘（或扩容）后再点一次就行，这集暂时播不了
+11-11 18:41:31.247 24323 24323 I flutter : QUARK play at #0      CatVodRepository._playQuark (package:m3_catvod/catvod/catvod_repository.dart:996) | <asynchronous suspension> | #1      Future.timeout.<anonymous closure> (dart:async/future_impl.dart:1061)
+11-11 18:41:31.649 24323 24323 I flutter : QUARK play begin pwdId=<redacted> fid=<redacted> tv=false
+11-11 18:41:32.074 24323 24323 I flutter : QUARK play tv-direct src=null ok=false url.len=0 msg=视频文件找不到
+11-11 18:41:32.078 24323 24323 I flutter : QUARK play pc.ready=true
+11-11 18:41:41.564 24323 24323 I flutter : QUARK play fid-save ok=false needLogin=null url.len=0 name=06繁.mp4 msg=夸克网盘空间不足，这集转存不进去；清理网盘（或扩容）后再点一次就行
+11-11 18:41:41.728 24323 24323 I flutter : QUARK play probe:
+11-11 18:41:41.728 24323 24323 I flutter : /share/sharepage/token: http=400 {"status":-1,"errno":10001,"error_info":"签名验证失败，禁止访问"}
+11-11 18:41:41.728 24323 24323 I flutter : /share/sharepage/detail: http=400 {"status":-1,"errno":10001,"error_info":"签名验证失败，禁止访问"}
+11-11 18:41:41.728 24323 24323 I flutter : QUARK play failed: 夸克网盘空间不足，这集转存不进去；清理网盘（或扩容）后再点一次就行，这集暂时播不了
+11-11 18:41:41.729 24323 24323 I flutter : QUARK play at #0      CatVodRepository._playQuark (package:m3_catvod/catvod/catvod_repository.dart:996) | <asynchronous suspension> | #1      Future.timeout.<anonymous closure> (dart:async/future_impl.dart:1061)
+11-11 18:41:42.531 24323 24323 I flutter : QUARK play begin pwdId=<redacted> fid=<redacted> tv=false
+11-11 18:41:43.140 24323 24323 I flutter : QUARK play tv-direct src=null ok=false url.len=0 msg=视频文件找不到
+11-11 18:41:43.143 24323 24323 I flutter : QUARK play pc.ready=true
+11-11 18:41:52.447 24323 24323 I flutter : QUARK play fid-save ok=false needLogin=null url.len=0 name=06繁.mp4 msg=夸克网盘空间不足，这集转存不进去；清理网盘（或扩容）后再点一次就行
+11-11 18:41:52.611 24323 24323 I flutter : QUARK play probe:
+11-11 18:41:52.611 24323 24323 I flutter : /share/sharepage/token: http=400 {"status":-1,"errno":10001,"error_info":"签名验证失败，禁止访问"}
+11-11 18:41:52.611 24323 24323 I flutter : /share/sharepage/detail: http=400 {"status":-1,"errno":10001,"error_info":"签名验证失败，禁止访问"}
+11-11 18:41:52.611 24323 24323 I flutter : QUARK play failed: 夸克网盘空间不足，这集转存不进去；清理网盘（或扩容）后再点一次就行，这集暂时播不了
+11-11 18:41:52.611 24323 24323 I flutter : QUARK play at #0      CatVodRepository._playQuark (package:m3_catvod/catvod/catvod_repository.dart:996) | <asynchronous suspension> | #1      Future.timeout.<anonymous closure> (dart:async/future_impl.dart:1061)

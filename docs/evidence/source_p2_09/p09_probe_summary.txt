@@ -1,0 +1,10 @@
+sites=48
+11-11 18:33:14.103 24323 24607 I M3CatVod: PROBE_SUMMARY tested=48 pass=24 partial=11 blocked=9 fail=4 busy=0 busy_stages=2 elapsed_ms=129866
+instantiate total=48 PASS=47 FAIL=1
+init        total=48 PASS=47 NOT_TESTED=1
+home        total=48 PASS=24 PARTIAL=11 BLOCKED=9 FAIL=3 NOT_TESTED=1
+category    total=48 NOT_APPLICABLE=26 PASS=13 FAIL=4 PARTIAL=3 BLOCKED=1 NOT_TESTED=1
+search      total=48 NOT_APPLICABLE=32 PARTIAL=9 FAIL=3 PASS=2 BUSY=1 NOT_TESTED=1
+detail      total=48 NOT_APPLICABLE=34 PASS=9 FAIL=2 BUSY=1 PARTIAL=1 NOT_TESTED=1
+player      total=48 NOT_APPLICABLE=37 PARTIAL=8 FAIL=2 NOT_TESTED=1
+play_url_returned_sites=dr_兔小贝,视界,新6V,AiDj

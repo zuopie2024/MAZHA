@@ -1,0 +1,11 @@
+sites=48
+level_E0=1
+level_E1=39
+level_E2=3
+level_E3=1
+level_E4=2
+level_E4(历史)=1
+level_E4(历史)/本轮回退=1
+E4_sites=Dm84,海绵,视界,玩偶
+E3_sites=光影
+E2_sites=dr_兔小贝,新6V,AiDj

@@ -1,0 +1,4 @@
+p09_probe.log: urls 55->55 keys 347->347 hex 16->0
+p09_logcat_wanou.log: urls 0->0 keys 8->8 hex 4->0
+p09_probe_sites.csv: urls 3->3 keys 0->0 hex 0->0
+p09_site_matrix.csv: urls 3->3 keys 0->0 hex 0->0

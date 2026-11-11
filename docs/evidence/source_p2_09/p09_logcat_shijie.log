@@ -1,0 +1,88 @@
+﻿--------- beginning of main
+11-11 18:37:00.574 24323 24323 I flutter : PLAYER page create site=视界 flag=FF有广 vod.len=8 ep.len=4 id.len=80
+11-11 18:37:00.596 24323 27572 I System.out: 8889code{"id":2,"source_name":"非凡","code":"ffm3u8","name":"FF有广","type":0,"sort":1,"website":"","parseUrl":"","isParse":0,"status":1,"remark":"","headers":"{}","player_priority":"","extend":{"level":0,"groups":[],"not_permission_tip":"","js_m3u8_script":"","enable_dm":false,"is_server_parser":0,"claw_ext_conttion":[],"claw_url_conttion":[]},"note":"","isProxy":1,"enable_show":1,"is_server_parser":0}
+11-11 18:37:00.613 24323 25567 I System.out: PROXY request do=ck url_len=0 status=200 ms=0
+11-11 18:37:01.278 24323 25565 I System.out: PROXY hls status=200 in=97 out=404 base=vip.ffzy-plays.com manifest=1 segment=0 skipped=0 already=0 ms=653
+11-11 18:37:01.280 24323 25565 I System.out: PROXY request do=m3u8 url_len=73 status=200 ms=657
+11-11 18:37:01.289 24323 24323 I flutter : PLAY probe 127.0.0.1 status=200 type=application/vnd.apple.mpegurl
+11-11 18:37:01.289 24323 24323 I flutter : PLAYER flag=FF有广 url.len=322 jx= parse=0
+11-11 18:37:01.289 24323 24323 I flutter : AGG playback sid=视界 level=playUrlReturned state=verified
+11-11 18:37:01.297 24323 24323 I flutter : ROUTECTX stage=PLAY missing site=视界
+11-11 18:37:01.298 24323 24323 I flutter : PLAYER stage create site=视界 track=UNKNOWN fp=- flag=FF有广 ep.len=4 id.len=80 url.len=322
+11-11 18:37:01.298 24323 24323 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=UNKNOWN(none)@no-folding-feature:window-fallback layout=C(window-fallback) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 18:37:01.298 24323 24323 I flutter : PLAYER orient apply=landscape policy=follow folded=false
+11-11 18:37:01.321 24323 24323 I flutter : PLAYER watch hit site=视界 flag=FF有广 -> hitFlag=FF有广 sameUrl=true pos=131253 dur=1449657
+11-11 18:37:01.321 24323 24323 I flutter : PLAYER watch site=视界 flag=FF有广 state=inProgress pos=131253 dur=1449657
+11-11 18:37:01.425 24323 24323 I flutter : PLAYER posture FLAT src=window-manager features=1 max=707x822 disp=0 onLargest=null displays=1 hinge=-
+11-11 18:37:01.452 24323 24323 I flutter : PLAYER window w=707 h=822 orient=portrait src=fullscreen phys=707x822 posture=FLAT(window-manager) layout=C(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 18:37:01.476 24323 24323 I flutter : PLAYER window w=822 h=707 orient=landscape src=fullscreen phys=822x707 posture=FLAT(window-manager) layout=D(posture) folds=unknown rail=0 hinge=no-usable-hinge
+11-11 18:37:01.487 24323 24323 I flutter : PLAYER posture FLAT src=window-manager features=1 max=822x707 disp=0 onLargest=null displays=1 hinge=-
+11-11 18:37:01.974 24323 25567 I System.out: PROXY hls status=200 in=97 out=404 base=vip.ffzy-plays.com manifest=1 segment=0 skipped=0 already=0 ms=620
+11-11 18:37:01.975 24323 25567 I System.out: PROXY request do=m3u8 url_len=73 status=200 ms=624
+11-11 18:37:03.110 24323 25565 I System.out: PROXY hls status=200 in=33743 out=151355 base=vip.ffzy-plays.com manifest=0 segment=363 skipped=0 already=0 ms=1126
+11-11 18:37:03.110 24323 25565 I System.out: PROXY request do=m3u8 url_len=87 status=200 ms=1128
+11-11 18:37:03.745 24323 27667 I System.out: PROXY media status=200 len=1788068 framing=length ct=video/mp2t enc_retry=false ms=616
+11-11 18:37:04.298 24323 24323 I flutter : PLAYER wait t=3s
+11-11 18:37:04.426 24323 24323 I flutter : PLAYER phase initializing -> paused err=-
+11-11 18:37:04.427 24323 24323 I flutter : PLAYER init ok dur=0:24:09.657000 size=1920x1080 aspect=1.7777777777777777
+11-11 18:37:04.427 24323 24323 I flutter : PLAYER state[after-init] pos=0 buf=0 dur=1449657 init=true playing=false buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 18:37:04.427 24323 24323 I flutter : PLAYER phase paused -> playing err=-
+11-11 18:37:04.432 24323 24323 I flutter : PLAYER phase playing -> buffering err=-
+11-11 18:37:04.432 24323 24323 I flutter : PLAYER save pos=979344 dur=1449657
+11-11 18:37:04.541 24323 27667 I System.out: PROXY stream aborted do=segment err=SocketException wrote=131072/1788068
+11-11 18:37:04.542 24323 27667 I System.out: PROXY stream done do=segment written=131072 declared=1788068 violation=none
+11-11 18:37:04.542 24323 27667 I System.out: PROXY request do=segment url_len=154 status=200 ms=1416
+11-11 18:37:05.151 24323 27713 I System.out: PROXY media status=200 len=701616 framing=length ct=video/mp2t enc_retry=false ms=679
+11-11 18:37:06.321 24323 27713 I System.out: PROXY stream done do=segment written=701616 declared=701616 violation=none
+11-11 18:37:06.321 24323 27713 I System.out: PROXY request do=segment url_len=154 status=200 ms=1855
+11-11 18:37:06.428 24323 24323 I flutter : PLAYER state[t2s] pos=979344 buf=980101 dur=1449657 init=true playing=true buffering=true speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 18:37:06.934 24323 27723 I System.out: PROXY media status=200 len=1008056 framing=length ct=video/mp2t enc_retry=false ms=592
+11-11 18:37:07.718 24323 24323 I flutter : PLAYER phase buffering -> playing err=-
+11-11 18:37:08.128 24323 27723 I System.out: PROXY stream done do=segment written=1008056 declared=1008056 violation=none
+11-11 18:37:08.128 24323 27723 I System.out: PROXY request do=segment url_len=154 status=200 ms=1794
+11-11 18:37:08.428 24323 24323 I flutter : PLAYER state[t4s] pos=979779 buf=987150 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 18:37:08.715 24323 27745 I System.out: PROXY media status=200 len=844684 framing=length ct=video/mp2t enc_retry=false ms=582
+11-11 18:37:09.436 24323 24323 I flutter : PLAYER save pos=980765 dur=1449657
+11-11 18:37:09.833 24323 27745 I System.out: PROXY stream done do=segment written=844684 declared=844684 violation=none
+11-11 18:37:09.833 24323 27745 I System.out: PROXY request do=segment url_len=154 status=200 ms=1703
+11-11 18:37:10.428 24323 24323 I flutter : PLAYER state[t6s] pos=981654 buf=991362 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 18:37:10.637 24323 27667 I System.out: PROXY media status=200 len=602352 framing=length ct=video/mp2t enc_retry=false ms=794
+11-11 18:37:12.059 24323 27667 I System.out: PROXY stream done do=segment written=602352 declared=602352 violation=none
+11-11 18:37:12.059 24323 27667 I System.out: PROXY request do=segment url_len=154 status=200 ms=2221
+11-11 18:37:12.429 24323 24323 I flutter : PLAYER state[t8s] pos=983655 buf=994073 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 18:37:12.589 24323 27713 I System.out: PROXY media status=200 len=1006552 framing=length ct=video/mp2t enc_retry=false ms=526
+11-11 18:37:13.804 24323 27713 I System.out: PROXY stream done do=segment written=1006552 declared=1006552 violation=none
+11-11 18:37:13.804 24323 27713 I System.out: PROXY request do=segment url_len=154 status=200 ms=1744
+11-11 18:37:14.428 24323 24323 I flutter : PLAYER state[t10s] pos=985653 buf=998244 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 18:37:14.437 24323 24323 I flutter : PLAYER save pos=985753 dur=1449657
+11-11 18:37:14.652 24323 27723 I System.out: PROXY media status=200 len=973088 framing=length ct=video/mp2t enc_retry=false ms=843
+11-11 18:37:16.428 24323 24323 I flutter : PLAYER state[t12s] pos=987654 buf=1002040 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 18:37:16.445 24323 27723 I System.out: PROXY stream done do=segment written=973088 declared=973088 violation=none
+11-11 18:37:16.445 24323 27723 I System.out: PROXY request do=segment url_len=154 status=200 ms=2639
+11-11 18:37:17.120 24323 27745 I System.out: PROXY media status=200 len=961996 framing=length ct=video/mp2t enc_retry=false ms=667
+11-11 18:37:18.429 24323 24323 I flutter : PLAYER state[t14s] pos=989625 buf=1005418 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 18:37:18.472 24323 27745 I System.out: PROXY stream done do=segment written=961996 declared=961996 violation=none
+11-11 18:37:18.473 24323 27745 I System.out: PROXY request do=segment url_len=154 status=200 ms=2025
+11-11 18:37:19.099 24323 27667 I System.out: PROXY media status=200 len=1271444 framing=length ct=video/mp2t enc_retry=false ms=618
+11-11 18:37:19.537 24323 24323 I flutter : PLAYER save pos=990709 dur=1449657
+11-11 18:37:20.428 24323 24323 I flutter : PLAYER state[t16s] pos=991488 buf=1008421 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 18:37:20.582 24323 27667 I System.out: PROXY stream done do=segment written=1271444 declared=1271444 violation=none
+11-11 18:37:20.582 24323 27667 I System.out: PROXY request do=segment url_len=154 status=200 ms=2106
+11-11 18:37:21.303 24323 27713 I System.out: PROXY media status=200 len=1113336 framing=length ct=video/mp2t enc_retry=false ms=712
+11-11 18:37:22.428 24323 24323 I flutter : PLAYER state[t18s] pos=993493 buf=1011007 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 18:37:23.073 24323 27713 I System.out: PROXY stream done do=segment written=1113336 declared=1113336 violation=none
+11-11 18:37:23.073 24323 27713 I System.out: PROXY request do=segment url_len=154 status=200 ms=2486
+11-11 18:37:23.735 24323 27723 I System.out: PROXY media status=200 len=987376 framing=length ct=video/mp2t enc_retry=false ms=653
+11-11 18:37:24.428 24323 24323 I flutter : PLAYER state[t20s] pos=995488 buf=1014135 dur=1449657 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=auto watch=inProgress posture=FLAT host=127.0.0.1 qlen=294
+11-11 18:37:24.537 24323 24323 I flutter : PLAYER save pos=995689 dur=1449657
+11-11 18:37:25.056 24323 27723 I System.out: PROXY stream done do=segment written=987376 declared=987376 violation=none
+11-11 18:37:25.056 24323 27723 I System.out: PROXY request do=segment url_len=154 status=200 ms=1980
+11-11 18:37:25.776 24323 24323 I flutter : PLAYER phase playing -> paused err=-
+11-11 18:37:25.782 24323 24323 I flutter : PLAYER stage dispose id.len=80 phase=paused
+11-11 18:37:25.782 24323 24323 I flutter : flutter error: Bad state: No ProviderScope found
+11-11 18:37:26.089 24323 27745 I System.out: PROXY media status=200 len=1149808 framing=length ct=video/mp2t enc_retry=false ms=1025
+11-11 18:37:29.120 24323 27745 I System.out: PROXY stream done do=segment written=1149808 declared=1149808 violation=none
+11-11 18:37:29.121 24323 27745 I System.out: PROXY request do=segment url_len=154 status=200 ms=4060
+11-11 18:37:30.070 24323 27667 I System.out: PROXY media status=200 len=1299832 framing=length ct=video/mp2t enc_retry=false ms=938
+11-11 18:37:30.428 24323 24323 I flutter : PLAYER save pos=996890 dur=1449657
+11-11 18:37:30.429 24323 24323 I flutter : flutter error: Bad state: No ProviderScope found
