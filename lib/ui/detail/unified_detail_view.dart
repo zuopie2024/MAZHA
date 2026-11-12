@@ -519,6 +519,13 @@ class _SourcePanelState extends ConsumerState<_SourcePanel> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                Text(
+                  '线路',
+                  style: AppTextStyle.caption1.of(
+                    context,
+                  ).copyWith(color: colorScheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -538,34 +545,52 @@ class _SourcePanelState extends ConsumerState<_SourcePanel> {
                   ],
                 ),
                 const SizedBox(height: 12),
+                Row(
+                  children: <Widget>[
+                    Text(
+                      '选集',
+                      style: AppTextStyle.caption1.of(
+                        context,
+                      ).copyWith(color: colorScheme.onSurfaceVariant),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '共 ${episodes.length} 集',
+                      style: AppTextStyle.caption1.of(
+                        context,
+                      ).copyWith(color: colorScheme.onSurfaceVariant),
+                    ),
+                    const Spacer(),
+                    if (episodes.length > 24)
+                      TextButton(
+                        onPressed: () =>
+                            setState(() => _expanded = !_expanded),
+                        child: Text(
+                          _expanded
+                              ? '收起'
+                              : '查看全部 ${episodes.length} 集',
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: <Widget>[
-                    for (final Episode e in episodes.take(shown))
+                    for (int i = 0; i < episodes.take(shown).length; i++)
                       _EpisodeChip(
-                        label: _episodeLabel(e),
+                        label: _episodeLabel(episodes[i], i),
                         onTap: () => playSourceEpisode(
                           context,
                           siteKey: widget.hit.site.key,
                           vod: vod,
                           group: group,
-                          episode: e,
+                          episode: episodes[i],
                         ),
                       ),
                   ],
                 ),
-                if (episodes.length > 24) ...<Widget>[
-                  const SizedBox(height: 10),
-                  TextButton(
-                    onPressed: () => setState(() => _expanded = !_expanded),
-                    child: Text(
-                      _expanded
-                          ? '收起'
-                          : '查看全部 ${episodes.length} 集',
-                    ),
-                  ),
-                ],
               ],
             );
           },
@@ -574,11 +599,17 @@ class _SourcePanelState extends ConsumerState<_SourcePanel> {
     );
   }
 
-  String _episodeLabel(Episode episode) {
+  String _episodeLabel(Episode episode, int index) {
     final String name = episode.name.trim();
-    if (name.isNotEmpty) return name;
-    final int slash = episode.url.lastIndexOf('/');
-    return slash >= 0 ? episode.url.substring(slash + 1) : episode.url;
+    if (name.isEmpty || _looksLikeFile(name)) return '${index + 1}';
+    return name.length > 12 ? '${name.substring(0, 12)}…' : name;
+  }
+
+  bool _looksLikeFile(String name) {
+    return RegExp(
+      r'\.(mp4|mkv|avi|flv|ts|m4s|m3u8|mov|wmv)$',
+      caseSensitive: false,
+    ).hasMatch(name);
   }
 }
 
