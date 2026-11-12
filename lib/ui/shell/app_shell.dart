@@ -156,17 +156,24 @@ class _AppShellState extends ConsumerState<AppShell> {
     final colorScheme = context.colorScheme;
     final index = ref.watch(shellProvider.select((state) => state.index));
 
+    // 发现页要把 Hero 画到状态栏背后，只有它不吃顶部安全区；
+    // 其余页面照旧，底部手势区仍然由 SafeArea 之外的内边距保护。
+    final bool edgeToEdge = index == 1;
+    final Widget pageBody = KeyedSubtree(
+      key: ValueKey<int>(index),
+      child: _pages[index],
+    );
     final page = RepaintBoundary(
       key: appShellBackdropKey,
       child: Material(
         color: SurfaceLevel.page.colorOf(colorScheme),
-        child: SafeArea(
-          bottom: false,
-          child: KeyedSubtree(
-            key: ValueKey<int>(index),
-            child: _pages[index],
-          ),
-        ),
+        child: edgeToEdge
+            ? MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: pageBody,
+              )
+            : SafeArea(bottom: false, child: pageBody),
       ),
     );
 

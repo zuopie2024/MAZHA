@@ -44,6 +44,7 @@ class ImmersiveHero extends StatefulWidget {
     this.onPalette,
     this.autoAdvance = const Duration(seconds: 8),
     this.idleBeforeTrailer = const Duration(seconds: 10),
+    this.bottomColor,
     this.trailerBuilder,
   });
 
@@ -52,6 +53,10 @@ class ImmersiveHero extends StatefulWidget {
   final ValueChanged<HeroPalette?>? onPalette;
   final Duration autoAdvance;
   final Duration idleBeforeTrailer;
+
+  /// Hero 底部渐变要落到的颜色。发现页传进来的是「动态主色 + surface」
+  /// 混合后的底色，保证渐变终点与页面完全一致，不出现横向接缝。
+  final Color? bottomColor;
 
   /// 只有拿到「可直接播放的官方预告片地址」时才提供。
   /// TMDB 只给 YouTube key，没有直链时这里返回 null —— 保持静态海报，
@@ -193,7 +198,7 @@ class _ImmersiveHeroState extends State<ImmersiveHero> {
     final TmdbInfo? info = item.info;
 
     final double height = MediaQuery.sizeOf(context).height * 0.62;
-    final Color pageColor = context.colorScheme.surface;
+    final Color pageColor = widget.bottomColor ?? context.colorScheme.surface;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -246,13 +251,16 @@ class _ImmersiveHeroState extends State<ImmersiveHero> {
                 gradient: LinearGradient(
                   begin: Alignment.bottomCenter,
                   end: Alignment.topCenter,
-                  stops: const <double>[0, 0.26, 0.58, 0.82, 1],
+                  // 底部六段连续渐变：从页面上半段就开始消隐，落点颜色与
+                  // 页面动态底色完全一致（pageColor），所以不会出现横向接缝。
+                  stops: const <double>[0, 0.1, 0.2, 0.32, 0.46, 0.62],
                   colors: <Color>[
                     pageColor,
-                    pageColor.withValues(alpha: 0.92),
-                    pageColor.withValues(alpha: 0.52),
-                    Color(0x33000000),
-                    Color(0x00000000),
+                    pageColor.withValues(alpha: 0.94),
+                    pageColor.withValues(alpha: 0.80),
+                    pageColor.withValues(alpha: 0.56),
+                    pageColor.withValues(alpha: 0.28),
+                    pageColor.withValues(alpha: 0),
                   ],
                 ),
               ),

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/catvod/aggregate_models.dart';
@@ -61,6 +62,12 @@ class DiscoverView extends ConsumerStatefulWidget {
 class _DiscoverViewState extends ConsumerState<DiscoverView> {
   HeroPalette? _palette;
 
+  /// Hero 底部渐变与页面底色共用的落点颜色。
+  Color get _heroBottom => Color.alphaBlend(
+        (_palette ?? HeroPalette.neutral).primary.withValues(alpha: 0.16),
+        Theme.of(context).colorScheme.surface,
+      );
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = context.colorScheme;
@@ -68,20 +75,30 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
     final bool configured = (key.value ?? '').trim().isNotEmpty;
     final HeroPalette palette = _palette ?? HeroPalette.neutral;
 
-    return AnimatedContainer(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // 状态栏透明 + 图标亮暗跟随当前海报：暗海报用白字，亮海报用深字。
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness:
+            palette.primary.computeLuminance() > 0.55
+                ? Brightness.dark
+                : Brightness.light,
+        statusBarBrightness:
+            palette.primary.computeLuminance() > 0.55
+                ? Brightness.light
+                : Brightness.dark,
+      ),
+      child: AnimatedContainer(
       duration: const Duration(milliseconds: 600),
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          stops: const <double>[0, 0.42, 1],
+          stops: const <double>[0, 0.5, 1],
           colors: <Color>[
-            palette.primary,
-            Color.alphaBlend(
-              palette.primary.withValues(alpha: 0.32),
-              colorScheme.surface,
-            ),
+            _heroBottom,
+            _heroBottom,
             colorScheme.surface,
           ],
         ),
@@ -95,40 +112,13 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
         },
         child: CustomScrollView(
           slivers: <Widget>[
-            SliverToBoxAdapter(
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                  child: Row(
-                    children: <Widget>[
-                      Text(
-                        '发现',
-                        style: AppTextStyle.display.of(context, emphasized: true),
-                      ),
-                      const Spacer(),
-                      if (key.isLoading)
-                        const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      else
-                        _SourceTag(
-                          text: configured ? 'TMDB' : 'TMDB 未配置',
-                          onTap: () => _openSettings(context),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
             ...configured
                 ? _sections(context, ref)
                 : <Widget>[_unconfigured(context)],
             const SliverToBoxAdapter(child: SizedBox(height: 40)),
           ],
         ),
+      ),
       ),
     );
   }
@@ -150,6 +140,7 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
     return <Widget>[
       SliverToBoxAdapter(
         child: _HeroSection(
+          bottomColor: _heroBottom,
           onPalette: (HeroPalette? palette) {
             if (palette != null && palette != _palette) {
               setState(() => _palette = palette);
@@ -236,9 +227,12 @@ class _SourceTag extends StatelessWidget {
 
 /// 沉浸式 Hero 区：真实趋势内容轮播 + 官方 Logo + 取色回调。
 class _HeroSection extends ConsumerWidget {
-  const _HeroSection({this.onPalette});
+  const _HeroSection({this.onPalette, required this.bottomColor});
 
   final ValueChanged<HeroPalette?>? onPalette;
+
+  /// Hero 底部渐变落点，与页面底色同一个值。
+  final Color bottomColor;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -259,6 +253,7 @@ class _HeroSection extends ConsumerWidget {
         }
         return ImmersiveHero(
           items: items,
+          bottomColor: bottomColor,
           onPalette: onPalette,
           onOpen: (TmdbHeroItem item) =>
               _openWork(context, ref, item.card),
