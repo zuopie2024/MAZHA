@@ -119,11 +119,8 @@ class MineView extends ConsumerWidget {
   }
 
   Future<void> _openAbout(BuildContext context) async {
-    Haptics.tap();
-    // P3-2：抽屉详情页已改造成独立的「关于」页。
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const AboutView()),
-    );
+    // P3-3 §6：恢复历史版本的抽屉交互（模糊 + DraggableScrollableSheet + 彩纸）。
+    await openAboutSheet(context);
   }
   /// 防止连点开出多个授权会话（ConsumerWidget 无 State，用类级标记）。
   static bool _authing = false;
