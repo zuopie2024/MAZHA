@@ -209,54 +209,21 @@ class ThemeCenterView extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                ReorderableListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  buildDefaultDragHandles: false,
-                  itemCount: settings.navOrder.length,
-                  onReorder: (oldIndex, newIndex) {
-                    final order = <String>[...settings.navOrder];
-                    if (newIndex > oldIndex) {
-                      newIndex -= 1;
+                _NavOrderEditor(
+                  order: settings.navOrder,
+                  hidden: settings.navHidden,
+                  onReorder: notifier.setNavOrder,
+                  onToggle: (String id, bool next) {
+                    final hidden = <String>{...settings.navHidden};
+                    if (next) {
+                      hidden.remove(id);
+                    } else {
+                      if (hidden.length + 1 >= kNavItemIds.length) {
+                        return;
+                      }
+                      hidden.add(id);
                     }
-                    order.insert(newIndex, order.removeAt(oldIndex));
-                    notifier.setNavOrder(order);
-                  },
-                  itemBuilder: (context, i) {
-                    final id = settings.navOrder[i];
-                    final visible = !settings.navHidden.contains(id);
-                    return Padding(
-                      key: ValueKey<String>(id),
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Row(
-                        children: <Widget>[
-                          ReorderableDragStartListener(
-                            index: i,
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 6),
-                              child: Icon(Icons.drag_handle, size: 20),
-                            ),
-                          ),
-                          Expanded(child: Text(kNavItemLabels[id] ?? id)),
-                          Switch(
-                            value: visible,
-                            onChanged: (next) {
-                              final hidden = <String>{...settings.navHidden};
-                              if (next) {
-                                hidden.remove(id);
-                              } else {
-                                // 至少保留一项，避免把导航全部关掉。
-                                if (hidden.length + 1 >= kNavItemIds.length) {
-                                  return;
-                                }
-                                hidden.add(id);
-                              }
-                              notifier.setNavHidden(hidden.toList());
-                            },
-                          ),
-                        ],
-                      ),
-                    );
+                    notifier.setNavHidden(hidden.toList());
                   },
                 ),
                 Align(
@@ -675,3 +642,137 @@ const Map<String, String> kNavItemLabels = <String, String>{
   'search': '搜索',
   'mine': '我的',
 };
+
+/// 导航项排序编辑器。
+///
+/// 不用 ReorderableListView / Draggable：这台设备上 Flutter 的手势识别器
+/// 在设置页的嵌套滚动里拿不到长按与拖动（实测 onDragStarted 从不触发，
+/// 拖动只会滚动列表）。导航栏自己的长按最后也是用原始指针计时器解决的，
+/// 这里同样只监听原始指针：按下把手记下起点，按位移换算出目标行，抬手落位。
+class _NavOrderEditor extends StatefulWidget {
+  const _NavOrderEditor({
+    required this.order,
+    required this.hidden,
+    required this.onReorder,
+    required this.onToggle,
+  });
+
+  final List<String> order;
+  final List<String> hidden;
+  final ValueChanged<List<String>> onReorder;
+  final void Function(String id, bool visible) onToggle;
+
+  @override
+  State<_NavOrderEditor> createState() => _NavOrderEditorState();
+}
+
+class _NavOrderEditorState extends State<_NavOrderEditor> {
+  static const double _rowHeight = 58;
+
+  int? _from;
+  int? _to;
+
+  void _start(int index) => setState(() {
+        _from = index;
+        _to = index;
+      });
+
+  void _move(double dy) {
+    final int? from = _from;
+    if (from == null) {
+      return;
+    }
+    final int shifted =
+        (from + (dy / _rowHeight).round()).clamp(0, widget.order.length - 1);
+    if (shifted != _to) {
+      setState(() => _to = shifted);
+    }
+  }
+
+  void _drop() {
+    final int? from = _from;
+    final int? to = _to;
+    setState(() {
+      _from = null;
+      _to = null;
+    });
+    if (from == null || to == null || from == to) {
+      return;
+    }
+    final order = <String>[...widget.order];
+    order.insert(to, order.removeAt(from));
+    widget.onReorder(order);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (int i = 0; i < widget.order.length; i++)
+          Builder(
+            builder: (BuildContext context) {
+              final String id = widget.order[i];
+              final bool visible = !widget.hidden.contains(id);
+              final bool dragging = _from == i;
+              final bool target = _from != null && _to == i && _from != i;
+              return Container(
+                height: _rowHeight,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  color: target
+                      ? colorScheme.primary.withValues(alpha: 0.14)
+                      : Colors.transparent,
+                ),
+                child: Opacity(
+                  opacity: dragging ? 0.55 : 1,
+                  child: Listener(
+                    behavior: HitTestBehavior.translucent,
+                    onPointerDown: (PointerDownEvent event) {
+                      _start(i);
+                    },
+                    onPointerMove: (PointerMoveEvent event) {
+                      _moved[i] = (_moved[i] ?? 0) + event.delta.dy;
+                      _move(_moved[i] ?? 0);
+                    },
+                    onPointerUp: (_) {
+                      _moved[i] = 0;
+                      _drop();
+                    },
+                    onPointerCancel: (_) {
+                      _moved[i] = 0;
+                      setState(() {
+                        _from = null;
+                        _to = null;
+                      });
+                    },
+                    child: Row(
+                    children: <Widget>[
+                      Listener(
+                        behavior: HitTestBehavior.opaque,
+                        onPointerDown: (_) => _start(i),
+                        child: const Padding(
+                          padding:
+                              EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                          child: Icon(Icons.drag_handle, size: 22),
+                        ),
+                      ),
+                      Expanded(child: Text(kNavItemLabels[id] ?? id)),
+                      Switch(
+                        value: visible,
+                        onChanged: (bool next) => widget.onToggle(id, next),
+                      ),
+                    ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  final Map<int, double> _moved = <int, double>{};
+}

@@ -595,6 +595,7 @@ class NavigationDock extends StatelessWidget {
                   children: [
                     Flexible(
                       child: _HitSlop(
+                        inflate: Axis.vertical,
                         child: ConstrainedBox(
                           // 横向 dock 需要**有限且足够宽**的约束：5 个目标时
                           // _maxExtent 是 infinity，Flexible 松散布局会把整条
@@ -641,21 +642,33 @@ class NavigationDock extends StatelessWidget {
 }
 
 /// Lets a touch that misses the dock by at most [_hitSlop] still reach it.
+///
+/// [inflate] 限制放宽的方向：横向导航条里的相邻项首尾相接，左右各放宽 8 像素
+/// 会让两项的命中区重叠，点文字边缘会落到邻居身上（看起来像文字闪/选错项）。
 class _HitSlop extends SingleChildRenderObjectWidget {
-  const _HitSlop({super.child});
+  const _HitSlop({super.child, this.inflate});
+
+  final Axis? inflate;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderHitSlop();
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderHitSlop(inflate: inflate);
 }
 
 class _RenderHitSlop extends RenderProxyBox {
+  _RenderHitSlop({this.inflate});
+
+  final Axis? inflate;
+
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
     if (size.contains(position)) {
       return super.hitTest(result, position: position);
     }
-    if (size.isEmpty ||
-        !(Offset.zero & size).inflate(_hitSlop).contains(position)) {
+    final double dx = inflate == Axis.vertical ? 0 : _hitSlop;
+    final double dy = inflate == Axis.horizontal ? 0 : _hitSlop;
+    final Rect reach = Rect.fromLTRB(-dx, -dy, size.width + dx, size.height + dy);
+    if (size.isEmpty || !reach.contains(position)) {
       return false;
     }
     if (!hitTestChildren(result, position: _onSpine(position))) {
@@ -1102,9 +1115,20 @@ class _RenderPressTransform extends RenderProxyBox {
     final swell =
         1 +
         _lift * ElasticPress.growthOf(panel.longestSide, maxGrowth: maxGrowth);
-    final scaleX = swell * (1 + _pull.dx.abs() / panel.width * _pullStretch);
-    final scaleY = swell * (1 + _pull.dy.abs() / panel.height * _pullStretch);
+    // 折叠/窗口尺寸变化的过渡帧里面板可能只有 0 宽/0 高，直接除会得到
+    // inf 或 NaN，pushTransform 拿到非法矩阵后整层不绘制（文字瞬间消失）。
+    final stretchX = panel.width > 0
+        ? _pull.dx.abs() / panel.width * _pullStretch
+        : 0.0;
+    final stretchY = panel.height > 0
+        ? _pull.dy.abs() / panel.height * _pullStretch
+        : 0.0;
+    final scaleX = swell * (1 + stretchX);
+    final scaleY = swell * (1 + stretchY);
     final center = panel.center;
+    if (!scaleX.isFinite || !scaleY.isFinite || !center.isFinite) {
+      return Matrix4.identity();
+    }
     return Matrix4.diagonal3Values(scaleX, scaleY, 1)..setTranslationRaw(
       center.dx * (1 - scaleX) + _pull.dx,
       center.dy * (1 - scaleY) + _pull.dy,
