@@ -242,8 +242,15 @@ class _AppShellState extends ConsumerState<AppShell> {
     );
   }
 
-  /// The shipped dock, only turned when the window is the unfolded display.
+  /// The shipped dock; R3-B geometry, gated by the two independent switches.
   Widget _dock(int index, {required bool inner}) {
+    final AppearanceSettings appearance = ref.watch(appearanceProvider);
+    final bool allowed = inner
+        ? appearance.floatNavVertical
+        : appearance.floatNavHorizontal;
+    if (!allowed) {
+      return const SizedBox.shrink();
+    }
     return GestureDetector(
       behavior: HitTestBehavior.deferToChild,
       onLongPress: () {

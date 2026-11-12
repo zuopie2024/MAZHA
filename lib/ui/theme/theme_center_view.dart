@@ -166,6 +166,32 @@ class ThemeCenterView extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
 
+          // ── 悬浮导航栏（折叠屏两套独立开关）────────────────────────
+          _Section(
+            title: '悬浮导航栏',
+            glyph: AppGlyphs.dashboard,
+            subtitle: '外屏用横向、内屏用纵向，互不影响',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                _NavSwitch(
+                  label: '悬浮横向导航栏',
+                  caption: '折叠 / 外屏形态',
+                  value: settings.floatNavHorizontal,
+                  onChanged: notifier.setFloatNavHorizontal,
+                ),
+                const SizedBox(height: 8),
+                _NavSwitch(
+                  label: '悬浮纵向导航栏',
+                  caption: '展开 / 内屏形态',
+                  value: settings.floatNavVertical,
+                  onChanged: notifier.setFloatNavVertical,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
           // ── 字体 ───────────────────────────────────────────────────
           _Section(
             title: '字体',
@@ -502,6 +528,56 @@ class _Section extends StatelessWidget {
             ],
             const SizedBox(height: 12),
             child,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 单项开关行：标题 + 说明 + 右侧 Switch，点击整行切换。
+class _NavSwitch extends StatelessWidget {
+  const _NavSwitch({
+    required this.label,
+    required this.caption,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final String caption;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme cs = context.colorScheme;
+    return InkWell(
+      borderRadius: AppRadius.all(14),
+      onTap: () => onChanged(!value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    label,
+                    style: AppTextStyle.body.of(context, emphasized: true),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    caption,
+                    style: AppTextStyle.caption1.of(context).copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+            Switch(value: value, onChanged: onChanged),
           ],
         ),
       ),

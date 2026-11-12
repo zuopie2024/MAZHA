@@ -1577,9 +1577,12 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                       widget.destinations.length,
                     );
                     final room = layout.pitch - _labelInset * 2;
-                    final labelScale = widest <= room
+                    // 量化到 5%：字体缩放会反过来影响标签测量宽度，逐帧取整
+                    // 之前会在相邻两档之间来回跳，横向导航上表现为文字频闪。
+                    final double rawScale = widest <= room
                         ? 1.0
                         : math.max(room / widest, _minLabelSize / _labelSize);
+                    final labelScale = (rawScale * 20).floorToDouble() / 20;
                     final g = vertical ? widget.geometry : null;
                     // The lens spring runs along the axis; the rect it sweeps
                     // is the same pill, turned with the bar.

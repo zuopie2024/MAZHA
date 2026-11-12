@@ -25,6 +25,8 @@ class AppearanceSettings {
     this.fontFamily,
     this.sidebarBlur = false,
     this.localeCode = 'system',
+    this.floatNavHorizontal = true,
+    this.floatNavVertical = true,
   });
 
   final ThemeMode themeMode;
@@ -46,6 +48,12 @@ class AppearanceSettings {
 
   /// UI 语言：`system` 跟随系统，`zh` 中文，`en` English。
   final String localeCode;
+
+  /// 外屏 / 折叠态的悬浮横向导航栏。
+  final bool floatNavHorizontal;
+
+  /// 内屏 / 展开态的悬浮纵向导航栏。
+  final bool floatNavVertical;
 
   Locale? get locale => switch (localeCode) {
         'zh' => const Locale('zh', 'CN'),
@@ -72,6 +80,8 @@ class AppearanceSettings {
     Object? fontFamily = _unset,
     bool? sidebarBlur,
     String? localeCode,
+    bool? floatNavHorizontal,
+    bool? floatNavVertical,
   }) {
     return AppearanceSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -90,6 +100,8 @@ class AppearanceSettings {
           : fontFamily as String?,
       sidebarBlur: sidebarBlur ?? this.sidebarBlur,
       localeCode: localeCode ?? this.localeCode,
+      floatNavHorizontal: floatNavHorizontal ?? this.floatNavHorizontal,
+      floatNavVertical: floatNavVertical ?? this.floatNavVertical,
     );
   }
 
@@ -106,6 +118,8 @@ class AppearanceSettings {
     'fontFamily': fontFamily,
     'sidebarBlur': sidebarBlur,
     'locale': localeCode,
+    'floatNavHorizontal': floatNavHorizontal,
+    'floatNavVertical': floatNavVertical,
   };
 
   factory AppearanceSettings.fromJson(Map<String, Object?> json) {
@@ -148,6 +162,8 @@ class AppearanceSettings {
       textScale: (json['textScale'] as num?)?.toDouble() ?? 1.0,
       fontFamily: json['fontFamily'] as String?,
       sidebarBlur: json['sidebarBlur'] as bool? ?? false,
+      floatNavHorizontal: json['floatNavHorizontal'] as bool? ?? true,
+      floatNavVertical: json['floatNavVertical'] as bool? ?? true,
       localeCode: switch (json['locale']) {
         'zh' => 'zh',
         'en' => 'en',
@@ -254,6 +270,12 @@ class AppearanceNotifier extends Notifier<AppearanceSettings> {
   void setSidebarBlur(bool value) => _save(state.copyWith(sidebarBlur: value));
 
   void setLocaleCode(String value) => _save(state.copyWith(localeCode: value));
+
+  void setFloatNavHorizontal(bool value) =>
+      _save(state.copyWith(floatNavHorizontal: value));
+
+  void setFloatNavVertical(bool value) =>
+      _save(state.copyWith(floatNavVertical: value));
 
   void reset() => _save(const AppearanceSettings());
 }
