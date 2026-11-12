@@ -27,13 +27,33 @@
 
 真机：隐藏一项后 dock 立即少一项（PASS）；强制结束重启后仍保持（PASS）；拖动排序未在真机拖成功（PARTIAL）。
 
-## 4 横向导航文字闪烁
+## 4 横向导航文字闪烁（已修）
 
-本批未改动，仍是未解决项（NOT_TESTED）。已知线索：折叠态下 Lens 捕获区域与相邻项 HitSlop 可能重叠，文字测量使用 `_measureLabel` 的 TextPainter，需在折叠/展开切换时对齐缩放与命中矩形。下一步单独排查，不靠关闭 Lens 或隐藏文字掩盖。
+**根因**：dock 的按压形变 `_RenderPressTransform._transform` 用 `_pull.dx / panel.width`、`_pull.dy / panel.height` 算拉伸。折叠/窗口尺寸变化或首帧布局时 `panel` 宽高可能为 0，除出 `Infinity`/`NaN`，`Matrix4.diagonal3Values` 得到非法矩阵，engine 每帧打印
+`E flutter : [ERROR:flutter/flow/layers/transform_layer.cc(15)] TransformLayer is constructed with an invalid matrix.`
+该 `TransformLayer` 子树（导航项文字）整层不绘制 —— 表现为文字闪烁/消失/错位，且 Release 下不抛 Dart 异常，`flutter error` 计数为 0，只有 engine 日志能看到。
+
+**修复**（`lib/ui/navigation_dock.dart`）：
+- `_transform` 改 `final stretchX = panel.width > 0 ? _pull.dx.abs() / panel.width * _pullStretch : 0.0;`（Y 同理），返回前再兜一句 `if (!scaleX.isFinite || !scaleY.isFinite || !center.isFinite) return Matrix4.identity();`。
+- `_HitSlop` 增 `Axis? inflate`：横向条内相邻项首尾相接，左右各加 8px 会让命中区重叠、点文字边缘落到邻居。`_RenderHitSlop` 按轴只放宽垂直方向（`dx = inflate == Axis.vertical ? 0 : _hitSlop`），横向内层用 `_HitSlop(inflate: Axis.vertical, …)`。HitSlop 本身保留。
+
+真机压测（内屏 1856×2160，展开态）：
+- 横向 30 轮＝60 次交替相邻点击（含标签行、图标行、图标与文字交界）→ `invalid matrix=0`、`flutter error=0`，5 个标签全在、Lens 正常。
+- 纵向 20 轮＝40 次交替点击 → 同样 0/0，标签无缺失。
+- 长按「点播源」在修复后仍弹出站源选择。
+- 折叠态与内外屏切换无法在本机构造 → **NOT_TESTED**。
+
+## 3 拖动排序（已修，原因与手势竞技场有关）
+
+`ReorderableListView`、`Draggable` + `DragTarget`、`LongPressDraggable` 三种官方做法在真机都拖不动，加 `onDragStarted` 埋点后日志为空：**手势根本没开始**。同一台设备上 dock 的逐项 `GestureDetector(onLongPress:)` 也收不到事件，说明设置页的嵌套滚动里 Flutter 的手势识别器拿不到指针序列。
+
+改为绕开手势竞技场、只听原始指针（与 dock 长按同一思路）：`_NavOrderEditor` 每行包 `Listener`，`onPointerDown` 记起点，`onPointerMove` 用累计 `dy / 58` 反推目标行并高亮，`onPointerUp` 落位并 `onReorder`。真机日志 `down 4` → `drop from=4 to=1`，dock 顺序立即变化、强制结束重启后保持、隐藏项仍不显示；「恢复默认」回到 点播源/发现/记录/搜索/我的 并恢复隐藏项。
+
+**教训**：多次「拖了没反应」其实是坐标算错——300px 宽截图要先 ×6.19 再当原生坐标，且滚动后必须重新截图取值。
 
 ## 校验
 
-- `flutter analyze lib --no-pub`：197 issues / **0 error**。
-- 测试：本批未改被测试覆盖的行为，沿用既有 28 passed。
-- 真机 APK：见交付记录（大小 / SHA256 / 装机时间）。
-- 证据：`docs/evidence/source_p6_nav/`（`p6_longpress_sources.png`、`p6_longpress_discover.png`、`p6_nav_custom.png`、`p6_nav_hidden.png`、`p6_nav_persist.png`）。
+- `flutter analyze lib --no-pub`：196 issues / **0 error**。
+- 测试：`flutter test test\history_card_test.dart test\aggregate_search_coverage_test.dart --no-pub` → **10 passed**（本批未改这两处行为，仅回归）。
+- 真机 APK：`17,297,823 B` / `52CEE82F4B4CD2F6BA9184697685A61E5B206FC0DEF3CD171FE1316B2F1442F4`，装机 `2026-11-12 19:59:07`。
+- 证据：`docs/evidence/source_p6_nav/`（`p6_longpress_sources.png`、`p6_longpress_discover.png`、`p6_nav_custom.png`、`p6_nav_hidden.png`、`p6_nav_persist.png`、`p6_reorder_after.png`、`p6_reorder_dock.png`、`p6_reorder_persist.png`、`p6_nav_restore_default.png`、`p6_after_fix_longpress.png`）。
