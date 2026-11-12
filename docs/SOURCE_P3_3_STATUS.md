@@ -43,7 +43,7 @@
 | 二、观看记录唯一化、进度背景、左滑删除 | NOT_IMPLEMENTED |
 | 四、详情页「线路与选集」整合 | **PARTIAL**：已重排（894e452，「线路」标签、「选集 · 共 N 集」+ 展开按钮同行、集号用序号、超长标题省略）；真机仅验证分区骨架与错误降级（爱奇艺源 PlatformException 服务异常、阿里云盘需 Token），完整线路/选集视图待换可用源复验 |
 | 五、全局返回/关闭液态按钮三档统一 | NOT_IMPLEMENTED |
-| 六、关于页恢复抽屉 + 彩纸 | NOT_IMPLEMENTED |
+| 六、关于页恢复抽屉 + 彩纸 | **PASS**（p33_about_drawer.png：模糊背景 + 圆角抽屉 + 简介/支持；彩纸为 1.2 s 单次动画，静态图不可见） |
 | 七、外观改名、自定义颜色（网格/光谱/HSL）、实时预览 | NOT_IMPLEMENTED |
 | 八、全局分段选择器胶囊化与位移动画 | NOT_IMPLEMENTED |
 | 九、全局开关与页面切换动画 | NOT_IMPLEMENTED |
