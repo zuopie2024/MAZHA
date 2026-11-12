@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:m3_catvod/l10n/app_language.dart';
 import 'package:m3_catvod/theme/theme_style.dart';
 import 'package:shared_preferences/shared_preferences.dart';

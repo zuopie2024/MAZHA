@@ -35,6 +35,12 @@ import 'package:m3_catvod/ui/player/player_fold_memory.dart';
 import 'package:m3_catvod/ui/player/player_theme.dart';
 import 'package:m3_catvod/ui/player/player_watch_status.dart';
 import 'package:m3_catvod/ui/player/player_window.dart';
+import 'package:m3_catvod/ui/player/widgets/player_media_info.dart';
+import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
+import 'package:m3_catvod/catvod/aggregate_models.dart';
+import 'package:m3_catvod/metadata/tmdb_card.dart';
+import 'package:m3_catvod/metadata/tmdb_match.dart';
+import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/liquid_glass.dart';
 import 'package:m3_catvod/ui/loading.dart';
 import 'package:m3_catvod/ui/shape.dart';
@@ -299,6 +305,93 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   }
 
   @override
+  /// 预览式选集后面的「查看全部集数」：底部面板列出当前线路全部集，
+  /// 选中即真实切集（复用 _switchTo，不新建播放器实例）。
+  void _openEpisodeSheet(String flag) {
+    final List<EpisodeGroup> groups =
+        widget.vod?.episodeGroups ?? const <EpisodeGroup>[];
+    EpisodeGroup? group;
+    for (final EpisodeGroup candidate in groups) {
+      if (candidate.flag == flag) group = candidate;
+    }
+    group ??= groups.isEmpty ? null : groups.first;
+    if (group == null || group.episodes.isEmpty) return;
+    Haptics.tap();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (BuildContext sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(sheetContext).height * 0.6,
+          child: GridView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 96,
+              mainAxisExtent: 44,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+            ),
+            itemCount: group!.episodes.length,
+            itemBuilder: (BuildContext context, int index) {
+              final Episode episode = group!.episodes[index];
+              final bool selected = episode.url == _episodeId;
+              return GestureDetector(
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _switchTo(group!.flag, episode);
+                },
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Center(
+                    child: Text(
+                      episode.name.trim().isEmpty
+                          ? '${index + 1}'
+                          : episode.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: selected
+                            ? Theme.of(context).colorScheme.onPrimary
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 猜你喜欢：仍然进入同一套 UnifiedDetailView。
+  Future<void> _openRecommendation(TmdbCard card) async {
+    final String keyword = card.title.trim();
+    if (keyword.isEmpty) return;
+    Haptics.tap();
+    final NavigatorState navigator = Navigator.of(context);
+    List<AggregateHit> hits;
+    try {
+      hits = await ref.read(aggregateSearchProvider(keyword).future);
+    } catch (_) {
+      hits = const <AggregateHit>[];
+    }
+    if (!mounted) return;
+    navigator.push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            UnifiedDetailView(title: card.title, year: card.year, hits: hits),
+      ),
+    );
+  }
   Widget build(BuildContext context) {
     final query = _query;
     final settings = ref.watch(playbackSettingsProvider);
@@ -396,6 +489,26 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                 autoPlay: settings.autoPlay,
                 initialPosition: initialPosition,
                 vod: widget.vod,
+                mediaInfo: PlayerMediaInfo(
+                  vod: widget.vod,
+                  tmdb: ref
+                      .watch(
+                        tmdbInfoProvider(
+                          TmdbQuery(
+                            title: widget.vodName,
+                            year: widget.vod?.vodYear ?? '',
+                          ),
+                        ),
+                      )
+                      .value,
+                  groups: widget.vod?.episodeGroups ?? const <EpisodeGroup>[],
+                  flag: saveFlag,
+                  currentEpisodeId: saveEpisodeId,
+                  onSelectEpisode: (Episode episode) =>
+                      _switchTo(saveFlag, episode),
+                  onOpenAllEpisodes: () => _openEpisodeSheet(saveFlag),
+                  onOpenRecommendation: _openRecommendation,
+                ),
                 route: widget.route?.copyWith(
                   flag: saveFlag,
                   episodeUrl: saveEpisodeId,

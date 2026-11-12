@@ -22,6 +22,7 @@ class PlayerStage extends ConsumerStatefulWidget {
     required this.autoPlay,
     required this.initialPosition,
     required this.vod,
+    this.mediaInfo,
     required this.onPositionChanged,
     required this.onSwitchEpisode,
     required this.onBack,
@@ -53,6 +54,9 @@ class PlayerStage extends ConsumerStatefulWidget {
   final bool autoPlay;
   final int initialPosition;
   final Vod? vod;
+
+  /// 竖屏播放页视频下方的影视信息区（TMDB 与站源真实字段）。
+  final Widget? mediaInfo;
 
   /// 这次播放的路由身份（站点/轨道/指纹/线路），由页面对齐后传入，舞台只读。
   final RouteContext? route;
@@ -1206,6 +1210,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         title: widget.vodName,
         subtitle: _layoutSubtitle,
         synopsis: _synopsis,
+        mediaInfo: widget.mediaInfo,
         groups: _groups,
         flag: widget.flag,
         currentEpisodeId: widget.episodeId,

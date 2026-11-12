@@ -44,6 +44,7 @@ class PlayerPortraitLayout extends StatelessWidget {
     required this.onSelectEpisode,
     required this.onFlagSelected,
     required this.onOpenLibrary,
+    this.mediaInfo,
     required this.onOpenMore,
     required this.orientationPolicy,
     required this.folded,
@@ -104,6 +105,9 @@ class PlayerPortraitLayout extends StatelessWidget {
 
   /// 唯一的「选集 · 线路」入口（UI-2C-6-R1 §3）。
   final VoidCallback onOpenLibrary;
+
+  /// 视频下方的影视信息区（简介/预览选集/演员/平台/详细信息/猜你喜欢）。
+  final Widget? mediaInfo;
 
   /// 唯一的「更多」入口（顶栏右上角，UI-2C-6-R1 §4）。
   final VoidCallback onOpenMore;
@@ -321,6 +325,10 @@ class PlayerPortraitLayout extends StatelessWidget {
                   episodeCount: _episodeCount,
                   onOpenLibrary: onOpenLibrary,
                 ),
+                if (mediaInfo != null) ...<Widget>[
+                  const SizedBox(height: 20),
+                  mediaInfo!,
+                ],
               ],
             ),
           ),
