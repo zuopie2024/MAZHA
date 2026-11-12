@@ -1,5 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'tmdb_default_credentials.dart';
+
 /// SOURCE-P3-2 / P3-3-FIX：TMDB 接入配置（本机保存，不写日志）。
 ///
 /// 两种凭据分开存，互不覆盖：
@@ -12,17 +14,24 @@ class TmdbCredentials {
     this.apiKey = '',
     this.readToken = '',
     this.baseUrl = TmdbSettings.kDefaultBaseUrl,
+    this.usingDefault = false,
   });
 
   final String apiKey;
   final String readToken;
   final String baseUrl;
 
+  /// true 表示当前用的是内置默认凭据（用户未自定义）。
+  final bool usingDefault;
+
   bool get isEmpty => apiKey.isEmpty && readToken.isEmpty;
   bool get isNotEmpty => !isEmpty;
 
   /// 掩码展示：只留前 4 位。
   String get masked {
+    if (usingDefault) {
+      return '内置凭据（可在下方填自己的 Key/Token 覆盖）';
+    }
     if (readToken.isNotEmpty) {
       return 'Token ${_mask(readToken)}';
     }
@@ -48,7 +57,14 @@ class TmdbSettings {
   static const String kBaseUrlPref = 'tmdb_base_url_v1';
 
   /// 默认 TMDB 官方地址；在无法直连的网络里可换成可访问的镜像/代理。
-  static const String kDefaultBaseUrl = 'https://api.themoviedb.org/3';
+  static const String kOfficialBaseUrl = 'https://api.themoviedb.org/3';
+
+  /// 构建期覆盖（--dart-define=TMDB_BASE_URL=...），用于镜像/内网验收；空则用官方地址。
+  static const String _baseUrlOverride = String.fromEnvironment('TMDB_BASE_URL');
+
+  static const String kDefaultBaseUrl = _baseUrlOverride == ''
+      ? kOfficialBaseUrl
+      : _baseUrlOverride;
 
   /// 旧版单键，仅用于迁移。
   static const String kLegacyPref = 'tmdb_api_key_v1';
@@ -107,11 +123,17 @@ class TmdbSettings {
       if (token.isEmpty) token = apiKey;
       apiKey = '';
     }
+    bool usingDefault = false;
+    if (apiKey.isEmpty && token.isEmpty) {
+      token = kDefaultTmdbReadToken;
+      usingDefault = true;
+    }
     final String baseUrl = normalizeBaseUrl(p.getString(kBaseUrlPref) ?? '');
     return TmdbCredentials(
       apiKey: apiKey,
       readToken: token,
       baseUrl: baseUrl,
+      usingDefault: usingDefault,
     );
   }
 
