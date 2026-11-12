@@ -4,6 +4,7 @@ import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/theme/theme_style.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
+import 'package:m3_catvod/ui/theme/color_editor_dialog.dart';
 import 'package:m3_catvod/ui/theme/theme_preview.dart';
 import 'package:m3_catvod/ui/settings/diag_section.dart';
 import 'package:m3_catvod/ui/settings/tmdb_section.dart';
@@ -45,7 +46,7 @@ class ThemeCenterView extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      '工具 · 主题',
+                      '工具 · 外观',
                       style: AppTextStyle.pageTitle.of(
                         context,
                         emphasized: true,
@@ -69,7 +70,7 @@ class ThemeCenterView extends ConsumerWidget {
 
           // ── 主题模式 ───────────────────────────────────────────────
           _Section(
-            title: '主题模式',
+            title: '外观模式',
             glyph: AppGlyphs.sun,
             child: SegmentedButton<ThemeMode>(
               segments: const [
@@ -239,33 +240,12 @@ class _ColorSection extends ConsumerWidget {
     WidgetRef ref, {
     int? oldColor,
   }) async {
-    final controller = TextEditingController(
-      text: oldColor == null ? '' : hexOfColor(colorOfInt(oldColor)),
-    );
     final result = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(oldColor == null ? '添加颜色' : '修改颜色'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: '#RRGGBB 或 #AARRGGBB',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('确定'),
-          ),
-        ],
+      builder: (context) => ColorEditorDialog(
+        initialHex: oldColor == null ? null : hexOfColor(colorOfInt(oldColor)),
       ),
     );
-    controller.dispose();
     final parsed = result == null ? null : parseHexColor(result);
     if (parsed == null) {
       return;

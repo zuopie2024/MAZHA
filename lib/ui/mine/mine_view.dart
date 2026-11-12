@@ -85,7 +85,7 @@ class MineView extends ConsumerWidget {
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.sun,
-          label: '主题',
+          label: '外观',
           trailing: '外观与配色',
           onTap: () {
             Haptics.tap();
