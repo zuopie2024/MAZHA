@@ -40,9 +40,16 @@ const double _collapsedWidth = 0.62;
 const double _edgeGutterMax = 4;
 const double _innerGutterMax = 15;
 
+/// The turned bar carries a larger icon and wider gutters than the flat one:
+/// a vertical dock is read at a glance from the side of a foldable's inner
+/// screen, so it is deliberately bigger rather than a shrunken copy.
+const double _verticalIconSize = 34;
+const double _verticalEdgeGutterMax = 6;
+const double _verticalInnerGutterMax = 18;
+
 /// Width of the turned bar at full size; the dock reserves exactly this.
 const double _verticalFullThickness =
-    _iconSize + 2 * (_edgeGutterMax + _innerGutterMax);
+    _verticalIconSize + 2 * (_verticalEdgeGutterMax + _verticalInnerGutterMax);
 const Duration _collapseDuration = Duration(milliseconds: 260);
 const double _minLabelSize = 9;
 const double _pressGrowth = 1 / 8;
@@ -90,26 +97,26 @@ class VerticalDockGeometry {
     final t = collapse.clamp(_collapsedWidth, 1.0);
     final ramp = (_lerp01(_collapsedWidth, 1.0, t)).clamp(0.0, 1.0);
     final labelFade = ((t - 0.78) / 0.22).clamp(0.0, 1.0);
-    final iconSize = _lerp(20, _iconSize, ramp);
+    final iconSize = _lerp(21, _verticalIconSize, ramp);
     final labelExtent = _labelLeading * labelFade;
     final labelGap = (_labelGap + 2) * labelFade;
     // Space between the bar's edge and the lens, then between the lens and the
     // icon it holds. The pill wraps the icon like the shipped bar's does: the
     // outer gutter stays close to the original bar padding while the inner one
     // opens up, so the lens is a large blob rather than a small inner tile.
-    final edgeGutter = _lerp(3, _edgeGutterMax, ramp);
-    final innerGutter = _lerp(6, _innerGutterMax, ramp);
+    final edgeGutter = _lerp(4, _verticalEdgeGutterMax, ramp);
+    final innerGutter = _lerp(7, _verticalInnerGutterMax, ramp);
     final thickness = iconSize + 2 * (edgeGutter + innerGutter);
     final lensThickness = thickness - 2 * edgeGutter;
-    final itemPadY = _lerp(6, 12, ramp);
+    final itemPadY = _lerp(8, 15, ramp);
     final itemExtent = iconSize + labelExtent + labelGap + 2 * itemPadY;
-    final itemSpacing = _lerp(6, 12, ramp);
-    final lensPadY = _lerp(2, 6, ramp);
+    final itemSpacing = _lerp(8, 15, ramp);
+    final lensPadY = _lerp(2, 7, ramp);
     return VerticalDockGeometry(
       collapse: t,
       count: count,
       thickness: thickness,
-      padding: _lerp(8, 14, ramp),
+      padding: _lerp(10, 17, ramp),
       itemExtent: itemExtent,
       itemSpacing: itemSpacing,
       iconSize: iconSize,
@@ -184,11 +191,17 @@ Rect verticalLensRect({
       ? stretch.clamp(-_lensElasticity, _lensElasticity)
       : 0.0;
   final drift = jelly.isFinite ? (jelly * 2).clamp(-2.0, 2.0) : 0.0;
+  final crossFloor = math.min(24.0, math.max(2.0, geometry.thickness - 2));
   final cross = ((geometry.lensThickness + growth) *
           (1 - elastic * _jellyAspect))
-      .clamp(24.0, math.max(24.0, geometry.thickness))
+      .clamp(crossFloor, math.max(crossFloor, geometry.thickness - 2))
       .toDouble();
-  final height = (geometry.lensExtent + growth) * (1 + elastic);
+  // A collapsed dock is thin: the pill must never spill past the bar it lives
+  // in, which is what made the first icon look magnified when the bar narrowed.
+  final rawHeight = (geometry.lensExtent + growth) * (1 + elastic);
+  final height = math
+      .max(geometry.iconSize, math.min(rawHeight, geometry.barLength))
+      .toDouble();
   final top = (geometry.lensStartAt(position) + drift)
       .clamp(0.0, math.max(0.0, geometry.barLength - height))
       .toDouble();
@@ -2088,12 +2101,14 @@ class _FloatingBarItemState extends State<_FloatingBarItem> {
             child: SizedBox(
             height: widget.labelHeight,
             child: Center(
-              child: Text(
-                widget.destination.label,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: widget.labelStyle?.copyWith(color: color),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  widget.destination.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: widget.labelStyle?.copyWith(color: color),
+                ),
               ),
             ),
           ),
