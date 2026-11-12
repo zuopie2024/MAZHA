@@ -64,6 +64,10 @@ class ThemeLivePreview extends ConsumerWidget {
                 : left,
           ),
         ),
+        const SizedBox(height: 10),
+        _RealChrome(
+          colorScheme: settings.themeMode == ThemeMode.dark ? dark : light,
+        ),
         const SizedBox(height: 8),
         Text(
           settings.themeMode == ThemeMode.system
@@ -277,6 +281,121 @@ class _MiniScreen extends StatelessWidget {
       decoration: ShapeDecoration(
         color: color.withValues(alpha: 0.5),
         shape: AppShape.full,
+      ),
+    );
+  }
+}
+
+/// 真实组件预览条：卡片表面、文字层级、胶囊按钮、分段选择器、导航胶囊
+/// 全部使用真实控件 + 传入的 ColorScheme 渲染，改色时随 `ThemeLivePreview` 一起重建。
+class _RealChrome extends StatelessWidget {
+  const _RealChrome({required this.colorScheme});
+
+  final ColorScheme colorScheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: ThemeData(colorScheme: colorScheme, useMaterial3: true),
+      child: Builder(
+        builder: (BuildContext context) {
+          final ColorScheme scheme = Theme.of(context).colorScheme;
+          return Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Text(
+                      '真实组件预览',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: scheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '胶囊',
+                        style: TextStyle(fontSize: 10, color: scheme.onSecondaryContainer),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '次要文字 · onSurfaceVariant',
+                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: <Widget>[
+                    FilledButton(
+                      onPressed: () {},
+                      style: FilledButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      child: const Text('主按钮', style: TextStyle(fontSize: 12)),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: () {},
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                      ),
+                      child: const Text('次按钮', style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      for (int i = 0; i < 3; i++)
+                        Expanded(
+                          child: Container(
+                            height: 26,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: i == 0 ? scheme.primary : const Color(0x00000000),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Text(
+                              <String>['全部', '电影', '剧集'][i],
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w500,
+                                color: i == 0 ? scheme.onPrimary : scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
