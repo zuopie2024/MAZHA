@@ -68,6 +68,7 @@ class ImmersiveHero extends StatefulWidget {
 }
 
 class _ImmersiveHeroState extends State<ImmersiveHero> {
+
   final HeroPaletteStore _palettes = HeroPaletteStore();
 
   int _index = 0;
@@ -75,6 +76,12 @@ class _ImmersiveHeroState extends State<ImmersiveHero> {
   Timer? _auto;
   late final HeroIdleGate _gate;
   Widget? _trailer;
+
+  /// 顶部压暗强度：亮海报 0.42，暗海报 0.26。
+  double get _topScrim {
+    final double lum = (_palette ?? HeroPalette.neutral).primary.computeLuminance();
+    return lum > 0.55 ? 0.42 : 0.26;
+  }
 
   TmdbHeroItem get _current => widget.items[_index.clamp(0, widget.items.length - 1)];
 
@@ -218,16 +225,26 @@ class _ImmersiveHeroState extends State<ImmersiveHero> {
           fit: StackFit.expand,
           children: <Widget>[
             // 1 背景：真实 backdrop，切换时淡入淡出，加载失败保留底色。
-            AnimatedSwitcher(
+            Positioned.fill(
+              child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 420),
               switchInCurve: Curves.easeOut,
               switchOutCurve: Curves.easeIn,
+              layoutBuilder: (Widget? current, List<Widget> previous) =>
+                  Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  for (final Widget child in previous) child,
+                  if (current != null) current,
+                ],
+              ),
               child: _Backdrop(
                 key: ValueKey<String>('bg-${item.card.id}'),
                 url: (item.info?.backdropUrl.isNotEmpty ?? false)
                     ? item.info!.backdropUrl
                     : item.card.backdropUrl,
                 fallback: _palette?.primary ?? HeroPalette.neutral.primary,
+              ),
               ),
             ),
             // 2 顶部压暗，保证状态栏/标题区可读。
@@ -236,10 +253,17 @@ class _ImmersiveHeroState extends State<ImmersiveHero> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  stops: const <double>[0, 0.18, 0.55],
+                  // 顶部只放一层很短的黑色压暗（不是页面底色），
+                  // 保证海报从物理 Y=0 就可见，同时状态栏文字仍可读。
+                  stops: const <double>[0, 0.09, 0.22],
                   colors: <Color>[
-                    pageColor,
-                    pageColor.withValues(alpha: 0.45),
+                    // 亮海报多压一点暗、暗海报只压一点点，保证状态栏白字始终可读。
+                    Color(0x00000000).withValues(
+                      alpha: _topScrim,
+                    ),
+                    Color(0x00000000).withValues(
+                      alpha: _topScrim * 0.3,
+                    ),
                     const Color(0x00000000),
                   ],
                 ),

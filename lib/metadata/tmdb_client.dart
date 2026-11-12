@@ -13,6 +13,7 @@ import 'package:m3_catvod/metadata/tmdb_diag.dart';
 import 'tmdb_config.dart';
 import 'tmdb_match.dart';
 import 'tmdb_settings.dart';
+import 'tmdb_module.dart';
 import 'tmdb_models.dart';
 
 class TmdbClient {
@@ -564,6 +565,7 @@ class TmdbClient {
       writers: writers,
       cast: people,
       companies: namesOf('production_companies'),
+      companyRefs: TmdbRef.listOf(raw['production_companies']),
       networks: namesOf('networks'),
       providers: providers,
       stills: stills.take(12).toList(growable: false),
@@ -574,6 +576,229 @@ class TmdbClient {
     );
   }
   // ── 发现页（SOURCE-P3-3）：趋势列表与单条详情 ───────────────────────
+
+  /// 发现页模块：按 `TmdbModule` 里的真实 path/query 取列表。
+  ///
+  /// 复用 trendingFeed 同一套失败分类与内置凭据兜底；豆瓣类模块直接返回阻断说明。
+  /// 发现页「按平台 / 按公司」的作品集合：真实 /discover 接口，分页由调用方给 page。
+  Future<TmdbFeed<TmdbCard>> discover({
+    required String kind,
+    required Map<String, Object?> query,
+  }) async {
+    if (!configured) {
+      return const TmdbFeed<TmdbCard>(
+        items: <TmdbCard>[],
+        failure: TmdbFailureKind.notConfigured,
+        message: '未配置 TMDB 凭据',
+      );
+    }
+    final String type = kind == 'tv' ? 'tv' : 'movie';
+    final Map<String, Object?> params = <String, Object?>{
+      'language': language,
+      'sort_by': 'popularity.desc',
+      'page': 1,
+      ...query,
+    };
+    try {
+      final Response<dynamic> response = await _dio
+          .get<dynamic>('/discover/$type',
+              queryParameters: params, options: _options)
+          .timeout(timeout);
+      final int status = response.statusCode ?? 0;
+      final TmdbFailureKind result = _classifyStatus(status);
+      if (result != TmdbFailureKind.ok) {
+        return TmdbFeed<TmdbCard>(
+          items: const <TmdbCard>[],
+          failure: result,
+          message: 'TMDB 返回 $status，请稍后重试',
+        );
+      }
+      final Object? raw = response.data;
+      final List<Object?> rows =
+          raw is Map && raw['results'] is List ? raw['results'] as List : const [];
+      final List<TmdbCard> items = <TmdbCard>[];
+      for (final Object? row in rows) {
+        if (row is! Map) {
+          continue;
+        }
+        final TmdbCard card =
+            TmdbCard.fromJson(row.cast<String, Object?>(), type);
+        if (card.title.trim().isNotEmpty) {
+          items.add(card);
+        }
+      }
+      return TmdbFeed<TmdbCard>(
+        items: items,
+        failure: items.isEmpty ? TmdbFailureKind.match : TmdbFailureKind.ok,
+        message: items.isEmpty ? '没有更多内容了' : '',
+      );
+    } on DioException catch (error) {
+      final bool timedOut = error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout;
+      return TmdbFeed<TmdbCard>(
+        items: const <TmdbCard>[],
+        failure: error.response != null
+            ? _classifyStatus(error.response!.statusCode ?? 0)
+            : TmdbFailureKind.network,
+        message: timedOut ? '连接 TMDB 超时，请稍后重试' : '网络不可达，请稍后重试',
+      );
+    }
+  }
+
+  /// 当前地区的播出平台（Watch Providers），带官方 Logo 路径。
+  Future<TmdbProviderCatalog> watchProviders() async {
+    if (!configured) {
+      return const TmdbProviderCatalog(region: '', items: <TmdbRef>[]);
+    }
+    for (final String want in <String>[region, 'US']) {
+      final TmdbProviderCatalog catalog = await _providersOf(want);
+      if (catalog.items.isNotEmpty) {
+        return catalog;
+      }
+    }
+    return TmdbProviderCatalog(region: region, items: const <TmdbRef>[]);
+  }
+
+  Future<TmdbProviderCatalog> _providersOf(String want) async {
+    try {
+      final Response<dynamic> response = await _dio
+          .get<dynamic>(
+            '/watch/providers/movie',
+            queryParameters: <String, Object?>{'watch_region': want},
+            options: _options,
+          )
+          .timeout(timeout);
+      if ((response.statusCode ?? 0) != 200) {
+        return TmdbProviderCatalog(region: want, items: const <TmdbRef>[]);
+      }
+      final Object? raw = response.data;
+      final List<Object?> rows =
+          raw is Map && raw['results'] is List ? raw['results'] as List : const [];
+      final List<TmdbRef> out = <TmdbRef>[];
+      for (final Object? row in rows) {
+        if (row is! Map) {
+          continue;
+        }
+        final Object? id = row['provider_id'];
+        if (id is! int) {
+          continue;
+        }
+        final Object? priorities = row['display_priorities'];
+        final int? order =
+            priorities is Map ? (priorities[want] as num?)?.round() : null;
+        if (order == null || order > 40) {
+          continue;
+        }
+        out.add(
+          TmdbRef(
+            id: id,
+            name: '${row['provider_name'] ?? ''}'.trim(),
+            logoPath: '${row['logo_path'] ?? ''}',
+          ),
+        );
+      }
+      out.sort((TmdbRef a, TmdbRef b) => a.name.compareTo(b.name));
+      return TmdbProviderCatalog(region: want, items: out.take(14).toList());
+    } catch (_) {
+      return TmdbProviderCatalog(region: want, items: const <TmdbRef>[]);
+    }
+  }
+
+  Future<TmdbFeed<TmdbCard>> module(TmdbModule module) async {
+    if (module.isBlocked) {
+      return TmdbFeed<TmdbCard>(
+        items: const <TmdbCard>[],
+        failure: TmdbFailureKind.unknown,
+        message: module.blocked!,
+      );
+    }
+    if (!configured) {
+      return const TmdbFeed<TmdbCard>(
+        items: <TmdbCard>[],
+        failure: TmdbFailureKind.notConfigured,
+        message: '未配置 TMDB 凭据',
+      );
+    }
+    final Map<String, Object?> query = <String, Object?>{
+      ..._auth,
+      'language': language,
+      if (module.kind != 'person') 'region': region,
+      ...module.query,
+    };
+    if (module.id == 'tv_today') {
+      final DateTime today = DateTime.now();
+      final String iso = today.toIso8601String().split('T').first;
+      query['air_date.gte'] = iso;
+      query['air_date.lte'] = iso;
+    }
+    try {
+      final Response<dynamic> response = await _dio
+          .get<dynamic>(module.path, queryParameters: query, options: _options)
+          .timeout(timeout);
+      final int status = response.statusCode ?? 0;
+      final TmdbFailureKind result = _classifyStatus(status);
+      if (result != TmdbFailureKind.ok) {
+        return TmdbFeed<TmdbCard>(
+          items: const <TmdbCard>[],
+          failure: result,
+          message: tmdbRedact(
+            response.data is Map
+                ? (response.data as Map)['status_message']
+                : response.data,
+          ),
+        );
+      }
+      final Object? raw = response.data;
+      final List<Object?> rows =
+          raw is Map && raw['results'] is List ? raw['results'] as List : const [];
+      final List<TmdbCard> items = <TmdbCard>[];
+      for (final Object? row in rows) {
+        if (row is! Map) {
+          continue;
+        }
+        final Map<String, Object?> json = row.cast<String, Object?>();
+        final String kind = module.kind == 'mixed'
+            ? ('${json['media_type'] ?? 'movie'}' == 'tv' ? 'tv' : 'movie')
+            : module.kind;
+        if (kind == 'person') {
+          continue;
+        }
+        final TmdbCard card = TmdbCard.fromJson(json, kind);
+        if (card.title.trim().isEmpty) {
+          continue;
+        }
+        items.add(card);
+      }
+      return TmdbFeed<TmdbCard>(
+        items: items,
+        failure: items.isEmpty ? TmdbFailureKind.match : TmdbFailureKind.ok,
+        message: items.isEmpty ? '没有返回可用条目' : '',
+      );
+    } on DioException catch (error) {
+      final bool timedOut =
+          error.type == DioExceptionType.connectionTimeout ||
+              error.type == DioExceptionType.receiveTimeout ||
+              error.type == DioExceptionType.sendTimeout;
+      return TmdbFeed<TmdbCard>(
+        items: const <TmdbCard>[],
+        failure: error.response != null
+            ? _classifyStatus(error.response!.statusCode ?? 0)
+            : TmdbFailureKind.network,
+        message: timedOut
+            ? '连接 TMDB 超时，请检查网络后重试'
+            : (error.response != null
+                ? 'TMDB 返回 ${error.response!.statusCode}，请稍后重试'
+                : '网络不可达，请检查网络后重试'),
+      );
+    } catch (error) {
+      return TmdbFeed<TmdbCard>(
+        items: const <TmdbCard>[],
+        failure: TmdbFailureKind.unknown,
+        message: tmdbRedact(error),
+      );
+    }
+  }
 
   /// `kind` ∈ {movie, tv, person}，`window` ∈ {day, week}。
   /// 返回结果同时带失败分类，发现页据此区分「未配置 / 认证失败 / 网络 / HTTP / 空结果」。

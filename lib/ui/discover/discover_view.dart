@@ -6,15 +6,24 @@ import 'package:m3_catvod/catvod/aggregate_models.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_card.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
+import 'package:m3_catvod/metadata/tmdb_config.dart';
+import 'package:m3_catvod/metadata/tmdb_models.dart';
+import 'package:m3_catvod/metadata/tmdb_module.dart';
+import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
+import 'package:m3_catvod/metadata/tmdb_image_service.dart';
+import 'package:m3_catvod/ui/discover/collection_providers.dart';
+import 'package:m3_catvod/ui/discover/collection_view.dart';
+import 'package:m3_catvod/ui/discover/discover_modules.dart';
 import 'package:m3_catvod/ui/discover/hero_palette.dart';
 import 'package:m3_catvod/ui/discover/immersive_hero.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/loading.dart';
+import 'package:m3_catvod/ui/person/person_brief_view.dart';
 import 'package:m3_catvod/ui/settings/tmdb_section.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
@@ -136,6 +145,19 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
     );
   }
 
+  /// 当前可见模块（按用户顺序，过滤隐藏项）。
+  List<String> _visibleModules(WidgetRef ref) {
+    final AppearanceSettings settings = ref.watch(appearanceProvider);
+    final List<String> order = settings.discoverOrder.isEmpty
+        ? kDiscoverModuleIds
+        : settings.discoverOrder;
+    final List<String> visible = order
+        .where((String id) =>
+            !settings.discoverHidden.contains(id) && TmdbModule.byId(id) != null)
+        .toList();
+    return visible.isEmpty ? <String>[kDiscoverModuleIds.first] : visible;
+  }
+
   List<Widget> _sections(BuildContext context, WidgetRef ref) {
     return <Widget>[
       SliverToBoxAdapter(
@@ -148,10 +170,38 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
           },
         ),
       ),
-      SliverToBoxAdapter(child: _MovieRail(ref: ref)),
-      const SliverToBoxAdapter(child: _DoubanPending()),
-      SliverToBoxAdapter(child: _PeopleRail(ref: ref)),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 20, 2),
+          child: Align(
+            // 靠左放，避免和右侧悬浮纵向导航栏重叠。
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () {
+                Haptics.tap();
+                showDiscoverLayoutSheet(context);
+              },
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+              ),
+              icon: const Icon(Icons.tune, size: 18),
+              label: const Text('自定义布局'),
+            ),
+          ),
+        ),
+      ),
+      // 用户自定义顺序 + 显隐：只影响展示，不删业务数据。
+      for (final String id in _visibleModules(ref))
+        SliverToBoxAdapter(
+          child: DiscoverModuleSection(
+            module: TmdbModule.byId(id)!,
+            tint: _palette?.primary,
+            onOpen: (TmdbCard card) => _openWork(context, ref, card),
+          ),
+        ),
       SliverToBoxAdapter(child: _FacetSection(ref: ref)),
+      SliverToBoxAdapter(child: _PeopleRail(ref: ref)),
     ];
   }
 
@@ -452,51 +502,16 @@ class _PeopleRail extends ConsumerWidget {
                   separatorBuilder: (_, _) => const SizedBox(width: 14),
                   itemBuilder: (BuildContext context, int i) {
                     final TmdbCard person = cards[i];
-                    return SizedBox(
-                      width: 84,
-                      child: Column(
-                        children: <Widget>[
-                          ClipOval(
-                            child: SizedBox(
-                              width: 72,
-                              height: 72,
-                              child: person.profileUrl.isEmpty
-                                  ? ColoredBox(
-                                      color: context
-                                          .colorScheme
-                                          .surfaceContainerHighest,
-                                    )
-                                  : Image.network(
-                                      person.profileUrl,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, _, _) => ColoredBox(
-                                        color: context
-                                            .colorScheme
-                                            .surfaceContainerHighest,
-                                      ),
-                                    ),
-                            ),
+                    return GestureDetector(
+                      onTap: () {
+                        Haptics.tap();
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => PersonBriefView(person: person),
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            person.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyle.caption1.of(
-                              context,
-                              emphasized: true,
-                            ),
-                          ),
-                          Text(
-                            person.subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyle.caption2.of(context).copyWith(
-                              color: context.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
+                        );
+                      },
+                      child: _PersonTile(person: person),
                     );
                   },
                 ),
@@ -506,7 +521,64 @@ class _PeopleRail extends ConsumerWidget {
   }
 }
 
-/// 播出平台 / 电影公司：来自趋势影视条目的真实关联字段。
+/// 单个人物：头像 + 姓名 + 身份，整块可点（真实 TMDB Person ID）。
+class _PersonTile extends StatelessWidget {
+  const _PersonTile({required this.person});
+
+  final TmdbCard person;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = context.colorScheme;
+    return SizedBox(
+      width: 84,
+      child: Column(
+        children: <Widget>[
+          ClipOval(
+            child: SizedBox(
+              width: 72,
+              height: 72,
+              child: person.profileUrl.isEmpty
+                  ? ColoredBox(color: scheme.surfaceContainerHighest)
+                  : Image.network(
+                      person.profileUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          ColoredBox(color: scheme.surfaceContainerHighest),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            person.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyle.caption1.of(context, emphasized: true),
+          ),
+          Text(
+            person.subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyle.caption2.of(context).copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 取名称前两个字符做无 Logo 回退。
+String _initials(String name) {
+  final String trimmed = name.trim();
+  if (trimmed.isEmpty) {
+    return '?';
+  }
+  return trimmed.substring(0, trimmed.length >= 2 ? 2 : 1);
+}
+
+/// 播出平台 / 制作公司：真实图片入口，点击进对应作品集合。
 class _FacetSection extends ConsumerWidget {
   const _FacetSection({required this.ref});
 
@@ -514,40 +586,145 @@ class _FacetSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef _) {
-    final AsyncValue<TmdbFacets> async = this.ref.watch(tmdbFacetsProvider);
-    return async.when(
-      loading: () => const _Block(
-        title: '播出平台 / 电影公司',
-        child: _RailSkeleton(height: 90),
-      ),
-      error: (Object error, _) => _Block(
-        title: '播出平台 / 电影公司',
-        child: _ErrorLine(text: '加载失败：$error'),
-      ),
-      data: (TmdbFacets facets) {
-        if (facets.isEmpty) {
-          return const _Block(
-            title: '播出平台 / 电影公司',
-            child: _EmptyLine(text: 'TMDB 详情暂未返回平台与公司信息'),
+    final AsyncValue<TmdbProviderCatalog> providers =
+        this.ref.watch(tmdbWatchProvidersProvider);
+    final AsyncValue<List<TmdbRef>> companies =
+        this.ref.watch(tmdbCompanyRefsProvider);
+
+    Widget rail(
+      String title,
+      String Function(TmdbProviderCatalog? catalog) subtitleOf,
+      String kind,
+      String queryKey,
+      AsyncValue<TmdbProviderCatalog> async,
+    ) {
+      return async.maybeWhen(
+        data: (TmdbProviderCatalog catalog) {
+          final List<TmdbRef> refs = catalog.items;
+          if (refs.isEmpty) {
+            return const SizedBox.shrink();
+          }
+          final String subtitle = subtitleOf(catalog);
+          return _Block(
+            title: title,
+            subtitle: subtitle,
+            child: SizedBox(
+              height: 96,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                itemCount: refs.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (BuildContext context, int index) {
+                  final TmdbRef item = refs[index];
+                  final String logo = TmdbImageService(TmdbImageService.active)
+                          .url(item.logoPath, TmdbImageKind.logo) ??
+                      '';
+                  return GestureDetector(
+                    onTap: () {
+                      Haptics.tap();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => CollectionView(
+                            title: item.name,
+                            kind: kind,
+                            query: <String, Object?>{
+                              queryKey: '${item.id}',
+                            },
+                          ),
+                        ),
+                      );
+                    },
+                    child: SizedBox(
+                      width: 96,
+                      child: Column(
+                        children: <Widget>[
+                          Container(
+                            width: 68,
+                            height: 68,
+                            decoration: BoxDecoration(
+                              color: SurfaceLevel.card.colorOf(
+                                context.colorScheme,
+                              ),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: logo.isEmpty
+                                ? Center(
+                                    child: Text(
+                                      _initials(item.name),
+                                      style: AppTextStyle.title2.of(
+                                        context,
+                                        emphasized: true,
+                                      ),
+                                    ),
+                                  )
+                                : Image.network(
+                                    logo,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, _, _) => Center(
+                                      child: Text(
+                                        _initials(item.name),
+                                        style: AppTextStyle.title2.of(
+                                          context,
+                                          emphasized: true,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            item.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyle.caption1.of(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           );
-        }
-        return Column(
-          children: <Widget>[
-            if (facets.networks.isNotEmpty)
-              _Block(
-                title: '播出平台',
-                subtitle: '来自趋势影视的网络信息',
-                child: _FacetWrap(facets: facets.networks),
-              ),
-            if (facets.companies.isNotEmpty)
-              _Block(
-                title: '电影公司',
-                subtitle: '来自趋势影视的制作公司',
-                child: _FacetWrap(facets: facets.companies),
-              ),
-          ],
-        );
-      },
+        },
+        orElse: () => const SizedBox.shrink(),
+      );
+    }
+
+    return Column(
+      children: <Widget>[
+        rail(
+          '播出平台',
+          (TmdbProviderCatalog? catalog) {
+            final String want = (ref.read(appearanceProvider)).region;
+            final String got = catalog?.region ?? want;
+            return got == want
+                ? '当前地区 $want · TMDB Watch Providers'
+                : '当前地区 $want 无平台数据 · 以 $got 展示';
+          },
+          'movie',
+          'with_watch_providers',
+          providers,
+        ),
+        rail(
+          '制作公司',
+          (_) => '来自 TMDB 的真实制作公司',
+          'movie',
+          'with_companies',
+          _companiesAsCatalog(companies),
+        ),
+      ],
+    );
+  }
+
+  AsyncValue<TmdbProviderCatalog> _companiesAsCatalog(
+    AsyncValue<List<TmdbRef>> async,
+  ) {
+    return async.whenData(
+      (List<TmdbRef> refs) =>
+          TmdbProviderCatalog(region: '', items: refs),
     );
   }
 }

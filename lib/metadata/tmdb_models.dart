@@ -97,6 +97,41 @@ class TmdbProvider {
 
 /// 按界面语言挑图：优先同语言 → 无语言标记 → 英语 → 票数最高的任意一张。
 /// 永远不会因为「该语言没有图」而返回空。
+/// 平台 / 制作公司在 TMDB 里的引用：真实 id + 官方 Logo 路径。
+class TmdbRef {
+  const TmdbRef({required this.id, required this.name, this.logoPath = ''});
+
+  final int id;
+  final String name;
+  final String logoPath;
+
+  bool get hasLogo => logoPath.isNotEmpty;
+
+  static List<TmdbRef> listOf(Object? raw, {String titleKey = 'name'}) {
+    if (raw is! List) {
+      return const <TmdbRef>[];
+    }
+    final List<TmdbRef> out = <TmdbRef>[];
+    for (final Object? row in raw) {
+      if (row is! Map) {
+        continue;
+      }
+      final Object? id = row['id'];
+      if (id is! int) {
+        continue;
+      }
+      out.add(
+        TmdbRef(
+          id: id,
+          name: '${row[titleKey] ?? ''}'.trim(),
+          logoPath: '${row['logo_path'] ?? ''}',
+        ),
+      );
+    }
+    return out;
+  }
+}
+
 TmdbImage? pickLocalizedImage(List<TmdbImage> images, String language) {
   if (images.isEmpty) {
     return null;
@@ -124,6 +159,16 @@ TmdbImage? pickLocalizedImage(List<TmdbImage> images, String language) {
 }
 
 /// 一部作品在 TMDB 侧的完整资料。
+/// 播出平台目录：带上实际生效的地区（当前地区没有数据时回退 US）。
+class TmdbProviderCatalog {
+  const TmdbProviderCatalog({required this.region, required this.items});
+
+  final String region;
+  final List<TmdbRef> items;
+
+  bool get isEmpty => items.isEmpty;
+}
+
 class TmdbInfo {
   const TmdbInfo({
     required this.id,
@@ -151,6 +196,7 @@ class TmdbInfo {
     this.companies = const <String>[],
     this.networks = const <String>[],
     this.providers = const <TmdbProvider>[],
+    this.companyRefs = const <TmdbRef>[],
     this.stills = const <TmdbImage>[],
     this.recommendations = const <TmdbCard>[],
     this.videos = const <TmdbVideo>[],
@@ -188,6 +234,9 @@ class TmdbInfo {
 
   /// 该地区真实可用的观看平台（Watch Providers），与站源资源无关。
   final List<TmdbProvider> providers;
+
+  /// 制作公司（真实 id + Logo），发现页公司与公司作品集用。
+  final List<TmdbRef> companyRefs;
 
   /// 剧照（可能为空）。
   final List<TmdbImage> stills;

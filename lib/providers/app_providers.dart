@@ -14,6 +14,17 @@ final appNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'appNavigator');
 /// 外观设置：字段与 FlClash `ThemeProps` 一一对应（主题、主色、配色风格、
 /// 纯黑、导航栏样式、切换动画、液态玻璃、文字大小、字体、侧边栏模糊）。
 /// 导航项稳定 id，与 `_tabs` 顺序一一对应；自定义排序/显隐只操作 id。
+const List<String> kDiscoverModuleIds = <String>[
+  'movie_trending',
+  'tv_today',
+  'now_playing',
+  'on_the_air',
+  'trending_week',
+  'anime',
+  'douban_movie',
+  'douban_tv',
+];
+
 const List<String> kNavItemIds = <String>[
   'sources',
   'discover',
@@ -42,6 +53,8 @@ class AppearanceSettings {
     this.floatNavVertical = true,
     this.navOrder = kNavItemIds,
     this.navHidden = const <String>[],
+    this.discoverOrder = kDiscoverModuleIds,
+    this.discoverHidden = const <String>[],
   });
 
   final ThemeMode themeMode;
@@ -83,6 +96,10 @@ class AppearanceSettings {
   /// 被隐藏的导航项 id。至少保留一项，见 `AppShell`。
   final List<String> navHidden;
 
+  /// 发现页模块顺序与隐藏项（只影响展示，不删数据与接口）。
+  final List<String> discoverOrder;
+  final List<String> discoverHidden;
+
   Locale? get locale => AppLanguage.fromCode(localeCode)?.locale;
 
   /// 解析后的界面语言（system 时回落到简体中文）。
@@ -120,6 +137,8 @@ class AppearanceSettings {
     bool? floatNavVertical,
     List<String>? navOrder,
     List<String>? navHidden,
+    List<String>? discoverOrder,
+    List<String>? discoverHidden,
   }) {
     return AppearanceSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -144,6 +163,8 @@ class AppearanceSettings {
       floatNavVertical: floatNavVertical ?? this.floatNavVertical,
       navOrder: navOrder ?? this.navOrder,
       navHidden: navHidden ?? this.navHidden,
+      discoverOrder: discoverOrder ?? this.discoverOrder,
+      discoverHidden: discoverHidden ?? this.discoverHidden,
     );
   }
 
@@ -165,6 +186,8 @@ class AppearanceSettings {
     'floatNavHorizontal': floatNavHorizontal,
     'floatNavVertical': floatNavVertical,
     'navOrder': navOrder,
+      'discoverOrder': discoverOrder,
+      'discoverHidden': discoverHidden,
     'navHidden': navHidden,
   };
 
@@ -213,6 +236,12 @@ class AppearanceSettings {
       localeCode: AppLanguage.fromCode(json['locale'] as String?)?.code ?? 'system',
       regionCode: json['region'] as String?,
       navMode: json['navMode'] == 'horizontal' ? 'horizontal' : 'vertical',
+      discoverOrder: _discoverOrderFrom(json['discoverOrder']),
+      discoverHidden: (json['discoverHidden'] as List?)
+              ?.whereType<String>()
+              .where(kDiscoverModuleIds.contains)
+              .toList() ??
+          const <String>[],
       navOrder: _navOrderFrom(json['navOrder']),
       navHidden: (json['navHidden'] as List?)?.whereType<String>().where(
             kNavItemIds.contains,
@@ -234,6 +263,24 @@ List<String> _navOrderFrom(Object? raw) {
     }
   }
   for (final id in kNavItemIds) {
+    if (seen.add(id)) {
+      order.add(id);
+    }
+  }
+  return order;
+}
+
+List<String> _discoverOrderFrom(Object? raw) {
+  final seen = <String>{};
+  final order = <String>[];
+  if (raw is List) {
+    for (final id in raw.whereType<String>()) {
+      if (kDiscoverModuleIds.contains(id) && seen.add(id)) {
+        order.add(id);
+      }
+    }
+  }
+  for (final id in kDiscoverModuleIds) {
     if (seen.add(id)) {
       order.add(id);
     }
@@ -340,6 +387,38 @@ class AppearanceNotifier extends Notifier<AppearanceSettings> {
   void setLocaleCode(String value) => _save(state.copyWith(localeCode: value));
 
   void setNavMode(String value) => _save(state.copyWith(navMode: value));
+
+  List<String> _orderFrom(Object? raw, List<String> allowed) {
+    final List<String> out = <String>[];
+    final Set<String> seen = <String>{};
+    if (raw is List) {
+      for (final Object? item in raw) {
+        final String id = '$item';
+        if (allowed.contains(id) && seen.add(id)) {
+          out.add(id);
+        }
+      }
+    }
+    for (final String id in allowed) {
+      if (seen.add(id)) {
+        out.add(id);
+      }
+    }
+    return out;
+  }
+
+  void setDiscoverOrder(List<String> value) => _save(
+        state.copyWith(
+          discoverOrder: _orderFrom(value, kDiscoverModuleIds),
+        ),
+      );
+
+  void setDiscoverHidden(List<String> value) => _save(
+        state.copyWith(
+          discoverHidden:
+              value.where(kDiscoverModuleIds.contains).toSet().toList(),
+        ),
+      );
 
   void setNavOrder(List<String> value) =>
       _save(state.copyWith(navOrder: _navOrderFrom(value)));
