@@ -607,9 +607,13 @@ class NavigationDock extends StatelessWidget {
     // The bar rebuilds every frame its lens or a press moves; a scope of its
     // own keeps that to the dock (.agents/architecture.md, Rebuild Scopes).
     return SizedBox(
+      // A horizontal dock is stretched by its parent (the shell pins it left
+      // and right). Asking for an infinite width here made the dock's paint
+      // bounds infinite, which the glass capture cannot size — it threw on
+      // every frame and left the shell black.
       width: vertical
           ? _shadowRoom + _verticalFullThickness + _trailingMarginOf(context)
-          : double.infinity,
+          : null,
       // A turned dock sits in a corner, so it asks for its own height instead
       // of stretching down the whole screen.
       height: vertical ? null : _shadowRoom + height + _bottomMarginOf(context),

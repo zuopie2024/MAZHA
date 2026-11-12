@@ -42,6 +42,8 @@ void main(List<String> args) {
 
       FlutterError.onError = (details) {
         debugPrint('flutter error: ${details.exception}');
+        final String trace = (details.stack ?? StackTrace.empty).toString();
+        debugPrint('flutter stack: ${trace.split('\n').take(14).join(' | ')}');
       };
 
       // UI-1 设计原型：只有 --dart-define=M3_UI_PROTO=true 才进，正式包恒为 false。

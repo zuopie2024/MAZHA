@@ -545,6 +545,13 @@ class _LiquidGlassHostLayer extends ContainerLayer {
     final storage = entry.toHost.storage;
     final stretch = math.max(storage[0].abs(), storage[5].abs());
     final device = entry.device;
+    // A pane whose paint bounds are unbounded (an infinite-width child, an
+    // unconstrained sliver) cannot be sized into a texture. Skipping it drops
+    // the pane back to plain paint instead of throwing on every frame.
+    if (!bounds.isFinite || !device.isFinite) {
+      pane._held = null;
+      return false;
+    }
     if (stretch == 0 || device.isEmpty || !device.overlaps(bounds)) {
       pane._held = null;
       return false;
