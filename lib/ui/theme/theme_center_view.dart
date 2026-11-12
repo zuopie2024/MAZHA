@@ -156,41 +156,65 @@ class ThemeCenterView extends ConsumerWidget {
           _Section(
             title: '语言',
             glyph: AppGlyphs.language,
-            subtitle: '切换后立即生效，选择会保存',
-            child: CapsuleSegmented<String>(
-              values: const <String>['system', 'zh', 'en'],
-              labels: const <String>['跟随系统', '中文', 'English'],
-              selected: settings.localeCode,
-              onChanged: notifier.setLocaleCode,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // ── 悬浮导航栏（折叠屏两套独立开关）────────────────────────
-          _Section(
-            title: '悬浮导航栏',
-            glyph: AppGlyphs.dashboard,
-            subtitle: '外屏用横向、内屏用纵向，互不影响',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            subtitle: '切换后立即生效，TMDB 资料与地区平台同步更新',
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: <Widget>[
-                _NavSwitch(
-                  label: '悬浮横向导航栏',
-                  caption: '折叠 / 外屏形态',
-                  value: settings.floatNavHorizontal,
-                  onChanged: notifier.setFloatNavHorizontal,
-                ),
-                const SizedBox(height: 8),
-                _NavSwitch(
-                  label: '悬浮纵向导航栏',
-                  caption: '展开 / 内屏形态',
-                  value: settings.floatNavVertical,
-                  onChanged: notifier.setFloatNavVertical,
-                ),
+                for (final option in <(String, String)>[
+                  ('system', '跟随系统'),
+                  ('zh', '中文'),
+                  ('en', 'English'),
+                  ('es', 'Español'),
+                  ('fr', 'Français'),
+                  ('ja', '日本語'),
+                  ('ko', '한국어'),
+                  ('ru', 'Русский'),
+                ])
+                  ChoiceChip(
+                    label: Text(option.$2),
+                    selected: settings.localeCode == option.$1,
+                    onSelected: (bool _) =>
+                        notifier.setLocaleCode(option.$1),
+                  ),
               ],
             ),
           ),
           const SizedBox(height: 16),
+
+          // ── 导航模式（仅内屏 / 展开态出现）──────────────────────────
+          if (ref.watch(innerDisplayProvider)) ...[
+            _Section(
+              title: '导航模式',
+              glyph: AppGlyphs.dashboard,
+              subtitle: '内屏默认悬浮纵向；外屏始终使用横向导航，不受这里影响',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  CapsuleSegmented<String>(
+                    values: const <String>['vertical', 'horizontal'],
+                    labels: const <String>['悬浮纵向', '悬浮横向'],
+                    selected: settings.navMode,
+                    onChanged: notifier.setNavMode,
+                  ),
+                  const SizedBox(height: 8),
+                  _NavSwitch(
+                    label: settings.navMode == 'vertical'
+                        ? '显示悬浮纵向导航栏'
+                        : '显示悬浮横向导航栏',
+                    caption: '关闭后内屏不显示当前模式的导航',
+                    value: settings.navMode == 'vertical'
+                        ? settings.floatNavVertical
+                        : settings.floatNavHorizontal,
+                    onChanged: settings.navMode == 'vertical'
+                        ? notifier.setFloatNavVertical
+                        : notifier.setFloatNavHorizontal,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
 
           // ── 字体 ───────────────────────────────────────────────────
           _Section(

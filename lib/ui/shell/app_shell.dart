@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:m3_catvod/common/haptics.dart';
+import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/ui/animated_visibility.dart';
 import 'package:m3_catvod/ui/context.dart';
@@ -21,6 +22,7 @@ import 'package:m3_catvod/ui/mine/mine_view.dart';
 import 'package:m3_catvod/ui/grip/grip_scope.dart';
 import 'package:m3_catvod/ui/navigation_dock.dart';
 import 'package:m3_catvod/ui/search/search_view.dart';
+import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/ui/shell/source_sheet.dart';
 import 'package:m3_catvod/ui/surface.dart';
 
@@ -124,6 +126,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     final inner = forced || flat;
     if (inner != _innerDisplay && mounted) {
       setState(() => _innerDisplay = inner);
+      // 外观页据此决定是否显示「导航模式」设置（外屏不出现）。
+      ref.read(innerDisplayProvider.notifier).state = inner;
     }
   }
 
@@ -244,8 +248,11 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   /// The shipped dock; R3-B geometry, gated by the two independent switches.
   Widget _dock(int index, {required bool inner}) {
+    final AppStrings strings = AppStrings.of(context);
     final AppearanceSettings appearance = ref.watch(appearanceProvider);
-    final bool allowed = inner
+    // 外屏永远是横向；内屏按用户选择的「导航模式」，默认纵向。
+    final bool vertical = inner && appearance.navMode != 'horizontal';
+    final bool allowed = vertical
         ? appearance.floatNavVertical
         : appearance.floatNavHorizontal;
     if (!allowed) {
@@ -260,13 +267,13 @@ class _AppShellState extends ConsumerState<AppShell> {
       child: NavigationDock(
         destinations: [
           for (final tab in _tabs)
-            NavigationDockDestination(glyph: tab.glyph, label: tab.label),
+            NavigationDockDestination(glyph: tab.glyph, label: strings(tab.label)),
         ],
         selectedIndex: index,
         onSelected: _select,
-        axis: inner ? Axis.vertical : Axis.horizontal,
-        collapsed: inner && _dockCollapsed,
-        onWake: inner && _dockCollapsed
+        axis: vertical ? Axis.vertical : Axis.horizontal,
+        collapsed: vertical && _dockCollapsed,
+        onWake: vertical && _dockCollapsed
             ? () => setState(() => _dockCollapsed = false)
             : null,
       ),
