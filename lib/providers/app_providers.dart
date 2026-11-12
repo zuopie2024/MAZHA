@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/l10n/app_language.dart';
 import 'package:m3_catvod/theme/theme_style.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -25,6 +26,8 @@ class AppearanceSettings {
     this.fontFamily,
     this.sidebarBlur = false,
     this.localeCode = 'system',
+    this.regionCode,
+    this.navMode = 'vertical',
     this.floatNavHorizontal = true,
     this.floatNavVertical = true,
   });
@@ -46,8 +49,15 @@ class AppearanceSettings {
   final String? fontFamily;
   final bool sidebarBlur;
 
-  /// UI 语言：`system` 跟随系统，`zh` 中文，`en` English。
+  /// UI 语言：`system` 跟随系统，其余为 [AppLanguage.code]（zh/en/es/fr/ja/ko/ru）。
   final String localeCode;
+
+  /// TMDB 地区覆盖；null = 跟随所选语言的默认地区。
+  final String? regionCode;
+
+  /// 内屏展开态的导航方向：ertical（默认）或 horizontal；外屏始终横向，
+  /// 不受这里影响。
+  final String navMode;
 
   /// 外屏 / 折叠态的悬浮横向导航栏。
   final bool floatNavHorizontal;
@@ -55,11 +65,17 @@ class AppearanceSettings {
   /// 内屏 / 展开态的悬浮纵向导航栏。
   final bool floatNavVertical;
 
-  Locale? get locale => switch (localeCode) {
-        'zh' => const Locale('zh', 'CN'),
-        'en' => const Locale('en'),
-        _ => null,
-      };
+  Locale? get locale => AppLanguage.fromCode(localeCode)?.locale;
+
+  /// 解析后的界面语言（system 时回落到简体中文）。
+  AppLanguage get language =>
+      AppLanguage.fromCode(localeCode) ?? AppLanguage.zhHans;
+
+  /// TMDB `language` 参数。
+  String get tmdbLanguage => language.tmdbLanguage;
+
+  /// TMDB `region` 参数：用户覆盖优先，否则用语言的默认地区。
+  String get region => regionCode ?? language.defaultRegion;
 
   bool get glassEnabled => liquidGlassMode != LiquidGlassMode.none;
 
@@ -80,6 +96,8 @@ class AppearanceSettings {
     Object? fontFamily = _unset,
     bool? sidebarBlur,
     String? localeCode,
+    Object? regionCode = _unset,
+    String? navMode,
     bool? floatNavHorizontal,
     bool? floatNavVertical,
   }) {
@@ -100,6 +118,8 @@ class AppearanceSettings {
           : fontFamily as String?,
       sidebarBlur: sidebarBlur ?? this.sidebarBlur,
       localeCode: localeCode ?? this.localeCode,
+      regionCode: regionCode == _unset ? this.regionCode : regionCode as String?,
+      navMode: navMode ?? this.navMode,
       floatNavHorizontal: floatNavHorizontal ?? this.floatNavHorizontal,
       floatNavVertical: floatNavVertical ?? this.floatNavVertical,
     );
@@ -118,6 +138,8 @@ class AppearanceSettings {
     'fontFamily': fontFamily,
     'sidebarBlur': sidebarBlur,
     'locale': localeCode,
+    'region': regionCode,
+    'navMode': navMode,
     'floatNavHorizontal': floatNavHorizontal,
     'floatNavVertical': floatNavVertical,
   };
@@ -164,11 +186,9 @@ class AppearanceSettings {
       sidebarBlur: json['sidebarBlur'] as bool? ?? false,
       floatNavHorizontal: json['floatNavHorizontal'] as bool? ?? true,
       floatNavVertical: json['floatNavVertical'] as bool? ?? true,
-      localeCode: switch (json['locale']) {
-        'zh' => 'zh',
-        'en' => 'en',
-        _ => 'system',
-      },
+      localeCode: AppLanguage.fromCode(json['locale'] as String?)?.code ?? 'system',
+      regionCode: json['region'] as String?,
+      navMode: json['navMode'] == 'horizontal' ? 'horizontal' : 'vertical',
     );
   }
 }
@@ -271,6 +291,11 @@ class AppearanceNotifier extends Notifier<AppearanceSettings> {
 
   void setLocaleCode(String value) => _save(state.copyWith(localeCode: value));
 
+  void setNavMode(String value) => _save(state.copyWith(navMode: value));
+
+  void setRegionCode(String? value) =>
+      _save(state.copyWith(regionCode: value));
+
   void setFloatNavHorizontal(bool value) =>
       _save(state.copyWith(floatNavHorizontal: value));
 
@@ -279,6 +304,8 @@ class AppearanceNotifier extends Notifier<AppearanceSettings> {
 
   void reset() => _save(const AppearanceSettings());
 }
+
+final innerDisplayProvider = StateProvider<bool>((ref) => false);
 
 final appearanceProvider =
     NotifierProvider<AppearanceNotifier, AppearanceSettings>(

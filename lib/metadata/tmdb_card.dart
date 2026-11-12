@@ -37,6 +37,27 @@ class TmdbCard {
   final String profileUrl;
 
   bool get isPerson => kind == 'person';
+
+  /// 从 TMDB 原始 JSON 构造（详情页的 `recommendations.results` 也走这里）。
+  factory TmdbCard.fromJson(Map<String, Object?> json, String kind) {
+    String pathOf(Object? value) {
+      final path = '${value ?? ''}';
+      return path.startsWith('/') ? tmdbImage(path) : '';
+    }
+
+    final title = '${json['title'] ?? json['name'] ?? ''}'.trim();
+    final date = '${json['release_date'] ?? json['first_air_date'] ?? ''}';
+    return TmdbCard(
+      id: (json['id'] as num?)?.round() ?? 0,
+      kind: kind,
+      title: title,
+      overview: '${json['overview'] ?? ''}'.trim(),
+      posterUrl: pathOf(json['poster_path']),
+      backdropUrl: pathOf(json['backdrop_path']),
+      year: date.length >= 4 ? date.substring(0, 4) : '',
+      voteAverage: (json['vote_average'] as num?)?.toDouble() ?? 0,
+    );
+  }
 }
 
 /// 发现页的一个聚合分区（平台 / 公司），来自真实影视条目的关联字段。

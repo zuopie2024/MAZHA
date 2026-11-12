@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart';
 import 'package:m3_catvod/catvod/quark_tv_api.dart';
 import 'package:m3_catvod/common/haptics.dart';
+import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
@@ -28,6 +29,7 @@ class MineView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings s = AppStrings.of(context);
     final ParsedConfig? parsed = ref.watch(parsedConfigProvider).value;
     final ParseTiming? timing = ref.watch(lastParseProvider);
     final int sites = parsed?.siteCount ?? timing?.siteCount ?? 0;
@@ -52,12 +54,12 @@ class MineView extends ConsumerWidget {
           },
         ),
         const SizedBox(height: 22),
-        const _SectionLabel('库'),
+        _SectionLabel(s('库')),
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.clock,
-          label: '观看记录',
-          trailing: '按时间倒序',
+          label: s('观看记录'),
+          trailing: s('按时间倒序'),
           onTap: () {
             Haptics.tap();
             ref.read(shellProvider.notifier).select(1);
@@ -66,19 +68,19 @@ class MineView extends ConsumerWidget {
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.account,
-          label: '夸克网盘',
+          label: s('夸克网盘'),
           trailing: ref.watch(quarkTvStatusProvider).label,
           onTap: () => _openQuark(context, ref),
-          actionLabel: '重新授权',
+          actionLabel: s('重新授权'),
           onAction: () => _reauthorize(context, ref),
         ),
         const SizedBox(height: 22),
-        const _SectionLabel('偏好'),
+        _SectionLabel(s('偏好')),
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.sun,
-          label: '外观',
-          trailing: '外观与配色',
+          label: s('外观'),
+          trailing: s('外观与配色'),
           onTap: () {
             Haptics.tap();
             Navigator.of(context).push(
@@ -89,8 +91,8 @@ class MineView extends ConsumerWidget {
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.speed,
-          label: '播放设置',
-          trailing: '倍数与手势',
+          label: s('播放设置'),
+          trailing: s('倍数与手势'),
           onTap: () {
             Haptics.tap();
             Navigator.of(context).push(
@@ -101,7 +103,7 @@ class MineView extends ConsumerWidget {
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.info,
-          label: '关于 MAZHA',
+          label: s('关于 MAZHA'),
           trailing: '解析 $cost',
           onTap: () => _openAbout(context),
         ),

@@ -22,6 +22,8 @@ class TmdbClient {
     String baseUrl = TmdbSettings.kDefaultBaseUrl,
     Dio? dio,
     this.language = 'zh-CN',
+    this.region = 'CN',
+    this.imageLanguage = 'zh',
     this.timeout = const Duration(seconds: 8),
     this.fallbackReadToken = '',
     this.fallbackApiKey = '',
@@ -49,6 +51,12 @@ class TmdbClient {
   final String fallbackApiKey;
 
   final String language;
+
+  /// Watch Providers / 上映信息用的地区；与界面语言解耦。
+  final String region;
+
+  /// include_image_language 用的语言简码（zh / en / ja …）。
+  final String imageLanguage;
   final Duration timeout;
   final Dio _dio;
 
@@ -75,6 +83,8 @@ class TmdbClient {
       readToken: fallbackReadToken,
       baseUrl: _dio.options.baseUrl,
       language: language,
+      region: region,
+      imageLanguage: imageLanguage,
       timeout: timeout,
       usingBuiltin: true,
     );
@@ -344,7 +354,11 @@ class TmdbClient {
             queryParameters: <String, Object?>{
               ..._auth,
               'language': language,
-              'append_to_response': 'credits',
+              'append_to_response':
+                  'credits,images,watch/providers,recommendations',
+              'include_image_language':
+                  '$imageLanguage,en,null',
+              'watch_region': region,
             },
             options: _options,
           )
@@ -416,6 +430,28 @@ class TmdbClient {
       ];
     }
 
+    List<TmdbImage> imagesOf(String key) {
+      final images = raw['images'];
+      if (images is! Map) {
+        return const <TmdbImage>[];
+      }
+      final list = images[key];
+      if (list is! List) {
+        return const <TmdbImage>[];
+      }
+      return <TmdbImage>[
+        for (final item in list)
+          if (item is Map && '${item['file_path'] ?? ''}'.startsWith('/'))
+            TmdbImage(
+              path: '${item['file_path']}',
+              language: '${item['iso_639_1'] ?? ''}',
+              width: (item['width'] as num?)?.round() ?? 0,
+              height: (item['height'] as num?)?.round() ?? 0,
+              vote: (item['vote_average'] as num?)?.toDouble() ?? 0,
+            ),
+      ];
+    }
+
     final runtime = switch (raw['runtime']) {
       final int value => value,
       _ =>
@@ -425,8 +461,76 @@ class TmdbClient {
             : 0,
     };
 
-    final posterPath = '${raw['poster_path'] ?? ''}';
-    final backdropPath = '${raw['backdrop_path'] ?? ''}';
+    final posters = imagesOf('posters');
+    final backdrops = imagesOf('backdrops');
+    final logos = imagesOf('logos');
+    final stills = imagesOf('stills');
+
+    String urlFor(TmdbImage? image, TmdbImageKind kind) =>
+        image == null ? '' : tmdbImage(image.path, kind: kind);
+
+    final rawPoster = '${raw['poster_path'] ?? ''}';
+    final rawBackdrop = '${raw['backdrop_path'] ?? ''}';
+    final localizedPoster = urlFor(
+      pickLocalizedImage(posters, imageLanguage),
+      TmdbImageKind.poster,
+    );
+    final localizedBackdrop = urlFor(
+      pickLocalizedImage(backdrops, imageLanguage),
+      TmdbImageKind.backdrop,
+    );
+    final localizedLogo = urlFor(
+      pickLocalizedImage(logos, imageLanguage),
+      TmdbImageKind.logo,
+    );
+
+    // Watch Providers：按地区取，平台名字与 Logo 都来自 TMDB 的真实返回。
+    final providers = <TmdbProvider>[];
+    final watch = raw['watch/providers'];
+    if (watch is Map && watch['results'] is Map) {
+      final results = watch['results'] as Map;
+      final regional = results[region] ?? results[region.toUpperCase()];
+      if (regional is Map && regional['flatrate'] is List) {
+        for (final item in regional['flatrate'] as List) {
+          if (item is! Map) continue;
+          final name = '${item['provider_name'] ?? ''}'.trim();
+          if (name.isEmpty) continue;
+          final logoPath = '${item['logo_path'] ?? ''}';
+          providers.add(
+            TmdbProvider(
+              name: name,
+              logoUrl: logoPath.startsWith('/')
+                  ? tmdbImage(logoPath, kind: TmdbImageKind.logo)
+                  : '',
+            ),
+          );
+        }
+      }
+    }
+
+    final recommendations = <TmdbCard>[];
+    final rec = raw['recommendations'];
+    if (rec is Map && rec['results'] is List) {
+      for (final item in (rec['results'] as List).take(12)) {
+        if (item is! Map) continue;
+        final card = TmdbCard.fromJson(
+          Map<String, Object?>.from(item),
+          kind == TmdbKind.tv ? 'tv' : 'movie',
+        );
+        if (card.title.isNotEmpty) {
+          recommendations.add(card);
+        }
+      }
+    }
+
+    final countries = <String>[
+      for (final item
+          in (raw['production_countries'] is List
+              ? raw['production_countries'] as List
+              : const <Object?>[]))
+        if (item is Map && '${item['name'] ?? ''}'.trim().isNotEmpty)
+          '${item['name']}'.trim(),
+    ];
 
     return TmdbInfo(
       id: raw['id'] is int ? raw['id'] as int : 0,
@@ -434,21 +538,36 @@ class TmdbClient {
       title: title,
       originalTitle: '${raw['original_title'] ?? raw['original_name'] ?? ''}',
       overview: '${raw['overview'] ?? ''}'.trim(),
-      posterUrl: posterPath.startsWith('/')
-          ? tmdbImage(posterPath, kind: TmdbImageKind.poster)
-          : '',
-      backdropUrl: backdropPath.startsWith('/')
-          ? tmdbImage(backdropPath, kind: TmdbImageKind.backdrop)
-          : '',
+      tagline: '${raw['tagline'] ?? ''}'.trim(),
+      posterUrl: localizedPoster.isNotEmpty
+          ? localizedPoster
+          : (rawPoster.startsWith('/')
+                ? tmdbImage(rawPoster, kind: TmdbImageKind.poster)
+                : ''),
+      backdropUrl: localizedBackdrop.isNotEmpty
+          ? localizedBackdrop
+          : (rawBackdrop.startsWith('/')
+                ? tmdbImage(rawBackdrop, kind: TmdbImageKind.backdrop)
+                : ''),
+      logoUrl: localizedLogo,
       year: date.length >= 4 ? date.substring(0, 4) : '',
+      releaseDate: date,
+      status: '${raw['status'] ?? ''}',
+      originalLanguage: '${raw['original_language'] ?? ''}',
+      countries: countries,
       genres: namesOf('genres'),
       runtimeMinutes: runtime,
+      episodeCount: (raw['number_of_episodes'] as num?)?.round() ?? 0,
+      seasonCount: (raw['number_of_seasons'] as num?)?.round() ?? 0,
       voteAverage: (raw['vote_average'] as num?)?.toDouble() ?? 0,
       directors: directors,
       writers: writers,
       cast: people,
       companies: namesOf('production_companies'),
       networks: namesOf('networks'),
+      providers: providers,
+      stills: stills.take(12).toList(growable: false),
+      recommendations: recommendations,
     );
   }
   // ── 发现页（SOURCE-P3-3）：趋势列表与单条详情 ───────────────────────

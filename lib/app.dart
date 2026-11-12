@@ -4,6 +4,8 @@ import 'package:m3_catvod/catvod/quark_pan.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/app_frame.dart';
 import 'package:m3_catvod/config/subscription.dart';
+import 'package:m3_catvod/l10n/app_language.dart';
+import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/l10n/ui_localizations.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/theme/app_theme.dart';
@@ -58,10 +60,11 @@ class M3CatVodApp extends ConsumerWidget {
       navigatorKey: appNavigatorKey,
       onNavigationNotification: (_) => true,
       localizationsDelegates: const [
+        AppStrings.delegate,
         M3UiLocalizations.delegate,
         ...GlobalMaterialLocalizations.delegates,
       ],
-      supportedLocales: M3UiLocalizations.supportedLocales,
+      supportedLocales: AppStrings.supportedLocales,
       locale: locale,
       scrollBehavior: const BaseScrollBehavior(),
       themeMode: appearance.themeMode,

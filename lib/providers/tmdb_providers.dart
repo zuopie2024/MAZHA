@@ -7,6 +7,7 @@ import 'package:m3_catvod/metadata/tmdb_diag.dart';
 import 'package:m3_catvod/metadata/tmdb_match.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/metadata/tmdb_settings.dart';
+import 'package:m3_catvod/providers/app_providers.dart';
 
 /// 当前保存的 TMDB 凭据（API Key 与 Read Access Token 分开）。
 final tmdbCredentialsProvider = FutureProvider<TmdbCredentials>(
@@ -28,10 +29,16 @@ final tmdbClientProvider = Provider<TmdbClient>((ref) {
   final TmdbCredentials credentials =
       ref.watch(tmdbCredentialsProvider).value ??
       const TmdbCredentials();
+  // 语言/地区是 TMDB 请求的一部分：切换后 client 重建，所有依赖它的
+  // FutureProvider 会自动重新请求，旧语言的数据不会残留。
+  final AppearanceSettings appearance = ref.watch(appearanceProvider);
   return TmdbClient(
     apiKey: credentials.apiKey,
     readToken: credentials.readToken,
     baseUrl: credentials.baseUrl,
+    language: appearance.tmdbLanguage,
+    region: appearance.region,
+    imageLanguage: appearance.language.imageLanguage,
     usingBuiltin: credentials.usingDefault,
     // 自定义凭据失效（401）时回落内置只读 Token，避免用户被旧值卡死。
     fallbackReadToken: credentials.usingDefault ? '' : kDefaultTmdbReadToken,
