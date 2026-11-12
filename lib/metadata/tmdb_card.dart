@@ -1,3 +1,6 @@
+import 'tmdb_config.dart';
+import 'tmdb_image_service.dart';
+
 /// 发现页 / 影视卡片（SOURCE-P3-3 发现页）。
 ///
 /// 这是 TMDB 列表类接口（trending / popular）的轻量条目，只承载展示所需字段；
@@ -46,8 +49,8 @@ class TmdbFacet {
 }
 
 /// 把相对路径拼成 TMDB CDN 地址。
-String tmdbImage(String path, {String size = 'w500'}) {
-  if (path.isEmpty) return '';
-  if (path.startsWith('http')) return path;
-  return 'https://image.tmdb.org/t/p/$size$path';
+/// 兼容旧调用：统一走 [TmdbImageService]（默认使用 fallback 配置）。
+/// 页面应优先使用 	mdbImageServiceProvider 拿到的服务，以便按接口尺寸动态选择。
+String tmdbImage(String path, {TmdbImageKind kind = TmdbImageKind.poster}) {
+  return TmdbImageService(TmdbImageService.active).url(path, kind) ?? '';
 }

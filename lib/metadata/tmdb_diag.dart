@@ -61,16 +61,25 @@ class TmdbProbeReport {
 
 /// 结果 + 失败信息（用于发现页呈现「为什么没有数据」）。
 class TmdbFeed<T> {
-  const TmdbFeed({required this.items, this.failure, this.message = ''});
+  const TmdbFeed({
+    required this.items,
+    this.failure,
+    this.message = '',
+    this.usedFallback = false,
+  });
 
   const TmdbFeed.empty()
     : items = const <Never>[],
       failure = null,
-      message = '';
+      message = '',
+      usedFallback = false;
 
   final List<T> items;
   final TmdbFailureKind? failure;
   final String message;
+
+  /// true 表示自定义凭据 401，本次数据来自内置兜底凭据。
+  final bool usedFallback;
 
   bool get ok => failure == null || failure == TmdbFailureKind.ok;
   bool get isEmpty => items.isEmpty;

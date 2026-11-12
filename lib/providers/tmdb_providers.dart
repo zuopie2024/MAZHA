@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:m3_catvod/metadata/tmdb_card.dart';
+import 'package:m3_catvod/metadata/tmdb_default_credentials.dart';
 import 'package:m3_catvod/metadata/tmdb_client.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
 import 'package:m3_catvod/metadata/tmdb_match.dart';
@@ -31,6 +32,9 @@ final tmdbClientProvider = Provider<TmdbClient>((ref) {
     apiKey: credentials.apiKey,
     readToken: credentials.readToken,
     baseUrl: credentials.baseUrl,
+    usingBuiltin: credentials.usingDefault,
+    // 自定义凭据失效（401）时回落内置只读 Token，避免用户被旧值卡死。
+    fallbackReadToken: credentials.usingDefault ? '' : kDefaultTmdbReadToken,
   );
 });
 

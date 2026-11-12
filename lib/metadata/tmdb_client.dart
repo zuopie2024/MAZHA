@@ -10,6 +10,7 @@ import 'package:dio/dio.dart';
 import 'package:m3_catvod/metadata/tmdb_card.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
 
+import 'tmdb_config.dart';
 import 'tmdb_match.dart';
 import 'tmdb_settings.dart';
 import 'tmdb_models.dart';
@@ -22,6 +23,9 @@ class TmdbClient {
     Dio? dio,
     this.language = 'zh-CN',
     this.timeout = const Duration(seconds: 8),
+    this.fallbackReadToken = '',
+    this.fallbackApiKey = '',
+    this.usingBuiltin = false,
   }) : _dio =
            dio ??
            Dio(
@@ -40,6 +44,10 @@ class TmdbClient {
   /// v4 Read Access Token（走 `Authorization: Bearer`）。
   final String readToken;
 
+  /// 用户凭据被 TMDB 判 401 时用来兜底的凭据（内置默认 Token）；空则不兜底。
+  final String fallbackReadToken;
+  final String fallbackApiKey;
+
   final String language;
   final Duration timeout;
   final Dio _dio;
@@ -55,6 +63,25 @@ class TmdbClient {
   }
 
   bool get _isBearer => authMode == 'bearer';
+
+  /// 兜底客户端：仅当自定义凭据返回 401 时使用。
+  TmdbClient? get _fallback {
+    if (usingBuiltin) return null;
+    if (fallbackReadToken.trim().isEmpty && fallbackApiKey.trim().isEmpty) {
+      return null;
+    }
+    return TmdbClient(
+      apiKey: fallbackApiKey,
+      readToken: fallbackReadToken,
+      baseUrl: _dio.options.baseUrl,
+      language: language,
+      timeout: timeout,
+      usingBuiltin: true,
+    );
+  }
+
+  /// true 表示当前实例用的就是内置默认凭据。
+  final bool usingBuiltin;
 
   Options get _options => Options(
     headers: _isBearer
@@ -94,6 +121,43 @@ class TmdbClient {
     }
     if (error is FormatException) return TmdbFailureKind.parse;
     return TmdbFailureKind.unknown;
+  }
+
+  /// /3/configuration：图片基址与尺寸档，失败返回 null（调用方用缓存/默认值）。
+  Future<TmdbImageConfig?> configuration() async {
+    if (!configured) return null;
+    try {
+      final Response<dynamic> response = await _dio
+          .get<dynamic>(
+            '/configuration',
+            queryParameters: <String, Object?>{..._auth, 'language': language},
+            options: _options,
+          )
+          .timeout(timeout);
+      final int status = response.statusCode ?? 0;
+      if (status != 200) {
+        final TmdbClient? fallback = _fallback;
+        if (status == 401 && fallback != null) {
+          return fallback.configuration();
+        }
+        return null;
+      }
+      final Object? data = response.data;
+      if (data is! Map) return null;
+      final Object? images = data['images'];
+      if (images is! Map) return null;
+      final Object? keys = data['change_keys'];
+      return TmdbImageConfig.fromImages(
+        images,
+        changeKeys: keys is List
+            ? keys.map((Object? e) => '$e').toList(growable: false)
+            : const <String>[],
+        fetchedAt: DateTime.now(),
+      );
+    } on Object {
+      final TmdbClient? fallback = _fallback;
+      return await fallback?.configuration();
+    }
   }
 
   Future<TmdbProbeReport> probe() async {
@@ -371,10 +435,10 @@ class TmdbClient {
       originalTitle: '${raw['original_title'] ?? raw['original_name'] ?? ''}',
       overview: '${raw['overview'] ?? ''}'.trim(),
       posterUrl: posterPath.startsWith('/')
-          ? 'https://image.tmdb.org/t/p/w500$posterPath'
+          ? tmdbImage(posterPath, kind: TmdbImageKind.poster)
           : '',
       backdropUrl: backdropPath.startsWith('/')
-          ? 'https://image.tmdb.org/t/p/w780$backdropPath'
+          ? tmdbImage(backdropPath, kind: TmdbImageKind.backdrop)
           : '',
       year: date.length >= 4 ? date.substring(0, 4) : '',
       genres: namesOf('genres'),
@@ -414,6 +478,23 @@ class TmdbClient {
       watch.stop();
       final int status = response.statusCode ?? 0;
       final TmdbFailureKind result = _classifyStatus(status);
+      if (result == TmdbFailureKind.auth) {
+        final TmdbClient? fallback = _fallback;
+        if (fallback != null) {
+          final TmdbFeed<TmdbCard> retry = await fallback.trendingFeed(
+            kind: kind,
+            window: window,
+          );
+          if (retry.failure == TmdbFailureKind.ok) {
+            return TmdbFeed<TmdbCard>(
+              items: retry.items,
+              failure: TmdbFailureKind.ok,
+              message: '自定义凭据已失效，本次使用内置凭据',
+              usedFallback: true,
+            );
+          }
+        }
+      }
       if (result != TmdbFailureKind.ok) {
         return TmdbFeed<TmdbCard>(
           items: const <TmdbCard>[],
@@ -494,14 +575,14 @@ class TmdbClient {
       posterUrl: tmdbImage((json['poster_path'] as String?) ?? ''),
       backdropUrl: tmdbImage(
         (json['backdrop_path'] as String?) ?? '',
-        size: 'w780',
+        kind: TmdbImageKind.backdrop,
       ),
       year: date.length >= 4 ? date.substring(0, 4) : '',
       voteAverage: vote is num ? vote.toDouble() : 0,
       subtitle: ((json['known_for_department'] as String?) ?? '').trim(),
       profileUrl: tmdbImage(
         (json['profile_path'] as String?) ?? '',
-        size: 'w185',
+        kind: TmdbImageKind.profile,
       ),
     );
   }
