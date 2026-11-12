@@ -92,14 +92,11 @@ class ThemeCenterView extends ConsumerWidget {
             title: '纯黑模式',
             glyph: AppGlyphs.pureBlack,
             subtitle: '深色模式下把表面压到 #000（OLED 省电）',
-            child: SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('标准')),
-                ButtonSegment(value: true, label: Text('纯黑')),
-              ],
-              selected: {settings.pureBlack},
-              onSelectionChanged: (value) =>
-                  notifier.setPureBlack(value.first),
+            child: CapsuleSegmented<bool>(
+              values: const <bool>[false, true],
+              labels: const <String>['标准', '纯黑'],
+              selected: settings.pureBlack,
+              onChanged: notifier.setPureBlack,
             ),
           ),
           const SizedBox(height: 16),
@@ -112,14 +109,13 @@ class ThemeCenterView extends ConsumerWidget {
             title: '导航栏样式',
             glyph: AppGlyphs.dashboard,
             subtitle: '悬浮 = 自定义 dock（玻璃/透镜）；停靠 = Material NavigationBar',
-            child: SegmentedButton<NavigationBarStyle>(
-              segments: [
-                for (final style in NavigationBarStyle.values)
-                  ButtonSegment(value: style, label: Text(style.label)),
+            child: CapsuleSegmented<NavigationBarStyle>(
+              values: NavigationBarStyle.values,
+              labels: <String>[
+                for (final style in NavigationBarStyle.values) style.label,
               ],
-              selected: {settings.navigationBarStyle},
-              onSelectionChanged: (value) =>
-                  notifier.setNavigationBarStyle(value.first),
+              selected: settings.navigationBarStyle,
+              onChanged: notifier.setNavigationBarStyle,
             ),
           ),
           const SizedBox(height: 16),
@@ -129,14 +125,13 @@ class ThemeCenterView extends ConsumerWidget {
             title: '切换动画',
             glyph: AppGlyphs.motion,
             subtitle: '底部栏切页时的动效',
-            child: SegmentedButton<TabAnimation>(
-              segments: [
-                for (final animation in TabAnimation.values)
-                  ButtonSegment(value: animation, label: Text(animation.label)),
+            child: CapsuleSegmented<TabAnimation>(
+              values: TabAnimation.values,
+              labels: <String>[
+                for (final animation in TabAnimation.values) animation.label,
               ],
-              selected: {settings.tabAnimation},
-              onSelectionChanged: (value) =>
-                  notifier.setTabAnimation(value.first),
+              selected: settings.tabAnimation,
+              onChanged: notifier.setTabAnimation,
             ),
           ),
           const SizedBox(height: 16),
@@ -146,14 +141,13 @@ class ThemeCenterView extends ConsumerWidget {
             title: '液态玻璃',
             glyph: AppGlyphs.liquidGlass,
             subtitle: '底部栏 / 侧边栏 / 按钮的实时折射质量',
-            child: SegmentedButton<LiquidGlassMode>(
-              segments: [
-                for (final mode in LiquidGlassMode.values)
-                  ButtonSegment(value: mode, label: Text(mode.label)),
+            child: CapsuleSegmented<LiquidGlassMode>(
+              values: LiquidGlassMode.values,
+              labels: <String>[
+                for (final mode in LiquidGlassMode.values) mode.label,
               ],
-              selected: {settings.liquidGlassMode},
-              onSelectionChanged: (value) =>
-                  notifier.setLiquidGlassMode(value.first),
+              selected: settings.liquidGlassMode,
+              onChanged: notifier.setLiquidGlassMode,
             ),
           ),
           const SizedBox(height: 16),
