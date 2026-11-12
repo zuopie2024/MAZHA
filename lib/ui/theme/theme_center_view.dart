@@ -4,6 +4,7 @@ import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/theme/theme_style.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
+import 'package:m3_catvod/ui/widgets/segmented_capsule.dart';
 import 'package:m3_catvod/ui/theme/color_editor_dialog.dart';
 import 'package:m3_catvod/ui/theme/theme_preview.dart';
 import 'package:m3_catvod/ui/settings/diag_section.dart';
@@ -72,19 +73,16 @@ class ThemeCenterView extends ConsumerWidget {
           _Section(
             title: '外观模式',
             glyph: AppGlyphs.sun,
-            child: SegmentedButton<ThemeMode>(
-              segments: const [
-                ButtonSegment(
-                  value: ThemeMode.system,
-                  label: Text('自动'),
-                  icon: GlyphIcon(AppGlyphs.sun, size: 16),
-                ),
-                ButtonSegment(value: ThemeMode.light, label: Text('浅色')),
-                ButtonSegment(value: ThemeMode.dark, label: Text('深色')),
+            child: CapsuleSegmented<ThemeMode>(
+              values: const <ThemeMode>[
+                ThemeMode.system,
+                ThemeMode.light,
+                ThemeMode.dark,
               ],
-              selected: {settings.themeMode},
-              onSelectionChanged: (value) =>
-                  notifier.setThemeMode(value.first),
+              labels: const <String>['自动', '浅色', '深色'],
+              selected: settings.themeMode,
+              onChanged: (ThemeMode value) =>
+                  ref.read(appearanceProvider.notifier).setThemeMode(value),
             ),
           ),
           const SizedBox(height: 16),
