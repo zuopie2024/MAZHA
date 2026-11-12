@@ -39,16 +39,20 @@ class MineView extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
       children: <Widget>[
-        _Hero(sites: sites, cost: cost, urls: urls, ready: sites > 0),
+        _Hero(
+          sites: sites,
+          cost: cost,
+          urls: urls,
+          ready: sites > 0,
+          onTap: () {
+            Haptics.tap();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SubscriptionView()),
+            );
+          },
+        ),
         const SizedBox(height: 22),
         const _SectionLabel('库'),
-        const SizedBox(height: 10),
-        _Row(
-          glyph: AppGlyphs.cloudDownload,
-          label: '下载',
-          trailing: '即将上线',
-          onTap: () => Haptics.tap(),
-        ),
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.clock,
@@ -67,18 +71,6 @@ class MineView extends ConsumerWidget {
           onTap: () => _openQuark(context, ref),
           actionLabel: '重新授权',
           onAction: () => _reauthorize(context, ref),
-        ),
-        const SizedBox(height: 10),
-        _Row(
-          glyph: AppGlyphs.link,
-          label: '订阅源',
-          trailing: urls == 0 ? '未订阅' : '$urls 条',
-          onTap: () {
-            Haptics.tap();
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SubscriptionView()),
-            );
-          },
         ),
         const SizedBox(height: 22),
         const _SectionLabel('偏好'),
@@ -174,17 +166,22 @@ class _Hero extends StatelessWidget {
     required this.cost,
     required this.urls,
     required this.ready,
+    required this.onTap,
   });
 
   final int sites;
   final String cost;
   final int urls;
   final bool ready;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme cs = context.colorScheme;
-    return FlowingBackground(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: FlowingBackground(
       radius: 22,
       breathing: true,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
@@ -258,6 +255,7 @@ class _Hero extends StatelessWidget {
             ],
           ),
         ],
+      ),
       ),
     );
   }
