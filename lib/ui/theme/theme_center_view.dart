@@ -201,6 +201,79 @@ class ThemeCenterView extends ConsumerWidget {
           const SizedBox(height: 16),
 
           // 内屏的方向选择并入了上面的「导航栏样式」，这里不再单独设一块。
+          // ── 导航栏自定义 ───────────────────────────────────────────
+          _Section(
+            title: '导航栏自定义',
+            glyph: AppGlyphs.dashboard,
+            subtitle: '拖动排序、开关控制显示；横向与纵向共用同一套配置',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                ReorderableListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: false,
+                  itemCount: settings.navOrder.length,
+                  onReorder: (oldIndex, newIndex) {
+                    final order = <String>[...settings.navOrder];
+                    if (newIndex > oldIndex) {
+                      newIndex -= 1;
+                    }
+                    order.insert(newIndex, order.removeAt(oldIndex));
+                    notifier.setNavOrder(order);
+                  },
+                  itemBuilder: (context, i) {
+                    final id = settings.navOrder[i];
+                    final visible = !settings.navHidden.contains(id);
+                    return Padding(
+                      key: ValueKey<String>(id),
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        children: <Widget>[
+                          ReorderableDragStartListener(
+                            index: i,
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 6),
+                              child: Icon(Icons.drag_handle, size: 20),
+                            ),
+                          ),
+                          Expanded(child: Text(kNavItemLabels[id] ?? id)),
+                          Switch(
+                            value: visible,
+                            onChanged: (next) {
+                              final hidden = <String>{...settings.navHidden};
+                              if (next) {
+                                hidden.remove(id);
+                              } else {
+                                // 至少保留一项，避免把导航全部关掉。
+                                if (hidden.length + 1 >= kNavItemIds.length) {
+                                  return;
+                                }
+                                hidden.add(id);
+                              }
+                              notifier.setNavHidden(hidden.toList());
+                            },
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () {
+                      notifier.setNavOrder(kNavItemIds);
+                      notifier.setNavHidden(const <String>[]);
+                    },
+                    child: const Text('恢复默认'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
 
           // ── 字体 ───────────────────────────────────────────────────
           _Section(
@@ -593,3 +666,12 @@ class _LangPill extends StatelessWidget {
     );
   }
 }
+
+/// 导航项显示名（与 `kNavItemIds` 一一对应，中文原文作为 AppStrings 的 key）。
+const Map<String, String> kNavItemLabels = <String, String>{
+  'sources': '点播源',
+  'discover': '发现',
+  'history': '记录',
+  'search': '搜索',
+  'mine': '我的',
+};

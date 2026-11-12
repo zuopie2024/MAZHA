@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:m3_catvod/ui/context.dart';
@@ -454,10 +455,17 @@ class _DockSurface extends StatelessWidget {
 }
 
 class NavigationDockDestination {
-  const NavigationDockDestination({required this.glyph, required this.label});
+  const NavigationDockDestination({
+    required this.glyph,
+    required this.label,
+    this.onLongPress,
+  });
 
   final Glyph glyph;
   final String label;
+
+  /// 只有「点播源」绑定了长按（弹出站源选择）；其余项为 null，长按无行为。
+  final VoidCallback? onLongPress;
 }
 
 class NavigationDock extends StatelessWidget {
@@ -1460,6 +1468,34 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     _settleSwell(_pressSpring);
   }
 
+  Timer? _holdTimer;
+  bool _held = false;
+
+  /// 长按只在目标项自己声明了 onLongPress 时生效（当前只有「点播源」）。
+  /// 手势必须挂在导航条这一层：玻璃把整条栏当成一个命中目标，逐项的手势
+  /// 识别器拿不到指针事件。
+  void _armHold(int index) {
+    _cancelHold();
+    _held = false;
+    final VoidCallback? callback = widget.destinations[index].onLongPress;
+    if (callback == null) {
+      return;
+    }
+    _holdTimer = Timer(const Duration(milliseconds: 480), () {
+      if (!mounted || _pressedIndex != index || _dragging) {
+        return;
+      }
+      _held = true;
+      HapticFeedback.heavyImpact();
+      callback();
+    });
+  }
+
+  void _cancelHold() {
+    _holdTimer?.cancel();
+    _holdTimer = null;
+  }
+
   void _press(Offset localPosition) {
     if (widget.destinations.isEmpty) {
       return;
@@ -1469,6 +1505,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     _pressX = _axisAt(localPosition);
     _dragging = false;
     _dropping = false;
+    _armHold(index);
     _lift.springTo(1, _liftSpring);
     _lens.springTo(index.toDouble(), _travelSpring);
   }
@@ -1529,8 +1566,18 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
   }
 
   void _release({required bool commit}) {
+    _cancelHold();
     final index = _pressedIndex;
     if (index == null) {
+      return;
+    }
+    if (_held) {
+      // 长按已经处理过（弹站源选择），这次抬手不能再当成点击切页。
+      _held = false;
+      _pressedIndex = null;
+      _dragging = false;
+      _dropLift();
+      _lens.springTo(widget.selectedIndex.toDouble(), _travelSpring);
       return;
     }
     _pressedIndex = null;
@@ -2151,7 +2198,9 @@ class _FloatingBarItemState extends State<_FloatingBarItem> {
       actions: _actions,
       mouseCursor: SystemMouseCursors.click,
       onShowFocusHighlight: (value) => setState(() => _focused = value),
-      child: Semantics(
+      child: _DockLongPress(
+        onLongPress: widget.destination.onLongPress,
+        child: Semantics(
         container: true,
         button: true,
         selected: widget.selected,
@@ -2170,6 +2219,7 @@ class _FloatingBarItemState extends State<_FloatingBarItem> {
           child: widget.labelOverflows
               ? Tooltip(message: widget.destination.label, child: content)
               : content,
+        ),
         ),
       ),
     );
@@ -2540,6 +2590,56 @@ class _RenderLensTint extends RenderProxyBox {
   }
 }
 
+/// 只用原始指针实现的「长按」：dock 内部没有可争用的手势竞技场，
+/// GestureDetector 的长按会被上层的指针跟踪逻辑吞掉，这里改成自计时。
+class _DockLongPress extends StatefulWidget {
+  const _DockLongPress({required this.onLongPress, required this.child});
 
+  final VoidCallback? onLongPress;
+  final Widget child;
 
+  @override
+  State<_DockLongPress> createState() => _DockLongPressState();
+}
 
+class _DockLongPressState extends State<_DockLongPress> {
+  Timer? _timer;
+  bool _fired = false;
+
+  void _cancel() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  @override
+  void dispose() {
+    _cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final VoidCallback? onLongPress = widget.onLongPress;
+    if (onLongPress == null) {
+      return widget.child;
+    }
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (_) {
+        _fired = false;
+        _cancel();
+        _timer = Timer(const Duration(milliseconds: 480), () {
+          _fired = true;
+          onLongPress();
+        });
+      },
+      onPointerMove: (_) => _cancel(),
+      onPointerUp: (_) => _cancel(),
+      onPointerCancel: (_) => _cancel(),
+      child: IgnorePointer(
+        ignoring: _fired,
+        child: widget.child,
+      ),
+    );
+  }
+}

@@ -19,7 +19,6 @@ import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/widgets/expressive_shapes.dart';
 import 'package:m3_catvod/ui/inherited.dart';
 import 'package:m3_catvod/ui/mine/mine_view.dart';
-import 'package:m3_catvod/ui/grip/grip_scope.dart';
 import 'package:m3_catvod/ui/navigation_dock.dart';
 import 'package:m3_catvod/ui/search/search_view.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
@@ -234,10 +233,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                 child: AnimatedVisibility.bottomNavigation(
                   visible: true,
                   // 握姿驱动：左手靠左、右手靠右、双手/桌面居中；只平移不重建页面。
-                  child: GripAnchor(
-                    distance: 0.17,
-                    child: _dock(index, inner: false),
-                  ),
+                  child: _dock(index, inner: false),
                 ),
               ),
           ],
@@ -254,25 +250,41 @@ class _AppShellState extends ConsumerState<AppShell> {
     final bool vertical = inner && appearance.navMode != 'horizontal';
     // 开关已并入「导航栏样式」，不再单独提供。老版本里关掉过导航的用户
     // 会持久化 floatNavXxx=false，这里不再据此隐藏 dock，否则他们无从恢复。
-    return GestureDetector(
-      behavior: HitTestBehavior.deferToChild,
-      onLongPress: () {
-        Haptics.heavy();
-        showSourceSheet(context);
-      },
-      child: NavigationDock(
+    // 长按只绑在「点播源」这一项上：以前整条 dock 都挂长按，
+    // 长按「发现 / 记录 / 搜索 / 我的」也会弹出站源选择。
+    // 自定义排序 / 显隐：只对稳定 id 操作，横向与纵向共用同一份配置。
+    final List<int> visible = <int>[
+      for (final id in appearance.navOrder)
+        if (!appearance.navHidden.contains(id))
+          kNavItemIds.indexOf(id),
+    ].where((i) => i >= 0 && i < _tabs.length).toList();
+    // 全隐藏时至少留下「点播源」，避免应用失去基本入口。
+    if (visible.isEmpty) {
+      visible.add(0);
+    }
+    final int selected = visible.indexOf(index);
+    return NavigationDock(
         destinations: [
-          for (final tab in _tabs)
-            NavigationDockDestination(glyph: tab.glyph, label: strings(tab.label)),
+          for (final i in visible)
+            NavigationDockDestination(
+              glyph: _tabs[i].glyph,
+              label: strings(_tabs[i].label),
+              // 长按只绑在「点播源」这一项上；隐藏或移动后仍然跟它走。
+              onLongPress: kNavItemIds[i] == 'sources'
+                  ? () {
+                      Haptics.heavy();
+                      showSourceSheet(context);
+                    }
+                  : null,
+            ),
         ],
-        selectedIndex: index,
-        onSelected: _select,
+        selectedIndex: selected < 0 ? 0 : selected,
+        onSelected: (i) => _select(visible[i]),
         axis: vertical ? Axis.vertical : Axis.horizontal,
         collapsed: vertical && _dockCollapsed,
         onWake: vertical && _dockCollapsed
             ? () => setState(() => _dockCollapsed = false)
             : null,
-      ),
     );
   }
 }

@@ -13,6 +13,15 @@ final appNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'appNavigator');
 
 /// 外观设置：字段与 FlClash `ThemeProps` 一一对应（主题、主色、配色风格、
 /// 纯黑、导航栏样式、切换动画、液态玻璃、文字大小、字体、侧边栏模糊）。
+/// 导航项稳定 id，与 `_tabs` 顺序一一对应；自定义排序/显隐只操作 id。
+const List<String> kNavItemIds = <String>[
+  'sources',
+  'discover',
+  'history',
+  'search',
+  'mine',
+];
+
 class AppearanceSettings {
   const AppearanceSettings({
     this.themeMode = ThemeMode.system,
@@ -31,6 +40,8 @@ class AppearanceSettings {
     this.navMode = 'vertical',
     this.floatNavHorizontal = true,
     this.floatNavVertical = true,
+    this.navOrder = kNavItemIds,
+    this.navHidden = const <String>[],
   });
 
   final ThemeMode themeMode;
@@ -65,6 +76,12 @@ class AppearanceSettings {
 
   /// 内屏 / 展开态的悬浮纵向导航栏。
   final bool floatNavVertical;
+
+  /// 导航项显示顺序（`kNavItemIds` 的排列）。横向与纵向共用同一套。
+  final List<String> navOrder;
+
+  /// 被隐藏的导航项 id。至少保留一项，见 `AppShell`。
+  final List<String> navHidden;
 
   Locale? get locale => AppLanguage.fromCode(localeCode)?.locale;
 
@@ -101,6 +118,8 @@ class AppearanceSettings {
     String? navMode,
     bool? floatNavHorizontal,
     bool? floatNavVertical,
+    List<String>? navOrder,
+    List<String>? navHidden,
   }) {
     return AppearanceSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -123,6 +142,8 @@ class AppearanceSettings {
       navMode: navMode ?? this.navMode,
       floatNavHorizontal: floatNavHorizontal ?? this.floatNavHorizontal,
       floatNavVertical: floatNavVertical ?? this.floatNavVertical,
+      navOrder: navOrder ?? this.navOrder,
+      navHidden: navHidden ?? this.navHidden,
     );
   }
 
@@ -143,6 +164,8 @@ class AppearanceSettings {
     'navMode': navMode,
     'floatNavHorizontal': floatNavHorizontal,
     'floatNavVertical': floatNavVertical,
+    'navOrder': navOrder,
+    'navHidden': navHidden,
   };
 
   factory AppearanceSettings.fromJson(Map<String, Object?> json) {
@@ -190,8 +213,32 @@ class AppearanceSettings {
       localeCode: AppLanguage.fromCode(json['locale'] as String?)?.code ?? 'system',
       regionCode: json['region'] as String?,
       navMode: json['navMode'] == 'horizontal' ? 'horizontal' : 'vertical',
+      navOrder: _navOrderFrom(json['navOrder']),
+      navHidden: (json['navHidden'] as List?)?.whereType<String>().where(
+            kNavItemIds.contains,
+          ).toList() ??
+          const <String>[],
     );
   }
+}
+
+/// 读回排序时做一次清洗：只留已知 id、去重、补齐缺失项，避免旧数据把导航弄丢。
+List<String> _navOrderFrom(Object? raw) {
+  final seen = <String>{};
+  final order = <String>[];
+  if (raw is List) {
+    for (final id in raw.whereType<String>()) {
+      if (kNavItemIds.contains(id) && seen.add(id)) {
+        order.add(id);
+      }
+    }
+  }
+  for (final id in kNavItemIds) {
+    if (seen.add(id)) {
+      order.add(id);
+    }
+  }
+  return order;
 }
 
 const _unset = Object();
@@ -293,6 +340,15 @@ class AppearanceNotifier extends Notifier<AppearanceSettings> {
   void setLocaleCode(String value) => _save(state.copyWith(localeCode: value));
 
   void setNavMode(String value) => _save(state.copyWith(navMode: value));
+
+  void setNavOrder(List<String> value) =>
+      _save(state.copyWith(navOrder: _navOrderFrom(value)));
+
+  void setNavHidden(List<String> value) => _save(
+        state.copyWith(
+          navHidden: value.where(kNavItemIds.contains).toSet().toList(),
+        ),
+      );
 
   void setRegionCode(String? value) =>
       _save(state.copyWith(regionCode: value));

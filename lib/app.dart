@@ -12,7 +12,6 @@ import 'package:m3_catvod/theme/app_theme.dart';
 import 'package:m3_catvod/theme/color_scheme.dart';
 import 'package:m3_catvod/theme/dynamic_accent.dart';
 import 'package:m3_catvod/theme/theme_style.dart';
-import 'package:m3_catvod/ui/grip/grip_scope.dart';
 import 'package:m3_catvod/ui/keyboard_inset_hold.dart';
 import 'package:m3_catvod/ui/scroll_behavior.dart';
 import 'package:m3_catvod/ui/pan/quark_web_host.dart';
@@ -79,8 +78,7 @@ class M3CatVodApp extends ConsumerWidget {
         fontFamily: appearance.fontFamily,
       ),
       themeAnimationStyle: AnimationStyle.noAnimation,
-      builder: (context, child) => GripScope(
-        child: ThemeCrossFade(
+      builder: (context, child) => ThemeCrossFade(
         child: AppFrame(
           child: Stack(
             children: <Widget>[
@@ -89,7 +87,6 @@ class M3CatVodApp extends ConsumerWidget {
               const Positioned(left: 0, top: 0, child: QuarkWebHost()),
             ],
           ),
-        ),
         ),
       ),
       home: const KeyboardInsetHold(child: AppShell()),
