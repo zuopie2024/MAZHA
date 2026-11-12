@@ -6,7 +6,6 @@ import 'package:m3_catvod/ui/detail/detail_view.dart';
 import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/aggregate_search_coordinator.dart';
-import 'package:m3_catvod/catvod/vod_ref.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
@@ -154,74 +153,6 @@ class _SearchViewState extends ConsumerState<SearchView> {
     );
   }
 
-  /// 同一部片在多个站源都有结果时，让用户自己选来源。
-  Future<void> _chooseSource(SearchGroup group) async {
-    final picked = await showModalBottomSheet<AggregateHit>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        final tokens = Theme.of(sheetContext);
-        return SafeArea(
-          child: Material(
-            color: tokens.colorScheme.surface,
-            borderRadius: BorderRadius.circular(20),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${group.title}${group.year.isEmpty ? '' : '（${group.year}）'}'
-                          ' · ${group.sourceCount} 个来源',
-                          style: AppTextStyle.callout.of(sheetContext),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                for (final hit in group.hits)
-                  ListTile(
-                    key: ValueKey('search-source-${hit.identity}'),
-                    leading: GlyphIcon(
-                      AppGlyphs.chevronForward,
-                      size: 18,
-                      color: tokens.colorScheme.primary,
-                    ),
-                    title: Text(hit.sourceName),
-                    // P3-2 / N3：网盘源的 vodId 就是分享链接，不能原样显示；
-                    // 统一收敛成「域名 · 标识长度」，真正的调用仍用原始 vodId。
-                    subtitle: Text(
-                      hit.vod.vodRemarks.isEmpty
-                          ? describeVodRef(hit.vodId)
-                          : '${hit.vod.vodRemarks} · ${describeVodRef(hit.vodId)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    onTap: () => Navigator.of(sheetContext).pop(hit),
-                  ),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-    if (picked != null && mounted) {
-      // 选好来源后进统一详情页，并把选中的那条排在最前（其余来源仍可切换）。
-      _openUnified(
-        title: group.title,
-        year: group.year,
-        hits: <AggregateHit>[
-          picked,
-          ...group.hits.where((hit) => hit.identity != picked.identity),
-        ],
-      );
-    }
-  }
 
   void _submit(String keyword) {
     if (keyword.trim().isEmpty) {
@@ -347,7 +278,6 @@ class _SearchViewState extends ConsumerState<SearchView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SearchStatusLine(session: session, onRetry: () => _submit(keyword)),
         SizedBox(
           height: 44,
           child: ListView(
@@ -357,7 +287,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: _SourceChip(
-                  label: '全部 ${groups.length}',
+                  label: '全部',
                   selected: active == null,
                   onTap: () => setState(() => _activeSiteKey = null),
                 ),
@@ -366,7 +296,8 @@ class _SearchViewState extends ConsumerState<SearchView> {
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: _SourceChip(
-                    label: '${source.sourceName} ${source.resultCount}',
+                    label: source.sourceName,
+                    badge: source.resultCount,
                     selected: source.sourceKey == active,
                     onTap: () =>
                         setState(() => _activeSiteKey = source.sourceKey),
@@ -393,15 +324,13 @@ class _SearchViewState extends ConsumerState<SearchView> {
                 return _HitPoster(
                   hit: hit,
                   sourceCount: group?.sourceCount ?? 1,
-                  onTap: () => group != null && group.sourceCount > 1
-                      ? unawaited(_chooseSource(group))
-                      : _openUnified(
-                          title: hit.vod.vodName.isEmpty
-                              ? group?.title ?? ''
-                              : hit.vod.vodName,
-                          year: hit.vod.vodYear,
-                          hits: <AggregateHit>[hit],
-                        ),
+                  onTap: () => _openUnified(
+                    title: hit.vod.vodName.isEmpty
+                        ? group?.title ?? ''
+                        : hit.vod.vodName,
+                    year: hit.vod.vodYear,
+                    hits: group?.hits ?? <AggregateHit>[hit],
+                  ),
                 );
               }
               final group = groups[index];
@@ -409,13 +338,11 @@ class _SearchViewState extends ConsumerState<SearchView> {
                 hit: group.primary,
                 sourceCount: group.sourceCount,
                 subtitleOverride: _groupSubtitle(group),
-                onTap: () => group.sourceCount > 1
-                    ? unawaited(_chooseSource(group))
-                    : _openUnified(
-                        title: group.title,
-                        year: group.year,
-                        hits: group.hits,
-                      ),
+                onTap: () => _openUnified(
+                  title: group.title,
+                  year: group.year,
+                  hits: group.hits,
+                ),
               );
             },
           ),
@@ -432,48 +359,6 @@ class _SearchViewState extends ConsumerState<SearchView> {
         ? sources.join(' / ')
         : '${sources.take(2).join(' / ')} 等 ${sources.length} 源';
     return [if (year.isNotEmpty) year, sourceText].join(' · ');
-  }
-}
-
-/// 一行聚合状态：几个源有结果 / 搜索中 / 超时 / 失败 / 需授权 / 未参与。
-///
-/// 只加信息表达，不改页面结构；"未参与"单独计数，避免被当成"没搜到"。
-class _SearchStatusLine extends StatelessWidget {
-  const _SearchStatusLine({required this.session, required this.onRetry});
-
-  final SearchSession session;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              session.done
-                  ? session.statusSummary
-                  : '${session.statusSummary} · 已 ${session.elapsedMs ~/ 1000}s',
-              style: AppTextStyle.caption2.of(context).copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          if (session.done)
-            TextButton(
-              onPressed: onRetry,
-              child: Text(
-                '重试',
-                style: AppTextStyle.caption2.of(context).copyWith(
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
   }
 }
 
@@ -595,20 +480,27 @@ class _HitPoster extends StatelessWidget {
 }
 
 /// 源分类签（选中态实心）。
+///
+/// P3-3：只显示站源名；数量以独立小角标呈现，避免文字被数字挤爆。
 class _SourceChip extends StatelessWidget {
   const _SourceChip({
     required this.label,
     required this.selected,
     required this.onTap,
+    this.badge = 0,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final int badge;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final Color fg = selected
+        ? colorScheme.onPrimary
+        : colorScheme.onSurfaceVariant;
     return GestureDetector(
       onTap: () {
         Haptics.tap();
@@ -623,15 +515,44 @@ class _SourceChip extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          child: Text(
-            label,
-            maxLines: 1,
-            style: AppTextStyle.caption1.of(context).copyWith(
-              color: selected
-                  ? colorScheme.onPrimary
-                  : colorScheme.onSurfaceVariant,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 96),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyle.caption1.of(context).copyWith(
+                    color: fg,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+              ),
+              if (badge > 0) ...<Widget>[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? colorScheme.onPrimary.withValues(alpha: 0.22)
+                        : colorScheme.surface.withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '$badge',
+                    style: AppTextStyle.caption2.of(context).copyWith(
+                      color: fg,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),
