@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/aggregate_models.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
+import 'package:m3_catvod/metadata/tmdb_card.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
+import 'package:m3_catvod/providers/discover_modules.dart';
 import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
 
 /// 全项目**唯一**的详情页入口：把「站源 + vodId」翻译成一条资源命中，
@@ -56,6 +58,42 @@ Future<void> openUnifiedDetail(
         hits: <AggregateHit>[
           AggregateHit(site: site!, vod: found, configVersion: ''),
         ],
+      ),
+    ),
+  );
+}
+
+/// TMDB 作品卡片（发现页模块 / 人物作品 / 平台 / 公司）统一入口：
+/// 按标题聚合搜索站源，命中后进入唯一详情页；没有命中给出轻提示。
+Future<void> openWorkDetail(BuildContext context, TmdbCard card) async {
+  if (!context.mounted) {
+    return;
+  }
+  final ProviderContainer container = ProviderScope.containerOf(
+    context,
+    listen: false,
+  );
+  List<AggregateHit> hits = const <AggregateHit>[];
+  try {
+    hits = await container.read(aggregateSearchProvider(card.title).future);
+  } on Object {
+    hits = const <AggregateHit>[];
+  }
+  if (!context.mounted) {
+    return;
+  }
+  if (hits.isEmpty) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(content: Text('站源里没有匹配到这部作品')),
+    );
+    return;
+  }
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => UnifiedDetailView(
+        title: card.title,
+        year: card.year,
+        hits: hits,
       ),
     ),
   );

@@ -11,6 +11,7 @@ import 'package:m3_catvod/metadata/tmdb_card.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
 
 import 'tmdb_config.dart';
+import 'tmdb_entities.dart';
 import 'tmdb_match.dart';
 import 'tmdb_settings.dart';
 import 'tmdb_module.dart';
@@ -584,6 +585,8 @@ class TmdbClient {
   Future<TmdbFeed<TmdbCard>> discover({
     required String kind,
     required Map<String, Object?> query,
+    int page = 1,
+    String sortBy = 'popularity.desc',
   }) async {
     if (!configured) {
       return const TmdbFeed<TmdbCard>(
@@ -595,8 +598,8 @@ class TmdbClient {
     final String type = kind == 'tv' ? 'tv' : 'movie';
     final Map<String, Object?> params = <String, Object?>{
       'language': language,
-      'sort_by': 'popularity.desc',
-      'page': 1,
+      'sort_by': sortBy,
+      'page': page,
       ...query,
     };
     try {
@@ -703,6 +706,67 @@ class TmdbClient {
     } catch (_) {
       return TmdbProviderCatalog(region: want, items: const <TmdbRef>[]);
     }
+  }
+
+  /// 人物详情：基础资料 + `combined_credits`（演员与剧组都算作品）。
+  Future<TmdbPersonDetail?> person(int id) async {
+    final Map<String, Object?>? json = await _entityJson(
+      '/person/$id',
+      <String, Object?>{
+        'language': language,
+        'append_to_response': 'combined_credits',
+      },
+    );
+    if (json == null) {
+      return null;
+    }
+    final TmdbPersonDetail detail = TmdbPersonDetail.fromJson(json);
+    return detail.isEmpty ? null : detail;
+  }
+
+  /// 公司详情：名称、简介、总部、Logo。
+  Future<TmdbCompanyDetail?> company(int id) async {
+    final Map<String, Object?>? json =
+        await _entityJson('/company/$id', <String, Object?>{'language': language});
+    if (json == null) {
+      return null;
+    }
+    final TmdbCompanyDetail detail = TmdbCompanyDetail.fromJson(json);
+    return detail.isEmpty ? null : detail;
+  }
+
+  /// 实体页统一的单对象请求：内置凭据 401 兜底一次，失败返回 null。
+  Future<Map<String, Object?>?> _entityJson(
+    String path,
+    Map<String, Object?> params,
+  ) async {
+    if (!configured) {
+      return null;
+    }
+    Future<Map<String, Object?>?> once(TmdbClient client) async {
+      try {
+        final Response<dynamic> response = await client._dio
+            .get<dynamic>(
+              path,
+              queryParameters: <String, Object?>{...client._auth, ...params},
+              options: client._options,
+            )
+            .timeout(client.timeout);
+        final int status = response.statusCode ?? 0;
+        if (status == 401 && client._fallback != null) {
+          return once(client._fallback!);
+        }
+        final Object? raw = response.data;
+        if (status < 200 || status >= 300 || raw is! Map) {
+          return null;
+        }
+        return raw.cast<String, Object?>();
+      } on DioException {
+        return null;
+      }
+    }
+
+    return once(this);
   }
 
   Future<TmdbFeed<TmdbCard>> module(TmdbModule module) async {

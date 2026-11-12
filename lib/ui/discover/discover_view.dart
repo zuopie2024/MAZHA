@@ -16,14 +16,15 @@ import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
 import 'package:m3_catvod/metadata/tmdb_image_service.dart';
 import 'package:m3_catvod/ui/discover/collection_providers.dart';
-import 'package:m3_catvod/ui/discover/collection_view.dart';
 import 'package:m3_catvod/ui/discover/discover_modules.dart';
 import 'package:m3_catvod/ui/discover/hero_palette.dart';
 import 'package:m3_catvod/ui/discover/immersive_hero.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/loading.dart';
-import 'package:m3_catvod/ui/person/person_brief_view.dart';
+import 'package:m3_catvod/ui/company/company_detail_view.dart';
+import 'package:m3_catvod/ui/person/person_detail_view.dart';
+import 'package:m3_catvod/ui/provider/provider_detail_view.dart';
 import 'package:m3_catvod/ui/settings/tmdb_section.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
@@ -507,7 +508,11 @@ class _PeopleRail extends ConsumerWidget {
                         Haptics.tap();
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (_) => PersonBriefView(person: person),
+                            builder: (_) => PersonDetailView(
+                              personId: person.id,
+                              fallbackName: person.title,
+                              fallbackProfileUrl: person.profileUrl,
+                            ),
                           ),
                         );
                       },
@@ -625,13 +630,18 @@ class _FacetSection extends ConsumerWidget {
                       Haptics.tap();
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => CollectionView(
-                            title: item.name,
-                            kind: kind,
-                            query: <String, Object?>{
-                              queryKey: '${item.id}',
-                            },
-                          ),
+                          builder: (_) => queryKey == 'with_watch_providers'
+                              ? ProviderDetailView(
+                                  providerId: item.id,
+                                  providerName: item.name,
+                                  logoPath: item.logoPath,
+                                  region: catalog.region,
+                                )
+                              : CompanyDetailView(
+                                  companyId: item.id,
+                                  companyName: item.name,
+                                  logoPath: item.logoPath,
+                                ),
                         ),
                       );
                     },
