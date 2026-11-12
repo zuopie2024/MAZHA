@@ -308,6 +308,13 @@ class _AboutContent extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 28),
+          Text(
+            '影视资料来自 TMDB。本产品使用 TMDB 提供的资料，但未经 TMDB 认可或认证。',
+            style: AppTextStyle.caption1.of(context).copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
             height: 52,
