@@ -1,0 +1,4 @@
+﻿detail_page_notes:
+- N3 证据：阿里云盘资源行显示 www.aliyundrive.com · 11 位（未出现完整分享链接）
+- 爱奇艺源详情返回 PlatformException(catvod, 服务异常)，页面显示「该来源无响应」，未崩溃
+- 阿里云盘源点开弹出「请输入 Token」对话框（源侧授权要求）
