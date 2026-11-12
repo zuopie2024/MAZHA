@@ -355,7 +355,7 @@ class TmdbClient {
               ..._auth,
               'language': language,
               'append_to_response':
-                  'credits,images,watch/providers,recommendations',
+                  'credits,images,watch/providers,recommendations,videos',
               'include_image_language':
                   '$imageLanguage,en,null',
               'watch_region': region,
@@ -568,6 +568,9 @@ class TmdbClient {
       providers: providers,
       stills: stills.take(12).toList(growable: false),
       recommendations: recommendations,
+      videos: TmdbVideo.listOf(
+        raw['videos'] is Map ? (raw['videos'] as Map)['results'] : null,
+      ),
     );
   }
   // ── 发现页（SOURCE-P3-3）：趋势列表与单条详情 ───────────────────────

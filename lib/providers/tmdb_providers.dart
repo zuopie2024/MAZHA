@@ -92,6 +92,78 @@ final tmdbSpotlightProvider = FutureProvider<TmdbCard?>((ref) async {
   return movies.first;
 });
 
+/// 单条作品详情（按 TMDB id 直取，发现页 Hero 用）。
+///
+/// 与 `tmdbInfoProvider` 的区别：那个是按标题搜索再取详情，会先打一次
+/// `/search`；Hero 手里已经有 id，直接取详情更准也更快。
+final tmdbDetailProvider =
+    FutureProvider.family<TmdbInfo?, ({String kind, int id})>((ref, arg) async {
+  final TmdbClient client = ref.watch(tmdbClientProvider);
+  if (!client.configured || arg.id <= 0) {
+    return null;
+  }
+  return client.info(
+    arg.id,
+    arg.kind == 'tv' ? TmdbKind.tv : TmdbKind.movie,
+  );
+});
+
+/// 发现页 Hero 轮播条目：趋势影/剧交替取前若干条，且必须有背景图。
+class TmdbHeroItem {
+  const TmdbHeroItem({required this.card, this.info});
+
+  final TmdbCard card;
+  final TmdbInfo? info;
+
+  String get id => '${card.kind}:${card.id}';
+}
+
+final tmdbHeroItemsProvider =
+    FutureProvider<List<TmdbHeroItem>>((ref) async {
+  final List<TmdbCard> movies = await ref.watch(
+    tmdbTrendingProvider('movie').future,
+  );
+  final List<TmdbCard> tv = await ref.watch(
+    tmdbTrendingProvider('tv').future,
+  );
+  final List<TmdbCard> merged = <TmdbCard>[];
+  final int longest = movies.length > tv.length ? movies.length : tv.length;
+  for (int i = 0; i < longest; i++) {
+    if (i < movies.length) merged.add(movies[i]);
+    if (i < tv.length) merged.add(tv[i]);
+  }
+  final List<TmdbCard> picked = <TmdbCard>[];
+  final Set<String> seen = <String>{};
+  for (final TmdbCard card in merged) {
+    if (card.backdropUrl.isEmpty || card.id <= 0) {
+      continue;
+    }
+    if (!seen.add('${card.kind}:${card.id}')) {
+      continue;
+    }
+    picked.add(card);
+    if (picked.length >= 5) {
+      break;
+    }
+  }
+  if (picked.isEmpty) {
+    return const <TmdbHeroItem>[];
+  }
+  final List<TmdbHeroItem> items = <TmdbHeroItem>[];
+  for (final TmdbCard card in picked) {
+    TmdbInfo? info;
+    try {
+      info = await ref.watch(
+        tmdbDetailProvider((kind: card.kind, id: card.id)).future,
+      );
+    } on Object {
+      info = null;
+    }
+    items.add(TmdbHeroItem(card: card, info: info));
+  }
+  return items;
+});
+
 /// 平台 / 公司分区：取趋势影视前若干条的真实 `networks` 与
 /// `production_companies`，不额外为每张卡片发请求。
 final tmdbFacetsProvider = FutureProvider<TmdbFacets>((ref) async {

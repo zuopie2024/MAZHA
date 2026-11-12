@@ -9,6 +9,8 @@ import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
+import 'package:m3_catvod/ui/discover/hero_palette.dart';
+import 'package:m3_catvod/ui/discover/immersive_hero.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/loading.dart';
@@ -49,17 +51,41 @@ String _feedReason(WidgetRef ref, String kind) {
 /// 与「点播源」是两个独立导航页面：这里**不**列站源、不做站源选择，
 /// 只展示 TMDB 的真实趋势内容；点击作品会先做一次站源聚合搜索，
 /// 再进入既有的统一详情页（TMDB 只提供资料，不作为播放资源）。
-class DiscoverView extends ConsumerWidget {
+class DiscoverView extends ConsumerStatefulWidget {
   const DiscoverView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DiscoverView> createState() => _DiscoverViewState();
+}
+
+class _DiscoverViewState extends ConsumerState<DiscoverView> {
+  HeroPalette? _palette;
+
+  @override
+  Widget build(BuildContext context) {
     final ColorScheme colorScheme = context.colorScheme;
     final AsyncValue<String> key = ref.watch(tmdbApiKeyProvider);
     final bool configured = (key.value ?? '').trim().isNotEmpty;
+    final HeroPalette palette = _palette ?? HeroPalette.neutral;
 
-    return Container(
-      color: colorScheme.surface,
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 600),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const <double>[0, 0.42, 1],
+          colors: <Color>[
+            palette.primary,
+            Color.alphaBlend(
+              palette.primary.withValues(alpha: 0.32),
+              colorScheme.surface,
+            ),
+            colorScheme.surface,
+          ],
+        ),
+      ),
       child: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(tmdbTrendingProvider('movie'));
@@ -122,7 +148,15 @@ class DiscoverView extends ConsumerWidget {
 
   List<Widget> _sections(BuildContext context, WidgetRef ref) {
     return <Widget>[
-      const SliverToBoxAdapter(child: _Spotlight()),
+      SliverToBoxAdapter(
+        child: _HeroSection(
+          onPalette: (HeroPalette? palette) {
+            if (palette != null && palette != _palette) {
+              setState(() => _palette = palette);
+            }
+          },
+        ),
+      ),
       SliverToBoxAdapter(child: _MovieRail(ref: ref)),
       const SliverToBoxAdapter(child: _DoubanPending()),
       SliverToBoxAdapter(child: _PeopleRail(ref: ref)),
@@ -200,29 +234,34 @@ class _SourceTag extends StatelessWidget {
   }
 }
 
-/// Hero：趋势电影里第一张有背景图的条目。
-class _Spotlight extends ConsumerWidget {
-  const _Spotlight();
+/// 沉浸式 Hero 区：真实趋势内容轮播 + 官方 Logo + 取色回调。
+class _HeroSection extends ConsumerWidget {
+  const _HeroSection({this.onPalette});
+
+  final ValueChanged<HeroPalette?>? onPalette;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<TmdbCard?> async = ref.watch(tmdbSpotlightProvider);
+    final AsyncValue<List<TmdbHeroItem>> async =
+        ref.watch(tmdbHeroItemsProvider);
     return async.when(
       loading: () => const _HeroSkeleton(),
       error: (Object error, _) => _Block(
         title: '本周精选',
         child: _ErrorLine(text: '加载失败：$error'),
       ),
-      data: (TmdbCard? card) {
-        if (card == null) {
+      data: (List<TmdbHeroItem> items) {
+        if (items.isEmpty) {
           return _Block(
             title: '本周精选',
             child: _EmptyLine(text: _feedReason(ref, 'movie')),
           );
         }
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-          child: _HeroCard(card: card),
+        return ImmersiveHero(
+          items: items,
+          onPalette: onPalette,
+          onOpen: (TmdbHeroItem item) =>
+              _openWork(context, ref, item.card),
         );
       },
     );
@@ -250,97 +289,6 @@ class _HeroSkeleton extends StatelessWidget {
   }
 }
 
-class _HeroCard extends ConsumerWidget {
-  const _HeroCard({required this.card});
-
-  final TmdbCard card;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ColorScheme colorScheme = context.colorScheme;
-    return GestureDetector(
-      onTap: () => _openWork(context, ref, card),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: AspectRatio(
-          aspectRatio: 16 / 11,
-          child: Stack(
-            fit: StackFit.expand,
-            children: <Widget>[
-              if (card.backdropUrl.isNotEmpty)
-                Image.network(
-                  card.backdropUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => ColoredBox(
-                    color: colorScheme.primaryContainer,
-                  ),
-                )
-              else
-                ColoredBox(color: colorScheme.primaryContainer),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: <Color>[
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.72),
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: 14,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      card.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle.title1.of(
-                        context,
-                        emphasized: true,
-                      ).copyWith(color: Colors.white),
-                    ),
-                    const SizedBox(height: 6),
-                    if (card.overview.trim().isNotEmpty) ...<Widget>[
-                      Text(
-                        card.overview.trim(),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyle.caption1.of(context).copyWith(
-                              color: Colors.white.withValues(alpha: 0.82),
-                              height: 1.35,
-                            ),
-                      ),
-                      const SizedBox(height: 6),
-                    ],
-                    Text(
-                      <String>[
-                        if (card.year.isNotEmpty) card.year,
-                        if (card.voteAverage > 0)
-                          '评分 ${card.voteAverage.toStringAsFixed(1)}',
-                        card.kind == 'tv' ? '剧集' : '电影',
-                      ].join(' · '),
-                      style: AppTextStyle.caption1.of(
-                        context,
-                      ).copyWith(color: Colors.white70),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 热门电影横排。
 class _MovieRail extends ConsumerWidget {
   const _MovieRail({required this.ref});
 

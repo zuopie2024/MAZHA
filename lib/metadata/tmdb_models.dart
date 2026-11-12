@@ -35,6 +35,59 @@ class TmdbImage {
 }
 
 /// 地区可用的观看平台（Watch Providers）。
+/// 官方预告片（TMDB `/videos`）。
+///
+/// 只收 YouTube 源：TMDB 只给 key，不给直链；没有直链就不播，
+/// 不用第三方解析去「凑」一个能播的地址。
+class TmdbVideo {
+  const TmdbVideo({
+    required this.key,
+    required this.site,
+    required this.type,
+    this.name = "",
+    this.official = false,
+    this.language = "",
+  });
+
+  final String key;
+  final String site;
+  final String type;
+  final String name;
+  final bool official;
+  final String language;
+
+  bool get playable => site == "YouTube" && key.isNotEmpty;
+
+  String get watchUrl => "https://www.youtube.com/watch?v=$key";
+
+  static List<TmdbVideo> listOf(Object? raw) {
+    if (raw is! List) {
+      return const <TmdbVideo>[];
+    }
+    final out = <TmdbVideo>[];
+    for (final Object? item in raw) {
+      if (item is! Map) {
+        continue;
+      }
+      final String key = "${item["key"] ?? ""}".trim();
+      if (key.isEmpty) {
+        continue;
+      }
+      out.add(
+        TmdbVideo(
+          key: key,
+          site: "${item["site"] ?? ""}",
+          type: "${item["type"] ?? ""}",
+          name: "${item["name"] ?? ""}".trim(),
+          official: item["official"] == true,
+          language: "${item["iso_639_1"] ?? ""}",
+        ),
+      );
+    }
+    return out;
+  }
+}
+
 class TmdbProvider {
   const TmdbProvider({required this.name, this.logoUrl = ''});
 
@@ -100,6 +153,7 @@ class TmdbInfo {
     this.providers = const <TmdbProvider>[],
     this.stills = const <TmdbImage>[],
     this.recommendations = const <TmdbCard>[],
+    this.videos = const <TmdbVideo>[],
   });
 
   final int id;
@@ -140,6 +194,26 @@ class TmdbInfo {
 
   /// TMDB 的推荐作品，点击后仍进入同一套统一详情页。
   final List<TmdbCard> recommendations;
+
+  /// 官方预告片列表（已按语言/官方优先排好）。
+  final List<TmdbVideo> videos;
+
+  /// 最合适的预告片：官方 + 当前语言优先，其次任意官方，最后第一条。
+  TmdbVideo? bestTrailer(String language) {
+    final playable = videos.where((TmdbVideo v) => v.playable).toList();
+    if (playable.isEmpty) {
+      return null;
+    }
+    final exact = playable.where(
+      (TmdbVideo v) => v.official && v.language == language,
+    );
+    if (exact.isNotEmpty) return exact.first;
+    final official = playable.where((TmdbVideo v) => v.official);
+    if (official.isNotEmpty) return official.first;
+    final sameLang = playable.where((TmdbVideo v) => v.language == language);
+    if (sameLang.isNotEmpty) return sameLang.first;
+    return playable.first;
+  }
 
   bool get isEmpty => title.isEmpty;
 }
