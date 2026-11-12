@@ -306,6 +306,18 @@ class _HeroCard extends ConsumerWidget {
                       ).copyWith(color: Colors.white),
                     ),
                     const SizedBox(height: 6),
+                    if (card.overview.trim().isNotEmpty) ...<Widget>[
+                      Text(
+                        card.overview.trim(),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyle.caption1.of(context).copyWith(
+                              color: Colors.white.withValues(alpha: 0.82),
+                              height: 1.35,
+                            ),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
                     Text(
                       <String>[
                         if (card.year.isNotEmpty) card.year,
