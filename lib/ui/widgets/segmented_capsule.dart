@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:m3_catvod/ui/motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 全局分段选择器：胶囊外观 + 独立高亮块平滑移动。
@@ -44,15 +45,15 @@ class CapsuleSegmented<T> extends StatelessWidget {
       child: Stack(
         children: <Widget>[
           AnimatedAlign(
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
+            duration: AppMotion.fast,
+            curve: AppMotion.standard,
             alignment: Alignment(alignX, 0),
             child: FractionallySizedBox(
               widthFactor: fraction,
               heightFactor: 1,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
+                duration: AppMotion.fast,
+                curve: AppMotion.standard,
                 decoration: BoxDecoration(
                   color: scheme.primary,
                   borderRadius: BorderRadius.circular(height / 2),
@@ -69,7 +70,7 @@ class CapsuleSegmented<T> extends StatelessWidget {
                     onTap: () => onChanged(values[i]),
                     child: Center(
                       child: AnimatedDefaultTextStyle(
-                        duration: const Duration(milliseconds: 160),
+                        duration: AppMotion.instant,
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight:

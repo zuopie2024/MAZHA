@@ -28,6 +28,25 @@ final dropletSpring = SpringDescription.withDampingRatio(
   ratio: 0.8,
 );
 
+/// 全局动效规范：自研动画统一从这里取时长与曲线，避免各处随手写数字。
+///
+/// - 状态切换（开关、分段、选中）走 [fast] + [standard]，不制造等待；
+/// - 展开/收起与布局变化走 [medium]；
+/// - 页面/路由过渡走 [transition]，弹窗走 [dialog]；
+/// - 强调型吸附动作用 [spring]，但不叠加延迟。
+abstract final class AppMotion {
+  static const Duration instant = Duration(milliseconds: 120);
+  static const Duration fast = Duration(milliseconds: 200);
+  static const Duration medium = Duration(milliseconds: 280);
+  static const Duration transition = Duration(milliseconds: 300);
+  static const Duration dialog = Duration(milliseconds: 220);
+
+  static const Curve standard = Curves.easeOutCubic;
+  static const Curve spring = Curves.easeOutBack;
+  static const Curve enter = Curves.easeOutCubic;
+  static const Curve exit = Curves.easeInCubic;
+}
+
 /// Rises to 1 at [peak] and back, as iOS 27's droplets overshoot and swell.
 double riseAndFall(double time, double peak, double sharpness) {
   if (time <= 0) {
