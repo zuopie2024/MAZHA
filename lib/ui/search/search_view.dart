@@ -21,6 +21,7 @@ import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:m3_catvod/ui/widgets/glass.dart';
 
 /// 搜索页：边打边搜（400ms 防抖）+ 空框时的「实时热词」。
 ///
@@ -797,13 +798,12 @@ class _SearchInput extends StatelessWidget {
                 ),
               ),
             ),
-            IconButton(
+            GlassIconButton(
+              glyph: AppGlyphs.close,
+              size: 16,
+              diameter: 32,
+              tooltip: '清空',
               onPressed: onClear,
-              icon: GlyphIcon(
-                AppGlyphs.close,
-                size: 16,
-                color: colorScheme.onSurfaceVariant,
-              ),
             ),
           ],
         ),

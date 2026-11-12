@@ -12,6 +12,7 @@ import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:m3_catvod/ui/widgets/glass.dart';
 
 /// SOURCE-P2-08B2-2：播放诊断管理页（开关 / 最近记录 / 导出 / 清空）。
 ///
@@ -176,12 +177,9 @@ class _DiagViewState extends State<DiagView> {
       padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
       child: Row(
         children: <Widget>[
-          IconButton(
-            icon: GlyphIcon(
-              AppGlyphs.arrowBack,
-              size: 20,
-              color: colorScheme.onSurface,
-            ),
+          GlassIconButton(
+            glyph: AppGlyphs.arrowBack,
+            tooltip: '返回',
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           const SizedBox(width: 4),

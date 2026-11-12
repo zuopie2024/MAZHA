@@ -9,6 +9,7 @@ import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/loading.dart';
+import 'package:m3_catvod/ui/widgets/glass.dart';
 
 /// 授权界面的承载形态。[page] 仅用于旧的全屏路由调用点，[sheet] 为竖屏底部面板，
 /// [card] 为展开屏右下角锚定卡片。
@@ -207,9 +208,10 @@ class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
       appBar: AppBar(
         backgroundColor: cs.surface,
         title: const Text('夸克网盘登录'),
-        leading: IconButton(
+        leading: GlassIconButton(
+          glyph: AppGlyphs.arrowBack,
+          tooltip: '返回',
           onPressed: _cancel,
-          icon: GlyphIcon(AppGlyphs.arrowBack, size: 22, color: cs.onSurface),
         ),
         actions: <Widget>[
           TextButton(

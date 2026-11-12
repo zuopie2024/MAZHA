@@ -19,6 +19,7 @@ import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
+import 'package:m3_catvod/ui/widgets/glass.dart';
 
 /// SOURCE-P3-2：MAZHA 统一影视详情页。
 ///
@@ -80,8 +81,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
             pinned: true,
             expandedHeight: 320,
             backgroundColor: colorScheme.surface,
-            leading: IconButton(
-              icon: const GlyphIcon(AppGlyphs.arrowBack, size: 20),
+            leading: GlassIconButton(
+              glyph: AppGlyphs.arrowBack,
+              tooltip: '返回',
               onPressed: () => Navigator.of(context).maybePop(),
             ),
             flexibleSpace: FlexibleSpaceBar(

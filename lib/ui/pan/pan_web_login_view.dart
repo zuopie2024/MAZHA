@@ -8,6 +8,7 @@ import 'package:m3_catvod/catvod/quark_pan.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
+import 'package:m3_catvod/ui/widgets/glass.dart';
 
 /// 夸克网盘网页登录：走官方登录页（扫码/手机号都行），登录后由原生侧读 cookie。
 ///
@@ -125,9 +126,10 @@ class _PanWebLoginViewState extends State<PanWebLoginView> {
               padding: const EdgeInsets.fromLTRB(8, 8, 12, 4),
               child: Row(
                 children: <Widget>[
-                  IconButton(
+                  GlassIconButton(
+                    glyph: AppGlyphs.arrowBack,
+                    tooltip: '返回',
                     onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const GlyphIcon(AppGlyphs.arrowBack, size: 22),
                   ),
                   const Expanded(
                     child: Text(

@@ -11,6 +11,7 @@ import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:m3_catvod/ui/widgets/glass.dart';
 
 /// 播放设置（与「外观 · 工具」分开的独立页）。
 class PlayerSettingsRoute extends StatelessWidget {
@@ -82,9 +83,10 @@ class _PlayerSettingsBody extends ConsumerWidget {
           height: 56,
           child: Row(
             children: [
-              IconButton(
+              GlassIconButton(
+                glyph: AppGlyphs.arrowBack,
+                tooltip: '返回',
                 onPressed: () => Navigator.of(context).maybePop(),
-                icon: const GlyphIcon(AppGlyphs.arrowBack, size: 20),
               ),
               Text(
                 '播放设置',
