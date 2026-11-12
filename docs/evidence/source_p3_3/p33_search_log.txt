@@ -1,0 +1,12 @@
+﻿11-12 08:21:46.471 11026 11026 I flutter : AGG search sid=1 src=瓜子(👀瓜子┃不卡) kw=naruto ver=fp2:cde26f1ab3286fc2fe4a7bc5101edda6.bcd34df8da35fbc7d622e99e07fe89fe dur=1158ms status=empty n=0
+11-12 08:21:46.903 11026 11026 I flutter : AGG search sid=1 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=naruto ver=fp2:cde26f1ab3286fc2fe4a7bc5101edda6.bcd34df8da35fbc7d622e99e07fe89fe dur=1978ms status=hasResults n=5
+11-12 08:21:46.904 11026 11026 I flutter : AGG search sid=1 src=糯米(🍓糯米┃秒播) kw=naruto ver=fp2:cde26f1ab3286fc2fe4a7bc5101edda6.bcd34df8da35fbc7d622e99e07fe89fe dur=437ms status=failed n=0 err=PlatformException
+11-12 08:21:47.064 11026 11026 I flutter : AGG search sid=1 src=海绵(🐬海绵┃不卡) kw=naruto ver=fp2:cde26f1ab3286fc2fe4a7bc5101edda6.bcd34df8da35fbc7d622e99e07fe89fe dur=3094ms status=empty n=0
+11-12 08:21:47.568 11026 11026 I flutter : AGG search sid=1 src=立播(🌟立播┃不卡) kw=naruto ver=fp2:cde26f1ab3286fc2fe4a7bc5101edda6.bcd34df8da35fbc7d622e99e07fe89fe dur=1979ms status=needsAuth n=0
+11-12 08:21:47.976 11026 11026 I flutter : AGG search sid=1 src=视界(🌸茉莉┃多线) kw=naruto ver=fp2:cde26f1ab3286fc2fe4a7bc5101edda6.bcd34df8da35fbc7d622e99e07fe89fe dur=1072ms status=hasResults n=21
+11-12 08:21:47.977 11026 11026 I flutter : AGG search sid=1 src=风云(☁️风云┃多线) kw=naruto ver=fp2:cde26f1ab3286fc2fe4a7bc5101edda6.bcd34df8da35fbc7d622e99e07fe89fe dur=913ms status=empty n=0
+11-12 08:21:47.979 11026 11026 I flutter : AGG search sid=1 src=MDrive(🗂我的云盘┃配置) kw=naruto ver=fp2:cde26f1ab3286fc2fe4a7bc5101edda6.bcd34df8da35fbc7d622e99e07fe89fe dur=410ms status=needsAuth n=0
+11-12 08:21:48.040 11026 11026 I flutter : AGG search sid=1 src=荐片(🥝荐片┃多线) kw=naruto ver=fp2:cde26f1ab3286fc2fe4a7bc5101edda6.bcd34df8da35fbc7d622e99e07fe89fe dur=1570ms status=failed n=0 err=PlatformException
+11-12 08:21:48.560 11026 11026 I flutter : AGG search sid=1 src=虎牙js(🐯虎牙┃直播) kw=naruto ver=fp2:cde26f1ab3286fc2fe4a7bc5101edda6.bcd34df8da35fbc7d622e99e07fe89fe dur=1657ms status=empty n=0
+11-12 08:21:49.821 11026 11026 I flutter : AGG search sid=1 src=奥特(🏝奥特┃多线) kw=naruto ver=fp2:cde26f1ab3286fc2fe4a7bc5101edda6.bcd34df8da35fbc7d622e99e07fe89fe dur=10619ms status=timeout n=0 err=SiteTimeout
+11-12 08:21:49.821 11026 11026 I flutter : AGG summary sid=1 kw=naruto ver=fp2:cde26f1ab3286fc2fe4a7bc5101edda6.bcd34df8da35fbc7d622e99e07fe89fe src=30 hit=8 empty=12 timeout=3 fail=5 busy=0 isolated=0 unhealthy=0 auth=2 n=59 ms=16654

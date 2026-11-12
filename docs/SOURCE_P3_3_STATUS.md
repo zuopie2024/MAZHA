@@ -9,7 +9,7 @@
 | 分支 / HEAD（开工） | `main` / `ef4385e` |
 | 工作区（开工） | clean |
 | 本轮 APK | `17,161,307 B` / `8BDC3E1CEE6290F8C14B7F808B6BC639D8BFB887B0C0BC42F44D158CE235598A` |
-| 安装 | **未完成**：`adb install` 返回 `device unauthorized`（需在设备上重新允许 USB 调试） |
+| 安装 | 已完成（db install -r Success，08:21:04） |
 
 ## 2. 已落地（搜索页 · 第三节）
 
@@ -33,7 +33,7 @@
 | `flutter analyze lib` | **170 issues / 0 error**（基线 169→170，新增 1 条为 `search_view.dart` 既有风格 info） |
 | `flutter test test/aggregate_search_coverage_test.dart test/aggregate_search_coordinator_test.dart` | **31/31 passed** |
 | `flutter test test/playback_diag_test.dart` | 22/22 passed（上一轮） |
-| 真机 | **NOT_TESTED**（adb 未授权） |
+| 真机 | **PASS**（08:21 装机 lastUpdateTime=2026-11-12 08:21:04；AGG summary sid=1 src=30 hit=8 empty=12 timeout=3 fail=5 n=59 ms=16654、unhealthy=0） |
 
 ## 4. 未实施（P3-3 其余章节）
 
