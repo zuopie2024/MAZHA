@@ -11,6 +11,7 @@ import 'package:m3_catvod/ui/animated_visibility.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/history/history_view.dart';
 import 'package:m3_catvod/ui/home/home_view.dart';
+import 'package:m3_catvod/ui/discover/discover_view.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
@@ -39,7 +40,8 @@ class _Tab {
 }
 
 const List<_Tab> _tabs = <_Tab>[
-  _Tab('首页', AppGlyphs.dashboard),
+  _Tab('点播源', AppGlyphs.dashboard),
+  _Tab('发现', AppGlyphs.sparkle),
   _Tab('记录', AppGlyphs.clock),
   _Tab('搜索', AppGlyphs.search),
   _Tab('我的', AppGlyphs.account),
@@ -55,6 +57,7 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   static final List<Widget> _pages = <Widget>[
     const HomeView(),
+    const DiscoverView(),
     const HistoryView(),
     const SearchView(),
     const MineView(),

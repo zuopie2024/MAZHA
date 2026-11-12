@@ -7,6 +7,8 @@ library;
 
 import 'package:dio/dio.dart';
 
+import 'package:m3_catvod/metadata/tmdb_card.dart';
+
 import 'tmdb_match.dart';
 import 'tmdb_models.dart';
 
@@ -250,6 +252,80 @@ class TmdbClient {
       cast: people,
       companies: namesOf('production_companies'),
       networks: namesOf('networks'),
+    );
+  }
+  // ── 发现页（SOURCE-P3-3）：趋势列表与单条详情 ───────────────────────
+
+  /// `kind` ∈ {movie, tv, person}，`window` ∈ {day, week}。
+  /// 未配置或请求失败返回空列表，调用方按空态处理。
+  Future<List<TmdbCard>> trending({
+    required String kind,
+    String window = 'week',
+  }) async {
+    if (!configured) return const <TmdbCard>[];
+    try {
+      final Response<dynamic> response = await _dio
+          .get<dynamic>(
+            '/trending/$kind/$window',
+            queryParameters: <String, Object?>{..._auth, 'language': language},
+            options: _options,
+          )
+          .timeout(timeout);
+      final Object? results =
+          (response.data as Map<dynamic, dynamic>?)?['results'];
+      if (results is! List) return const <TmdbCard>[];
+      return results
+          .whereType<Map<dynamic, dynamic>>()
+          .map(_cardOf)
+          .where((TmdbCard card) => card.id > 0 && card.title.isNotEmpty)
+          .toList(growable: false);
+    } catch (_) {
+      return const <TmdbCard>[];
+    }
+  }
+
+  /// 取单条完整资料（发现页聚合平台/公司用）。
+  Future<TmdbInfo?> info(int id, TmdbKind kind) async {
+    if (!configured || id <= 0) return null;
+    return _detail(
+      TmdbCandidate(
+        id: id,
+        kind: kind,
+        title: '',
+        originalTitle: '',
+        year: '',
+        popularity: 0,
+      ),
+    );
+  }
+
+  TmdbCard _cardOf(Map<dynamic, dynamic> json) {
+    final String mediaType = (json['media_type'] as String?) ?? '';
+    final String kind = mediaType == 'person'
+        ? 'person'
+        : (mediaType == 'tv' ? 'tv' : 'movie');
+    final String title =
+        ((json['title'] ?? json['name']) as String? ?? '').trim();
+    final String date =
+        ((json['release_date'] ?? json['first_air_date']) as String? ?? '');
+    final Object? vote = json['vote_average'];
+    return TmdbCard(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      kind: kind,
+      title: title,
+      overview: ((json['overview'] as String?) ?? '').trim(),
+      posterUrl: tmdbImage((json['poster_path'] as String?) ?? ''),
+      backdropUrl: tmdbImage(
+        (json['backdrop_path'] as String?) ?? '',
+        size: 'w780',
+      ),
+      year: date.length >= 4 ? date.substring(0, 4) : '',
+      voteAverage: vote is num ? vote.toDouble() : 0,
+      subtitle: ((json['known_for_department'] as String?) ?? '').trim(),
+      profileUrl: tmdbImage(
+        (json['profile_path'] as String?) ?? '',
+        size: 'w185',
+      ),
     );
   }
 }

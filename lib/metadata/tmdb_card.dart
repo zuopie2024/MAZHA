@@ -1,0 +1,53 @@
+/// 发现页 / 影视卡片（SOURCE-P3-3 发现页）。
+///
+/// 这是 TMDB 列表类接口（trending / popular）的轻量条目，只承载展示所需字段；
+/// 需要完整资料（演员、平台、公司）时再用 `TmdbClient.info` 取详情。
+class TmdbCard {
+  const TmdbCard({
+    required this.id,
+    required this.kind,
+    required this.title,
+    this.overview = '',
+    this.posterUrl = '',
+    this.backdropUrl = '',
+    this.year = '',
+    this.voteAverage = 0,
+    this.subtitle = '',
+    this.profileUrl = '',
+  });
+
+  final int id;
+
+  /// `movie` / `tv` / `person`。
+  final String kind;
+  final String title;
+  final String overview;
+  final String posterUrl;
+  final String backdropUrl;
+  final String year;
+  final double voteAverage;
+
+  /// 人物：known_for_department 或代表作品；影视：空。
+  final String subtitle;
+
+  /// 人物头像（w185）。
+  final String profileUrl;
+
+  bool get isPerson => kind == 'person';
+}
+
+/// 发现页的一个聚合分区（平台 / 公司），来自真实影视条目的关联字段。
+class TmdbFacet {
+  const TmdbFacet({required this.name, this.logoUrl = '', this.sample = 0});
+
+  final String name;
+  final String logoUrl;
+  final int sample;
+}
+
+/// 把相对路径拼成 TMDB CDN 地址。
+String tmdbImage(String path, {String size = 'w500'}) {
+  if (path.isEmpty) return '';
+  if (path.startsWith('http')) return path;
+  return 'https://image.tmdb.org/t/p/$size$path';
+}
