@@ -2,19 +2,41 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:m3_catvod/metadata/tmdb_card.dart';
 import 'package:m3_catvod/metadata/tmdb_client.dart';
+import 'package:m3_catvod/metadata/tmdb_diag.dart';
 import 'package:m3_catvod/metadata/tmdb_match.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/metadata/tmdb_settings.dart';
 
-/// 当前保存的 TMDB 密钥（空串 = 未配置）。
-final tmdbApiKeyProvider = FutureProvider<String>(
+/// 当前保存的 TMDB 凭据（API Key 与 Read Access Token 分开）。
+final tmdbCredentialsProvider = FutureProvider<TmdbCredentials>(
   (ref) => TmdbSettings.load(),
 );
 
-/// 按当前密钥构造客户端；保存新密钥后 `ref.invalidate(tmdbApiKeyProvider)` 即可刷新。
+/// 兼容旧调用：只关心是否已配置时用这个（key 或 token 任一即算）。
+final tmdbApiKeyProvider = FutureProvider<String>((ref) async {
+  final TmdbCredentials credentials = await ref.watch(
+    tmdbCredentialsProvider.future,
+  );
+  return credentials.readToken.isNotEmpty
+      ? credentials.readToken
+      : credentials.apiKey;
+});
+
+/// 按当前凭据构造客户端；保存后 `ref.invalidate(tmdbCredentialsProvider)` 即可刷新。
 final tmdbClientProvider = Provider<TmdbClient>((ref) {
-  final String key = ref.watch(tmdbApiKeyProvider).value ?? '';
-  return TmdbClient(apiKey: key);
+  final TmdbCredentials credentials =
+      ref.watch(tmdbCredentialsProvider).value ??
+      const TmdbCredentials();
+  return TmdbClient(
+    apiKey: credentials.apiKey,
+    readToken: credentials.readToken,
+    baseUrl: credentials.baseUrl,
+  );
+});
+
+/// 连通性诊断：/configuration、两个 trending、一个详情。
+final tmdbProbeProvider = FutureProvider<TmdbProbeReport>((ref) async {
+  return ref.watch(tmdbClientProvider).probe();
 });
 
 /// 统一详情页用：一次匹配，失败/未配置都得到 null（不抛错、不阻断页面）。
@@ -28,12 +50,23 @@ final tmdbInfoProvider = FutureProvider.family<TmdbInfo?, TmdbQuery>((
   return ref.watch(tmdbClientProvider).resolve(query);
 });
 
-/// 发现页趋势列表：`kind` ∈ {movie, tv, person}。
+/// 发现页趋势列表（带失败分类）：`kind` ∈ {movie, tv, person}。
+final tmdbFeedProvider = FutureProvider.family<TmdbFeed<TmdbCard>, String>((
+  ref,
+  String kind,
+) async {
+  return ref.watch(tmdbClientProvider).trendingFeed(kind: kind);
+});
+
+/// 只要列表的旧接口。
 final tmdbTrendingProvider = FutureProvider.family<List<TmdbCard>, String>((
   ref,
   String kind,
 ) async {
-  return ref.watch(tmdbClientProvider).trending(kind: kind);
+  final TmdbFeed<TmdbCard> feed = await ref.watch(
+    tmdbFeedProvider(kind).future,
+  );
+  return feed.items;
 });
 
 /// 发现页 Hero：取趋势电影里第一张有背景图的条目。
@@ -108,7 +141,9 @@ List<TmdbFacet> _ranked(Map<String, int> counts) {
 class TmdbFacets {
   const TmdbFacets({required this.networks, required this.companies});
 
-  const TmdbFacets.empty() : networks = const <TmdbFacet>[], companies = const <TmdbFacet>[];
+  const TmdbFacets.empty()
+    : networks = const <TmdbFacet>[],
+      companies = const <TmdbFacet>[];
 
   final List<TmdbFacet> networks;
   final List<TmdbFacet> companies;

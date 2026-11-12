@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:m3_catvod/metadata/tmdb_client.dart';
+import 'package:m3_catvod/metadata/tmdb_diag.dart';
 import 'package:m3_catvod/metadata/tmdb_settings.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
@@ -10,39 +12,136 @@ import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 
-/// SOURCE-P3-2：设置页里的 TMDB 资料卡。
+/// SOURCE-P3-2 / P3-3-FIX：设置页里的 TMDB 资料卡。
 ///
-/// 只做密钥的填写/清除；没配置时统一详情页照常可用，只是少了影视资料。
+/// 两个字段分开填：v3 API Key（`api_key` 参数）与 v4 Read Access Token
+/// （`Authorization: Bearer`）。两者互不覆盖；都填时 token 优先。
 class TmdbSection extends ConsumerWidget {
   const TmdbSection({super.key});
 
-  Future<void> _edit(BuildContext context, WidgetRef ref, String current) async {
-    final controller = TextEditingController(text: current);
-    final saved = await showDialog<String>(
+  Future<void> _edit(
+    BuildContext context,
+    WidgetRef ref,
+    TmdbCredentials current,
+  ) async {
+    final TextEditingController keyController = TextEditingController(
+      text: current.apiKey,
+    );
+    final TextEditingController tokenController = TextEditingController(
+      text: current.readToken,
+    );
+    final TextEditingController baseController = TextEditingController(
+      text: current.baseUrl == TmdbSettings.kDefaultBaseUrl
+          ? ''
+          : current.baseUrl,
+    );
+    final ValueNotifier<TmdbProbeReport?> report =
+        ValueNotifier<TmdbProbeReport?>(null);
+    final ValueNotifier<bool> probing = ValueNotifier<bool>(false);
+
+    final String? action = await showDialog<String>(
       context: context,
-      builder: (dialogContext) {
+      builder: (BuildContext dialogContext) {
         return AlertDialog(
           title: const Text('TMDB 资料'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                '填入 TMDB v3 API Key 或 v4 Read Access Token；只保存在本机，'
-                '用于补全海报、演员、导演等资料。留空即关闭。',
-                style: AppTextStyle.caption1.of(dialogContext),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                autofocus: true,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'API Key',
-                  hintText: 'v3 key 或 eyJ… token',
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '填一个即可：v3 API Key 走 api_key 参数，v4 Read Access Token 走 '
+                  'Authorization: Bearer；两者都填时优先用 Token。只保存在本机。',
+                  style: AppTextStyle.caption1.of(dialogContext),
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                TextField(
+                  controller: keyController,
+                  decoration: const InputDecoration(
+                    labelText: 'API Key（v3）',
+                    hintText: '32 位十六进制',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: tokenController,
+                  decoration: const InputDecoration(
+                    labelText: 'Read Access Token（v4）',
+                    hintText: 'eyJ…',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: baseController,
+                  decoration: const InputDecoration(
+                    labelText: 'API 域名（可选）',
+                    hintText: 'https://api.themoviedb.org/3 或可访问的镜像/代理',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: <Widget>[
+                    TextButton(
+                      onPressed: () async {
+                        probing.value = true;
+                        final TmdbClient client = TmdbClient(
+                          apiKey: TmdbSettings.sanitize(keyController.text),
+                          readToken: TmdbSettings.sanitize(
+                            tokenController.text,
+                          ),
+                          baseUrl: TmdbSettings.normalizeBaseUrl(
+                            baseController.text,
+                          ),
+                        );
+                        report.value = await client.probe();
+                        probing.value = false;
+                      },
+                      child: const Text('测试连接'),
+                    ),
+                    const SizedBox(width: 8),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: probing,
+                      builder: (BuildContext _, bool busy, Widget? _) => busy
+                          ? Text(
+                              '测试中…',
+                              style: AppTextStyle.caption1.of(dialogContext),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+                ValueListenableBuilder<TmdbProbeReport?>(
+                  valueListenable: report,
+                  builder: (BuildContext _, TmdbProbeReport? value, Widget? _) {
+                    if (value == null) return const SizedBox.shrink();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const SizedBox(height: 4),
+                        Text(
+                          '认证方式：${value.authMode} · ${value.credentialsMasked}',
+                          style: AppTextStyle.caption1.of(dialogContext),
+                        ),
+                        const SizedBox(height: 6),
+                        for (final TmdbProbeStep step in value.steps)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text(
+                              step.line,
+                              style: AppTextStyle.caption1.of(dialogContext)
+                                  .copyWith(
+                                    color: step.kind == TmdbFailureKind.ok
+                                        ? dialogContext.colorScheme.primary
+                                        : dialogContext.colorScheme.error,
+                                  ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
           actions: <Widget>[
             TextButton(
@@ -50,28 +149,47 @@ class TmdbSection extends ConsumerWidget {
               child: const Text('取消'),
             ),
             TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(''),
+              onPressed: () => Navigator.of(dialogContext).pop('clear'),
               child: const Text('清除'),
             ),
             FilledButton(
-              onPressed: () =>
-                  Navigator.of(dialogContext).pop(controller.text.trim()),
+              onPressed: () => Navigator.of(dialogContext).pop(
+                '${TmdbSettings.sanitize(keyController.text)}\n'
+                '${TmdbSettings.sanitize(tokenController.text)}',
+              ),
               child: const Text('保存'),
             ),
           ],
         );
       },
     );
-    controller.dispose();
-    if (saved == null) {
-      return;
+
+    keyController.dispose();
+    tokenController.dispose();
+    baseController.dispose();
+    report.dispose();
+    probing.dispose();
+
+    if (action == null) return;
+    if (action == 'clear') {
+      await TmdbSettings.clear();
+    } else {
+      final List<String> parts = action.split('\n');
+      await TmdbSettings.save(
+        TmdbCredentials(
+          apiKey: parts.isNotEmpty ? parts[0] : '',
+          readToken: parts.length > 1 ? parts[1] : '',
+          baseUrl: parts.length > 2
+              ? parts[2]
+              : TmdbSettings.kDefaultBaseUrl,
+        ),
+      );
     }
-    await TmdbSettings.save(saved);
-    ref.invalidate(tmdbApiKeyProvider);
+    ref.invalidate(tmdbCredentialsProvider);
     if (context.mounted) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
-          content: Text(saved.isEmpty ? '已清除 TMDB 密钥' : '已保存 TMDB 密钥'),
+          content: Text(action == 'clear' ? '已清除 TMDB 凭据' : '已保存 TMDB 凭据'),
         ),
       );
     }
@@ -79,11 +197,11 @@ class TmdbSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colorScheme = context.colorScheme;
-    final key = ref.watch(tmdbApiKeyProvider).value ?? '';
-    final configured = key.isNotEmpty;
-    final masked = configured
-        ? '${key.substring(0, key.length >= 6 ? 6 : key.length)}••••'
+    final ColorScheme colorScheme = context.colorScheme;
+    final TmdbCredentials credentials =
+        ref.watch(tmdbCredentialsProvider).value ?? const TmdbCredentials();
+    final String masked = credentials.isNotEmpty
+        ? credentials.masked
         : '未配置（不影响站源资源与播放）';
 
     return Material(
@@ -91,7 +209,7 @@ class TmdbSection extends ConsumerWidget {
       borderRadius: AppRadius.all(18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => _edit(context, ref, key),
+        onTap: () => _edit(context, ref, credentials),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
           child: Row(

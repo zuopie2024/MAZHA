@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/catvod/aggregate_models.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_card.dart';
+import 'package:m3_catvod/metadata/tmdb_diag.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
@@ -15,6 +16,34 @@ import 'package:m3_catvod/ui/settings/tmdb_section.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 
+/// 把 TMDB 的失败分类翻译成一句人话，避免所有情况都显示「暂无数据」。
+String _feedReason(WidgetRef ref, String kind) {
+  final TmdbFeed<TmdbCard>? feed = ref.watch(tmdbFeedProvider(kind)).value;
+  if (feed == null) return 'TMDB 暂无返回数据';
+  final String detail = feed.message.trim();
+  final String suffix = detail.isEmpty ? '' : '：$detail';
+  switch (feed.failure) {
+    case TmdbFailureKind.notConfigured:
+      return '未配置 TMDB 凭据（我的 → 外观 → TMDB 影视资料）';
+    case TmdbFailureKind.auth:
+      return 'TMDB 认证失败 AUTH（401）$suffix';
+    case TmdbFailureKind.network:
+      return 'TMDB 网络不可达 NETWORK$suffix';
+    case TmdbFailureKind.http:
+      return 'TMDB 服务端错误 HTTP$suffix';
+    case TmdbFailureKind.parse:
+      return 'TMDB 响应解析失败 PARSE$suffix';
+    case TmdbFailureKind.match:
+      return 'TMDB 返回 0 条 MATCH';
+    case TmdbFailureKind.ok:
+      return 'TMDB 暂无返回数据';
+    case TmdbFailureKind.ui:
+    case TmdbFailureKind.unknown:
+      return 'TMDB 请求异常$suffix';
+    case null:
+      return 'TMDB 暂无返回数据';
+  }
+}
 /// 发现页（SOURCE-P3-3）：TMDB 真实数据的内容发现中心。
 ///
 /// 与「点播源」是两个独立导航页面：这里**不**列站源、不做站源选择，
@@ -186,9 +215,9 @@ class _Spotlight extends ConsumerWidget {
       ),
       data: (TmdbCard? card) {
         if (card == null) {
-          return const _Block(
+          return _Block(
             title: '本周精选',
-            child: _EmptyLine(text: 'TMDB 暂无返回数据'),
+            child: _EmptyLine(text: _feedReason(ref, 'movie')),
           );
         }
         return Padding(
@@ -317,7 +346,7 @@ class _MovieRail extends ConsumerWidget {
         loading: () => const _RailSkeleton(),
         error: (Object error, _) => _ErrorLine(text: '加载失败：$error'),
         data: (List<TmdbCard> cards) => cards.isEmpty
-            ? const _EmptyLine(text: 'TMDB 暂无返回数据')
+            ? _EmptyLine(text: _feedReason(this.ref, 'movie'))
             : _Rail(cards: cards.take(12).toList()),
       ),
     );
@@ -458,7 +487,7 @@ class _PeopleRail extends ConsumerWidget {
         loading: () => const _RailSkeleton(height: 150),
         error: (Object error, _) => _ErrorLine(text: '加载失败：$error'),
         data: (List<TmdbCard> cards) => cards.isEmpty
-            ? const _EmptyLine(text: 'TMDB 暂无返回数据')
+            ? _EmptyLine(text: _feedReason(this.ref, 'person'))
             : SizedBox(
                 height: 150,
                 child: ListView.separated(

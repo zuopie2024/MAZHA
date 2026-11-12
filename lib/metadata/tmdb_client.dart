@@ -8,13 +8,17 @@ library;
 import 'package:dio/dio.dart';
 
 import 'package:m3_catvod/metadata/tmdb_card.dart';
+import 'package:m3_catvod/metadata/tmdb_diag.dart';
 
 import 'tmdb_match.dart';
+import 'tmdb_settings.dart';
 import 'tmdb_models.dart';
 
 class TmdbClient {
   TmdbClient({
-    required this.apiKey,
+    this.apiKey = '',
+    this.readToken = '',
+    String baseUrl = TmdbSettings.kDefaultBaseUrl,
     Dio? dio,
     this.language = 'zh-CN',
     this.timeout = const Duration(seconds: 8),
@@ -22,30 +26,159 @@ class TmdbClient {
            dio ??
            Dio(
              BaseOptions(
-               baseUrl: 'https://api.themoviedb.org/3',
+               baseUrl: baseUrl,
                connectTimeout: const Duration(seconds: 6),
                receiveTimeout: const Duration(seconds: 8),
+               // 由我们自己判状态码，避免 4xx 被包装成异常后丢失状态。
+               validateStatus: (int? status) => status != null && status < 500,
              ),
            );
 
+  /// v3 API Key（走 `api_key` 查询参数）。
   final String apiKey;
+
+  /// v4 Read Access Token（走 `Authorization: Bearer`）。
+  final String readToken;
+
   final String language;
   final Duration timeout;
   final Dio _dio;
 
-  bool get configured => apiKey.trim().isNotEmpty;
+  bool get configured =>
+      apiKey.trim().isNotEmpty || readToken.trim().isNotEmpty;
 
-  bool get _isBearer => apiKey.trim().startsWith('eyJ');
+  /// token 优先；两者都存在时**只用** token，绝不把 key 和 token 同时拼上。
+  String get authMode {
+    if (readToken.trim().isNotEmpty) return 'bearer';
+    if (apiKey.trim().isNotEmpty) return 'api_key';
+    return 'none';
+  }
+
+  bool get _isBearer => authMode == 'bearer';
 
   Options get _options => Options(
     headers: _isBearer
-        ? <String, Object?>{'Authorization': 'Bearer ${apiKey.trim()}'}
+        ? <String, Object?>{'Authorization': 'Bearer ${readToken.trim()}'}
         : null,
   );
 
   Map<String, Object?> get _auth => _isBearer
       ? const <String, Object?>{}
-      : <String, Object?>{'api_key': apiKey.trim()};
+      : (apiKey.trim().isEmpty
+            ? const <String, Object?>{}
+            : <String, Object?>{'api_key': apiKey.trim()});
+
+  /// 把 Dio 异常/状态码归到 AUTH / NETWORK / HTTP / PARSE。
+  TmdbFailureKind _classifyStatus(int status) {
+    if (status >= 200 && status < 300) return TmdbFailureKind.ok;
+    if (status == 401) return TmdbFailureKind.auth;
+    return TmdbFailureKind.http;
+  }
+
+  TmdbFailureKind _classifyError(Object error) {
+    if (error is DioException) {
+      switch (error.type) {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+        case DioExceptionType.connectionError:
+        case DioExceptionType.badCertificate:
+        case DioExceptionType.unknown:
+          return TmdbFailureKind.network;
+        case DioExceptionType.badResponse:
+          return _classifyStatus(error.response?.statusCode ?? 0);
+        case DioExceptionType.cancel:
+        case DioExceptionType.transformTimeout:
+          return TmdbFailureKind.network;
+      }
+    }
+    if (error is FormatException) return TmdbFailureKind.parse;
+    return TmdbFailureKind.unknown;
+  }
+
+  Future<TmdbProbeReport> probe() async {
+    final List<TmdbProbeStep> steps = <TmdbProbeStep>[];
+    Future<void> run(String path) async {
+      final Stopwatch watch = Stopwatch()..start();
+      try {
+        final Response<dynamic> response = await _dio
+            .get<dynamic>(
+              path,
+              queryParameters: <String, Object?>{..._auth, 'language': language},
+              options: _options,
+            )
+            .timeout(timeout);
+        watch.stop();
+        final int status = response.statusCode ?? 0;
+        final TmdbFailureKind kind = _classifyStatus(status);
+        String message = '';
+        if (kind != TmdbFailureKind.ok) {
+          message = tmdbRedact(
+            response.data is Map
+                ? (response.data as Map)['status_message']
+                : response.data,
+          );
+        } else if (response.data is! Map) {
+          steps.add(
+            TmdbProbeStep(
+              path: path,
+              kind: TmdbFailureKind.parse,
+              ms: watch.elapsedMilliseconds,
+              status: status,
+              message: '响应不是 JSON 对象',
+            ),
+          );
+          return;
+        }
+        steps.add(
+          TmdbProbeStep(
+            path: path,
+            kind: kind,
+            ms: watch.elapsedMilliseconds,
+            status: status,
+            message: message,
+          ),
+        );
+      } on Object catch (error) {
+        watch.stop();
+        steps.add(
+          TmdbProbeStep(
+            path: path,
+            kind: _classifyError(error),
+            ms: watch.elapsedMilliseconds,
+            message: tmdbRedact(error is DioException ? error.message : error),
+          ),
+        );
+      }
+    }
+
+    if (!configured) {
+      return const TmdbProbeReport(
+        authMode: 'none',
+        credentialsMasked: '',
+        steps: const <TmdbProbeStep>[
+          TmdbProbeStep(
+            path: '配置',
+            kind: TmdbFailureKind.notConfigured,
+            ms: 0,
+            message: '尚未填写 API Key / Read Access Token',
+          ),
+        ],
+      );
+    }
+
+    await run('/configuration');
+    await run('/trending/movie/day');
+    await run('/trending/tv/day');
+    await run('/movie/550');
+    return TmdbProbeReport(
+      authMode: authMode,
+      credentialsMasked: authMode == 'bearer'
+          ? 'Token ${readToken.substring(0, readToken.length >= 4 ? 4 : readToken.length)}••••'
+          : 'Key ${apiKey.substring(0, apiKey.length >= 4 ? 4 : apiKey.length)}••••',
+      steps: steps,
+    );
+  }
 
   /// 按标题/原名/年份/类型匹配一部作品；无把握返回 null。
   Future<TmdbInfo?> resolve(TmdbQuery query) async {
@@ -257,12 +390,19 @@ class TmdbClient {
   // ── 发现页（SOURCE-P3-3）：趋势列表与单条详情 ───────────────────────
 
   /// `kind` ∈ {movie, tv, person}，`window` ∈ {day, week}。
-  /// 未配置或请求失败返回空列表，调用方按空态处理。
-  Future<List<TmdbCard>> trending({
+  /// 返回结果同时带失败分类，发现页据此区分「未配置 / 认证失败 / 网络 / HTTP / 空结果」。
+  Future<TmdbFeed<TmdbCard>> trendingFeed({
     required String kind,
     String window = 'week',
   }) async {
-    if (!configured) return const <TmdbCard>[];
+    if (!configured) {
+      return const TmdbFeed<TmdbCard>(
+        items: <TmdbCard>[],
+        failure: TmdbFailureKind.notConfigured,
+        message: '未配置 TMDB 凭据',
+      );
+    }
+    final Stopwatch watch = Stopwatch()..start();
     try {
       final Response<dynamic> response = await _dio
           .get<dynamic>(
@@ -271,18 +411,55 @@ class TmdbClient {
             options: _options,
           )
           .timeout(timeout);
-      final Object? results =
-          (response.data as Map<dynamic, dynamic>?)?['results'];
-      if (results is! List) return const <TmdbCard>[];
-      return results
+      watch.stop();
+      final int status = response.statusCode ?? 0;
+      final TmdbFailureKind result = _classifyStatus(status);
+      if (result != TmdbFailureKind.ok) {
+        return TmdbFeed<TmdbCard>(
+          items: const <TmdbCard>[],
+          failure: result,
+          message: tmdbRedact(
+            response.data is Map
+                ? (response.data as Map)['status_message']
+                : response.data,
+          ),
+        );
+      }
+      final Object? results = response.data is Map
+          ? (response.data as Map)['results']
+          : null;
+      if (results is! List) {
+        return const TmdbFeed<TmdbCard>(
+          items: <TmdbCard>[],
+          failure: TmdbFailureKind.parse,
+          message: '响应缺少 results 数组',
+        );
+      }
+      final List<TmdbCard> cards = results
           .whereType<Map<dynamic, dynamic>>()
           .map(_cardOf)
           .where((TmdbCard card) => card.id > 0 && card.title.isNotEmpty)
           .toList(growable: false);
-    } catch (_) {
-      return const <TmdbCard>[];
+      return TmdbFeed<TmdbCard>(
+        items: cards,
+        failure: cards.isEmpty ? TmdbFailureKind.match : TmdbFailureKind.ok,
+        message: cards.isEmpty ? 'TMDB 返回 0 条' : '',
+      );
+    } on Object catch (error) {
+      watch.stop();
+      return TmdbFeed<TmdbCard>(
+        items: const <TmdbCard>[],
+        failure: _classifyError(error),
+        message: tmdbRedact(error is DioException ? error.message : error),
+      );
     }
   }
+
+  /// 兼容旧调用：只要列表。
+  Future<List<TmdbCard>> trending({
+    required String kind,
+    String window = 'week',
+  }) async => (await trendingFeed(kind: kind, window: window)).items;
 
   /// 取单条完整资料（发现页聚合平台/公司用）。
   Future<TmdbInfo?> info(int id, TmdbKind kind) async {
