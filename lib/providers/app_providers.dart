@@ -24,6 +24,7 @@ class AppearanceSettings {
     this.textScale = 1.0,
     this.fontFamily,
     this.sidebarBlur = false,
+    this.localeCode = 'system',
   });
 
   final ThemeMode themeMode;
@@ -43,6 +44,15 @@ class AppearanceSettings {
   final String? fontFamily;
   final bool sidebarBlur;
 
+  /// UI 语言：`system` 跟随系统，`zh` 中文，`en` English。
+  final String localeCode;
+
+  Locale? get locale => switch (localeCode) {
+        'zh' => const Locale('zh', 'CN'),
+        'en' => const Locale('en'),
+        _ => null,
+      };
+
   bool get glassEnabled => liquidGlassMode != LiquidGlassMode.none;
 
   bool get glassUltra => liquidGlassMode == LiquidGlassMode.ultra;
@@ -61,6 +71,7 @@ class AppearanceSettings {
     double? textScale,
     Object? fontFamily = _unset,
     bool? sidebarBlur,
+    String? localeCode,
   }) {
     return AppearanceSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -78,6 +89,7 @@ class AppearanceSettings {
           ? this.fontFamily
           : fontFamily as String?,
       sidebarBlur: sidebarBlur ?? this.sidebarBlur,
+      localeCode: localeCode ?? this.localeCode,
     );
   }
 
@@ -93,6 +105,7 @@ class AppearanceSettings {
     'textScale': textScale,
     'fontFamily': fontFamily,
     'sidebarBlur': sidebarBlur,
+    'locale': localeCode,
   };
 
   factory AppearanceSettings.fromJson(Map<String, Object?> json) {
@@ -135,6 +148,11 @@ class AppearanceSettings {
       textScale: (json['textScale'] as num?)?.toDouble() ?? 1.0,
       fontFamily: json['fontFamily'] as String?,
       sidebarBlur: json['sidebarBlur'] as bool? ?? false,
+      localeCode: switch (json['locale']) {
+        'zh' => 'zh',
+        'en' => 'en',
+        _ => 'system',
+      },
     );
   }
 }
@@ -234,6 +252,8 @@ class AppearanceNotifier extends Notifier<AppearanceSettings> {
       _save(state.copyWith(fontFamily: family));
 
   void setSidebarBlur(bool value) => _save(state.copyWith(sidebarBlur: value));
+
+  void setLocaleCode(String value) => _save(state.copyWith(localeCode: value));
 
   void reset() => _save(const AppearanceSettings());
 }

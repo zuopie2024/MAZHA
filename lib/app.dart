@@ -32,7 +32,7 @@ class M3CatVodApp extends ConsumerWidget {
     // 冷启动把夸克登录态读回内存，否则每次启动都会被当成未登录重新弹码。
     unawaited(QuarkCredential.load());
     final appearance = ref.watch(appearanceProvider);
-    final locale = ref.watch(localeProvider);
+    final locale = appearance.locale;
     // 系统强调色（Material You）优先；用户明确选了主色就用用户的。
     final accent = ref.watch(systemAccentProvider).value;
     final seed = appearance.primaryColor == null

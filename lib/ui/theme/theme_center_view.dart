@@ -152,6 +152,20 @@ class ThemeCenterView extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
 
+          // ── 语言 ───────────────────────────────────────────────────
+          _Section(
+            title: '语言',
+            glyph: AppGlyphs.language,
+            subtitle: '切换后立即生效，选择会保存',
+            child: CapsuleSegmented<String>(
+              values: const <String>['system', 'zh', 'en'],
+              labels: const <String>['跟随系统', '中文', 'English'],
+              selected: settings.localeCode,
+              onChanged: notifier.setLocaleCode,
+            ),
+          ),
+          const SizedBox(height: 16),
+
           // ── 字体 ───────────────────────────────────────────────────
           _Section(
             title: '字体',
