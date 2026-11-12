@@ -7,6 +7,9 @@ import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/vod_ref.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_match.dart';
+import 'package:m3_catvod/metadata/tmdb_card.dart';
+import 'package:m3_catvod/metadata/tmdb_config.dart';
+import 'package:m3_catvod/metadata/tmdb_image_service.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
@@ -140,7 +143,29 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                     ),
                   ),
                 ),
-                _PeopleSection(tmdb: tmdb, primary: _primary.vod),
+                _PeopleSection(
+                  tmdb: tmdb,
+                  primary: _primary.vod,
+                  onOpenPerson: _openPerson,
+                ),
+                _ProvidersSection(providers: tmdb?.providers ?? const <TmdbProvider>[]),
+                _ChipsSection(
+                  title: '类型',
+                  items: tmdb?.genres ?? const <String>[],
+                ),
+                _ChipsSection(
+                  title: '制作公司',
+                  items: <String>[
+                    ...?tmdb?.companies,
+                    ...?tmdb?.networks,
+                  ],
+                ),
+                _StillsSection(stills: tmdb?.stills ?? const <TmdbImage>[]),
+                _DetailInfoSection(tmdb: tmdb, vod: _primary.vod),
+                _RecommendSection(
+                  items: tmdb?.recommendations ?? const <TmdbCard>[],
+                  onTap: (TmdbCard card) => _openRecommendation(card),
+                ),
                 const SizedBox(height: 18),
                 _ResourceCenter(
                   hits: widget.hits,
@@ -156,6 +181,71 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _openPerson(TmdbPerson person) {
+    Haptics.tap();
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: Text(person.name),
+        content: Text(
+          person.role.isEmpty ? '演员' : '饰 ${person.role}',
+          style: AppTextStyle.body.of(context),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('关闭'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 猜你喜欢：仍然进入同一套 UnifiedDetailView，不新建第二套详情页。
+  Future<void> _openRecommendation(TmdbCard card) async {
+    final String keyword = card.title.trim();
+    if (keyword.isEmpty) return;
+    Haptics.tap();
+    final NavigatorState navigator = Navigator.of(context);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) => const Center(
+        child: Card(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                SizedBox(width: 12),
+                Text('正在匹配站源资源…'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    List<AggregateHit> hits;
+    try {
+      hits = await ref.read(aggregateSearchProvider(keyword).future);
+    } catch (_) {
+      hits = const <AggregateHit>[];
+    }
+    if (!mounted) return;
+    navigator.pop();
+    navigator.push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            UnifiedDetailView(title: card.title, year: card.year, hits: hits),
       ),
     );
   }
@@ -377,10 +467,15 @@ class _Section extends StatelessWidget {
 ///
 /// 只显示**真实拿到**的字段：TMDB 没有就不出现这一行，站源也没有就整节不显示。
 class _PeopleSection extends StatelessWidget {
-  const _PeopleSection({required this.tmdb, required this.primary});
+  const _PeopleSection({
+    required this.tmdb,
+    required this.primary,
+    required this.onOpenPerson,
+  });
 
   final TmdbInfo? tmdb;
   final Vod primary;
+  final ValueChanged<TmdbPerson> onOpenPerson;
 
   @override
   Widget build(BuildContext context) {
@@ -420,8 +515,55 @@ class _PeopleSection extends StatelessWidget {
       return const SizedBox.shrink();
     }
     return _Section(
-      title: '影视资料',
-      child: Column(children: rows),
+      title: '演员及人物',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (cast.isNotEmpty) SizedBox(
+            height: 96,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: cast.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (BuildContext context, int index) => GestureDetector(
+                onTap: () => onOpenPerson(cast[index]),
+                child: SizedBox(
+                  width: 76,
+                  child: Column(
+                    children: <Widget>[
+                      CircleAvatar(
+                        radius: 26,
+                        child: Text(
+                          cast[index].name.characters.firstOrNull ?? '?',
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        cast[index].name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
+                      if (cast[index].role.isNotEmpty)
+                        Text(
+                          cast[index].role,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: context.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          ...rows,
+        ],
+      ),
     );
   }
 }
@@ -801,6 +943,265 @@ class _ResourceCenter extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _ProvidersSection extends StatelessWidget {
+  const _ProvidersSection({required this.providers});
+
+  final List<TmdbProvider> providers;
+
+  @override
+  Widget build(BuildContext context) {
+    if (providers.isEmpty) return const SizedBox.shrink();
+    final ColorScheme colorScheme = context.colorScheme;
+    final TextTheme text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: _Section(
+        title: '播出平台',
+        child: SizedBox(
+          height: 86,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: providers.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (BuildContext context, int index) {
+              final TmdbProvider provider = providers[index];
+              return SizedBox(
+                width: 64,
+                child: Column(
+                  children: <Widget>[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: SizedBox(
+                        width: 52,
+                        height: 52,
+                        child: provider.logoUrl.isEmpty
+                            ? ColoredBox(color: colorScheme.primaryContainer)
+                            : Image.network(
+                                provider.logoUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => ColoredBox(
+                                  color: colorScheme.primaryContainer,
+                                ),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      provider.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: text.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ChipsSection extends StatelessWidget {
+  const _ChipsSection({required this.title, required this.items});
+
+  final String title;
+  final List<String> items;
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: _Section(
+        title: title,
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            for (final String item in items) Chip(label: Text(item)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StillsSection extends StatelessWidget {
+  const _StillsSection({required this.stills});
+
+  final List<TmdbImage> stills;
+
+  @override
+  Widget build(BuildContext context) {
+    if (stills.isEmpty) return const SizedBox.shrink();
+    final TmdbImageService images = TmdbImageService(TmdbImageService.active);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: _Section(
+        title: '剧照',
+        child: SizedBox(
+          height: 132,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: stills.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (BuildContext context, int index) {
+              final String? url = images.url(
+                stills[index].path,
+                TmdbImageKind.still,
+              );
+              if (url == null) return const SizedBox.shrink();
+              return GestureDetector(
+                onTap: () => _preview(context, url),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Image.network(url, fit: BoxFit.cover),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _preview(BuildContext context, String url) {
+    Haptics.tap();
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext context) => Dialog(
+        clipBehavior: Clip.antiAlias,
+        child: InteractiveViewer(
+          maxScale: 4,
+          child: Image.network(url, fit: BoxFit.contain),
+        ),
+      ),
+    );
+  }
+}
+
+class _DetailInfoSection extends StatelessWidget {
+  const _DetailInfoSection({required this.tmdb, required this.vod});
+
+  final TmdbInfo? tmdb;
+  final Vod vod;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<(String, String)> rows = <(String, String)>[];
+    void add(String label, String value) {
+      if (value.trim().isEmpty || value.trim() == '0') return;
+      rows.add((label, value.trim()));
+    }
+
+    final TmdbInfo? info = tmdb;
+    if (info != null) {
+      add('状态', info.status);
+      add('原始标题', info.originalTitle);
+      add('原始语言', info.originalLanguage);
+      add('地区', info.countries.join(' / '));
+      add('上映日期', info.releaseDate);
+      if (info.kind == TmdbKind.movie) {
+        if (info.runtimeMinutes > 0) add('片长', '${info.runtimeMinutes} 分钟');
+      } else {
+        if (info.seasonCount > 0) add('季数', '${info.seasonCount}');
+        if (info.episodeCount > 0) add('集数', '${info.episodeCount}');
+      }
+    }
+    add('站源年份', vod.vodYear);
+    add('站源地区', vod.vodArea);
+    add('站源备注', vod.vodRemarks);
+
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: _Section(
+        title: '详细信息',
+        child: Column(
+          children: <Widget>[
+            for (final (String, String) row in rows)
+              _InfoRow(label: row.$1, value: row.$2),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecommendSection extends StatelessWidget {
+  const _RecommendSection({required this.items, required this.onTap});
+
+  final List<TmdbCard> items;
+  final ValueChanged<TmdbCard> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    final ColorScheme colorScheme = context.colorScheme;
+    final TextTheme text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: _Section(
+        title: '猜你喜欢',
+        child: SizedBox(
+          height: 206,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (BuildContext context, int index) {
+              final TmdbCard card = items[index];
+              return GestureDetector(
+                onTap: () => onTap(card),
+                child: SizedBox(
+                  width: 108,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: AspectRatio(
+                          aspectRatio: 2 / 3,
+                          child: card.posterUrl.isEmpty
+                              ? ColoredBox(color: colorScheme.primaryContainer)
+                              : Image.network(
+                                  card.posterUrl,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => ColoredBox(
+                                    color: colorScheme.primaryContainer,
+                                  ),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        card.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.labelMedium?.copyWith(
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }
