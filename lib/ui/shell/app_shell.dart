@@ -252,12 +252,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     final AppearanceSettings appearance = ref.watch(appearanceProvider);
     // 外屏永远是横向；内屏按用户选择的「导航模式」，默认纵向。
     final bool vertical = inner && appearance.navMode != 'horizontal';
-    final bool allowed = vertical
-        ? appearance.floatNavVertical
-        : appearance.floatNavHorizontal;
-    if (!allowed) {
-      return const SizedBox.shrink();
-    }
+    // 开关已并入「导航栏样式」，不再单独提供。老版本里关掉过导航的用户
+    // 会持久化 floatNavXxx=false，这里不再据此隐藏 dock，否则他们无从恢复。
     return GestureDetector(
       behavior: HitTestBehavior.deferToChild,
       onLongPress: () {

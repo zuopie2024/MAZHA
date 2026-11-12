@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
-import 'package:m3_catvod/ui/detail/detail_view.dart';
 import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
+import 'package:m3_catvod/ui/detail/unified_open.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/aggregate_search_coordinator.dart';
 import 'package:m3_catvod/common/haptics.dart';
@@ -311,11 +311,14 @@ class _SearchViewState extends ConsumerState<SearchView> {
         Expanded(
           child: GridView.builder(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: 12,
+            // 列数由可用宽度决定：折叠态约 3 列，展开态自动多列。
+            // 固定 crossAxisCount: 3 在展开态会把海报拉得过大，一屏只
+            // 剩一行，读起来像「不能多行预览」。
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 132,
+              mainAxisSpacing: 14,
               crossAxisSpacing: 10,
-              childAspectRatio: 0.52,
+              childAspectRatio: 0.56,
             ),
             itemCount: itemCount,
             itemBuilder: (context, index) {
@@ -622,14 +625,11 @@ class _AggregateResultCard extends StatelessWidget {
                         GestureDetector(
                           onTap: () {
                             Haptics.select();
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => DetailView(
-                                  siteKey: hit.site.key,
-                                  vodId: hit.vod.vodId,
-                                  vodName: hit.vod.vodName,
-                                ),
-                              ),
+                            openUnifiedDetail(
+                              context,
+                              siteKey: hit.site.key,
+                              vodId: hit.vod.vodId,
+                              vodName: hit.vod.vodName,
                             );
                           },
                           child: DecoratedBox(

@@ -180,6 +180,7 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme cs = context.colorScheme;
+    final AppStrings s = AppStrings.of(context);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -212,7 +213,7 @@ class _Hero extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                ready ? '运行中' : '待就绪',
+                ready ? s('运行中') : s('待就绪'),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -239,7 +240,7 @@ class _Hero extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 5),
                 child: Text(
-                  '个站点',
+                  s('个站点'),
                   style: TextStyle(
                     fontSize: 14,
                     color: cs.onSurface.withValues(alpha: 0.7),
@@ -252,8 +253,8 @@ class _Hero extends StatelessWidget {
           Row(
             children: <Widget>[
               _Metric(value: cost, label: '解析耗时'),
-              _Metric(value: '$urls 条', label: '订阅地址'),
-              _Metric(value: ready ? '已就绪' : '未加载', label: '内核'),
+              _Metric(value: '$urls 条', label: s('订阅地址')),
+              _Metric(value: ready ? s('已就绪') : s('未加载'), label: s('内核')),
             ],
           ),
         ],

@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/common/poster_palette.dart';
 import 'package:m3_catvod/common/haptics.dart';
@@ -13,7 +16,7 @@ import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
 import 'package:m3_catvod/ui/color.dart';
 import 'package:m3_catvod/ui/context.dart';
-import 'package:m3_catvod/ui/detail/detail_view.dart';
+import 'package:m3_catvod/ui/detail/unified_open.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/loading.dart';
@@ -33,29 +36,53 @@ final selectedSiteProvider = NotifierProvider<SelectedSiteNotifier, String?>(
 );
 
 class SelectedSiteNotifier extends Notifier<String?> {
+  /// 用户手动选过源：此后配置刷新都不该把它改掉。
+  bool _touched = false;
+  String? _chosen;
+
   @override
   String? build() {
     final config = ref.watch(subscriptionProvider).value;
-    if (config == null || config.sites.isEmpty) {
+    final List<TvBoxSite> sites = playableSites(config);
+    if (sites.isEmpty) {
       return null;
     }
-    // 优先选影视类源（type==0）；这类订阅 51 条常全是 type 3（工具/配置），
-    // 此时按「能出片的名字」挑一个，末尾再退回第一条。
-    for (final site in config.sites) {
-      if (site.type == 0) {
-        return site.key;
-      }
+    // 1) 用户选过、且这个源还在 → 保持不动。
+    final String? kept = _chosen;
+    if (kept != null && sites.any((site) => site.key == kept)) {
+      return kept;
     }
-    for (final site in config.sites) {
-      final text = '${site.name}${site.key}';
-      if (text.contains('玩偶') || text.toLowerCase().contains('wogg')) {
-        return site.key;
-      }
-    }
-    return config.sites.first.key;
+    // 2) 首次导入：按订阅原始顺序取第一个有效源（不再固定「玩偶」）。
+    final String first = sites.first.key;
+    _chosen = first;
+    // 3) 上次会话的选择存在盘上，异步读回来再顶上，不阻塞首帧。
+    unawaited(_restore(sites));
+    return first;
   }
 
-  void select(String key) => state = key;
+  Future<void> _restore(List<TvBoxSite> sites) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final String? saved = prefs.getString('ui.selected_site');
+    if (_touched || saved == null || saved == _chosen) {
+      return;
+    }
+    if (!sites.any((site) => site.key == saved)) {
+      return;
+    }
+    _chosen = saved;
+    state = saved;
+  }
+
+  void select(String key) {
+    _touched = true;
+    _chosen = key;
+    state = key;
+    unawaited(
+      SharedPreferences.getInstance().then(
+        (SharedPreferences prefs) => prefs.setString('ui.selected_site', key),
+      ),
+    );
+  }
 }
 
 /// 影视类站点（首页可选源）。`type==0`；一条都没有时退回全部站点。
@@ -896,10 +923,11 @@ Future<void> _openDetail(
   if (!context.mounted) {
     return;
   }
-  await Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => DetailView(siteKey: siteKey, vodId: vodId, vodName: vodName),
-    ),
+  await openUnifiedDetail(
+    context,
+    siteKey: siteKey,
+    vodId: vodId,
+    vodName: vodName,
   );
 }
 /// 有些源的站点名带 HTML 标记（例：豆豆｜片单<修复所有>），显示前剥掉。

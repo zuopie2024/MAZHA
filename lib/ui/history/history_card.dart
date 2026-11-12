@@ -198,8 +198,10 @@ class _HistoryCardState extends State<HistoryCard> {
                                       heightFactor: 1,
                                       child: DecoratedBox(
                                         decoration: BoxDecoration(
+                                          // 0.16 在浅色卡片上几乎看不见；
+                                          // 0.30 与未观看区域拉开层次但仍柔和。
                                           color: tintStrong.withValues(
-                                            alpha: 0.16,
+                                            alpha: 0.30,
                                           ),
                                         ),
                                       ),
@@ -274,14 +276,23 @@ class _HistoryCardState extends State<HistoryCard> {
                                     tintStrong.withValues(alpha: 0.18),
                                   ],
                                 ).createShader(bounds),
-                                child: Text(
-                                  '${(progress * 100).round()}%',
-                                  style: TextStyle(
-                                    fontSize: 26,
-                                    height: 1.05,
-                                    fontWeight: FontWeight.w800,
-                                    color: tintStrong,
-                                  ),
+                                child: LayoutBuilder(
+                                  builder: (context, box) {
+                                    // 字号跟卡片实际高度走：卡片越高数字越大，
+                                    // 下限 20 保证可读、上限 56 防止压掉标题。
+                                    final double size = (box.maxHeight * 0.62)
+                                        .clamp(20.0, 56.0);
+                                    return Text(
+                                      '${(progress * 100).round()}%',
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        fontSize: size,
+                                        height: 1,
+                                        fontWeight: FontWeight.w800,
+                                        color: tintStrong,
+                                      ),
+                                    );
+                                  },
                                 ),
                               ),
                             ),

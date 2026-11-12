@@ -588,8 +588,18 @@ class NavigationDock extends StatelessWidget {
                     Flexible(
                       child: _HitSlop(
                         child: ConstrainedBox(
+                          // 横向 dock 需要**有限且足够宽**的约束：5 个目标时
+                          // _maxExtent 是 infinity，Flexible 松散布局会把整条
+                          // 栏缩成几枚图标的小胶囊、标签全丢。
                           constraints: BoxConstraints(
-                            maxWidth: _maxExtent,
+                            maxWidth: math.min(
+                              _maxExtent,
+                              math.max(
+                                0,
+                                MediaQuery.sizeOf(context).width -
+                                    2 * _edgeMargin,
+                              ),
+                            ),
                           ),
                           child: FloatingNavigationBar(
                             destinations: destinations,

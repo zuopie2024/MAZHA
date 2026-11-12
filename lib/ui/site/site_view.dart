@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
-import 'package:m3_catvod/ui/detail/detail_view.dart';
+import 'package:m3_catvod/ui/detail/unified_open.dart';
 import 'package:m3_catvod/ui/home/home_view.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
@@ -237,11 +237,7 @@ Future<void> openDetail(
   if (vodId.isEmpty) {
     return Future<void>.value();
   }
-  return Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => DetailView(siteKey: siteKey, vodId: vodId),
-    ),
-  );
+  return openUnifiedDetail(context, siteKey: siteKey, vodId: vodId);
 }
 
 /// 站点头像（首字 + 色相错位），首页列表里更好扫。

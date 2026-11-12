@@ -109,13 +109,28 @@ class ThemeCenterView extends ConsumerWidget {
             title: '导航栏样式',
             glyph: AppGlyphs.dashboard,
             subtitle: '悬浮 = 自定义 dock（玻璃/透镜）；停靠 = Material NavigationBar',
-            child: CapsuleSegmented<NavigationBarStyle>(
-              values: NavigationBarStyle.values,
-              labels: <String>[
-                for (final style in NavigationBarStyle.values) style.label,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                CapsuleSegmented<NavigationBarStyle>(
+                  values: NavigationBarStyle.values,
+                  labels: <String>[
+                    for (final style in NavigationBarStyle.values) style.label,
+                  ],
+                  selected: settings.navigationBarStyle,
+                  onChanged: notifier.setNavigationBarStyle,
+                ),
+                // 方向只在内屏（展开态）出现；外屏固定横向，不提供这项。
+                if (ref.watch(innerDisplayProvider)) ...[
+                  const SizedBox(height: 10),
+                  CapsuleSegmented<String>(
+                    values: const <String>['vertical', 'horizontal'],
+                    labels: const <String>['悬浮纵向', '悬浮横向'],
+                    selected: settings.navMode,
+                    onChanged: notifier.setNavMode,
+                  ),
+                ],
               ],
-              selected: settings.navigationBarStyle,
-              onChanged: notifier.setNavigationBarStyle,
             ),
           ),
           const SizedBox(height: 16),
@@ -156,10 +171,14 @@ class ThemeCenterView extends ConsumerWidget {
           _Section(
             title: '语言',
             glyph: AppGlyphs.language,
-            subtitle: '切换后立即生效，TMDB 资料与地区平台同步更新',
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            subtitle: '选择后立即生效',
+            child: GridView.count(
+              crossAxisCount: 2,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 4.6,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
               children: <Widget>[
                 for (final option in <(String, String)>[
                   ('system', '跟随系统'),
@@ -171,50 +190,17 @@ class ThemeCenterView extends ConsumerWidget {
                   ('ko', '한국어'),
                   ('ru', 'Русский'),
                 ])
-                  ChoiceChip(
-                    label: Text(option.$2),
+                  _LangPill(
+                    label: option.$2,
                     selected: settings.localeCode == option.$1,
-                    onSelected: (bool _) =>
-                        notifier.setLocaleCode(option.$1),
+                    onTap: () => notifier.setLocaleCode(option.$1),
                   ),
               ],
             ),
           ),
           const SizedBox(height: 16),
 
-          // ── 导航模式（仅内屏 / 展开态出现）──────────────────────────
-          if (ref.watch(innerDisplayProvider)) ...[
-            _Section(
-              title: '导航模式',
-              glyph: AppGlyphs.dashboard,
-              subtitle: '内屏默认悬浮纵向；外屏始终使用横向导航，不受这里影响',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  CapsuleSegmented<String>(
-                    values: const <String>['vertical', 'horizontal'],
-                    labels: const <String>['悬浮纵向', '悬浮横向'],
-                    selected: settings.navMode,
-                    onChanged: notifier.setNavMode,
-                  ),
-                  const SizedBox(height: 8),
-                  _NavSwitch(
-                    label: settings.navMode == 'vertical'
-                        ? '显示悬浮纵向导航栏'
-                        : '显示悬浮横向导航栏',
-                    caption: '关闭后内屏不显示当前模式的导航',
-                    value: settings.navMode == 'vertical'
-                        ? settings.floatNavVertical
-                        : settings.floatNavHorizontal,
-                    onChanged: settings.navMode == 'vertical'
-                        ? notifier.setFloatNavVertical
-                        : notifier.setFloatNavHorizontal,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
+          // 内屏的方向选择并入了上面的「导航栏样式」，这里不再单独设一块。
 
           // ── 字体 ───────────────────────────────────────────────────
           _Section(
@@ -559,49 +545,48 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// 单项开关行：标题 + 说明 + 右侧 Switch，点击整行切换。
-class _NavSwitch extends StatelessWidget {
-  const _NavSwitch({
+/// 语言单选胶囊：两列网格里的一格，选中时左侧带对勾。
+class _LangPill extends StatelessWidget {
+  const _LangPill({
     required this.label,
-    required this.caption,
-    required this.value,
-    required this.onChanged,
+    required this.selected,
+    required this.onTap,
   });
 
   final String label;
-  final String caption;
-  final bool value;
-  final ValueChanged<bool> onChanged;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme cs = context.colorScheme;
-    return InkWell(
-      borderRadius: AppRadius.all(14),
-      onTap: () => onChanged(!value),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+    return Material(
+      color: selected
+          ? cs.primary.withValues(alpha: 0.14)
+          : cs.surfaceContainerHighest.withValues(alpha: 0.55),
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? cs.primary.withValues(alpha: 0.55) : cs.outlineVariant,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
         child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    label,
-                    style: AppTextStyle.body.of(context, emphasized: true),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    caption,
-                    style: AppTextStyle.caption1.of(context).copyWith(
-                          color: cs.onSurfaceVariant,
-                        ),
-                  ),
-                ],
+            if (selected) ...[
+              Icon(Icons.check_rounded, size: 15, color: cs.primary),
+              const SizedBox(width: 4),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.body.of(context, emphasized: selected),
               ),
             ),
-            Switch(value: value, onChanged: onChanged),
           ],
         ),
       ),
