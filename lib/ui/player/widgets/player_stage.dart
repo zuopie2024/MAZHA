@@ -23,6 +23,7 @@ class PlayerStage extends ConsumerStatefulWidget {
     required this.initialPosition,
     required this.vod,
     this.mediaInfo,
+    this.tint,
     required this.onPositionChanged,
     required this.onSwitchEpisode,
     required this.onBack,
@@ -57,6 +58,9 @@ class PlayerStage extends ConsumerStatefulWidget {
 
   /// 竖屏播放页视频下方的影视信息区（TMDB 与站源真实字段）。
   final Widget? mediaInfo;
+
+  /// 当前作品海报提取的主色；为空表示取色不可用（保持中性底色）。
+  final Color? tint;
 
   /// 这次播放的路由身份（站点/轨道/指纹/线路），由页面对齐后传入，舞台只读。
   final RouteContext? route;
@@ -653,7 +657,6 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       );
       return;
     }
-    unawaited(Haptics.tap());
     _hideTimer?.cancel();
     if (_showControls) {
       setState(() => _showControls = false);
@@ -662,30 +665,16 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       'PLAYER library open current=${widget.episodeId} '
       'flag=${widget.flag} groups=${vod.episodeGroups.length}',
     );
-    final PlayerLibraryPick? pick =
-        await Navigator.of(context).push<PlayerLibraryPick>(
-          _sidePanelRoute(
-            fromLeft: true,
-            builder: (_) => PlayerLibraryPanel(
-              vod: vod,
-              currentFlag: widget.flag,
-              watches: _episodeWatches,
-              currentEpisodeUrl: widget.episodeId,
-            ),
-          ),
-        );
-    if (!mounted || pick == null) {
-      return;
-    }
-    debugPrint(
-      'PLAYER library pick flag=${pick.flag} '
-      'sameFlag=${pick.flag == widget.flag} '
-      'ep.url.len=${pick.episode.url.length}',
+    await showPlayerEpisodesSheet(
+      context: context,
+      groups: vod.episodeGroups,
+      currentFlag: widget.flag,
+      currentEpisodeId: widget.episodeId,
+      watches: _episodeWatches,
+      onSelect: widget.onSwitchEpisode,
     );
-    widget.onSwitchEpisode(pick.flag, pick.episode);
   }
 
-  /// 侧面板路由：真实水平位移（左侧面板右推、右侧面板左推），带可点遮罩。
   PageRoute<T> _sidePanelRoute<T>({
     required bool fromLeft,
     required WidgetBuilder builder,

@@ -45,6 +45,7 @@ class PlayerPortraitLayout extends StatelessWidget {
     required this.onFlagSelected,
     required this.onOpenLibrary,
     this.mediaInfo,
+    this.tint,
     required this.onOpenMore,
     required this.orientationPolicy,
     required this.folded,
@@ -109,6 +110,9 @@ class PlayerPortraitLayout extends StatelessWidget {
   /// 视频下方的影视信息区（简介/预览选集/演员/平台/详细信息/猜你喜欢）。
   final Widget? mediaInfo;
 
+  /// 作品海报主色（为空则用中性底色）。
+  final Color? tint;
+
   /// 唯一的「更多」入口（顶栏右上角，UI-2C-6-R1 §4）。
   final VoidCallback onOpenMore;
   final PlayerOrientationPolicy orientationPolicy;
@@ -140,8 +144,12 @@ class PlayerPortraitLayout extends StatelessWidget {
     final double videoHeight =
         (screen.width / aspect).clamp(0.0, screen.height * 0.52);
 
+    // 动态色只染信息区底色：视频区保持中性黑，不干扰画面。
+    final Color pageColor = tint == null
+        ? tokens.pageSurface
+        : Color.alphaBlend(tint!.withValues(alpha: 0.10), tokens.pageSurface);
     return ColoredBox(
-      color: tokens.pageSurface,
+      color: pageColor,
       child: Column(
         children: <Widget>[
           // ① 视频：贴顶、撑满宽度，中性黑画布 + 真实比例画面。

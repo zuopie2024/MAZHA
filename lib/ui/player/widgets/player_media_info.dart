@@ -15,28 +15,17 @@ class PlayerMediaInfo extends StatelessWidget {
     super.key,
     required this.vod,
     required this.tmdb,
-    required this.groups,
-    required this.flag,
-    required this.currentEpisodeId,
-    required this.onSelectEpisode,
-    required this.onOpenAllEpisodes,
     this.onOpenRecommendation,
   });
 
   final Vod? vod;
   final TmdbInfo? tmdb;
-  final List<EpisodeGroup> groups;
-  final String flag;
-  final String currentEpisodeId;
-  final ValueChanged<Episode> onSelectEpisode;
-  final VoidCallback onOpenAllEpisodes;
   final ValueChanged<TmdbCard>? onOpenRecommendation;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = context.colorScheme;
     final TextTheme text = Theme.of(context).textTheme;
-    final EpisodeGroup? group = _currentGroup();
     final List<TmdbPerson> cast = tmdb?.cast ?? const <TmdbPerson>[];
     final List<TmdbProvider> providers = tmdb?.providers ?? const <TmdbProvider>[];
     final List<String> genres = tmdb?.genres ?? const <String>[];
@@ -58,40 +47,6 @@ class PlayerMediaInfo extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-        ],
-        if (group != null && group.episodes.isNotEmpty) ...<Widget>[
-          Row(
-            children: <Widget>[
-              Text('选集', style: text.titleSmall),
-              const SizedBox(width: 8),
-              Text(
-                '共 ${group.episodes.length} 集',
-                style: text.labelSmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: onOpenAllEpisodes,
-                child: const Text('查看全部集数'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              for (final Episode episode in group.episodes.take(6))
-                _EpisodeChip(
-                  label: _episodeLabel(episode, group),
-                  selected: episode.url == currentEpisodeId ||
-                      episode.name == currentEpisodeId,
-                  onTap: () => onSelectEpisode(episode),
-                ),
-            ],
-          ),
-          const SizedBox(height: 18),
         ],
         if (cast.isNotEmpty) ...<Widget>[
           Text('演员', style: text.titleSmall),
@@ -276,18 +231,9 @@ class PlayerMediaInfo extends StatelessWidget {
     );
   }
 
-  EpisodeGroup? _currentGroup() {
-    for (final EpisodeGroup group in groups) {
-      if (group.flag == flag) return group;
-    }
-    return groups.isEmpty ? null : groups.first;
-  }
 
-  String _episodeLabel(Episode episode, EpisodeGroup group) {
-    final int index = group.episodes.indexOf(episode) + 1;
-    final String name = episode.name.trim();
-    return name.isEmpty ? '$index' : name;
-  }
+
+
 
   String _overview() {
     final String fromTmdb = tmdb?.overview.trim() ?? '';
@@ -320,40 +266,5 @@ class PlayerMediaInfo extends StatelessWidget {
     add('年份', vod?.vodYear ?? '');
     add('备注', vod?.vodRemarks ?? '');
     return rows;
-  }
-}
-
-class _EpisodeChip extends StatelessWidget {
-  const _EpisodeChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme colorScheme = context.colorScheme;
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? colorScheme.primary : colorScheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? colorScheme.onPrimary : colorScheme.onSurfaceVariant,
-            fontSize: 12,
-          ),
-        ),
-      ),
-    );
   }
 }

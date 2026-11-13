@@ -31,7 +31,9 @@ import 'package:m3_catvod/ui/player/controller/player_state_mapper.dart';
 import 'package:m3_catvod/ui/player/controller/player_tracks.dart';
 import 'package:m3_catvod/ui/player/controller/playback_error_text.dart';
 import 'package:m3_catvod/ui/player/controller/playback_sequencer.dart';
+import 'package:m3_catvod/ui/player/player_episode_logic.dart';
 import 'package:m3_catvod/ui/player/player_fold_memory.dart';
+import 'package:m3_catvod/ui/player/player_palette.dart';
 import 'package:m3_catvod/ui/player/player_theme.dart';
 import 'package:m3_catvod/ui/player/player_watch_status.dart';
 import 'package:m3_catvod/ui/player/player_window.dart';
@@ -52,6 +54,7 @@ part 'layouts/player_landscape_layout.dart';
 part 'layouts/player_portrait_layout.dart';
 part 'panels/player_library_panel.dart';
 part 'panels/player_option_sheets.dart';
+part 'panels/player_episodes_sheet.dart';
 part 'panels/player_track_panel.dart';
 part 'widgets/player_bottom_controls.dart';
 part 'widgets/player_buffering_pill.dart';
@@ -305,69 +308,23 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   }
 
   @override
-  /// 预览式选集后面的「查看全部集数」：底部面板列出当前线路全部集，
-  /// 选中即真实切集（复用 _switchTo，不新建播放器实例）。
+  /// 唯一的选集入口：底部抽屉（线路 + 全部集数都在里面）。
+  ///
+  /// 选中后走 [_switchTo]，改的是 `_flag/_episodeId/_episodeUrl` 三个真实字段，
+  /// `playerProvider(_query)` 随之换 key → 真的重新取地址，而不是只改高亮。
   void _openEpisodeSheet(String flag) {
     final List<EpisodeGroup> groups =
         widget.vod?.episodeGroups ?? const <EpisodeGroup>[];
-    EpisodeGroup? group;
-    for (final EpisodeGroup candidate in groups) {
-      if (candidate.flag == flag) group = candidate;
+    if (groups.isEmpty) {
+      return;
     }
-    group ??= groups.isEmpty ? null : groups.first;
-    if (group == null || group.episodes.isEmpty) return;
-    Haptics.tap();
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (BuildContext sheetContext) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(sheetContext).height * 0.6,
-          child: GridView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 96,
-              mainAxisExtent: 44,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-            ),
-            itemCount: group!.episodes.length,
-            itemBuilder: (BuildContext context, int index) {
-              final Episode episode = group!.episodes[index];
-              final bool selected = episode.url == _episodeId;
-              return GestureDetector(
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _switchTo(group!.flag, episode);
-                },
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Center(
-                    child: Text(
-                      episode.name.trim().isEmpty
-                          ? '${index + 1}'
-                          : episode.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: selected
-                            ? Theme.of(context).colorScheme.onPrimary
-                            : Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
+    unawaited(
+      showPlayerEpisodesSheet(
+        context: context,
+        groups: groups,
+        currentFlag: flag,
+        currentEpisodeId: _episodeId,
+        onSelect: _switchTo,
       ),
     );
   }
@@ -396,6 +353,10 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     final query = _query;
     final settings = ref.watch(playbackSettingsProvider);
     final tokens = PlayerTokens.of(context);
+    // 动态色：当前作品海报 → 页面信息区底色（取不到就保持中性，不伪造）。
+    final String poster = widget.vod?.vodPic ?? '';
+    final Color? tint =
+        ref.watch(playerPosterPaletteProvider(poster)).value?.primary;
     // 身份快照：闭包捕获的是「这一帧的线路/集」，不是可变的 _flag/_episodeId。
     // 否则切线路时，旧 stage 被 dispose 时的最后一次保存会写到新线路的记录上。
     final saveFlag = _flag;
@@ -501,14 +462,9 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                         ),
                       )
                       .value,
-                  groups: widget.vod?.episodeGroups ?? const <EpisodeGroup>[],
-                  flag: saveFlag,
-                  currentEpisodeId: saveEpisodeId,
-                  onSelectEpisode: (Episode episode) =>
-                      _switchTo(saveFlag, episode),
-                  onOpenAllEpisodes: () => _openEpisodeSheet(saveFlag),
                   onOpenRecommendation: _openRecommendation,
                 ),
+                tint: tint,
                 route: widget.route?.copyWith(
                   flag: saveFlag,
                   episodeUrl: saveEpisodeId,
