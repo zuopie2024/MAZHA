@@ -255,17 +255,50 @@ String normalizeTitleKey(String title) {
 /// - 缺年份的条目**不会**和已知年份合并，也不会跨站源合并（无法确认是同一部片时
 ///   宁可保留独立结果，符合 P3-1「不确定就保留」）；
 /// - 组内保留**全部**来源，不做覆盖。
+/// 粗粒度类型桶：只用于**避免把同名同年的电影和剧集合成一条**。
+///
+/// 站源给的 `typeName` 是中文分类（动作片/国产剧/动漫…），这里只归到
+/// `movie` / `tv` / `anime` / `variety` / `unknown`，宁可少合并也不误并。
+String typeBucketOf(String typeName) {
+  final text = typeName.trim();
+  if (text.isEmpty) {
+    return 'unknown';
+  }
+  if (text.contains('动漫') || text.contains('动画')) {
+    return 'anime';
+  }
+  if (text.contains('综艺') || text.contains('真人秀') || text.contains('脱口秀')) {
+    return 'variety';
+  }
+  if (text.contains('剧') ||
+      text.contains('电视') ||
+      text.contains('连续') ||
+      text.contains('美剧') ||
+      text.contains('韩剧') ||
+      text.contains('日剧')) {
+    return 'tv';
+  }
+  if (text.contains('电影') ||
+      text.contains('片') ||
+      text.contains('剧场版') ||
+      text.contains('纪录片')) {
+    return 'movie';
+  }
+  return 'unknown';
+}
+
 List<SearchGroup> groupAggregateHits(List<AggregateHit> hits) {
   // Dart 的 Map 字面量保持插入顺序，等价于 LinkedHashMap（结果顺序稳定）。
   final map = <String, List<AggregateHit>>{};
   for (final hit in hits) {
     final titleKey = normalizeTitleKey(hit.vod.vodName);
     final year = hit.vod.vodYear.trim();
-    // 有年份：同名同年视为同一作品，跨源合并；
+    final type = typeBucketOf(hit.vod.typeName);
+    // 有年份：同名 + 同年 + 同类型桶视为同一作品，跨源合并；
     // 无年份：只在本源内合并，跨源一律保留，避免把不同版本误并成一部。
     final key = year.isEmpty
-        ? '$titleKey|\u0000${hit.sourceKey}'
-        : '$titleKey|$year';
+        ? '$titleKey|$type|\u0000${hit.sourceKey}'
+        : '$titleKey|$year|$type';
     map.putIfAbsent(key, () => <AggregateHit>[]).add(hit);
   }
   return [

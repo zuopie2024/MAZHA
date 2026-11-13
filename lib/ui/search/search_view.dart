@@ -219,7 +219,14 @@ class _SearchViewState extends ConsumerState<SearchView> {
     }
     final asyncSession = ref.watch(searchSessionProvider(keyword));
     if (asyncSession.hasError && !asyncSession.hasValue) {
-      return NullStatus(label: '搜索失败', description: '${asyncSession.error}');
+      return NullStatus(
+        label: '搜索失败',
+        description: '${asyncSession.error}',
+        action: TextButton(
+          onPressed: () => ref.invalidate(searchSessionProvider(keyword)),
+          child: const Text('重新搜索'),
+        ),
+      );
     }
     final session = asyncSession.asData?.value;
     if (session == null) {
@@ -249,11 +256,19 @@ class _SearchViewState extends ConsumerState<SearchView> {
         if (unhealthy > 0) '$unhealthy 个源暂时不可用（最近连续超时或异常，已自动降级）',
         if (isolated > 0) '$isolated 个源因质量问题未参与本次搜索',
       ];
+      final int unavailable =
+          failed + network + unknown + busy + isolated + unhealthy;
       return NullStatus(
         label: '没有结果',
         description: notes.isEmpty
             ? '「$keyword」在参与聚合的 ${session.sources.length - isolated - unhealthy} 个源都没搜到，换个词再试'
             : '「$keyword」没有命中；其中 ${notes.join('，')}，不代表这些源没有这部片',
+        action: unavailable > 0
+            ? TextButton(
+                onPressed: () => ref.invalidate(searchSessionProvider(keyword)),
+                child: const Text('重试这些站源'),
+              )
+            : null,
       );
     }
     // 上面一排「全部 / 各源」分类签，下面是海报墙。
@@ -307,6 +322,18 @@ class _SearchViewState extends ConsumerState<SearchView> {
             ],
           ),
         ),
+        if (!session.done || _hasProblems(session))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+            child: Text(
+              session.done
+                  ? session.statusSummary
+                  : '${session.statusSummary} · 还在搜索…',
+              style: AppTextStyle.caption2.of(context).copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ),
         const SizedBox(height: 6),
         Expanded(
           child: GridView.builder(
@@ -353,6 +380,30 @@ class _SearchViewState extends ConsumerState<SearchView> {
         ),
       ],
     );
+  }
+
+  /// 结果区是否需要展示一行状态：只有"有问题源"或"还在搜"时才显示，
+  /// 全部健康完成时不占空间。
+  static bool _hasProblems(SearchSession session) {
+    for (final state in session.sources) {
+      switch (state.status) {
+        case SourceSearchStatus.timeout:
+        case SourceSearchStatus.failed:
+        case SourceSearchStatus.networkError:
+        case SourceSearchStatus.unknown:
+        case SourceSearchStatus.busy:
+        case SourceSearchStatus.unhealthy:
+          return true;
+        case SourceSearchStatus.notParticipating:
+        case SourceSearchStatus.searching:
+        case SourceSearchStatus.hasResults:
+        case SourceSearchStatus.empty:
+        case SourceSearchStatus.needsAuth:
+        case SourceSearchStatus.qualityIsolated:
+          break;
+      }
+    }
+    return false;
   }
 
   /// 「全部」视图下的副标题：年份（有则显示）+ 来源站源名。
