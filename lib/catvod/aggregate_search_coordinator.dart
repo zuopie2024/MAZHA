@@ -343,6 +343,7 @@ class AggregateSearchCoordinator {
     this.concurrency = 6,
     this.perSourceTimeout = const Duration(seconds: 20),
     this.overallBudget = const Duration(seconds: 45),
+    this.busyRetryBackoff = const Duration(milliseconds: 1500),
     this.health,
     DateTime Function()? clock,
     AggregateLogger? logger,
@@ -353,6 +354,9 @@ class AggregateSearchCoordinator {
   final int concurrency;
   final Duration perSourceTimeout;
   final Duration overallBudget;
+
+  /// SourceBusy 的一次性重试退避（受控：只重试一次，且不越过整体预算）。
+  final Duration busyRetryBackoff;
 
   /// 站源健康度仓库。为 null 时行为与 P2-06-1 完全一致（不参与健康度判定）。
   ///
@@ -412,6 +416,14 @@ class AggregateSearchCoordinator {
     if (health != null) {
       for (final d in sources) {
         if (d.isolated) {
+          continue;
+        }
+        // half-open 准入：冷却到期的源只放一个探测名额，并发会话不会重复打它。
+        if (health!.isHalfOpenAt(d.key, now: now) &&
+            !health!.claimHalfOpenProbe(d.key, now: now)) {
+          // 已冷却到期但名额被别的会话领走：这一轮不请求它，状态照实标成 unhealthy。
+          blockedByHealth[d.key] = '另一个搜索正在探测该站源';
+          _log('AGG halfopen_busy src=${d.key} kw=${_clip(keyword)}');
           continue;
         }
         if (!health!.canParticipateAt(d.key, now: now)) {
@@ -513,7 +525,14 @@ class AggregateSearchCoordinator {
           'budget_ms=${perSourceTimeout.inMilliseconds}',
         );
         try {
-          final vods = await search(d.key, keyword).timeout(perSourceTimeout);
+          final vods = await _searchWithBusyRetry(
+            () => search(d.key, keyword).timeout(perSourceTimeout),
+            siteKey: d.key,
+            keyword: keyword,
+            sessionId: sessionId,
+            alive: alive,
+            elapsed: () => watch.elapsedMilliseconds,
+          );
           if (!alive()) {
             return;
           }
@@ -728,6 +747,40 @@ class AggregateSearchCoordinator {
   ///
   /// 原生侧抛的是 `IllegalStateException`/`PlatformException`，消息以
   /// `源站忙：上一次请求仍在执行` 开头（见 `SpiderTaskScheduler.BUSY_MESSAGE`）。
+  /// SourceBusy 的一次性受控重试：退避后再打一次，仍忙则按 busy 记账。
+  ///
+  /// 约束：只重试一次；退避 + 剩余预算不足时直接放弃；会话被取消/alive() 为假就停。
+  Future<List<Vod>> _searchWithBusyRetry(
+    Future<List<Vod>> Function() attempt, {
+    required String siteKey,
+    required String keyword,
+    required int sessionId,
+    required bool Function() alive,
+    required int Function() elapsed,
+  }) async {
+    try {
+      return await attempt();
+    } on Object catch (error) {
+      if (!_isBusyError(error) || !alive()) {
+        rethrow;
+      }
+      final int remaining =
+          overallBudget.inMilliseconds - elapsed() - busyRetryBackoff.inMilliseconds;
+      if (remaining <= 0) {
+        rethrow;
+      }
+      _log(
+        'AGG busy_retry sid=$sessionId src=$siteKey kw=${_clip(keyword)} '
+        'backoff_ms=${busyRetryBackoff.inMilliseconds} remaining_ms=$remaining',
+      );
+      await Future<void>.delayed(busyRetryBackoff);
+      if (!alive()) {
+        rethrow;
+      }
+      return attempt();
+    }
+  }
+
   static bool _isBusyError(Object error) => error.toString().contains('源站忙');
 
   /// 是否为**站源自己**的超时（Java 侧前台预算跑完抛出的异常）。

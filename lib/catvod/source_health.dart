@@ -71,7 +71,13 @@ const int kHealthFailureThreshold = 3;
 const int kHealthRecoveryPromotions = 2;
 
 /// 降级后多久允许半开试探。
-const Duration kHealthHalfOpenAfter = Duration(hours: 24);
+// 冷却窗口：降级后先安静，到期进入 half-open 由一次真实请求自证。
+// 原为 24 小时，实测一次网络抖动（切换网络/飞行模式）就能把十几个源
+// 同时打入 unhealthy，用户当天没有任何恢复入口，故收敛到 30 分钟。
+const Duration kHealthHalfOpenAfter = Duration(minutes: 30);
+
+/// 同一源的半开探测间隔：并发会话/连续搜索不会重复探测同一站源。
+const Duration kHealthHalfOpenProbeInterval = Duration(minutes: 2);
 
 /// 搜索能力验证：至少命中过这么多个**不同关键词**才算 `searchVerified`。
 const int kSearchDistinctKeywords = 2;
@@ -166,6 +172,9 @@ class SourceHealthRecord {
   DateTime? lastUnknownAt;
   DateTime? lastNetworkErrorAt;
   DateTime? unhealthySince;
+
+  /// 最近一次半开探测名额的领取时间（用于并发互斥）。
+  DateTime? halfOpenProbeAt;
   DateTime? updatedAt;
 
   /// 命中过结果的关键词集合（最多保留 [kSearchHitKeywordMemory] 个）。
@@ -232,6 +241,35 @@ class SourceHealthRecord {
   }
 
   bool get canParticipate => canParticipateAt();
+
+  /// 是否处于 half-open：冷却已到期，但还没被一次真实请求证明健康。
+  bool isHalfOpenAt({DateTime? now}) {
+    if (state != SourceHealthState.unhealthy) {
+      return false;
+    }
+    final since = unhealthySince;
+    if (since == null) {
+      return false;
+    }
+    return (now ?? DateTime.now()).difference(since) >= kHealthHalfOpenAfter;
+  }
+
+  /// 领取一次半开探测名额。
+  ///
+  /// 冷却到期后只有拿到名额的调用方可以真正发请求，其余并发会话看到的是
+  /// "仍在探测中"，不会再打同一个源；探测间隔见 [kHealthHalfOpenProbeInterval]。
+  bool claimHalfOpenProbe({DateTime? now}) {
+    final at = now ?? DateTime.now();
+    if (!isHalfOpenAt(now: at)) {
+      return false;
+    }
+    final last = halfOpenProbeAt;
+    if (last != null && at.difference(last) < kHealthHalfOpenProbeInterval) {
+      return false;
+    }
+    halfOpenProbeAt = at;
+    return true;
+  }
 
   /// 排序权重：越小越优先。
   int get rank => switch (state) {
@@ -819,6 +857,14 @@ class SourceHealthStore {
   /// 带时间轴的参与判定（半开试探窗口按 [now] 计算）。
   bool canParticipateAt(String siteKey, {DateTime? now}) =>
       recordOf(siteKey).canParticipateAt(now: now);
+
+  /// 该源是否已冷却到期、可以放行一次半开探测。
+  bool isHalfOpenAt(String siteKey, {DateTime? now}) =>
+      recordOf(siteKey).isHalfOpenAt(now: now);
+
+  /// 领取半开探测名额；false 表示这一轮不应再请求它。
+  bool claimHalfOpenProbe(String siteKey, {DateTime? now}) =>
+      recordOf(siteKey).claimHalfOpenProbe(now: now);
 
   /// 参与排序：`verified` 在前，`unhealthy` 排最后（正常情况已被排除）。
   List<String> rank(Iterable<String> siteKeys) {
