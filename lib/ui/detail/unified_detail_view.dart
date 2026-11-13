@@ -23,6 +23,7 @@ import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
+import 'package:m3_catvod/ui/detail/detail_section_order.dart';
 
 /// SOURCE-P3-2：MAZHA 统一影视详情页。
 ///
@@ -143,12 +144,20 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                     ),
                   ),
                 ),
+                // 顺序固定（见 detail_section_order.dart）：
+                // 演员及人物 → 线路与选集 → 类型 → 制作公司 → 猜你喜欢 → 资源中心。
                 _PeopleSection(
                   tmdb: tmdb,
                   primary: _primary.vod,
                   onOpenPerson: _openPerson,
                 ),
-                _ProvidersSection(providers: tmdb?.providers ?? const <TmdbProvider>[]),
+                _Section(
+                  title: '线路与选集',
+                  child: _SourcePanel(
+                    key: ValueKey<String>(_hit.site.key + _hit.vod.vodId),
+                    hit: _hit,
+                  ),
+                ),
                 _ChipsSection(
                   title: '类型',
                   items: tmdb?.genres ?? const <String>[],
@@ -160,22 +169,30 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                     ...?tmdb?.networks,
                   ],
                 ),
-                _StillsSection(stills: tmdb?.stills ?? const <TmdbImage>[]),
-                _DetailInfoSection(tmdb: tmdb, vod: _primary.vod),
                 _RecommendSection(
                   items: tmdb?.recommendations ?? const <TmdbCard>[],
                   onTap: (TmdbCard card) => _openRecommendation(card),
                 ),
-                const SizedBox(height: 18),
-                _ResourceCenter(
-                  hits: widget.hits,
-                  selected: _selected,
-                  onOpen: _selectResource,
+                _CollapsedSection(
+                  title: '资源中心',
+                  count: widget.hits.length,
+                  summary: ResourceCenterState().summary(
+                    sourceCount: widget.hits.length,
+                    currentSource: _hit.sourceName,
+                  ),
+                  child: _ResourceCenter(
+                    hits: widget.hits,
+                    selected: _selected,
+                    onOpen: _selectResource,
+                    showHeader: false,
+                  ),
                 ),
-                const SizedBox(height: 18),
-                _SourcePanel(
-                  key: ValueKey<String>(_hit.site.key + _hit.vod.vodId),
-                  hit: _hit,
+                // 平台 / 剧照 / 结构化字段收进末尾的紧凑信息区，不打断主内容顺序。
+                _CompactInfo(
+                  providers: tmdb?.providers ?? const <TmdbProvider>[],
+                  stills: tmdb?.stills ?? const <TmdbImage>[],
+                  tmdb: tmdb,
+                  vod: _primary.vod,
                 ),
               ],
             ),
@@ -822,6 +839,109 @@ class _EpisodeChip extends StatelessWidget {
 
 ///
 /// 点击只在**当前页内**切换来源（不 push 第二层详情、不叠加旧页面）。
+/// 可折叠区块：默认收起，只显示一行摘要；点击标题展开完整内容。
+class _CollapsedSection extends StatefulWidget {
+  const _CollapsedSection({
+    required this.title,
+    required this.count,
+    required this.summary,
+    required this.child,
+  });
+
+  final String title;
+  final int count;
+  final String summary;
+  final Widget child;
+
+  @override
+  State<_CollapsedSection> createState() => _CollapsedSectionState();
+}
+
+class _CollapsedSectionState extends State<_CollapsedSection> {
+  final ResourceCenterState _state = ResourceCenterState();
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const SizedBox(height: 18),
+        Material(
+          color: SurfaceLevel.block.colorOf(colorScheme),
+          borderRadius: AppRadius.all(16),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => setState(_state.toggle),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          widget.title,
+                          style: AppTextStyle.callout.of(context, emphasized: true),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.summary,
+                          style: AppTextStyle.caption1.of(context).copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    _state.expanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (_state.expanded) ...<Widget>[
+          const SizedBox(height: 10),
+          widget.child,
+        ],
+      ],
+    );
+  }
+}
+
+/// 末尾紧凑信息区：平台、剧照、结构化字段集中在这里，不再插在主内容顺序中间。
+class _CompactInfo extends StatelessWidget {
+  const _CompactInfo({
+    required this.providers,
+    required this.stills,
+    required this.tmdb,
+    required this.vod,
+  });
+
+  final List<TmdbProvider> providers;
+  final List<TmdbImage> stills;
+  final TmdbInfo? tmdb;
+  final dynamic vod;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _ProvidersSection(providers: providers),
+        _StillsSection(stills: stills),
+        _DetailInfoSection(tmdb: tmdb, vod: vod),
+      ],
+    );
+  }
+}
+
 /// 资源中心：这部作品在**真实站源**里的全部命中。
 ///
 /// 点击只在**当前页内**切换来源（不 push 第二层详情、不叠加旧页面）。
@@ -830,11 +950,15 @@ class _ResourceCenter extends StatelessWidget {
     required this.hits,
     required this.selected,
     required this.onOpen,
+    this.showHeader = true,
   });
 
   final List<AggregateHit> hits;
   final int selected;
   final ValueChanged<int> onOpen;
+
+  /// 外层已经有标题时不再重复渲染标题行。
+  final bool showHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -843,6 +967,7 @@ class _ResourceCenter extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        if (showHeader)
         Row(
           children: <Widget>[
             Text(
@@ -858,7 +983,7 @@ class _ResourceCenter extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        if (showHeader) const SizedBox(height: 10),
         for (var i = 0; i < hits.length; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
