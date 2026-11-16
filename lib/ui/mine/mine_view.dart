@@ -4,7 +4,6 @@ import 'package:m3_catvod/catvod/catvod_repository.dart';
 import 'package:m3_catvod/catvod/quark_tv_api.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
-import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
 import 'package:m3_catvod/ui/about/about_view.dart';
@@ -55,16 +54,6 @@ class MineView extends ConsumerWidget {
         ),
         const SizedBox(height: 22),
         _SectionLabel(s('库')),
-        const SizedBox(height: 10),
-        _Row(
-          glyph: AppGlyphs.clock,
-          label: s('观看记录'),
-          trailing: s('按时间倒序'),
-          onTap: () {
-            Haptics.tap();
-            ref.read(shellProvider.notifier).select(1);
-          },
-        ),
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.account,
