@@ -91,18 +91,18 @@ class MineView extends ConsumerWidget {
           },
         ),
         const SizedBox(height: 22),
-        _SectionLabel(s('库')),
+        _SectionLabel(s.id('mine.library')),
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.account,
-          label: s('夸克网盘'),
+          label: s.id('mine.quark'),
           trailing: ref.watch(quarkTvStatusProvider).label,
           onTap: () => _openQuark(context, ref),
-          actionLabel: s('重新授权'),
+          actionLabel: s.id('mine.reauthorize'),
           onAction: () => _reauthorize(context, ref),
         ),
         const SizedBox(height: 22),
-        _SectionLabel(s('偏好')),
+        _SectionLabel(s.id('mine.preferences')),
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.sun,
@@ -118,14 +118,14 @@ class MineView extends ConsumerWidget {
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.language,
-          label: s('语言'),
+          label: s.id('mine.language'),
           trailing: _languageLabel(ref.watch(appearanceProvider).localeCode),
           onTap: () => _pickLanguage(context, ref),
         ),
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.speed,
-          label: s('播放设置'),
+          label: s.id('mine.playerSettings'),
           trailing: s('倍数与手势'),
           onTap: () {
             Haptics.tap();
@@ -137,7 +137,7 @@ class MineView extends ConsumerWidget {
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.sparkle,
-          label: s('影视资料来源'),
+          label: s.id('mine.tmdbSource'),
           trailing: 'TMDB',
           onTap: () {
             Haptics.tap();
@@ -151,7 +151,7 @@ class MineView extends ConsumerWidget {
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.info,
-          label: s('关于 MAZHA'),
+          label: s.id('mine.about'),
           trailing: '解析 $cost',
           onTap: () => _openAbout(context),
         ),
@@ -288,7 +288,7 @@ class _Hero extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 5),
                 child: Text(
-                  s('个站点'),
+                  s.id('mine.sites'),
                   style: TextStyle(
                     fontSize: 14,
                     color: cs.onSurface.withValues(alpha: 0.7),
@@ -301,8 +301,8 @@ class _Hero extends StatelessWidget {
           Row(
             children: <Widget>[
               _Metric(value: cost, label: '解析耗时'),
-              _Metric(value: '$urls 条', label: s('订阅地址')),
-              _Metric(value: ready ? s('已就绪') : s('未加载'), label: s('内核')),
+              _Metric(value: '$urls 条', label: s.id('mine.subscriptionUrl')),
+              _Metric(value: ready ? s.id('mine.statusReady') : s.id('mine.statusNotLoaded'), label: s.id('mine.kernel')),
             ],
           ),
         ],

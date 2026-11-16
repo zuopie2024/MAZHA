@@ -1,3 +1,4 @@
+import 'surface_strings.dart';
 import 'package:flutter/widgets.dart';
 import 'package:m3_catvod/l10n/app_language.dart';
 
@@ -29,6 +30,15 @@ class AppStrings {
     Locale('ko', 'KR'),
     Locale('ru', 'RU'),
   ];
+
+  /// 稳定 key 取词（第 6 项第一批）：缺 key 回英文，再回中文源，绝不返回空串。
+  String id(String key) {
+    final Map<String, String>? row = kSurfaceStrings[key];
+    if (row == null) return key;
+    final String code = language.code;
+    final String? value = row[code] ?? row['en'] ?? row['zh'];
+    return (value == null || value.isEmpty) ? key : value;
+  }
 
   String call(String zh) => _lookup(language, zh);
 
