@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart';
 import 'package:m3_catvod/catvod/quark_tv_api.dart';
 import 'package:m3_catvod/common/haptics.dart';
+import 'package:m3_catvod/l10n/app_language.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
+import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
 import 'package:m3_catvod/ui/about/about_view.dart';
@@ -25,6 +27,41 @@ import 'package:material_ui/material_ui.dart';
 
 /// 我的：顶上一张会呼吸的状态卡 + 「库」「偏好」两组圆角行。
 class MineView extends ConsumerWidget {
+  static String _languageLabel(String code) {
+    for (final language in AppLanguage.values) {
+      if (language.code == code) return language.label;
+    }
+    return AppLanguage.zhHans.label;
+  }
+
+  Future<void> _pickLanguage(BuildContext context, WidgetRef ref) async {
+    Haptics.tap();
+    final notifier = ref.read(appearanceProvider.notifier);
+    final current = ref.read(appearanceProvider).localeCode;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (BuildContext sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            for (final language in AppLanguage.values)
+              ListTile(
+                title: Text(language.label),
+                trailing: language.code == current
+                    ? const Icon(Icons.check_rounded)
+                    : null,
+                onTap: () {
+                  notifier.setLocaleCode(language.code);
+                  Navigator.of(sheetContext).maybePop();
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   const MineView({super.key});
 
   @override
@@ -77,6 +114,13 @@ class MineView extends ConsumerWidget {
               MaterialPageRoute<void>(builder: (_) => const ThemeCenterView()),
             );
           },
+        ),
+        const SizedBox(height: 10),
+        _Row(
+          glyph: AppGlyphs.language,
+          label: s('语言'),
+          trailing: _languageLabel(ref.watch(appearanceProvider).localeCode),
+          onTap: () => _pickLanguage(context, ref),
         ),
         const SizedBox(height: 10),
         _Row(

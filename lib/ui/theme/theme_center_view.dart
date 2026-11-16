@@ -162,39 +162,6 @@ class ThemeCenterView extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
 
-          // ── 语言 ───────────────────────────────────────────────────
-          _Section(
-            title: '语言',
-            glyph: AppGlyphs.language,
-            subtitle: '选择后立即生效',
-            child: GridView.count(
-              crossAxisCount: 2,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: 4.6,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              children: <Widget>[
-                for (final option in <(String, String)>[
-                  ('system', '跟随系统'),
-                  ('zh', '中文'),
-                  ('en', 'English'),
-                  ('es', 'Español'),
-                  ('fr', 'Français'),
-                  ('ja', '日本語'),
-                  ('ko', '한국어'),
-                  ('ru', 'Русский'),
-                ])
-                  _LangPill(
-                    label: option.$2,
-                    selected: settings.localeCode == option.$1,
-                    onTap: () => notifier.setLocaleCode(option.$1),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
           // 内屏的方向选择并入了上面的「导航栏样式」，这里不再单独设一块。
           // ── 导航栏自定义 ───────────────────────────────────────────
           _Section(
@@ -579,70 +546,6 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// 语言单选胶囊：两列网格里的一格，选中时左侧带对勾。
-class _LangPill extends StatelessWidget {
-  const _LangPill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme cs = context.colorScheme;
-    return Material(
-      color: selected
-          ? cs.primary.withValues(alpha: 0.14)
-          : cs.surfaceContainerHighest.withValues(alpha: 0.55),
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? cs.primary.withValues(alpha: 0.55) : cs.outlineVariant,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            if (selected) ...[
-              Icon(Icons.check_rounded, size: 15, color: cs.primary),
-              const SizedBox(width: 4),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.body.of(context, emphasized: selected),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 导航项显示名（与 `kNavItemIds` 一一对应，中文原文作为 AppStrings 的 key）。
-const Map<String, String> kNavItemLabels = <String, String>{
-  'sources': '点播源',
-  'discover': '发现',
-  'history': '记录',
-  'search': '搜索',
-  'mine': '我的',
-};
-
-/// 导航项排序编辑器。
-///
-/// 不用 ReorderableListView / Draggable：这台设备上 Flutter 的手势识别器
-/// 在设置页的嵌套滚动里拿不到长按与拖动（实测 onDragStarted 从不触发，
-/// 拖动只会滚动列表）。导航栏自己的长按最后也是用原始指针计时器解决的，
-/// 这里同样只监听原始指针：按下把手记下起点，按位移换算出目标行，抬手落位。
 class _NavOrderEditor extends StatefulWidget {
   const _NavOrderEditor({
     required this.order,
@@ -770,3 +673,11 @@ class _NavOrderEditorState extends State<_NavOrderEditor> {
 
   final Map<int, double> _moved = <int, double>{};
 }
+
+const Map<String, String> kNavItemLabels = <String, String>{
+  'sources': '点播源',
+  'discover': '发现',
+  'history': '记录',
+  'search': '搜索',
+  'mine': '我的',
+};
