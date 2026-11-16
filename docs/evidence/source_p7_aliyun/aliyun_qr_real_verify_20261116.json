@@ -1,0 +1,58 @@
+{
+  "probe": "aliyun drive native QR login - real authorization verification (read-only, no bypass)",
+  "date": "2026-11-16",
+  "baseline": { "head": "1f9c5b4", "gao_jar_sha256": "646c5449e06bceea84eac4f42341a887187c4f09cfcb038820418719a898669f" },
+  "generate": {
+    "http": 200,
+    "content_type": "application/json",
+    "data_keys": ["t", "ck", "codeContent", "resultCode", "processFinished"],
+    "resultCode": 100,
+    "processFinished": true,
+    "t_len": 13,
+    "ck_len": 32,
+    "cookie_names_after_generate": ["XSRF-TOKEN", "_samesite_flag_", "cookie2", "t", "_tb_token_"],
+    "cookie_t_matches_json_t": false,
+    "conclusion": "PASS - a QR payload (codeContent) is really returned"
+  },
+  "poll": {
+    "attempts": 4,
+    "variants": [
+      { "variant": "GET query.do + t + ck", "http": 200, "state": "EXPIRED" },
+      { "variant": "GET + Referer passport.aliyundrive.com", "http": 200, "state": "EXPIRED" },
+      { "variant": "GET canonical (appName+fromSite only)", "http": 200, "state": "EXPIRED" },
+      { "variant": "query with cookie t instead of json t", "http": 200, "state": "NON_JSON (HTML)" }
+    ],
+    "samples_per_variant": 1,
+    "observed_states": ["EXPIRED"],
+    "never_observed": ["NEW", "SCANED", "CONFIRMED"],
+    "conclusion": "FAIL - the QR session is already expired at the first poll, before any scan"
+  },
+  "scan": {
+    "attempted": false,
+    "reason": "the QR is born expired, so there is nothing valid for the account owner to confirm"
+  },
+  "blocking_point": {
+    "evidence": "https://passport.aliyundrive.com/mini_login.htm?lang=zh_cn&appName=aliyun_drive&appEntrance=web",
+    "observed_config": {
+      "getQRCodeApi": "/newlogin/qrcode/generate.do?appName=aliyun_drive&fromSite=52",
+      "checkQRCodeApi": "/newlogin/qrcode/query.do?appName=aliyun_drive&fromSite=52",
+      "baxiaParamsType": ["uab", "umid", "et", "pip"],
+      "defaultView": "qrcode"
+    },
+    "interpretation": "the live login page loads Alibaba Baxia risk-control parameters; a plain HTTP client that only sends UA/Referer gets a QR payload whose session is immediately EXPIRED, so polling never reaches NEW",
+    "not_done_by_design": "no Baxia / umidToken / uab / et / pip generation, no signature forging, no browser-cookie scraping - that would be bypassing an anti-abuse control"
+  },
+  "downstream": {
+    "bizExt_parse": "NOT_TESTED (requires CONFIRMED)",
+    "refresh_token_field": "NOT_TESTED",
+    "account_token_exchange": "NOT_TESTED",
+    "adrive_v2_file_list": "NOT_TESTED"
+  },
+  "security": {
+    "credentials_printed": false,
+    "credentials_committed": false,
+    "t_ck_qr_payload_written": false,
+    "browser_cookies_read": false,
+    "alist_client_id_used": false
+  }
+}
