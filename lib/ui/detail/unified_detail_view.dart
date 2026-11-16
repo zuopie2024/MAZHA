@@ -822,15 +822,22 @@ class _EpisodeChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = context.colorScheme;
-    return Material(
-      color: SurfaceLevel.block.colorOf(colorScheme),
-      borderRadius: AppRadius.all(10),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Text(label, style: AppTextStyle.caption1.of(context)),
+    // 命中区放大到 44×40：原来 12/8 的内边距在窄屏上只有 ~26pt 高，
+    // 手指稍微偏一点就落到空白处，被当成「点了没反应」。
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 40),
+      child: Material(
+        color: SurfaceLevel.block.colorOf(colorScheme),
+        borderRadius: AppRadius.all(10),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Text(label, style: AppTextStyle.caption1.of(context)),
+            ),
+          ),
         ),
       ),
     );
