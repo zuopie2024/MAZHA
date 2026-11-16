@@ -90,8 +90,10 @@ class AliyunShareFile {
 
   static AliyunShareFile fromJson(Map<Object?, Object?> raw) => AliyunShareFile(
         fileId: '${raw['file_id'] ?? ''}',
-        name: '${raw['file_name'] ?? ''}',
-        isFolder: '${raw['type'] ?? ''}' == 'folder',
+        // 匿名分享接口用 file_name，开放接口 /file/list 用 name，两者都要认。
+        name: '${raw['name'] ?? raw['file_name'] ?? ''}',
+        isFolder: '${raw['type'] ?? ''}' == 'folder' ||
+            '${raw['category'] ?? ''}' == 'folder',
       );
 }
 
@@ -193,4 +195,250 @@ class AliyunPan {
       '带令牌的下载地址获取尚未接入（本批只完成匿名元信息与证据）',
     );
   }
+
+  // ── 以下为「已授权会话」层：只做请求构造与响应解析，不负责签发令牌 ──────────
+  //
+  // 路由存在性实测（2026-11-16，无令牌探针，见
+  // docs/SOURCE_P7_ALIYUN_OAUTH_PLAYBACK.md）：
+  //   POST /adrive/v2/file/list                          → 401（路由存在，需要令牌）
+  //   POST /adrive/v2/file/copy                          → 401（路由存在，转存用）
+  //   POST /adrive/v2/file/get_download_url              → 401（自有文件直链）
+  //   POST openapi.alipan.com/adrive/v1.0/openFile/list  → 401（开放平台 OAuth 路由）
+  //   POST /adrive/v2/file/get_share_link_download_url   → 410（**已下线**）
+  //   POST /adrive/v2|v3/share_link/get_share_token      → 404（**已下线**）
+  //
+  // 也就是说：拿分享里的直链这条老路已经不存在，必须先「转存到自有网盘」再取
+  // 自有文件直链。以下方法只做这两步的协议封装；令牌由上层会话提供，
+  // 在没有合法 client_id 之前本层不会被真正跑通（见报告「阻断」一节）。
+
+  /// 用已授权会话列分享目录（真实接口 `/adrive/v2/file/list`，401 表示令牌无效）。
+  Future<List<AliyunShareFile>> listShareWithSession({
+    required AliyunSession session,
+    required String shareId,
+    String parentFileId = 'root',
+    int limit = 100,
+  }) async {
+    _requireToken(session);
+    final String id = shareId.trim();
+    if (id.isEmpty) {
+      throw const AliyunPanException('EmptyShareId', '分享 ID 为空');
+    }
+    final Map<String, Object?> body = await _post(
+      path: '/adrive/v2/file/list',
+      session: session,
+      data: <String, Object?>{
+        'share_id': id,
+        'parent_file_id': parentFileId,
+        'limit': limit,
+        'order_by': 'name',
+        'order_direction': 'ASC',
+      },
+    );
+    final Object? items = body['items'];
+    if (items is! List) return const <AliyunShareFile>[];
+    return items
+        .whereType<Map<Object?, Object?>>()
+        .map(AliyunShareFile.fromJson)
+        .toList(growable: false);
+  }
+
+  /// 把分享里的文件转存到自有网盘根目录，返回新文件的 file_id。
+  ///
+  /// 分享直链接口（`get_share_link_download_url`）已 410 下线，转存是当前唯一路径。
+  Future<String> copyShareFileToDrive({
+    required AliyunSession session,
+    required String shareId,
+    required String fileId,
+    String toParentFileId = 'root',
+  }) async {
+    _requireToken(session);
+    final Map<String, Object?> body = await _post(
+      path: '/adrive/v2/file/copy',
+      session: session,
+      data: <String, Object?>{
+        'share_id': shareId.trim(),
+        'file_id': fileId.trim(),
+        'to_parent_file_id': toParentFileId,
+        'auto_rename': true,
+      },
+    );
+    final String copied = '${body['file_id'] ?? ''}';
+    if (copied.trim().isEmpty) {
+      throw AliyunPanException(
+        '${body['code'] ?? 'CopyNoFileId'}',
+        '${body['message'] ?? '转存未返回 file_id'}',
+      );
+    }
+    return copied;
+  }
+
+  /// 取自有文件的下载地址（真实接口 `/adrive/v2/file/get_download_url`）。
+  Future<AliyunDownloadTarget> downloadUrlOfOwnFile({
+    required AliyunSession session,
+    required String driveId,
+    required String fileId,
+    int expireSec = 900,
+  }) async {
+    _requireToken(session);
+    final Map<String, Object?> body = await _post(
+      path: '/adrive/v2/file/get_download_url',
+      session: session,
+      data: <String, Object?>{
+        'drive_id': driveId,
+        'file_id': fileId,
+        'expire_sec': expireSec,
+      },
+    );
+    final AliyunDownloadTarget target = AliyunDownloadTarget.fromJson(body);
+    if (target.isEmpty) {
+      throw AliyunPanException(
+        '${body['code'] ?? 'EmptyDownloadUrl'}',
+        '${body['message'] ?? '服务端未返回下载地址'}',
+      );
+    }
+    return target;
+  }
+
+  /// 分享内直链：接口已下线（实测 410），这里如实拒绝，绝不回退到伪造地址。
+  Future<Never> downloadUrlOfShare({
+    required String shareId,
+    required String fileId,
+  }) async {
+    throw const AliyunPanException(
+      'ApiGone',
+      'get_share_link_download_url 已返回 410；只能先转存到自有网盘再取直链',
+    );
+  }
+
+  Map<String, Object?> _decode(Object? body) {
+    if (body is Map<String, Object?>) return body;
+    if (body is Map) {
+      return body.map((Object? k, Object? v) => MapEntry<String, Object?>('$k', v));
+    }
+    if (body is String && body.trim().isNotEmpty) {
+      try {
+        final Object? decoded = jsonDecode(body);
+        if (decoded is Map) {
+          return decoded
+              .map((Object? k, Object? v) => MapEntry<String, Object?>('$k', v));
+        }
+      } on FormatException {
+        return const <String, Object?>{};
+      }
+    }
+    return const <String, Object?>{};
+  }
+
+  void _requireToken(AliyunSession session) {
+    if (!session.hasAccessToken) {
+      throw const AliyunPanException(
+        'AccessTokenInvalid',
+        '没有可用的阿里云盘令牌，需要先完成授权',
+      );
+    }
+  }
+
+  Future<Map<String, Object?>> _post({
+    required String path,
+    required AliyunSession session,
+    required Map<String, Object?> data,
+  }) async {
+    try {
+      final Response<Object?> resp = await _dio.post<Object?>(
+        path,
+        data: data,
+        options: Options(
+          contentType: 'application/json',
+          headers: <String, Object?>{
+            ...kAliyunWebHeaders,
+            'Authorization': 'Bearer ${session.accessToken}',
+          },
+        ),
+      );
+      final Map<String, Object?> map = _decode(resp.data);
+      final Object? code = map['code'];
+      if (code != null && '${map['url'] ?? ''}'.isEmpty && '${map['file_id'] ?? ''}'.isEmpty) {
+        throw AliyunPanException('$code', '${map['message'] ?? ''}');
+      }
+      return map;
+    } on DioException catch (error) {
+      final int? status = error.response?.statusCode;
+      if (status == null) {
+        throw AliyunPanException('NetworkError', error.message ?? 'network');
+      }
+      final Map<String, Object?> map = _decode(error.response?.data);
+      final Object? code = map['code'];
+      throw AliyunPanException(
+        code == null ? statusCodeOf(status) : '$code',
+        '${map['message'] ?? 'HTTP $status'}',
+      );
+    }
+  }
+
+  /// 把 HTTP 状态码映射成稳定的错误码，供上层区分「要登录 / 分享失效 / 权限不足」。
+  static String statusCodeOf(int status) {
+    switch (status) {
+      case 401:
+        return 'AccessTokenInvalid';
+      case 403:
+        return 'Forbidden';
+      case 404:
+        return 'NotFound';
+      case 410:
+        return 'ApiGone';
+      case 429:
+        return 'TooManyRequests';
+      default:
+        return 'Http$status';
+    }
+  }
+}
+
+/// 已授权会话：只带令牌与过期时间，不负责持久化。
+class AliyunSession {
+  const AliyunSession({
+    required this.accessToken,
+    this.refreshToken = '',
+    this.expiresAt,
+  });
+
+  final String accessToken;
+  final String refreshToken;
+  final DateTime? expiresAt;
+
+  bool get hasAccessToken => accessToken.trim().isNotEmpty;
+
+  /// 提前 60 秒视为过期，避免「刚好卡在边界」。
+  bool expiredAt(DateTime now) {
+    final DateTime? at = expiresAt;
+    if (at == null) return false;
+    return !now.isBefore(at.subtract(const Duration(seconds: 60)));
+  }
+
+  /// 令牌绝不进日志/报告。
+  @override
+  String toString() => 'AliyunSession(expiresAt: $expiresAt)';
+}
+
+/// 自有文件的下载地址 + 过期时间。
+class AliyunDownloadTarget {
+  const AliyunDownloadTarget({
+    required this.url,
+    required this.expiration,
+  });
+
+  final String url;
+
+  /// 服务端返回的过期时间（ISO8601，可能为空串）。
+  final String expiration;
+
+  bool get isEmpty => url.trim().isEmpty;
+
+  DateTime? get expiresAt => DateTime.tryParse(expiration);
+
+  static AliyunDownloadTarget fromJson(Map<String, Object?> raw) =>
+      AliyunDownloadTarget(
+        url: '${raw['url'] ?? ''}',
+        expiration: '${raw['expiration'] ?? ''}',
+      );
 }
