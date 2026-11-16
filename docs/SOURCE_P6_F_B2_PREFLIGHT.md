@@ -98,3 +98,14 @@
 - 因此本轮未点中 70% 记录，未取得 `siteKey/flag/episodeId`，播放与全屏仍未验证。
 - 结论：记录恢复 = **NOT_TESTED**（被系统残留窗口与网盘弹窗阻断）；代码零改动。
 - 建议：重启设备清掉用户 150 的夸克任务后，第一件事直接进「观看记录」点 70% 行，再跑预检与两轮全屏。
+
+## 11. 系统窗口干扰定位（2026-11-16 13:06，只读）
+
+- 用户：`am get-current-user=0`；`dumpsys user` 显示 0 / 95 / **150** 三个用户均 `RUNNING_UNLOCKED`（Knox 类多用户），`SecurityException: Shell does not have permission to access user 150` 由此而来。
+- **MAZHA 前台正常**：`dumpsys input` 的 `FocusedWindows` = `name='com.m3catvod/com.m3catvod.MainActivity' result='OK'`（display 0）。`mCurrentFocus=null` 只是 `dumpsys window` 的瞬时值，不代表失焦。
+- **UIAutomator 错位原因**：`uiautomator dump` 取到的是用户 150 里残留的夸克登录页节点（「认识夸克 / 夸克网盘 / 扫码登录」），与 display 0 的真实前台不一致 → 控件树不能作为定位依据。
+- **新发现（更可能是点按落点漂移的真凶）**：`dumpsys window windows` 中 display 0 的顶层窗口含 `Window{39f9c01 u0 hello.litiaotiao.app}`，`appop=CREATE_ACCESSIBILITY_OVERLAY` —— 一个**无障碍悬浮层**覆盖在其它应用之上，dock 附近的点击会被它截获（本轮连续三次点「记录」都落到「发现」，而页面内其它区域点击正常，符合该特征）。
+- jar 授权弹窗（夸父/优汐/嘟嘟）与夸克独立 Activity 是两件事：前者是 jar 在应用进程内弹的原生 Dialog（会遮在发现页上），后者是用户 150 残留的独立页面（只影响 dump，不影响显示）。
+
+结论：记录恢复 = **FAIL（被无障碍悬浮层截获点击）**；未改代码、未重启、未清数据、未动订阅/JAR。
+替代方案（需授权其一）：①关闭 `hello.litiaotiao.app` 的无障碍服务后再试；②允许我临时用 `settings put secure enabled_accessibility_services` 摘除该服务（可还原）。
