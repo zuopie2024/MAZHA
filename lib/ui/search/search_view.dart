@@ -9,6 +9,7 @@ import 'package:m3_catvod/catvod/aggregate_search_coordinator.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
+import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/home/home_view.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
@@ -22,6 +23,8 @@ import 'package:m3_catvod/ui/typography.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
+
+AppStrings _s(BuildContext context) => AppStrings.of(context);
 
 /// 搜索页：边打边搜（400ms 防抖）+ 空框时的「实时热词」。
 ///
@@ -138,7 +141,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
     }
     if (alive.isEmpty) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(content: Text('订阅已更新，这条结果已失效，请重新搜索')),
+        SnackBar(content: Text(_s(context).id('search.expired'))),
       );
       return;
     }
@@ -172,7 +175,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
     final current = _siteKey ?? sites.firstOrNull?.key;
     return Column(
       children: [
-        const ShellAppBar(title: '搜索'),
+        ShellAppBar(title: _s(context).id('search.title')),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           child: _SearchInput(
@@ -193,9 +196,9 @@ class _SearchViewState extends ConsumerState<SearchView> {
 
   Widget _buildBody(BuildContext context, bool noSites, String? currentKey) {
     if (noSites) {
-      return const NullStatus(
-        label: '还没有可搜索的源',
-        description: '先去「我的」→ 订阅源添加一条',
+      return NullStatus(
+        label: _s(context).id('search.noSourceTitle'),
+        description: _s(context).id('search.noSourceHint'),
       );
     }
     final fallbackKey = ref.read(selectedSiteProvider) ??
@@ -220,11 +223,11 @@ class _SearchViewState extends ConsumerState<SearchView> {
     final asyncSession = ref.watch(searchSessionProvider(keyword));
     if (asyncSession.hasError && !asyncSession.hasValue) {
       return NullStatus(
-        label: '搜索失败',
+        label: _s(context).id('search.failed'),
         description: '${asyncSession.error}',
         action: TextButton(
           onPressed: () => ref.invalidate(searchSessionProvider(keyword)),
-          child: const Text('重新搜索'),
+          child: Text(_s(context).id('search.retry')),
         ),
       );
     }
@@ -249,24 +252,30 @@ class _SearchViewState extends ConsumerState<SearchView> {
       final isolated = session.count(SourceSearchStatus.qualityIsolated);
       final unhealthy = session.count(SourceSearchStatus.unhealthy);
       final notes = <String>[
-        if (failed > 0) '$failed 个源超时或失败',
-        if (network > 0) '$network 个源网络异常',
-        if (unknown > 0) '$unknown 个源结果无法判定（内核未回传错误）',
-        if (busy > 0) '$busy 个源正忙（上一次请求还没结束）',
-        if (unhealthy > 0) '$unhealthy 个源暂时不可用（最近连续超时或异常，已自动降级）',
-        if (isolated > 0) '$isolated 个源因质量问题未参与本次搜索',
+        if (failed > 0)
+          _s(context).idf('search.note.failed', <String, String>{'count': '$failed'}),
+        if (network > 0)
+          _s(context).idf('search.note.network', <String, String>{'count': '$network'}),
+        if (unknown > 0)
+          _s(context).idf('search.note.unknown', <String, String>{'count': '$unknown'}),
+        if (busy > 0)
+          _s(context).idf('search.note.busy', <String, String>{'count': '$busy'}),
+        if (unhealthy > 0)
+          _s(context).idf('search.note.unhealthy', <String, String>{'count': '$unhealthy'}),
+        if (isolated > 0)
+          _s(context).idf('search.note.isolated', <String, String>{'count': '$isolated'}),
       ];
       final int unavailable =
           failed + network + unknown + busy + isolated + unhealthy;
       return NullStatus(
-        label: '没有结果',
+        label: _s(context).id('search.noResult'),
         description: notes.isEmpty
-            ? '「$keyword」在参与聚合的 ${session.sources.length - isolated - unhealthy} 个源都没搜到，换个词再试'
-            : '「$keyword」没有命中；其中 ${notes.join('，')}，不代表这些源没有这部片',
+            ? _s(context).idf('search.noResultAll', <String, String>{'keyword': keyword, 'count': '${session.sources.length - isolated - unhealthy}'})
+            : _s(context).idf('search.noResultPartial', <String, String>{'keyword': keyword, 'notes': notes.join(_s(context).id('search.noteSep'))}),
         action: unavailable > 0
             ? TextButton(
                 onPressed: () => ref.invalidate(searchSessionProvider(keyword)),
-                child: const Text('重试这些站源'),
+                child: Text(_s(context).id('search.retryThese')),
               )
             : null,
       );
@@ -303,7 +312,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: _SourceChip(
-                  label: '全部',
+                  label: _s(context).id('search.all'),
                   selected: active == null,
                   onTap: () => setState(() => _activeSiteKey = null),
                 ),
@@ -328,7 +337,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
             child: Text(
               session.done
                   ? session.statusSummary
-                  : '${session.statusSummary} · 还在搜索…',
+                  : _s(context).idf('search.stillSearching', <String, String>{'summary': session.statusSummary}),
               style: AppTextStyle.caption2.of(context).copyWith(
                     color: context.colorScheme.onSurfaceVariant,
                   ),
@@ -412,7 +421,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
     final sources = group.hits.map((h) => h.sourceName).toSet();
     final sourceText = sources.length <= 2
         ? sources.join(' / ')
-        : '${sources.take(2).join(' / ')} 等 ${sources.length} 源';
+        : _s(context).idf('search.plusSources', <String, String>{'names': sources.take(2).join(' / '), 'count': '${sources.length}'});
     return [if (year.isNotEmpty) year, sourceText].join(' · ');
   }
 }
@@ -438,12 +447,12 @@ class _SearchProgress extends StatelessWidget {
           const CommonCircleLoading(),
           const SizedBox(height: 12),
           Text(
-            '正在 ${status.isEmpty ? '搜索' : status} · 「$keyword」',
+            _s(context).idf('search.progress', <String, String>{'status': status.isEmpty ? _s(context).id('search.searching') : status, 'keyword': keyword}),
             textAlign: TextAlign.center,
             style: AppTextStyle.caption1.of(context),
           ),
           Text(
-            '已 ${elapsedMs ~/ 1000}s',
+            _s(context).idf('search.elapsed', <String, String>{'seconds': '${elapsedMs ~/ 1000}'}),
             style: AppTextStyle.caption2.of(context),
           ),
         ],
@@ -510,7 +519,7 @@ class _HitPoster extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(left: 4),
                   child: Text(
-                    '$sourceCount 源',
+                    _s(context).idf('search.sourceCount', <String, String>{'count': '$sourceCount'}),
                     key: ValueKey('search-multi-${hit.identity}'),
                     style: AppTextStyle.caption2.of(context).copyWith(
                       color: colorScheme.primary,
@@ -747,7 +756,7 @@ class _HotWords extends ConsumerWidget {
     Widget chips(List<String> words, {String? emptyHint}) {
       if (words.isEmpty) {
         return Text(
-          emptyHint ?? '暂无',
+          emptyHint ?? _s(context).id('search.unknownYear'),
           style: AppTextStyle.caption1
               .of(context)
               .copyWith(color: colorScheme.onSurfaceVariant),
@@ -787,23 +796,23 @@ class _HotWords extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                '最近搜索',
+                _s(context).id('search.recent'),
                 style: AppTextStyle.headline.of(context, emphasized: true),
               ),
             ),
             if (history.isNotEmpty)
-              TextButton(onPressed: onClearHistory, child: const Text('清空')),
+              TextButton(onPressed: onClearHistory, child: Text(_s(context).id('search.clear'))),
           ],
         ),
         const SizedBox(height: 6),
-        chips(history, emptyHint: '还没有搜索记录'),
+        chips(history, emptyHint: _s(context).id('search.noHistory')),
         const SizedBox(height: 20),
         Text(
-          '本源热词',
+          _s(context).id('search.sourceHotWords'),
           style: AppTextStyle.headline.of(context, emphasized: true),
         ),
         const SizedBox(height: 6),
-        chips(hot ?? const [], emptyHint: '该源首页还没出推荐，先回首页加载'),
+        chips(hot ?? const <String>[], emptyHint: _s(context).id('search.noHotWords')),
       ],
     );
   }
@@ -842,10 +851,10 @@ class _SearchInput extends StatelessWidget {
                 textInputAction: TextInputAction.search,
                 onSubmitted: onSubmit,
                 style: AppTextStyle.body.of(context),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
-                  hintText: '片名 / 演员 / 导演（边打边搜）',
+                  hintText: _s(context).id('search.hint'),
                 ),
               ),
             ),
@@ -853,7 +862,7 @@ class _SearchInput extends StatelessWidget {
               glyph: AppGlyphs.close,
               size: 16,
               diameter: 32,
-              tooltip: '清空',
+              tooltip: _s(context).id('search.clear'),
               onPressed: onClear,
             ),
           ],

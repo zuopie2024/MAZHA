@@ -1,6 +1,8 @@
 import 'surface_strings.dart';
 import 'detail_strings.dart';
 import 'discover_strings.dart';
+import 'more_strings.dart';
+import 'search_strings.dart';
 import 'package:flutter/widgets.dart';
 import 'package:m3_catvod/l10n/app_language.dart';
 
@@ -39,7 +41,11 @@ class AppStrings {
   /// 查不到时原样返回 key，便于测试直接断言「未接线的 key」。
   String id(String key) {
     final Map<String, String>? row =
-        kSurfaceStrings[key] ?? kDetailStrings[key] ?? kDiscoverStrings[key];
+        kSurfaceStrings[key] ??
+            kDetailStrings[key] ??
+            kDiscoverStrings[key] ??
+            kSearchStrings[key] ??
+            kMoreStrings[key];
     if (row == null) return key;
     final String code = language.code;
     final String? value = row[code] ?? row['en'] ?? row['zh'];
