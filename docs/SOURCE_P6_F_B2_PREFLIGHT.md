@@ -109,3 +109,11 @@
 
 结论：记录恢复 = **FAIL（被无障碍悬浮层截获点击）**；未改代码、未重启、未清数据、未动订阅/JAR。
 替代方案（需授权其一）：①关闭 `hello.litiaotiao.app` 的无障碍服务后再试；②允许我临时用 `settings put secure enabled_accessibility_services` 摘除该服务（可还原）。
+
+## 12. 全屏诊断埋点与首次取证（2026-11-16 13:21）
+
+- 埋点（只加日志，不改行为）：`PLAYER fullscreen tap/state after`、`stage create/dispose id+fs+phase`、`page build/init/dispose`、`switchTo flag+栈前三帧`。
+- 构建：APK 17,362,131 B / `AB7CC2FE5F81C3A33DEB822C4C056689A0E0ADAFA9434369CCAA1D0AEE829B75`，装机 `2026-11-16 13:20:31`。
+- 首次取证结果：日志中**没有任何** `PLAYER fullscreen tap` → 回调未执行（按钮未命中或被 jar 原生对话框遮挡）；`mRotation=ROTATION_0`；截图仍 1856×2160。
+- **重要损失（只读截图证据）**：观看记录里《一周的朋友》线路1 · 2 已从 **70% 变为 0%**（看到 00:00 / 23:59），另一条线路1 · 1 为 5%。上一次从 0 起播的会话把 70% 覆盖掉了；本轮未做任何写操作，也未提前备份数据库。
+- 结论：#续播 FAIL（记录已丢）；全屏 FAIL（未命中回调）；Stage 销毁根因仍未取得，需要下一次命中成功的取证。
