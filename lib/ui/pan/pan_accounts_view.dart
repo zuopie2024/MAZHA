@@ -1,0 +1,157 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:m3_catvod/catvod/quark_tv_api.dart';
+import 'package:m3_catvod/l10n/app_strings.dart';
+import 'package:m3_catvod/ui/pan/quark_drive_view.dart';
+import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
+
+/// 网盘账号管理：MAZHA 自己的正式入口。
+///
+/// 设计约束（第 7 项归位）：
+/// - 只有**真正实现并验证过**的网盘才可点（当前仅夸克）。
+/// - 未实现的网盘如实标注「未接入」，不伪造登录状态，也不在没有底层能力时
+///   去唤起第三方 jar 的旧式三端选择框。
+class PanAccountsView extends ConsumerWidget {
+  const PanAccountsView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings s = AppStrings.of(context);
+    final QuarkTvStatus quark = ref.watch(quarkTvStatusProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(s.id('pan.title'))),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: <Widget>[
+          Text(
+            s.id('pan.subtitle'),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
+          const SizedBox(height: 16),
+          _PanAccountCard(
+            title: s.id('pan.quark'),
+            statusText: quark.loggedIn ? s.id('pan.loggedIn') : s.id('pan.notLoggedIn'),
+            statusOk: quark.loggedIn,
+            detail: quark.loggedIn && quark.nickname.isNotEmpty ? quark.nickname : '',
+            actions: <Widget>[
+              FilledButton.tonal(
+                onPressed: () async {
+                  if (quark.loggedIn) {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => const QuarkDriveView()),
+                    );
+                  } else {
+                    await showQuarkTvLogin(context);
+                  }
+                  await ref.read(quarkTvStatusProvider.notifier).reload();
+                },
+                child: Text(quark.loggedIn ? s.id('pan.manage') : s.id('pan.signIn')),
+              ),
+              if (quark.loggedIn) ...<Widget>[
+                const SizedBox(width: 8),
+                TextButton(
+                  onPressed: () async {
+                    await showQuarkTvLogin(context);
+                    await ref.read(quarkTvStatusProvider.notifier).reload();
+                  },
+                  child: Text(s.id('pan.reauthorize')),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          _PanAccountCard(
+            title: s.id('pan.yuxi'),
+            statusText: s.id('pan.notIntegrated'),
+            statusOk: false,
+            detail: s.id('pan.notIntegratedHint'),
+            actions: const <Widget>[],
+          ),
+          const SizedBox(height: 12),
+          _PanAccountCard(
+            title: s.id('pan.dudu'),
+            statusText: s.id('pan.notIntegrated'),
+            statusOk: false,
+            detail: s.id('pan.notIntegratedHint'),
+            actions: const <Widget>[],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PanAccountCard extends StatelessWidget {
+  const _PanAccountCard({
+    required this.title,
+    required this.statusText,
+    required this.statusOk,
+    required this.actions,
+    this.detail = '',
+  });
+
+  final String title;
+  final String statusText;
+  final bool statusOk;
+  final String detail;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(
+                statusOk ? Icons.cloud_done_rounded : Icons.cloud_outlined,
+                color: statusOk ? cs.primary : cs.onSurfaceVariant,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: statusOk ? cs.primaryContainer : cs.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  statusText,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: statusOk ? cs.onPrimaryContainer : cs.onSurfaceVariant,
+                      ),
+                ),
+              ),
+            ],
+          ),
+          if (detail.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(
+              detail,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
+            ),
+          ],
+          if (actions.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 12),
+            Row(children: actions),
+          ],
+        ],
+      ),
+    );
+  }
+}

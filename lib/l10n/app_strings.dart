@@ -5,6 +5,7 @@ import 'more_strings.dart';
 import 'search_strings.dart';
 import 'package:flutter/widgets.dart';
 import 'package:m3_catvod/l10n/app_language.dart';
+import 'package:m3_catvod/l10n/pan_strings.dart';
 
 /// MAZHA 自有界面的文案表。
 ///
@@ -45,7 +46,8 @@ class AppStrings {
             kDetailStrings[key] ??
             kDiscoverStrings[key] ??
             kSearchStrings[key] ??
-            kMoreStrings[key];
+            kMoreStrings[key] ??
+            kPanStrings[key];
     if (row == null) return key;
     final String code = language.code;
     final String? value = row[code] ?? row['en'] ?? row['zh'];

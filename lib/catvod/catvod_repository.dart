@@ -821,6 +821,15 @@ class CatVodRepository {
     if (id.startsWith('quarkown://')) {
       return _playQuarkOwn(id.substring('quarkown://'.length));
     }
+    if (_looksLikeUnsupportedPan(id)) {
+      // 第 7 项归位：这些网盘的扫码/解析只存在于第三方 jar 内部，MAZHA 未接入。
+      // 一旦交给 jar 的 pan 代理，它会弹出原生「夸克/优汐/嘟嘟 三选一」对话框，
+      // 既不是 MAZHA 的界面，也无法把凭据交回 MAZHA。因此在入口处拦下。
+      throw const SourcePlayException(
+        '这个网盘 MAZHA 还没有接入，播放不会继续（也不会弹出旧式三选一对话框）。'
+        '可到「我的 → 网盘账号」查看当前支持范围。',
+      );
+    }
     final content = PlayerContent.fromJson(
       decodeKernelJson(
         await _api.player(siteKey: siteKey, flag: flag, id: id),
@@ -1092,4 +1101,27 @@ class QuarkAuthRequired implements Exception {
 
   @override
   String toString() => '需要登录夸克网盘：$detail';
+}
+
+/// 明确不属于 MAZHA 已接入范围的网盘地址（夸克另有专门链路，不在此列）。
+bool _looksLikeUnsupportedPan(String id) {
+  final String v = id.toLowerCase();
+  if (v.startsWith('yx://') || v.startsWith('dudu://') || v.startsWith('dd://')) {
+    return true;
+  }
+  const List<String> hosts = <String>[
+    'alipan.com',
+    'aliyundrive.com',
+    'drive.uc.cn',
+    '115.com',
+    '115cdn.com',
+    'xunlei.com',
+    'pikpak',
+  ];
+  for (final String h in hosts) {
+    if (v.contains(h)) {
+      return true;
+    }
+  }
+  return false;
 }

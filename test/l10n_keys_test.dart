@@ -6,6 +6,7 @@ import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/l10n/detail_strings.dart';
 import 'package:m3_catvod/l10n/discover_strings.dart';
 import 'package:m3_catvod/l10n/more_strings.dart';
+import 'package:m3_catvod/l10n/pan_strings.dart';
 import 'package:m3_catvod/l10n/player_option_strings.dart';
 import 'package:m3_catvod/l10n/search_strings.dart';
 import 'package:m3_catvod/l10n/surface_strings.dart';
@@ -27,6 +28,8 @@ void main() {
         'search', kSearchStrings),
     MapEntry<String, Map<String, Map<String, String>>>(
         'more', kMoreStrings),
+    MapEntry<String, Map<String, Map<String, String>>>(
+        'pan', kPanStrings),
   ];
 
   final List<String> expectedCodes =
@@ -155,6 +158,7 @@ bool _resolves(String key) {
     kPlayerOptionStrings,
     kSearchStrings,
     kMoreStrings,
+  kPanStrings,
   ]) {
     final Map<String, String>? row = table[key];
     if (row != null && (row['zh'] ?? '').isNotEmpty) return true;

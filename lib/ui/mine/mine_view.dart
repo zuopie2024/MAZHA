@@ -14,6 +14,7 @@ import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/settings/tmdb_section.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
+import 'package:m3_catvod/ui/pan/pan_accounts_view.dart';
 import 'package:m3_catvod/ui/pan/quark_drive_view.dart';
 import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
 import 'package:m3_catvod/ui/settings/player_settings_view.dart';
@@ -95,9 +96,16 @@ class MineView extends ConsumerWidget {
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.account,
-          label: AppStrings.of(context).id('mine.quark'),
-          trailing: ref.watch(quarkTvStatusProvider).label,
-          onTap: () => _openQuark(context, ref),
+          label: AppStrings.of(context).id('pan.title'),
+          trailing: ref.watch(quarkTvStatusProvider).loggedIn
+              ? AppStrings.of(context).id('pan.loggedIn')
+              : AppStrings.of(context).id('pan.notLoggedIn'),
+          onTap: () async {
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const PanAccountsView()),
+            );
+            await ref.read(quarkTvStatusProvider.notifier).reload();
+          },
           actionLabel: AppStrings.of(context).id('mine.reauthorize'),
           onAction: () => _reauthorize(context, ref),
         ),
