@@ -91,23 +91,23 @@ class MineView extends ConsumerWidget {
           },
         ),
         const SizedBox(height: 22),
-        _SectionLabel(s.id('mine.library')),
+        _SectionLabel(AppStrings.of(context).id('mine.library')),
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.account,
-          label: s.id('mine.quark'),
+          label: AppStrings.of(context).id('mine.quark'),
           trailing: ref.watch(quarkTvStatusProvider).label,
           onTap: () => _openQuark(context, ref),
-          actionLabel: s.id('mine.reauthorize'),
+          actionLabel: AppStrings.of(context).id('mine.reauthorize'),
           onAction: () => _reauthorize(context, ref),
         ),
         const SizedBox(height: 22),
-        _SectionLabel(s.id('mine.preferences')),
+        _SectionLabel(AppStrings.of(context).id('mine.preferences')),
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.sun,
-          label: s('外观'),
-          trailing: s('外观与配色'),
+          label: s(AppStrings.of(context).id('mine.appearance')),
+          trailing: s(AppStrings.of(context).id('mine.appearanceSub')),
           onTap: () {
             Haptics.tap();
             Navigator.of(context).push(
@@ -118,15 +118,15 @@ class MineView extends ConsumerWidget {
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.language,
-          label: s.id('mine.language'),
+          label: AppStrings.of(context).id('mine.language'),
           trailing: _languageLabel(ref.watch(appearanceProvider).localeCode),
           onTap: () => _pickLanguage(context, ref),
         ),
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.speed,
-          label: s.id('mine.playerSettings'),
-          trailing: s('倍数与手势'),
+          label: AppStrings.of(context).id('mine.playerSettings'),
+          trailing: s(AppStrings.of(context).id('mine.gestures')),
           onTap: () {
             Haptics.tap();
             Navigator.of(context).push(
@@ -137,7 +137,7 @@ class MineView extends ConsumerWidget {
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.sparkle,
-          label: s.id('mine.tmdbSource'),
+          label: AppStrings.of(context).id('mine.tmdbSource'),
           trailing: 'TMDB',
           onTap: () {
             Haptics.tap();
@@ -151,8 +151,8 @@ class MineView extends ConsumerWidget {
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.info,
-          label: s.id('mine.about'),
-          trailing: '解析 $cost',
+          label: AppStrings.of(context).id('mine.about'),
+          trailing: AppStrings.of(context).idf('mine.parseCost', <String, String>{'cost': '${cost}'}),
           onTap: () => _openAbout(context),
         ),
         const SizedBox(height: 18),
@@ -183,7 +183,7 @@ class MineView extends ConsumerWidget {
       if (ok == true && context.mounted) {
         Haptics.success();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('已重新授权，账号信息已刷新')),
+          SnackBar(content: Text(AppStrings.of(context).id('mine.reauthorized'))),
         );
       }
     } finally {
@@ -261,7 +261,7 @@ class _Hero extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                ready ? s('运行中') : s('待就绪'),
+                ready ? s(AppStrings.of(context).id('mine.running')) : s(AppStrings.of(context).id('mine.pendingReady')),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -288,7 +288,7 @@ class _Hero extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 5),
                 child: Text(
-                  s.id('mine.sites'),
+                  AppStrings.of(context).id('mine.sites'),
                   style: TextStyle(
                     fontSize: 14,
                     color: cs.onSurface.withValues(alpha: 0.7),
@@ -300,9 +300,9 @@ class _Hero extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: <Widget>[
-              _Metric(value: cost, label: '解析耗时'),
-              _Metric(value: '$urls 条', label: s.id('mine.subscriptionUrl')),
-              _Metric(value: ready ? s.id('mine.statusReady') : s.id('mine.statusNotLoaded'), label: s.id('mine.kernel')),
+              _Metric(value: cost, label: AppStrings.of(context).id('mine.parseTime')),
+              _Metric(value: AppStrings.of(context).idf('mine.itemsCount', <String, String>{'count': '${urls}'}), label: AppStrings.of(context).id('mine.subscriptionUrl')),
+              _Metric(value: ready ? AppStrings.of(context).id('mine.statusReady') : AppStrings.of(context).id('mine.statusNotLoaded'), label: AppStrings.of(context).id('mine.kernel')),
             ],
           ),
         ],

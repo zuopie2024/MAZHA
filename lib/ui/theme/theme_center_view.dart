@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
+import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/theme/theme_style.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
@@ -39,13 +40,13 @@ class ThemeCenterView extends ConsumerWidget {
                 children: [
                   GlassIconButton(
                     glyph: AppGlyphs.arrowBack,
-                    tooltip: '返回',
+                    tooltip: AppStrings.of(context).id('common.back'),
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      '工具 · 外观',
+                      AppStrings.of(context).id('appearance.toolAppearance'),
                       style: AppTextStyle.pageTitle.of(
                         context,
                         emphasized: true,
@@ -54,7 +55,7 @@ class ThemeCenterView extends ConsumerWidget {
                   ),
                   GlassIconButton(
                     glyph: AppGlyphs.reset,
-                    tooltip: '恢复默认',
+                    tooltip: AppStrings.of(context).id('appearance.reset'),
                     onPressed: notifier.reset,
                   ),
                 ],
@@ -66,7 +67,7 @@ class ThemeCenterView extends ConsumerWidget {
                 children: [
           // ── 主题模式 ───────────────────────────────────────────────
           _Section(
-            title: '外观模式',
+            title: AppStrings.of(context).id('appearance.appearanceMode'),
             glyph: AppGlyphs.sun,
             child: CapsuleSegmented<ThemeMode>(
               values: const <ThemeMode>[
@@ -74,7 +75,7 @@ class ThemeCenterView extends ConsumerWidget {
                 ThemeMode.light,
                 ThemeMode.dark,
               ],
-              labels: const <String>['自动', '浅色', '深色'],
+              labels: <String>[AppStrings.of(context).id('appearance.modeAuto'), AppStrings.of(context).id('appearance.modeLight'), AppStrings.of(context).id('appearance.modeDark')],
               selected: settings.themeMode,
               onChanged: (ThemeMode value) =>
                   ref.read(appearanceProvider.notifier).setThemeMode(value),
@@ -84,12 +85,12 @@ class ThemeCenterView extends ConsumerWidget {
 
           // ── 纯黑模式 ───────────────────────────────────────────────
           _Section(
-            title: '纯黑模式',
+            title: AppStrings.of(context).id('appearance.pureBlack'),
             glyph: AppGlyphs.pureBlack,
-            subtitle: '深色模式下把表面压到 #000（OLED 省电）',
+            subtitle: AppStrings.of(context).id('appearance.darkSurface'),
             child: CapsuleSegmented<bool>(
               values: const <bool>[false, true],
-              labels: const <String>['标准', '纯黑'],
+              labels: <String>[AppStrings.of(context).id('appearance.standard'), AppStrings.of(context).id('appearance.darkSurface')],
               selected: settings.pureBlack,
               onChanged: notifier.setPureBlack,
             ),
@@ -101,9 +102,9 @@ class ThemeCenterView extends ConsumerWidget {
 
           // ── 导航栏样式 ─────────────────────────────────────────────
           _Section(
-            title: '导航栏样式',
+            title: AppStrings.of(context).id('appearance.navStyle'),
             glyph: AppGlyphs.dashboard,
-            subtitle: '悬浮 = 自定义 dock（玻璃/透镜）；停靠 = Material NavigationBar',
+            subtitle: AppStrings.of(context).id('appearance.navFloatHint'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
@@ -119,8 +120,8 @@ class ThemeCenterView extends ConsumerWidget {
                 if (ref.watch(innerDisplayProvider)) ...[
                   const SizedBox(height: 10),
                   CapsuleSegmented<String>(
-                    values: const <String>['vertical', 'horizontal'],
-                    labels: const <String>['悬浮纵向', '悬浮横向'],
+                    values: <String>['vertical', 'horizontal'],
+                    labels: <String>[AppStrings.of(context).id('appearance.navVertical'), AppStrings.of(context).id('appearance.navHorizontal')],
                     selected: settings.navMode,
                     onChanged: notifier.setNavMode,
                   ),
@@ -132,9 +133,9 @@ class ThemeCenterView extends ConsumerWidget {
 
           // ── 切换动画 ───────────────────────────────────────────────
           _Section(
-            title: '切换动画',
+            title: AppStrings.of(context).id('appearance.switchMotion'),
             glyph: AppGlyphs.motion,
-            subtitle: '底部栏切页时的动效',
+            subtitle: AppStrings.of(context).id('appearance.pageSwitch'),
             child: CapsuleSegmented<TabAnimation>(
               values: TabAnimation.values,
               labels: <String>[
@@ -148,9 +149,9 @@ class ThemeCenterView extends ConsumerWidget {
 
           // ── 液态玻璃 ───────────────────────────────────────────────
           _Section(
-            title: '液态玻璃',
+            title: AppStrings.of(context).id('appearance.liquidGlass'),
             glyph: AppGlyphs.liquidGlass,
-            subtitle: '底部栏 / 侧边栏 / 按钮的实时折射质量',
+            subtitle: AppStrings.of(context).id('appearance.glassQuality'),
             child: CapsuleSegmented<LiquidGlassMode>(
               values: LiquidGlassMode.values,
               labels: <String>[
@@ -165,9 +166,9 @@ class ThemeCenterView extends ConsumerWidget {
           // 内屏的方向选择并入了上面的「导航栏样式」，这里不再单独设一块。
           // ── 导航栏自定义 ───────────────────────────────────────────
           _Section(
-            title: '导航栏自定义',
+            title: AppStrings.of(context).id('appearance.navCustom'),
             glyph: AppGlyphs.dashboard,
-            subtitle: '拖动排序、开关控制显示；横向与纵向共用同一套配置',
+            subtitle: AppStrings.of(context).id('appearance.navCustomHint'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
@@ -193,9 +194,9 @@ class ThemeCenterView extends ConsumerWidget {
                   child: TextButton(
                     onPressed: () {
                       notifier.setNavOrder(kNavItemIds);
-                      notifier.setNavHidden(const <String>[]);
+                      notifier.setNavHidden(<String>[]);
                     },
-                    child: const Text('恢复默认'),
+                    child: Text(AppStrings.of(context).id('appearance.reset')),
                   ),
                 ),
               ],
@@ -206,7 +207,7 @@ class ThemeCenterView extends ConsumerWidget {
 
           // ── 字体 ───────────────────────────────────────────────────
           _Section(
-            title: '字体',
+            title: AppStrings.of(context).id('appearance.font'),
             glyph: AppGlyphs.font,
             subtitle: fontFamilyLabel(settings.fontFamily),
             child: Wrap(
@@ -226,7 +227,7 @@ class ThemeCenterView extends ConsumerWidget {
 
           // ── 文字大小 ───────────────────────────────────────────────
           _Section(
-            title: '文字大小',
+            title: AppStrings.of(context).id('appearance.textScale'),
             glyph: AppGlyphs.textSize,
             subtitle: '${(settings.textScale * 100).round()}%（0.8x – 1.5x）',
             child: Row(
@@ -256,8 +257,8 @@ class ThemeCenterView extends ConsumerWidget {
           // ── TMDB 影视资料（SOURCE-P3-2）─────────────────────────────
           const SizedBox(height: 20),
           Text(
-            '当前配色：${settings.colorStyle.label} · '
-            '主色 ${hexOfColor(colorScheme.primary)}',
+            AppStrings.of(context).idf('appearance.currentStyle', <String, String>{'style': settings.colorStyle.label}) +
+                AppStrings.of(context).idf('appearance.primaryColor', <String, String>{'hex': hexOfColor(colorScheme.primary)}),
             style: AppTextStyle.caption1
                 .of(context)
                 .copyWith(color: colorScheme.onSurfaceVariant),
@@ -307,9 +308,9 @@ class _ColorSection extends ConsumerWidget {
     final colorScheme = context.colorScheme;
     final notifier = ref.read(appearanceProvider.notifier);
     return _Section(
-      title: '主题色',
+      title: AppStrings.of(context).id('appearance.themeColor'),
       glyph: AppGlyphs.palette,
-      subtitle: settings.primaryColor == null ? '当前跟随系统（Material You）' : null,
+      subtitle: settings.primaryColor == null ? AppStrings.of(context).id('appearance.systemMaterialYou') : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -338,7 +339,7 @@ class _ColorSection extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            '配色风格',
+            AppStrings.of(context).id('appearance.colorStyleTitle'),
             style: AppTextStyle.caption1
                 .of(context)
                 .copyWith(color: colorScheme.onSurfaceVariant),
@@ -379,6 +380,7 @@ class _Swatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppStrings s = AppStrings.of(context);
     final colorScheme = context.colorScheme;
     final swatch = color == null ? colorScheme.primary : colorOfInt(color!);
     return GestureDetector(
@@ -417,7 +419,7 @@ class _Swatch extends StatelessWidget {
             )
           else
             Text(
-              '跟随系统',
+              AppStrings.of(context).id('appearance.followSystem'),
               style: AppTextStyle.caption2.of(context).copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -457,6 +459,7 @@ class _AddSwatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppStrings s = AppStrings.of(context);
     final colorScheme = context.colorScheme;
     return GestureDetector(
       onTap: onTap,
@@ -478,7 +481,7 @@ class _AddSwatch extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '添加',
+            AppStrings.of(context).id('appearance.add'),
             style: AppTextStyle.caption2
                 .of(context)
                 .copyWith(color: colorScheme.onSurfaceVariant),
@@ -603,6 +606,7 @@ class _NavOrderEditorState extends State<_NavOrderEditor> {
 
   @override
   Widget build(BuildContext context) {
+    final AppStrings s = AppStrings.of(context);
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -655,7 +659,7 @@ class _NavOrderEditorState extends State<_NavOrderEditor> {
                           child: Icon(Icons.drag_handle, size: 22),
                         ),
                       ),
-                      Expanded(child: Text(kNavItemLabels[id] ?? id)),
+                      Expanded(child: Text(navItemLabels(context)[id] ?? id)),
                       Switch(
                         value: visible,
                         onChanged: (bool next) => widget.onToggle(id, next),
@@ -674,10 +678,13 @@ class _NavOrderEditorState extends State<_NavOrderEditor> {
   final Map<int, double> _moved = <int, double>{};
 }
 
-const Map<String, String> kNavItemLabels = <String, String>{
-  'sources': '点播源',
-  'discover': '发现',
-  'history': '记录',
-  'search': '搜索',
-  'mine': '我的',
-};
+Map<String, String> navItemLabels(BuildContext context) {
+  final AppStrings strings = AppStrings.of(context);
+  return <String, String>{
+    'sources': strings.id('nav.sources'),
+    'discover': strings.id('nav.discover'),
+    'history': strings.id('nav.history'),
+    'search': strings.id('nav.search'),
+    'mine': strings.id('nav.mine'),
+  };
+}

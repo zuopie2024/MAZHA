@@ -40,6 +40,15 @@ class AppStrings {
     return (value == null || value.isEmpty) ? key : value;
   }
 
+  /// 带参本地化：把模板里的 {name} 替换为 args[name]。
+  String idf(String key, Map<String, String> args) {
+    String text = id(key);
+    args.forEach((String name, String value) {
+      text = text.replaceAll('{' + name + '}', value);
+    });
+    return text;
+  }
+
   String call(String zh) => _lookup(language, zh);
 
   /// 带参数的短句：`S.of(context).format('共 {n} 集', {'n': '12'})`。

@@ -7,6 +7,7 @@ import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
+import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 
@@ -16,6 +17,8 @@ import 'package:m3_catvod/ui/widgets/glass.dart';
 /// 顶部主视觉（Logo 预留位）+「简介」文案 +「支持」按钮。
 ///
 /// 本轮刻意**不**做：真实 Logo、版本更新、用户协议、隐私政策、支付/捐赠跳转。
+AppStrings _s(BuildContext context) => AppStrings.of(context);
+
 class AboutView extends StatelessWidget {
   const AboutView({super.key, this.embedded = false, this.controller});
 
@@ -25,11 +28,11 @@ class AboutView extends StatelessWidget {
   /// 由 `DraggableScrollableSheet` 提供的滚动控制器。
   final ScrollController? controller;
 
-  static const String _intro =
-      'MAZHA 是一个本地优先的影视聚合客户端。\n\n'
-      '把多个站源的片源汇总到一处：一次搜索拿到全部结果，'
-      '在一张统一的详情页里挑选来源、切换线路、选集播放。\n\n'
-      '订阅解析、搜索与播放都在本机完成，不经过我们的服务器。';
+  static String _introOf(AppStrings strings) =>
+      "\${strings.id('about.intro1')}\n\n"
+      "\${strings.id('about.intro3')}\n\n"
+      "\${strings.id('about.intro2')}\n\n"
+      "\${strings.id('about.intro4')}";
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +42,7 @@ class AboutView extends StatelessWidget {
       padding: EdgeInsets.zero,
       children: <Widget>[
         _Hero(colorScheme: colorScheme, compact: embedded),
-        const _AboutContent(intro: AboutView._intro),
+        _AboutContent(intro: _introOf(AppStrings.of(context))),
       ],
     );
     if (embedded) return body;
@@ -54,7 +57,7 @@ class AboutView extends StatelessWidget {
             child: SafeArea(
               child: GlassIconButton(
                 glyph: AppGlyphs.arrowBack,
-                tooltip: '返回',
+                tooltip: _s(context).id('common.back'),
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
             ),
@@ -183,7 +186,7 @@ class _AboutSheetState extends State<_AboutSheet> {
           right: 6,
           child: IconButton(
             icon: const Icon(Icons.close_rounded),
-            tooltip: '关闭',
+            tooltip: _s(context).id('about.close'),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         ),
@@ -331,7 +334,7 @@ class _AboutContent extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('简介', style: AppTextStyle.title1.of(context, emphasized: true)),
+          Text(_s(context).id('about.intro'), style: AppTextStyle.title1.of(context, emphasized: true)),
           const SizedBox(height: 10),
           Text(
             intro,
@@ -342,7 +345,7 @@ class _AboutContent extends StatelessWidget {
           ),
           const SizedBox(height: 28),
           Text(
-            '影视资料来自 TMDB。本产品使用 TMDB 提供的资料，但未经 TMDB 认可或认证。',
+            _s(context).id('about.metadataLegacy'),
             style: AppTextStyle.caption1.of(context).copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
@@ -356,11 +359,11 @@ class _AboutContent extends StatelessWidget {
                 Haptics.tap();
                 // 本轮只保留按钮视觉与位置：不接支付、捐赠或外链。
                 ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                  const SnackBar(content: Text('支持入口尚未开放')),
+                  SnackBar(content: Text(_s(context).id('about.supportLocked'))),
                 );
               },
               icon: const GlyphIcon(AppGlyphs.check, size: 18),
-              label: const Text('支持'),
+              label: Text(_s(context).id('about.support')),
             ),
           ),
         ],
@@ -409,7 +412,7 @@ class _Hero extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '影视聚合客户端',
+                _s(context).id('about.tagline'),
                 style: AppTextStyle.caption1.of(
                   context,
                 ).copyWith(color: colorScheme.onSurfaceVariant),
@@ -448,7 +451,7 @@ class _LogoSlot extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Logo 预留',
+                _s(context).id('about.logoPreview'),
                 style: AppTextStyle.caption2.of(
                   context,
                 ).copyWith(color: colorScheme.onSurfaceVariant),
