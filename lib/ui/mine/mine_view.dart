@@ -9,6 +9,7 @@ import 'package:m3_catvod/providers/subscription_providers.dart';
 import 'package:m3_catvod/ui/about/about_view.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
+import 'package:m3_catvod/ui/settings/tmdb_section.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/pan/quark_drive_view.dart';
@@ -86,6 +87,20 @@ class MineView extends ConsumerWidget {
             Haptics.tap();
             Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const PlayerSettingsRoute()),
+            );
+          },
+        ),
+        const SizedBox(height: 10),
+        _Row(
+          glyph: AppGlyphs.sparkle,
+          label: s('影视资料来源'),
+          trailing: 'TMDB',
+          onTap: () {
+            Haptics.tap();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const Scaffold(body: TmdbSection()),
+              ),
             );
           },
         ),

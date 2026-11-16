@@ -6,9 +6,7 @@ import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/widgets/segmented_capsule.dart';
 import 'package:m3_catvod/ui/theme/color_editor_dialog.dart';
-import 'package:m3_catvod/ui/theme/theme_preview.dart';
 import 'package:m3_catvod/ui/settings/diag_section.dart';
-import 'package:m3_catvod/ui/settings/tmdb_section.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
@@ -66,9 +64,6 @@ class ThemeCenterView extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
                 children: [
-          const ThemeLivePreview(),
-          const SizedBox(height: 16),
-
           // ── 主题模式 ───────────────────────────────────────────────
           _Section(
             title: '外观模式',
@@ -292,7 +287,6 @@ class ThemeCenterView extends ConsumerWidget {
           const SizedBox(height: 16),
 
           // ── TMDB 影视资料（SOURCE-P3-2）─────────────────────────────
-          const TmdbSection(),
           const SizedBox(height: 20),
           Text(
             '当前配色：${settings.colorStyle.label} · '
