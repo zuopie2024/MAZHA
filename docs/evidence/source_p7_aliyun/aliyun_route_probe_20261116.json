@@ -1,0 +1,74 @@
+{
+  "probe_time": "2026-11-16T19:55:00+08:00",
+  "note": "无令牌路由存在性探针：401/403/404/410 说明路由存在与否，不涉及任何凭据。所有响应体为空或错误码，未包含令牌。",
+  "hosts": {
+    "open.aliyundrive.com/": 404,
+    "openapi.alipan.com/": 404,
+    "open.aliyundrive.com/oauth/users/authorize (GET 无参)": 405,
+    "www.alipan.com/developer": 200
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "url": "https://api.alipan.com/adrive/v2/file/list",
+      "body": "{\"share_id\":\"cwmBZMHz549\",\"parent_file_id\":\"root\",\"limit\":50}",
+      "status": 401,
+      "verdict": "路由存在，需要令牌（匿名调用此前实测返回 {\"code\":\"AccessTokenInvalid\"}）"
+    },
+    {
+      "method": "POST",
+      "url": "https://api.alipan.com/adrive/v2/file/copy",
+      "body": "{\"share_id\":\"cwmBZMHz549\",\"file_id\":\"x\",\"to_drive_id\":\"0\",\"to_parent_file_id\":\"root\"}",
+      "status": 401,
+      "verdict": "路由存在（转存用），需要令牌"
+    },
+    {
+      "method": "POST",
+      "url": "https://api.alipan.com/adrive/v2/file/get_download_url",
+      "body": "{\"drive_id\":\"0\",\"file_id\":\"x\"}",
+      "status": 401,
+      "verdict": "路由存在（自有文件直链），需要令牌"
+    },
+    {
+      "method": "POST",
+      "url": "https://openapi.alipan.com/adrive/v1.0/openFile/getDownloadUrl",
+      "body": "{\"drive_id\":\"0\",\"file_id\":\"x\"}",
+      "status": 401,
+      "verdict": "开放平台路由存在（OAuth Bearer），需要令牌"
+    },
+    {
+      "method": "POST",
+      "url": "https://openapi.alipan.com/adrive/v1.0/openFile/list",
+      "body": "{\"drive_id\":\"0\",\"parent_file_id\":\"root\",\"limit\":50}",
+      "status": 401,
+      "verdict": "开放平台路由存在，需要令牌"
+    },
+    {
+      "method": "POST",
+      "url": "https://api.alipan.com/adrive/v2/file/get_share_link_download_url",
+      "body": "{\"share_id\":\"cwmBZMHz549\",\"file_id\":\"6603ee1eab293c1f78784e7493a917da12106232\",\"expire_sec\":14400}",
+      "status": 410,
+      "verdict": "已下线（Gone）：分享直链老路不可用"
+    },
+    {
+      "method": "POST",
+      "url": "https://api.alipan.com/adrive/v3/file/get_share_link_download_url",
+      "body": "{\"share_id\":\"cwmBZMHz549\",\"file_id\":\"6603ee1eab293c1f78784e7493a917da12106232\",\"expire_sec\":14400}",
+      "status": 404,
+      "verdict": "不存在"
+    },
+    {
+      "method": "POST",
+      "url": "https://api.alipan.com/adrive/v2/share_link/get_share_token",
+      "body": "{\"share_id\":\"cwmBZMHz549\"}",
+      "status": 404,
+      "verdict": "不存在（与早期 uri(...) not exist 一致）"
+    }
+  ],
+  "client_id_found_in_jar": {
+    "value": "76917ccccd4441c39457a04f6084fb2f",
+    "source": "C:\\pt\\p7\\gao.dump.txt（string@0a69，A 类常量）",
+    "full_string": "client_id=76917ccccd4441c39457a04f6084fb2f&redirect_uri=https://alist.nn.ci/tool/aliyundrive/callback&scope=user:base,file:all:read,file:all:write&state=",
+    "owner_conclusion": "redirect_uri 指向 alist.nn.ci —— 这是 AList 的第三方应用凭据，不属于 MAZHA，不可复用"
+  }
+}
