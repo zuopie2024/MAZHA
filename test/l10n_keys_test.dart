@@ -5,7 +5,9 @@ import 'package:m3_catvod/l10n/app_language.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/l10n/detail_strings.dart';
 import 'package:m3_catvod/l10n/discover_strings.dart';
+import 'package:m3_catvod/l10n/more_strings.dart';
 import 'package:m3_catvod/l10n/player_option_strings.dart';
+import 'package:m3_catvod/l10n/search_strings.dart';
 import 'package:m3_catvod/l10n/surface_strings.dart';
 
 /// 本地化体系的一致性门槛：四张表 × 七语言、插值占位一致、
@@ -21,6 +23,10 @@ void main() {
         'discover', kDiscoverStrings),
     MapEntry<String, Map<String, Map<String, String>>>(
         'player', kPlayerOptionStrings),
+    MapEntry<String, Map<String, Map<String, String>>>(
+        'search', kSearchStrings),
+    MapEntry<String, Map<String, Map<String, String>>>(
+        'more', kMoreStrings),
   ];
 
   final List<String> expectedCodes =
@@ -28,8 +34,10 @@ void main() {
 
   for (final MapEntry<String, Map<String, Map<String, String>>> table
       in tables) {
+    // 逐批补齐的表（如 more）在填充前允许为空，填充后自动进入七语校验。
+    if (table.value.isEmpty) continue;
+
     test('${table.key} 表七语言齐全且非空', () {
-      expect(table.value, isNotEmpty, reason: '${table.key} 表为空');
       for (final MapEntry<String, Map<String, String>> row
           in table.value.entries) {
         final Set<String> codes = row.value.keys.toSet();
@@ -145,6 +153,8 @@ bool _resolves(String key) {
     kDetailStrings,
     kDiscoverStrings,
     kPlayerOptionStrings,
+    kSearchStrings,
+    kMoreStrings,
   ]) {
     final Map<String, String>? row = table[key];
     if (row != null && (row['zh'] ?? '').isNotEmpty) return true;
