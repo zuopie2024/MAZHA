@@ -1,0 +1,47 @@
+{
+  "probe": "aliyundrive passport QR login (read-only, no scan, no credentials)",
+  "tool": "curl.exe 8.x on Windows, headers UA(Chrome/122) + Referer https://www.aliyundrive.com/",
+  "generated_at": "2026-11-16",
+  "generate": {
+    "method": "GET",
+    "url": "https://passport.aliyundrive.com/newlogin/qrcode/generate.do?appName=aliyun_drive&fromSite=52&appName=aliyun_drive&appEntrance=web&isMobile=false&lang=zh_CN&returnUrl=&bizParams=&_bx-v=2.2.3",
+    "http_status": 200,
+    "content_type": "application/json",
+    "content_data_keys": ["t", "codeContent", "ck", "resultCode", "processFinished"],
+    "resultCode": 100,
+    "codeContent_prefix": "https://passport.aliyundrive.com/qrcodeC...(redacted)",
+    "t_and_ck": "present, values redacted (session secrets, not committed)",
+    "note": "codeContent is the QR payload rendered into an ImageView by the spider; t and ck are the polling pair"
+  },
+  "query_negative_controls": [
+    {
+      "params": ["t only"],
+      "observed": "HTML page (not JSON)",
+      "conclusion": "t alone insufficient"
+    },
+    {
+      "params": ["ck only"],
+      "observed": "HTML page (not JSON)",
+      "conclusion": "ck alone insufficient"
+    },
+    {
+      "params": ["t + ck"],
+      "http_status": 200,
+      "body": {
+        "content": {
+          "data": {
+            "qrCodeStatus": "EXPIRED",
+            "resultCode": 100
+          },
+          "status": -1,
+          "success": false
+        }
+      },
+      "conclusion": "polling requires both t and ck; status enum observed: NEW / SCANED / CONFIRMED / EXPIRED"
+    }
+  ],
+  "not_observed": {
+    "bizExt": "never returned in this probe because no scan happened; its internal field names are NOT recorded here and must not be guessed"
+  },
+  "redaction": "no access_token, refresh_token, cookie, t, ck, or QR payload value is stored in this file"
+}
