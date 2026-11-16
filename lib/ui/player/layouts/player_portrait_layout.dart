@@ -47,6 +47,7 @@ class PlayerPortraitLayout extends StatelessWidget {
     this.mediaInfo,
     this.tint,
     required this.onOpenMore,
+    required this.onToggleFullscreen,
     required this.orientationPolicy,
     required this.folded,
     required this.onSelectOrientation,
@@ -115,6 +116,9 @@ class PlayerPortraitLayout extends StatelessWidget {
 
   /// 唯一的「更多」入口（顶栏右上角，UI-2C-6-R1 §4）。
   final VoidCallback onOpenMore;
+
+  /// 明确的全屏入口（与「方向策略」chip 分开：那个只切方向策略，不做全屏）。
+  final VoidCallback onToggleFullscreen;
   final PlayerOrientationPolicy orientationPolicy;
   final bool folded;
   final ValueChanged<PlayerOrientationPolicy> onSelectOrientation;
@@ -216,6 +220,7 @@ class PlayerPortraitLayout extends StatelessWidget {
                           onBack: onBack,
                           onCycleAspect: onCycleAspect,
                           onOpenMore: onOpenMore,
+                onToggleFullscreen: onToggleFullscreen,
                           lineLabel: flag,
                           onToggleLock: onToggleLock,
                         ),
@@ -369,6 +374,7 @@ class _PortraitTopBar extends StatelessWidget {
     required this.onBack,
     required this.onCycleAspect,
     required this.onOpenMore,
+    required this.onToggleFullscreen,
     required this.onToggleLock,
     this.lineLabel = '',
   });
@@ -382,6 +388,7 @@ class _PortraitTopBar extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onCycleAspect;
   final VoidCallback onOpenMore;
+  final VoidCallback onToggleFullscreen;
   final VoidCallback onToggleLock;
 
   /// 当前线路名（真实 `EpisodeGroup.flag`），空则不出线路胶囊。
@@ -479,6 +486,13 @@ class _PortraitTopBar extends StatelessWidget {
                 label: aspectLabel,
                 tokens: tokens,
                 onPressed: onCycleAspect,
+              ),
+              const SizedBox(width: 8),
+              _CinemaIconButton(
+                icon: Icons.fullscreen_rounded,
+                tokens: tokens,
+                tooltip: '全屏',
+                onPressed: onToggleFullscreen,
               ),
               const SizedBox(width: 8),
               _CinemaIconButton(

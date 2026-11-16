@@ -1228,6 +1228,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         onFlagSelected: _switchLine,
         onOpenLibrary: _openLibrary,
         onOpenMore: _openMore,
+        onToggleFullscreen: _toggleFullscreen,
         orientationPolicy: _orientation.policy,
         folded: window.layout == PlayerLayoutState.foldedCinema,
         onSelectOrientation: _selectOrientation,
