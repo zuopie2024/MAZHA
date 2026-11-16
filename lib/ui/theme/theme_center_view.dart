@@ -7,6 +7,7 @@ import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/widgets/segmented_capsule.dart';
 import 'package:m3_catvod/ui/theme/color_editor_dialog.dart';
+import 'package:m3_catvod/ui/theme/theme_preview.dart';
 import 'package:m3_catvod/ui/settings/diag_section.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
@@ -65,6 +66,8 @@ class ThemeCenterView extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
                 children: [
+                  const ThemeLivePreview(),
+                  const SizedBox(height: 16),
           // ── 主题模式 ───────────────────────────────────────────────
           _Section(
             title: AppStrings.of(context).id('appearance.appearanceMode'),

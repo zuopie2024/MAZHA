@@ -147,6 +147,33 @@ const Map<String, Map<String, String>> kSurfaceStrings = <String, Map<String, St
   },
 
   // ── 外观 ────────────────────────────────────────────────────────────
+  'appearance.previewFollowSystem': <String, String>{
+    'zh': '跟随系统 · 左浅色 / 右深色',
+    'en': 'Follow system · light left / dark right',
+    'es': 'Sistema · claro izq. / oscuro der.',
+    'fr': 'Système · clair à gauche / sombre à droite',
+    'ja': 'システムに従う · 左ライト / 右ダーク',
+    'ko': '시스템 설정 · 왼쪽 라이트 / 오른쪽 다크',
+    'ru': 'Как в системе · слева светлая, справа тёмная',
+  },
+  'appearance.previewLight': <String, String>{
+    'zh': '浅色',
+    'en': 'Light',
+    'es': 'Claro',
+    'fr': 'Clair',
+    'ja': 'ライト',
+    'ko': '라이트',
+    'ru': 'Светлая',
+  },
+  'appearance.previewDark': <String, String>{
+    'zh': '深色',
+    'en': 'Dark',
+    'es': 'Oscuro',
+    'fr': 'Sombre',
+    'ja': 'ダーク',
+    'ko': '다크',
+    'ru': 'Тёмная',
+  },
   'appearance.appearanceMode': <String, String>{
     'zh': '外观模式',
     'en': 'Appearance',
