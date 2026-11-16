@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/aggregate_models.dart';
+import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/metadata/tmdb_card.dart';
@@ -84,7 +85,11 @@ Future<void> openWorkDetail(BuildContext context, TmdbCard card) async {
   }
   if (hits.isEmpty) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      const SnackBar(content: Text('站源里没有匹配到这部作品')),
+      SnackBar(
+        content: Text(
+          AppStrings.of(context).id('detail.noMatchInSources'),
+        ),
+      ),
     );
     return;
   }

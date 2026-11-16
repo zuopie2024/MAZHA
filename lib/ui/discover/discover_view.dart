@@ -26,37 +26,41 @@ import 'package:m3_catvod/ui/company/company_detail_view.dart';
 import 'package:m3_catvod/ui/person/person_detail_view.dart';
 import 'package:m3_catvod/ui/provider/provider_detail_view.dart';
 import 'package:m3_catvod/ui/settings/tmdb_section.dart';
+import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 
 /// 把 TMDB 的失败分类翻译成一句人话，避免所有情况都显示「暂无数据」。
-String _feedReason(WidgetRef ref, String kind) {
+String _feedReason(WidgetRef ref, String kind, AppStrings s) {
   final TmdbFeed<TmdbCard>? feed = ref.watch(tmdbFeedProvider(kind)).value;
-  if (feed == null) return 'TMDB 暂无返回数据';
+  if (feed == null) return s.id('discover.tmdbNoData');
   final String detail = feed.message.trim();
-  final String suffix = detail.isEmpty ? '' : '：$detail';
+  final Map<String, String> args = <String, String>{
+    'suffix': detail.isEmpty ? '' : ' · $detail',
+  };
   switch (feed.failure) {
     case TmdbFailureKind.notConfigured:
-      return '未配置 TMDB 凭据（我的 → 外观 → TMDB 影视资料）';
+      return s.id('discover.tmdbNoCredentials');
     case TmdbFailureKind.auth:
-      return 'TMDB 认证失败 AUTH（401）$suffix';
+      return s.idf('discover.tmdbAuthFail', args);
     case TmdbFailureKind.network:
-      return 'TMDB 网络不可达 NETWORK$suffix';
+      return s.idf('discover.tmdbNetworkFail', args);
     case TmdbFailureKind.http:
-      return 'TMDB 服务端错误 HTTP$suffix';
+      return s.idf('discover.tmdbHttpFail', args);
     case TmdbFailureKind.parse:
-      return 'TMDB 响应解析失败 PARSE$suffix';
+      return s.idf('discover.tmdbParseFail', args);
     case TmdbFailureKind.match:
-      return 'TMDB 返回 0 条 MATCH';
+      return s.id('discover.tmdbZeroMatch');
     case TmdbFailureKind.ok:
-      return 'TMDB 暂无返回数据';
+      return s.id('discover.tmdbNoData');
     case TmdbFailureKind.ui:
     case TmdbFailureKind.unknown:
-      return 'TMDB 请求异常$suffix';
+      return s.idf('discover.tmdbRequestFail', args);
     case null:
-      return 'TMDB 暂无返回数据';
+      return s.id('discover.tmdbNoData');
   }
 }
+
 /// 发现页（SOURCE-P3-3）：TMDB 真实数据的内容发现中心。
 ///
 /// 与「点播源」是两个独立导航页面：这里**不**列站源、不做站源选择，
@@ -187,7 +191,7 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
                 padding: const EdgeInsets.symmetric(horizontal: 10),
               ),
               icon: const Icon(Icons.tune, size: 18),
-              label: const Text('自定义布局'),
+              label: Text(AppStrings.of(context).id('discover.customLayout')),
             ),
           ),
         ),
@@ -222,13 +226,12 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
             ),
             const SizedBox(height: 14),
             Text(
-              '还没有配置 TMDB',
+              AppStrings.of(context).id('discover.tmdbNotConfiguredTitle'),
               style: AppTextStyle.title2.of(context, emphasized: true),
             ),
             const SizedBox(height: 8),
             Text(
-              '发现页的热门影视、趋势人物与平台信息来自 TMDB。\n'
-              '配置 API Key 后即可加载真实数据；站源搜索与播放不受影响。',
+              '${AppStrings.of(context).id('discover.tmdbIntro')}\n${AppStrings.of(context).id('discover.tmdbIntro2')}',
               textAlign: TextAlign.center,
               style: AppTextStyle.body.of(
                 context,
@@ -238,7 +241,7 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
             FilledButton.icon(
               onPressed: () => _openSettings(context),
               icon: const GlyphIcon(AppGlyphs.add, size: 18),
-              label: const Text('配置 TMDB API Key'),
+              label: Text(AppStrings.of(context).id('discover.configureKey')),
             ),
           ],
         ),
@@ -292,14 +295,14 @@ class _HeroSection extends ConsumerWidget {
     return async.when(
       loading: () => const _HeroSkeleton(),
       error: (Object error, _) => _Block(
-        title: '本周精选',
-        child: _ErrorLine(text: '加载失败：$error'),
+        title: AppStrings.of(context).id('discover.weeklyPicks'),
+        child: _ErrorLine(text: AppStrings.of(context).idf('discover.loadFailed', <String, String>{'error': '$error'})),
       ),
       data: (List<TmdbHeroItem> items) {
         if (items.isEmpty) {
           return _Block(
-            title: '本周精选',
-            child: _EmptyLine(text: _feedReason(ref, 'movie')),
+            title: AppStrings.of(context).id('discover.weeklyPicks'),
+            child: _EmptyLine(text: _feedReason(ref, 'movie', AppStrings.of(context))),
           );
         }
         return ImmersiveHero(
@@ -346,13 +349,13 @@ class _MovieRail extends ConsumerWidget {
       tmdbTrendingProvider('movie'),
     );
     return _Block(
-      title: '热门电影',
-      subtitle: 'TMDB 本周趋势',
+      title: AppStrings.of(context).id('discover.popularMovies'),
+      subtitle: AppStrings.of(context).id('discover.tmdbWeeklyTrend'),
       child: async.when(
         loading: () => const _RailSkeleton(),
-        error: (Object error, _) => _ErrorLine(text: '加载失败：$error'),
+        error: (Object error, _) => _ErrorLine(text: AppStrings.of(context).idf('discover.loadFailed', <String, String>{'error': '$error'})),
         data: (List<TmdbCard> cards) => cards.isEmpty
-            ? _EmptyLine(text: _feedReason(this.ref, 'movie'))
+            ? _EmptyLine(text: _feedReason(this.ref, 'movie', AppStrings.of(context)))
             : _Rail(cards: cards.take(12).toList()),
       ),
     );
@@ -442,8 +445,8 @@ class _DoubanPending extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Block(
-      title: '豆瓣热门剧集',
-      subtitle: '数据来源：豆瓣',
+      title: AppStrings.of(context).id('discover.doubanHotSeries'),
+      subtitle: AppStrings.of(context).id('discover.dataFromDouban'),
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 20),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
@@ -461,11 +464,10 @@ class _DoubanPending extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                '待接入：当前没有可靠的豆瓣数据接口，'
-                '这一栏不会用 TMDB 数据代替，也不会生成榜单。',
+                AppStrings.of(context).id('discover.doubanPending'),
                 style: AppTextStyle.caption1.of(
                   context,
-                ).copyWith(color: context.colorScheme.onSurfaceVariant),
+                ).copyWith(color: context.colorScheme.onSurfaceVariant, height: 1.6),
               ),
             ),
           ],
@@ -487,13 +489,13 @@ class _PeopleRail extends ConsumerWidget {
       tmdbTrendingProvider('person'),
     );
     return _Block(
-      title: '本周趋势人物',
-      subtitle: 'TMDB 本周趋势',
+      title: AppStrings.of(context).id('discover.trendPeople'),
+      subtitle: AppStrings.of(context).id('discover.tmdbWeeklyTrend'),
       child: async.when(
         loading: () => const _RailSkeleton(height: 150),
-        error: (Object error, _) => _ErrorLine(text: '加载失败：$error'),
+        error: (Object error, _) => _ErrorLine(text: AppStrings.of(context).idf('discover.loadFailed', <String, String>{'error': '$error'})),
         data: (List<TmdbCard> cards) => cards.isEmpty
-            ? _EmptyLine(text: _feedReason(this.ref, 'person'))
+            ? _EmptyLine(text: _feedReason(this.ref, 'person', AppStrings.of(context)))
             : SizedBox(
                 height: 150,
                 child: ListView.separated(
@@ -706,21 +708,21 @@ class _FacetSection extends ConsumerWidget {
     return Column(
       children: <Widget>[
         rail(
-          '播出平台',
+          AppStrings.of(context).id('detail.networks'),
           (TmdbProviderCatalog? catalog) {
             final String want = (ref.read(appearanceProvider)).region;
             final String got = catalog?.region ?? want;
             return got == want
-                ? '当前地区 $want · TMDB Watch Providers'
-                : '当前地区 $want 无平台数据 · 以 $got 展示';
+                ? AppStrings.of(context).idf('discover.providersRegion', <String, String>{'region': want})
+                : AppStrings.of(context).idf('discover.providersFallback', <String, String>{'want': want, 'got': got});
           },
           'movie',
           'with_watch_providers',
           providers,
         ),
         rail(
-          '制作公司',
-          (_) => '来自 TMDB 的真实制作公司',
+          AppStrings.of(context).id('detail.companies'),
+          (_) => AppStrings.of(context).id('discover.companiesFromTmdb'),
           'movie',
           'with_companies',
           _companiesAsCatalog(companies),
@@ -911,7 +913,7 @@ Future<void> _openWork(
   showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (BuildContext context) => const Center(
+    builder: (BuildContext context) => Center(
       child: Card(
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 20, vertical: 18),
@@ -924,7 +926,7 @@ Future<void> _openWork(
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
               SizedBox(width: 12),
-              Text('正在匹配站源资源…'),
+              Text(AppStrings.of(context).id('detail.matchingSources')),
             ],
           ),
         ),
@@ -943,7 +945,7 @@ Future<void> _openWork(
 
   if (hits.isEmpty) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(content: Text('「$keyword」暂时没有站源资源，可稍后在搜索页重试')),
+      SnackBar(content: Text(AppStrings.of(context).idf('discover.noSourceForKeyword', <String, String>{'keyword': keyword}))),
     );
     return;
   }

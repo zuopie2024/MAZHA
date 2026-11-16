@@ -774,7 +774,7 @@ class TmdbClient {
       return TmdbFeed<TmdbCard>(
         items: const <TmdbCard>[],
         failure: TmdbFailureKind.unknown,
-        message: module.blocked!,
+        message: '',
       );
     }
     if (!configured) {

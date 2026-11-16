@@ -24,6 +24,9 @@ import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/detail/detail_section_order.dart';
+import 'package:m3_catvod/l10n/app_strings.dart';
+
+AppStrings _s(BuildContext context) => AppStrings.of(context);
 
 /// SOURCE-P3-2：MAZHA 统一影视详情页。
 ///
@@ -87,7 +90,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
             backgroundColor: colorScheme.surface,
             leading: GlassIconButton(
               glyph: AppGlyphs.arrowBack,
-              tooltip: '返回',
+              tooltip: _s(context).id('detail.back'),
               onPressed: () => Navigator.of(context).maybePop(),
             ),
             flexibleSpace: FlexibleSpaceBar(
@@ -119,23 +122,23 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                 ),
                 if (loading) ...<Widget>[
                   const SizedBox(height: 12),
-                  _Note(text: '正在匹配 TMDB 资料…', icon: AppGlyphs.sync),
+                  _Note(text: _s(context).id('detail.matchingTmdb'), icon: AppGlyphs.sync),
                 ] else if (!configured) ...<Widget>[
                   const SizedBox(height: 12),
                   _Note(
-                    text: '未配置 TMDB（我的 → 影视资料），当前仅显示站源资料',
+                    text: _s(context).id('detail.tmdbNotConfigured'),
                     icon: AppGlyphs.info,
                   ),
                 ] else if (tmdb == null) ...<Widget>[
                   const SizedBox(height: 12),
                   _Note(
-                    text: '未匹配到可信的 TMDB 资料，当前仅显示站源资料',
+                    text: _s(context).id('detail.tmdbUnmatched'),
                     icon: AppGlyphs.info,
                   ),
                 ],
                 const SizedBox(height: 18),
                 _Section(
-                  title: '剧情简介',
+                  title: _s(context).id('detail.synopsis'),
                   child: Text(
                     _overview(tmdb),
                     style: AppTextStyle.body.of(context).copyWith(
@@ -152,18 +155,18 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                   onOpenPerson: _openPerson,
                 ),
                 _Section(
-                  title: '线路与选集',
+                  title: _s(context).id('detail.linesAndEpisodes'),
                   child: _SourcePanel(
                     key: ValueKey<String>(_hit.site.key + _hit.vod.vodId),
                     hit: _hit,
                   ),
                 ),
                 _ChipsSection(
-                  title: '类型',
+                  title: _s(context).id('detail.genres'),
                   items: tmdb?.genres ?? const <String>[],
                 ),
                 _ChipsSection(
-                  title: '制作公司',
+                  title: _s(context).id('detail.companies'),
                   items: <String>[
                     ...?tmdb?.companies,
                     ...?tmdb?.networks,
@@ -174,7 +177,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                   onTap: (TmdbCard card) => _openRecommendation(card),
                 ),
                 _CollapsedSection(
-                  title: '资源中心',
+                  title: _s(context).id('detail.resources'),
                   count: widget.hits.length,
                   summary: ResourceCenterState().summary(
                     sourceCount: widget.hits.length,
@@ -209,13 +212,17 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       builder: (BuildContext context) => AlertDialog(
         title: Text(person.name),
         content: Text(
-          person.role.isEmpty ? '演员' : '饰 ${person.role}',
+          person.role.isEmpty
+              ? _s(context).id('detail.cast')
+              : _s(context).idf('detail.asRole', <String, String>{
+                  'role': person.role,
+                }),
           style: AppTextStyle.body.of(context),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('关闭'),
+            child: Text(_s(context).id('detail.close')),
           ),
         ],
       ),
@@ -231,7 +238,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (BuildContext context) => const Center(
+      builder: (BuildContext context) => Center(
         child: Card(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 20, vertical: 18),
@@ -244,7 +251,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
                 SizedBox(width: 12),
-                Text('正在匹配站源资源…'),
+                Text(_s(context).id('detail.matchingSources')),
               ],
             ),
           ),
@@ -275,7 +282,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     if (content.isNotEmpty) {
       return content.replaceAll(RegExp(r'<[^>]+>'), '').trim();
     }
-    return '该作品暂无简介';
+    return _s(context).id('detail.noSynopsis');
   }
 }
 
@@ -386,7 +393,7 @@ class _TitleBlock extends StatelessWidget {
     final tags = <String>[
       if (year.isNotEmpty) year,
       if (area.isNotEmpty) area,
-      if (runtimeMinutes > 0) '$runtimeMinutes 分钟',
+      if (runtimeMinutes > 0) _s(context).idf('detail.minutes', <String, String>{'count': '$runtimeMinutes'}),
       ...genres.take(3),
       if (rating > 0) 'TMDB ${rating.toStringAsFixed(1)}',
     ];
@@ -515,24 +522,24 @@ class _PeopleSection extends StatelessWidget {
     }
 
     addRow(
-      '导演',
+      _s(context).id('detail.director'),
       directors.isNotEmpty ? directors.join(' / ') : fallbackDirector,
     );
-    addRow('编剧', writers.join(' / '));
+    addRow(_s(context).id('detail.writers'), writers.join(' / '));
     addRow(
-      '主演',
+      _s(context).id('detail.starring'),
       cast.isNotEmpty
           ? cast.take(6).map((p) => p.name).join(' / ')
           : fallbackActor,
     );
-    addRow('制作公司', companies.take(3).join(' / '));
-    addRow('播出平台', networks.take(3).join(' / '));
+    addRow(_s(context).id('detail.companies'), companies.take(3).join(' / '));
+    addRow(_s(context).id('detail.networks'), networks.take(3).join(' / '));
 
     if (rows.isEmpty) {
       return const SizedBox.shrink();
     }
     return _Section(
-      title: '演员及人物',
+      title: _s(context).id('detail.people'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -648,30 +655,38 @@ class _SourcePanelState extends ConsumerState<_SourcePanel> {
       children: <Widget>[
         Row(
           children: <Widget>[
-            Text(
-              '线路与选集',
-              style: AppTextStyle.headline.of(context, emphasized: true),
+            Flexible(
+              child: Text(
+                _s(context).id('detail.linesAndEpisodes'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.headline.of(context, emphasized: true),
+              ),
             ),
             const SizedBox(width: 8),
-            Text(
-              widget.hit.sourceName,
-              style: AppTextStyle.caption1.of(
-                context,
-              ).copyWith(color: colorScheme.onSurfaceVariant),
+            Flexible(
+              child: Text(
+                widget.hit.sourceName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.caption1.of(
+                  context,
+                ).copyWith(color: colorScheme.onSurfaceVariant),
+              ),
             ),
           ],
         ),
         const SizedBox(height: 10),
         detail.when(
-          loading: () => const _Note(text: '正在读取该来源的线路…', icon: AppGlyphs.sync),
-          error: (Object error, _) => _Note(text: '该来源无响应：$error', icon: AppGlyphs.warning),
+          loading: () => _Note(text: _s(context).id('detail.loadingLines'), icon: AppGlyphs.sync),
+          error: (Object error, _) => _Note(text: _s(context).idf('detail.sourceError', <String, String>{'error': '$error'}), icon: AppGlyphs.warning),
           data: (Vod? vod) {
             if (vod == null) {
-              return const _Note(text: '该来源没有返回详情', icon: AppGlyphs.info);
+              return _Note(text: _s(context).id('detail.sourceNoDetail'), icon: AppGlyphs.info);
             }
             final List<EpisodeGroup> groups = vod.episodeGroups;
             if (groups.isEmpty) {
-              return const _Note(text: '该来源没有可用线路', icon: AppGlyphs.info);
+              return _Note(text: _s(context).id('detail.sourceNoLine'), icon: AppGlyphs.info);
             }
             final int gi = _group.clamp(0, groups.length - 1);
             final EpisodeGroup group = groups[gi];
@@ -681,7 +696,7 @@ class _SourcePanelState extends ConsumerState<_SourcePanel> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  '线路',
+                  _s(context).id('detail.line'),
                   style: AppTextStyle.caption1.of(
                     context,
                   ).copyWith(color: colorScheme.onSurfaceVariant),
@@ -694,7 +709,7 @@ class _SourcePanelState extends ConsumerState<_SourcePanel> {
                     for (var i = 0; i < groups.length; i++)
                       _LineChip(
                         label: groups[i].flag.isEmpty
-                            ? '线路 ${i + 1}'
+                            ? _s(context).idf('detail.lineN', <String, String>{'index': '${i + 1}'})
                             : groups[i].flag,
                         count: groups[i].episodes.length,
                         selected: i == gi,
@@ -709,14 +724,14 @@ class _SourcePanelState extends ConsumerState<_SourcePanel> {
                 Row(
                   children: <Widget>[
                     Text(
-                      '选集',
+                      _s(context).id('detail.episodes'),
                       style: AppTextStyle.caption1.of(
                         context,
                       ).copyWith(color: colorScheme.onSurfaceVariant),
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      '共 ${episodes.length} 集',
+                      _s(context).idf('detail.totalEpisodes', <String, String>{'count': '${episodes.length}'}),
                       style: AppTextStyle.caption1.of(
                         context,
                       ).copyWith(color: colorScheme.onSurfaceVariant),
@@ -728,8 +743,8 @@ class _SourcePanelState extends ConsumerState<_SourcePanel> {
                             setState(() => _expanded = !_expanded),
                         child: Text(
                           _expanded
-                              ? '收起'
-                              : '查看全部 ${episodes.length} 集',
+                              ? _s(context).id('detail.collapse')
+                              : _s(context).idf('detail.showAllEpisodes', <String, String>{'count': '${episodes.length}'}),
                         ),
                       ),
                   ],
@@ -977,16 +992,27 @@ class _ResourceCenter extends StatelessWidget {
         if (showHeader)
         Row(
           children: <Widget>[
-            Text(
-              '资源中心',
-              style: AppTextStyle.headline.of(context, emphasized: true),
+            Flexible(
+              child: Text(
+                _s(context).id('detail.resources'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.headline.of(context, emphasized: true),
+              ),
             ),
             const SizedBox(width: 8),
-            Text(
-              '${hits.length} 个资源 · $sources 个来源',
-              style: AppTextStyle.caption1.of(
-                context,
-              ).copyWith(color: colorScheme.onSurfaceVariant),
+            Flexible(
+              child: Text(
+                _s(context).idf('detail.resourceSummary', <String, String>{
+                  'resources': '${hits.length}',
+                  'sources': '$sources',
+                }),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.caption1.of(
+                  context,
+                ).copyWith(color: colorScheme.onSurfaceVariant),
+              ),
             ),
           ],
         ),
@@ -1092,7 +1118,7 @@ class _ProvidersSection extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: _Section(
-        title: '播出平台',
+        title: _s(context).id('detail.networks'),
         child: SizedBox(
           height: 86,
           child: ListView.separated(
@@ -1179,7 +1205,7 @@ class _StillsSection extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: _Section(
-        title: '剧照',
+        title: _s(context).id('detail.stills'),
         child: SizedBox(
           height: 132,
           child: ListView.separated(
@@ -1240,27 +1266,27 @@ class _DetailInfoSection extends StatelessWidget {
 
     final TmdbInfo? info = tmdb;
     if (info != null) {
-      add('状态', info.status);
-      add('原始标题', info.originalTitle);
-      add('原始语言', info.originalLanguage);
-      add('地区', info.countries.join(' / '));
-      add('上映日期', info.releaseDate);
+      add(_s(context).id('detail.status'), info.status);
+      add(_s(context).id('detail.originalTitle'), info.originalTitle);
+      add(_s(context).id('detail.originalLanguage'), info.originalLanguage);
+      add(_s(context).id('detail.region'), info.countries.join(' / '));
+      add(_s(context).id('detail.releaseDate'), info.releaseDate);
       if (info.kind == TmdbKind.movie) {
-        if (info.runtimeMinutes > 0) add('片长', '${info.runtimeMinutes} 分钟');
+        if (info.runtimeMinutes > 0) add(_s(context).id('detail.runtime'), _s(context).idf('detail.minutes', <String, String>{'count': '${info.runtimeMinutes}'}));
       } else {
-        if (info.seasonCount > 0) add('季数', '${info.seasonCount}');
-        if (info.episodeCount > 0) add('集数', '${info.episodeCount}');
+        if (info.seasonCount > 0) add(_s(context).id('detail.seasons'), '${info.seasonCount}');
+        if (info.episodeCount > 0) add(_s(context).id('detail.episodeCount'), '${info.episodeCount}');
       }
     }
-    add('站源年份', vod.vodYear);
-    add('站源地区', vod.vodArea);
-    add('站源备注', vod.vodRemarks);
+    add(_s(context).id('detail.sourceYear'), vod.vodYear);
+    add(_s(context).id('detail.sourceArea'), vod.vodArea);
+    add(_s(context).id('detail.sourceRemarks'), vod.vodRemarks);
 
     if (rows.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: _Section(
-        title: '详细信息',
+        title: _s(context).id('detail.details'),
         child: Column(
           children: <Widget>[
             for (final (String, String) row in rows)
@@ -1286,7 +1312,7 @@ class _RecommendSection extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: _Section(
-        title: '猜你喜欢',
+        title: _s(context).id('detail.youMayLike'),
         child: SizedBox(
           height: 206,
           child: ListView.separated(

@@ -1,4 +1,6 @@
 import 'surface_strings.dart';
+import 'detail_strings.dart';
+import 'discover_strings.dart';
 import 'package:flutter/widgets.dart';
 import 'package:m3_catvod/l10n/app_language.dart';
 
@@ -32,8 +34,12 @@ class AppStrings {
   ];
 
   /// 稳定 key 取词（第 6 项第一批）：缺 key 回英文，再回中文源，绝不返回空串。
+  ///
+  /// 表按领域拆分（通用/详情页/发现页），同一 key 只应存在于一张表；
+  /// 查不到时原样返回 key，便于测试直接断言「未接线的 key」。
   String id(String key) {
-    final Map<String, String>? row = kSurfaceStrings[key];
+    final Map<String, String>? row =
+        kSurfaceStrings[key] ?? kDetailStrings[key] ?? kDiscoverStrings[key];
     if (row == null) return key;
     final String code = language.code;
     final String? value = row[code] ?? row['en'] ?? row['zh'];

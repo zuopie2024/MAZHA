@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/catvod/aggregate_models.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_card.dart';
+import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
@@ -54,7 +55,7 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object error, _) => Center(
-          child: Text('加载失败：$error', style: AppTextStyle.body.of(context)),
+          child: Text(AppStrings.of(context).idf('discover.loadFailed', <String, String>{'error': '$error'}), style: AppTextStyle.body.of(context)),
         ),
         data: (TmdbFeed<TmdbCard> feed) {
           if (feed.items.isEmpty || feed.failure != TmdbFailureKind.ok) {
@@ -62,7 +63,9 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
               child: Padding(
                 padding: const EdgeInsets.all(28),
                 child: Text(
-                  feed.message.isNotEmpty ? feed.message : '暂无内容',
+                  feed.message.isNotEmpty
+                  ? feed.message
+                  : AppStrings.of(context).id('discover.noContent'),
                   textAlign: TextAlign.center,
                   style: AppTextStyle.body.of(context)
                       .copyWith(color: scheme.onSurfaceVariant),
@@ -135,7 +138,7 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
       }
       if (hits.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('站源里没有匹配到这部作品')),
+          SnackBar(content: Text(AppStrings.of(context).id('detail.noMatchInSources'))),
         );
         return;
       }
@@ -151,7 +154,7 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('匹配站源失败，请稍后重试')),
+          SnackBar(content: Text(AppStrings.of(context).id('discover.matchFailedRetry'))),
         );
       }
     } finally {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
@@ -493,7 +494,9 @@ class _TrailerChip extends StatelessWidget {
             ),
             const SizedBox(width: 4),
             Text(
-              available ? '预告片' : '暂无直链预告片',
+              available
+                        ? AppStrings.of(context).id('discover.trailer')
+                        : AppStrings.of(context).id('discover.noTrailer'),
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.9),
                 fontSize: 11,

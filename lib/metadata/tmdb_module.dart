@@ -11,13 +11,13 @@ import 'package:m3_catvod/ui/typography.dart';
 enum TmdbModule {
   movieTrending(
     id: 'movie_trending',
-    label: '热门电影',
+    labelKey: 'discover.module.movieTrending',
     kind: 'movie',
     path: '/trending/movie/day',
   ),
   tvToday(
     id: 'tv_today',
-    label: '今日剧集',
+    labelKey: 'discover.module.tvToday',
     kind: 'tv',
     path: '/discover/tv',
     query: <String, Object?>{
@@ -27,25 +27,25 @@ enum TmdbModule {
   ),
   nowPlaying(
     id: 'now_playing',
-    label: '正在热映',
+    labelKey: 'discover.module.nowPlaying',
     kind: 'movie',
     path: '/movie/now_playing',
   ),
   onTheAir(
     id: 'on_the_air',
-    label: '正在播出',
+    labelKey: 'discover.module.onTheAir',
     kind: 'tv',
     path: '/tv/on_the_air',
   ),
   trendingWeek(
     id: 'trending_week',
-    label: '本周趋势',
+    labelKey: 'discover.module.trendingWeek',
     kind: 'mixed',
     path: '/trending/all/week',
   ),
   anime(
     id: 'anime',
-    label: '热门动漫',
+    labelKey: 'discover.module.anime',
     kind: 'tv',
     path: '/discover/tv',
     query: <String, Object?>{
@@ -56,22 +56,22 @@ enum TmdbModule {
   ),
   doubanMovie(
     id: 'douban_movie',
-    label: '豆瓣热门电影',
+    labelKey: 'discover.module.doubanMovie',
     kind: 'movie',
     path: '',
-    blocked: '豆瓣没有稳定且合规的公开接口，本模块暂不接入，也不会用 TMDB 数据冒充。',
+    blocked: 'discover.doubanBlocked',
   ),
   doubanTv(
     id: 'douban_tv',
-    label: '豆瓣热门综艺',
+    labelKey: 'discover.module.doubanTv',
     kind: 'tv',
     path: '',
-    blocked: '豆瓣没有稳定且合规的公开接口，本模块暂不接入，也不会用 TMDB 数据冒充。',
+    blocked: 'discover.doubanBlocked',
   );
 
   const TmdbModule({
     required this.id,
-    required this.label,
+    required this.labelKey,
     required this.kind,
     required this.path,
     this.query = const <String, Object?>{},
@@ -79,7 +79,7 @@ enum TmdbModule {
   });
 
   final String id;
-  final String label;
+  final String labelKey;
 
   /// `movie` / `tv` / `mixed`（mixed 按每条数据的 media_type 判断）。
   final String kind;

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_card.dart';
+import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
 import 'package:m3_catvod/metadata/tmdb_module.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
@@ -42,7 +43,7 @@ class DiscoverModuleSection extends ConsumerWidget {
               children: <Widget>[
                 Expanded(
                   child: Text(
-                    module.label,
+                    AppStrings.of(context).id(module.labelKey),
                     style: discoverModuleTitle(context),
                   ),
                 ),
@@ -62,25 +63,29 @@ class DiscoverModuleSection extends ConsumerWidget {
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                     ),
-                    child: const Text('重试'),
+                    child: Text(AppStrings.of(context).id('discover.retry')),
                   ),
               ],
             ),
           ),
           if (blocked)
-            _ModuleNote(text: module.blocked!, tone: scheme.onSurfaceVariant)
+            _ModuleNote(text: AppStrings.of(context).id(module.blocked!), tone: scheme.onSurfaceVariant)
           else if (async.isLoading && feed == null)
             const _ModuleLoading()
           else if (feed == null)
-            _ModuleNote(text: '暂时没有数据', tone: scheme.onSurfaceVariant)
+            _ModuleNote(text: AppStrings.of(context).id('discover.noData'), tone: scheme.onSurfaceVariant)
           else if (feed.items.isEmpty)
             _ModuleNote(
-              text: module.id == 'tv_today' ? '今天暂无首播剧集' : '这个模块暂无内容',
+              text: module.id == 'tv_today'
+            ? AppStrings.of(context).id('discover.noPremiereToday')
+            : AppStrings.of(context).id('discover.moduleEmpty'),
               tone: scheme.onSurfaceVariant,
             )
           else if (feed.failure != TmdbFailureKind.ok)
             _ModuleNote(
-              text: feed.message.isNotEmpty ? feed.message : '暂时没有数据',
+              text: feed.message.isNotEmpty
+            ? feed.message
+            : AppStrings.of(context).id('discover.noData'),
               tone: scheme.error,
             )
           else
@@ -300,10 +305,10 @@ class _DiscoverLayoutSheetState extends ConsumerState<_DiscoverLayoutSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('发现页布局', style: discoverModuleTitle(context)),
+            Text(AppStrings.of(context).id('discover.layoutTitle'), style: discoverModuleTitle(context)),
             const SizedBox(height: 4),
             Text(
-              '拖动排序、开关控制显示；隐藏只影响展示，不删数据。',
+              AppStrings.of(context).id('discover.layoutHint'),
               style: Theme.of(context)
                   .textTheme
                   .bodySmall
@@ -340,7 +345,7 @@ class _DiscoverLayoutSheetState extends ConsumerState<_DiscoverLayoutSheet> {
                           ),
                           Expanded(
                             child: Text(
-                              module?.label ?? id,
+                              module == null ? id : AppStrings.of(context).id(module.labelKey),
                               style: Theme.of(context).textTheme.bodyMedium,
                             ),
                           ),
@@ -366,12 +371,12 @@ class _DiscoverLayoutSheetState extends ConsumerState<_DiscoverLayoutSheet> {
                     notifier.setDiscoverOrder(kDefaultDiscoverModules);
                     notifier.setDiscoverHidden(const <String>[]);
                   },
-                  child: const Text('恢复默认'),
+                  child: Text(AppStrings.of(context).id('discover.restoreDefault')),
                 ),
                 const Spacer(),
                 CapsuleSegmented<String>(
                   values: const <String>['done'],
-                  labels: const <String>['完成'],
+                  labels: <String>[AppStrings.of(context).id('discover.done')],
                   selected: 'done',
                   onChanged: (_) => Navigator.of(context).maybePop(),
                   height: 36,
