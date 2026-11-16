@@ -96,12 +96,30 @@ Future<void> openAboutSheet(BuildContext context) {
   );
 }
 
-class _AboutSheet extends StatelessWidget {
+class _AboutSheet extends StatefulWidget {
   const _AboutSheet();
 
+  @override
+  State<_AboutSheet> createState() => _AboutSheetState();
+}
+
+class _AboutSheetState extends State<_AboutSheet> {
   static const BorderRadius _radius = BorderRadius.vertical(
     top: Radius.circular(28),
   );
+
+  double _drag = 0;
+
+  void _onDragUpdate(DragUpdateDetails details) {
+    _drag += details.delta.dy;
+  }
+
+  void _onDragEnd(DragEndDetails details) {
+    final bool farEnough = _drag > 80;
+    final bool fast = details.primaryVelocity != null && details.primaryVelocity! > 600;
+    if (farEnough || fast) Navigator.of(context).maybePop();
+    _drag = 0;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -117,7 +135,11 @@ class _AboutSheet extends StatelessWidget {
             ),
           ),
         ),
-        DraggableScrollableSheet(
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onVerticalDragUpdate: _onDragUpdate,
+          onVerticalDragEnd: _onDragEnd,
+          child: DraggableScrollableSheet(
           initialChildSize: 0.78,
           minChildSize: 0.55,
           maxChildSize: 0.98,
@@ -155,6 +177,16 @@ class _AboutSheet extends StatelessWidget {
             );
           },
         ),
+        ),
+        Positioned(
+          top: 2,
+          right: 6,
+          child: IconButton(
+            icon: const Icon(Icons.close_rounded),
+            tooltip: '关闭',
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ),
       ],
     );
   }
@@ -170,10 +202,11 @@ class _Confetti extends StatefulWidget {
 
 class _ConfettiState extends State<_Confetti>
     with SingleTickerProviderStateMixin {
+  // 打开期间循环飘落；关闭（dispose）即停并释放，不残留 Ticker。
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1200),
-  )..forward();
+    duration: const Duration(milliseconds: 6000),
+  )..repeat();
   late final List<_Piece> _pieces = _buildPieces();
 
   static List<_Piece> _buildPieces() {
