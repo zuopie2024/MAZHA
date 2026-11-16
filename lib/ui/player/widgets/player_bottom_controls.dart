@@ -363,7 +363,7 @@ class PlayerOrientationControl extends StatelessWidget {
       builder: (BuildContext context, MenuController controller, Widget? _) {
         return Semantics(
           button: true,
-          label: '方向控制 · ${policy.label}',
+          label: '方向控制 · ${orientationLabelOf(policy, AppStrings.of(context))}',
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {
@@ -406,7 +406,7 @@ class PlayerOrientationControl extends StatelessWidget {
             ),
             onPressed: _enabled(value) ? () => onSelect(value) : null,
             child: Text(
-              _enabled(value) ? value.label : '${value.label}（合盖不可用）',
+              _enabled(value) ? orientationLabelOf(value, AppStrings.of(context)) : '${orientationLabelOf(value, AppStrings.of(context))}（合盖不可用）',
             ),
           ),
       ],

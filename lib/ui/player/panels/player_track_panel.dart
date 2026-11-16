@@ -39,7 +39,7 @@ class _PlayerTrackSheetState extends State<PlayerTrackSheet> {
   }
 
   Future<void> _load() async {
-    final PlayerTracks tracks = await readPlayerTracks(widget.controller);
+    final PlayerTracks tracks = await readPlayerTracks(widget.controller, format: playerTrackFormatOf(AppStrings.of(context)));
     if (!mounted) {
       return;
     }
@@ -65,8 +65,8 @@ class _PlayerTrackSheetState extends State<PlayerTrackSheet> {
     });
     unawaited(Haptics.select());
     final PlayerTracks next = widget.audio
-        ? await selectAudioTrackById(widget.controller, option.id)
-        : await selectVideoTrackById(widget.controller, option.id);
+        ? await selectAudioTrackById(widget.controller, option.id, format: playerTrackFormatOf(AppStrings.of(context)))
+        : await selectVideoTrackById(widget.controller, option.id, format: playerTrackFormatOf(AppStrings.of(context)));
     if (!mounted) {
       return;
     }
@@ -88,7 +88,7 @@ class _PlayerTrackSheetState extends State<PlayerTrackSheet> {
     final List<PlayerTrackOption> list = widget.audio ? _tracks.audio : _tracks.video;
     final bool supported = widget.audio ? _tracks.audioSupported : _tracks.videoSupported;
     final String readError = widget.audio ? _tracks.audioError : _tracks.videoError;
-    final String title = widget.audio ? '音轨' : '清晰度';
+    final String title = widget.audio ? playerString(AppStrings.of(context), 'player.p27') : playerString(AppStrings.of(context), 'player.p28');
 
     return SafeArea(
       top: false,
@@ -131,7 +131,7 @@ class _PlayerTrackSheetState extends State<PlayerTrackSheet> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Text(
-                  '正在向内核查询轨道…',
+                  playerString(AppStrings.of(context), 'player.p47'),
                   style: AppTextStyle.caption1
                       .of(context)
                       .copyWith(color: tokens.onPanelMuted),
@@ -141,7 +141,7 @@ class _PlayerTrackSheetState extends State<PlayerTrackSheet> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Text(
-                  '当前播放内核不支持读取$title',
+                  playerString(AppStrings.of(context), 'player.p48'),
                   style: AppTextStyle.caption1
                       .of(context)
                       .copyWith(color: tokens.onPanelMuted),
@@ -151,7 +151,7 @@ class _PlayerTrackSheetState extends State<PlayerTrackSheet> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Text(
-                  '读取$title失败：$readError',
+                  playerString(AppStrings.of(context), 'player.p49'),
                   style: AppTextStyle.caption1
                       .of(context)
                       .copyWith(color: tokens.onPanelMuted),
@@ -161,7 +161,7 @@ class _PlayerTrackSheetState extends State<PlayerTrackSheet> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Text(
-                  widget.audio ? '这条片源没有返回可选音轨' : '这条片源只提供单一清晰度，没有可选轨道',
+                  widget.audio ? playerString(AppStrings.of(context), 'player.p50') : playerString(AppStrings.of(context), 'player.p51'),
                   style: AppTextStyle.caption1
                       .of(context)
                       .copyWith(color: tokens.onPanelMuted),
@@ -187,7 +187,7 @@ class _PlayerTrackSheetState extends State<PlayerTrackSheet> {
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(
-                  '切换失败：$_actionError',
+                  playerString(AppStrings.of(context), 'player.p52'),
                   style: AppTextStyle.caption1
                       .of(context)
                       .copyWith(color: tokens.onPanelMuted),

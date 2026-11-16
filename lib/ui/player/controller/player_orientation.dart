@@ -17,12 +17,6 @@ enum PlayerOrientationPolicy {
   lockLandscape,
   lockPortrait;
 
-  String get label => switch (this) {
-    PlayerOrientationPolicy.follow => '自动跟随',
-    PlayerOrientationPolicy.freeze => '锁定当前',
-    PlayerOrientationPolicy.lockLandscape => '锁定横屏',
-    PlayerOrientationPolicy.lockPortrait => '锁定竖屏',
-  };
 }
 
 /// 播放器自己的姿态识别 + 方向下发。

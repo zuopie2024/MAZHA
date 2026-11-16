@@ -88,15 +88,14 @@ class _PlayerLibraryPanelState extends State<PlayerLibraryPanel> {
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
                             Text(
-                              '选集 · 线路',
+                              playerString(AppStrings.of(context), 'player.p73'),
                               style: AppTextStyle.title3
                                   .of(context, emphasized: true)
                                   .copyWith(color: tokens.onPanel),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${widget.vod.vodName} · $_flag · '
-                              '${group.episodes.length} 集',
+                              '${widget.vod.vodName} · $_flag · ${playerStringf(AppStrings.of(context), 'player.p74', <String, String>{'count': '${group.episodes.length}'})}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyle.caption2
@@ -240,7 +239,7 @@ class _LibraryCloseButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: '关闭面板',
+      label: playerString(AppStrings.of(context), 'player.p46'),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onPressed,

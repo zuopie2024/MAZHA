@@ -75,6 +75,40 @@ const Map<String, Map<String, String>> kPlayerOptionStrings = <String, Map<Strin
   'player.p67': <String, String>{'zh': '播放器尚未就绪', 'en': 'Player not ready yet', 'es': 'El reproductor no está listo', 'fr': 'Lecteur non prêt', 'ja': 'プレーヤーが未準備です', 'ko': '플레이어가 준비되지 않았습니다', 'ru': 'Плеер ещё не готов'},
   'player.p68': <String, String>{'zh': '轨道已失效，请重新打开面板', 'en': 'Tracks expired, reopen the panel', 'es': 'Pistas caducadas, reabre el panel', 'fr': 'Pistes expirées, rouvrez le panneau', 'ja': 'トラックが無効です。パネルを開き直してください', 'ko': '트랙이 만료되었습니다. 패널을 다시 열어 주세요', 'ru': 'Дорожки устарели, откройте панель заново'},
   'player.p69': <String, String>{'zh': '视频轨', 'en': 'Video track', 'es': 'Pista de vídeo', 'fr': 'Piste vidéo', 'ja': '映像トラック', 'ko': '비디오 트랙', 'ru': 'Видеодорожка'},
+  // 选集抽屉内与本批同源、但首轮 74 条清单未覆盖的文案（非重复 key，单独追加）。
+  'player.p70': <String, String>{
+    'zh': '选集', 'en': 'Episodes', 'es': 'Episodios', 'fr': 'Épisodes',
+    'ja': 'エピソード', 'ko': '에피소드', 'ru': 'Эпизоды',
+  },
+  'player.p71': <String, String>{
+    'zh': '共 {count} 集', 'en': '{count} episodes', 'es': '{count} episodios',
+    'fr': '{count} épisodes', 'ja': '全{count}話', 'ko': '총 {count}화',
+    'ru': '{count} эпизодов',
+  },
+  'player.p72': <String, String>{
+    'zh': '正在播放 第 {index} 集', 'en': 'Now playing · EP{index}',
+    'es': 'Reproduciendo · EP{index}', 'fr': 'En lecture · EP{index}',
+    'ja': '再生中 · 第{index}話', 'ko': '재생 중 · {index}화',
+    'ru': 'Сейчас · сер.{index}',
+  },
+  'player.p73': <String, String>{
+    'zh': '选集 · 线路', 'en': 'Episodes · Sources', 'es': 'Episodios · Fuentes',
+    'fr': 'Épisodes · Sources', 'ja': 'エピソード · 回線',
+    'ko': '에피소드 · 회선', 'ru': 'Эпизоды · Источники',
+  },
+  'player.p74': <String, String>{
+    'zh': '{count} 集', 'en': '{count} eps', 'es': '{count} ep.',
+    'fr': '{count} ép.', 'ja': '全{count}話', 'ko': '{count}화',
+    'ru': '{count} сер.',
+  },
+  'player.p75': <String, String>{
+    'zh': '已看', 'en': 'Watched', 'es': 'Visto', 'fr': 'Vu',
+    'ja': '視聴済み', 'ko': '시청함', 'ru': 'Просмотрено',
+  },
+  'player.p76': <String, String>{
+    'zh': '在看', 'en': 'In progress', 'es': 'En curso', 'fr': 'En cours',
+    'ja': '視聴中', 'ko': '시청 중', 'ru': 'Смотрю',
+  },
 };
 
 /// 播放器选项面板取文案：`s.id` 基础上限定在这张表里查找，找不到时回退到通用表。

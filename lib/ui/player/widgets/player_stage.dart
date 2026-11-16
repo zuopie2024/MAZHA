@@ -1333,7 +1333,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
           duration: snap.duration,
           mediaAspect: _mediaAspect,
           buffered: snap.bufferFraction,
-          orientationLabel: _orientation.policy.label,
+          orientationLabel: orientationLabelOf(_orientation.policy, AppStrings.of(context)),
           folded: _lastWindow?.layout == PlayerLayoutState.foldedCinema,
           locked: _locked,
           tracks: tracks,

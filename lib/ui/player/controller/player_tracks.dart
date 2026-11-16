@@ -19,6 +19,24 @@ class PlayerTrackOption {
   final String detail;
 }
 
+/// 轨道显示文案的格式化回调。
+///
+/// model 层不依赖 `BuildContext`、`AppStrings` 或任何 UI 类型；需要本地化时，
+/// 由 UI 层把 `playerString/playerStringf` 包成这里的四个函数传进来。
+class PlayerTrackFormat {
+  const PlayerTrackFormat({
+    required this.audioLabel,
+    required this.audioDetail,
+    required this.videoLabel,
+    required this.videoDetail,
+  });
+
+  final String Function(VideoAudioTrack track, int index) audioLabel;
+  final String Function(VideoAudioTrack track) audioDetail;
+  final String Function(VideoTrack track, int index) videoLabel;
+  final String Function(VideoTrack track) videoDetail;
+}
+
 /// 一次读取的轨道快照。
 class PlayerTracks {
   const PlayerTracks({
@@ -35,14 +53,18 @@ class PlayerTracks {
   final bool audioSupported;
   final bool videoSupported;
 
-  /// 读取失败时的真实原因（空串表示读取成功）。
+  /// 读取失败时的**真实原因**（空串表示读取成功）。
+  ///
+  /// 内核未就绪 / 轨道失效这类自身状态用稳定错误码
+  /// [playerTrackNotReady] / [playerTrackExpired] 表示，展示前由 UI 映射文案；
+  /// 其它情况直接是内核异常的 `toString()`，UI 原样显示。
   final String audioError;
   final String videoError;
 
   bool get hasAudio => audio.isNotEmpty;
   bool get hasVideo => video.isNotEmpty;
 
-  /// 当前选中的音轨；内核没标 selected 时返回 null（不猜第一条）。
+  /// 当前选中的音轨；内核没有 selected 时返回 null（不默认第一条）。
   PlayerTrackOption? get currentAudio {
     for (final PlayerTrackOption t in audio) {
       if (t.selected) {
@@ -61,54 +83,42 @@ class PlayerTracks {
     return null;
   }
 
-  /// 面板/胶囊上的一句话摘要（真实计数，不美化）。
-  String get audioSummary {
-    if (!audioSupported) {
-      return '不支持读取';
-    }
-    if (audioError.isNotEmpty) {
-      return '读取失败';
-    }
-    if (audio.isEmpty) {
-      return '无可用轨道';
-    }
-    final PlayerTrackOption? cur = currentAudio;
-    return cur == null ? '${audio.length} 条' : cur.label;
-  }
-
-  String get videoSummary {
-    if (!videoSupported) {
-      return '不支持读取';
-    }
-    if (videoError.isNotEmpty) {
-      return '读取失败';
-    }
-    if (video.isEmpty) {
-      return '无可用轨道';
-    }
-    final PlayerTrackOption? cur = currentVideo;
-    return cur == null ? '${video.length} 条' : cur.label;
-  }
-
   bool get canSwitchAudio => audioSupported && audio.length > 1;
   bool get canSwitchVideo => videoSupported && video.length > 1;
 }
 
-/// 音轨显示名：优先内核给的 label，其次语言码，最后回落到 id 尾部。
-String audioTrackLabel(VideoAudioTrack track, int index) {
-  final String? label = track.label?.trim();
-  if (label != null && label.isNotEmpty) {
-    return label;
-  }
-  final String? lang = track.language?.trim();
-  if (lang != null && lang.isNotEmpty && lang != 'und') {
-    return '音轨 $index（$lang）';
-  }
-  return '音轨 $index';
-}
+/// 兜底格式化：不产生任何自然语言，只回退到内核原始 label 与中性缩写。
+///
+/// UI 场景一律传 [PlayerTrackFormat]；这个兜底只用于非 UI 调用（测试、日志）。
+final PlayerTrackFormat neutralTrackFormat = PlayerTrackFormat(
+  audioLabel: (VideoAudioTrack track, int index) {
+    final String? label = track.label?.trim();
+    if (label != null && label.isNotEmpty) {
+      return label;
+    }
+    final String? lang = track.language?.trim();
+    if (lang != null && lang.isNotEmpty && lang != 'und') {
+      return '#$index ($lang)';
+    }
+    return '#$index';
+  },
+  audioDetail: _neutralAudioDetail,
+  videoLabel: (VideoTrack track, int index) {
+    final int? w = track.width;
+    final int? h = track.height;
+    if (w != null && h != null && w > 0 && h > 0) {
+      return '${h}p ($w×$h)';
+    }
+    final String? label = track.label?.trim();
+    if (label != null && label.isNotEmpty) {
+      return label;
+    }
+    return '#$index';
+  },
+  videoDetail: _neutralVideoDetail,
+);
 
-/// 音轨次要信息：语言 / 声道 / 码率 / 编解码，逐项有才拼。
-String audioTrackDetail(VideoAudioTrack track) {
+String _neutralAudioDetail(VideoAudioTrack track) {
   final List<String> parts = <String>[];
   final String? lang = track.language?.trim();
   if (lang != null && lang.isNotEmpty) {
@@ -116,7 +126,7 @@ String audioTrackDetail(VideoAudioTrack track) {
   }
   final int? channels = track.channelCount;
   if (channels != null && channels > 0) {
-    parts.add(channels == 1 ? '单声道' : (channels == 2 ? '立体声' : '$channels 声道'));
+    parts.add('${channels}ch');
   }
   final int? bitrate = track.bitrate;
   if (bitrate != null && bitrate > 0) {
@@ -129,21 +139,7 @@ String audioTrackDetail(VideoAudioTrack track) {
   return parts.join(' · ');
 }
 
-/// 视频轨显示名：分辨率优先（这是用户真正关心的），其次 label，最后序号。
-String videoTrackLabel(VideoTrack track, int index) {
-  final int? w = track.width;
-  final int? h = track.height;
-  if (w != null && h != null && w > 0 && h > 0) {
-    return '${h}p（$w×$h）';
-  }
-  final String? label = track.label?.trim();
-  if (label != null && label.isNotEmpty) {
-    return label;
-  }
-  return '视频轨 $index';
-}
-
-String videoTrackDetail(VideoTrack track) {
+String _neutralVideoDetail(VideoTrack track) {
   final List<String> parts = <String>[];
   final int? bitrate = track.bitrate;
   if (bitrate != null && bitrate > 0) {
@@ -160,11 +156,19 @@ String videoTrackDetail(VideoTrack track) {
   return parts.join(' · ');
 }
 
-/// 读一次轨道。任何异常都收敛成 `*Error` 文本，不向上抛——
-/// 轨道是「附加信息」，读不到不能让正在播放的画面崩掉。
-Future<PlayerTracks> readPlayerTracks(VideoPlayerController? controller) async {
+/// 读一次轨道与能力；任何异常都收敛成 `*Error` 文本，不抛出。
+///
+/// 传入 [PlayerTrackFormat] 时由它负责显示文案；不传则用 [neutralTrackFormat]。
+Future<PlayerTracks> readPlayerTracks(
+  VideoPlayerController? controller, {
+  PlayerTrackFormat? format,
+}) async {
+  final PlayerTrackFormat fmt = format ?? neutralTrackFormat;
   if (controller == null) {
-    return const PlayerTracks(audioError: '播放器尚未就绪', videoError: '播放器尚未就绪');
+    return const PlayerTracks(
+      audioError: playerTrackNotReady,
+      videoError: playerTrackNotReady,
+    );
   }
   bool audioSupported = false;
   bool videoSupported = false;
@@ -188,8 +192,8 @@ Future<PlayerTracks> readPlayerTracks(VideoPlayerController? controller) async {
         for (int i = 0; i < raw.length; i++)
           PlayerTrackOption(
             id: raw[i].id,
-            label: audioTrackLabel(raw[i], i + 1),
-            detail: audioTrackDetail(raw[i]),
+            label: fmt.audioLabel(raw[i], i + 1),
+            detail: fmt.audioDetail(raw[i]),
             selected: raw[i].isSelected,
           ),
       ];
@@ -207,8 +211,8 @@ Future<PlayerTracks> readPlayerTracks(VideoPlayerController? controller) async {
         for (int i = 0; i < raw.length; i++)
           PlayerTrackOption(
             id: raw[i].id,
-            label: videoTrackLabel(raw[i], i + 1),
-            detail: videoTrackDetail(raw[i]),
+            label: fmt.videoLabel(raw[i], i + 1),
+            detail: fmt.videoDetail(raw[i]),
             selected: raw[i].isSelected,
           ),
       ];
@@ -227,31 +231,33 @@ Future<PlayerTracks> readPlayerTracks(VideoPlayerController? controller) async {
   );
 }
 
-/// 切换音轨：按 id 走内核，成功后返回刷新过的轨道快照。
+/// 轨道切换：按 id 交给内核，成功后返回刷新过的轨道快照。
 ///
-/// 失败时不吞异常语义——返回的 `audioError` 里有真实原因，UI 直接显示。
+/// 失败时把异常原样收敛进 `*Error`，由 UI 直接展示真实原因。
 Future<PlayerTracks> selectAudioTrackById(
   VideoPlayerController? controller,
-  String id,
-) async {
+  String id, {
+  PlayerTrackFormat? format,
+}) async {
   if (controller == null) {
-    return const PlayerTracks(audioError: '播放器尚未就绪');
+    return const PlayerTracks(audioError: playerTrackNotReady);
   }
   try {
     await controller.selectAudioTrack(id);
   } catch (error) {
     return PlayerTracks(audioSupported: true, audioError: '$error');
   }
-  return readPlayerTracks(controller);
+  return readPlayerTracks(controller, format: format);
 }
 
-/// 切换视频轨：内核要的是轨迹对象，先把 id 映射回对象再调用。
+/// 视频轨切换：内核要求按轨迹对象选择，先按 id 映射回对象再调用。
 Future<PlayerTracks> selectVideoTrackById(
   VideoPlayerController? controller,
-  String id,
-) async {
+  String id, {
+  PlayerTrackFormat? format,
+}) async {
   if (controller == null) {
-    return const PlayerTracks(videoError: '播放器尚未就绪');
+    return const PlayerTracks(videoError: playerTrackNotReady);
   }
   try {
     final List<VideoTrack> raw = await controller.getVideoTracks();
@@ -263,11 +269,20 @@ Future<PlayerTracks> selectVideoTrackById(
       }
     }
     if (target == null) {
-      return const PlayerTracks(videoSupported: true, videoError: '轨道已失效，请重新打开面板');
+      return const PlayerTracks(
+        videoSupported: true,
+        videoError: playerTrackExpired,
+      );
     }
     await controller.selectVideoTrack(target);
   } catch (error) {
     return PlayerTracks(videoSupported: true, videoError: '$error');
   }
-  return readPlayerTracks(controller);
+  return readPlayerTracks(controller, format: format);
 }
+
+/// 内核尚未就绪的稳定错误码（展示前映射 `player.p67`）。
+const String playerTrackNotReady = 'player_not_ready';
+
+/// 轨道已失效的稳定错误码（展示前映射 `player.p68`）。
+const String playerTrackExpired = 'track_expired';

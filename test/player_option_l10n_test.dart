@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:m3_catvod/l10n/app_language.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
@@ -80,5 +82,36 @@ void main() {
     final AppStrings strings = AppStrings(AppLanguage.en);
     final String fallback = playerString(strings, 'common.back');
     expect(fallback.trim().isEmpty, isFalse);
+  });
+
+  test('六个播放器源文件里不得残留用户可见中文硬编码', () {
+    const List<String> files = <String>[
+      'lib/ui/player/panels/player_option_sheets.dart',
+      'lib/ui/player/panels/player_track_panel.dart',
+      'lib/ui/player/panels/player_episodes_sheet.dart',
+      'lib/ui/player/panels/player_library_panel.dart',
+      'lib/ui/player/controller/player_tracks.dart',
+      'lib/ui/player/controller/player_orientation.dart',
+    ];
+    final RegExp han = RegExp(r'[\u4e00-\u9fff]');
+    final RegExp literal = RegExp(r"'((?:[^'\\\n]|\\.)*)'");
+    for (final String path in files) {
+      final File file = File(path);
+      expect(file.existsSync(), isTrue, reason: '$path 不存在');
+      final String source = file.readAsStringSync();
+      // 去掉行注释，注释允许中文说明
+      final String code = source
+          .split('\n')
+          .map((String line) {
+            final int at = line.indexOf('//');
+            return at >= 0 ? line.substring(0, at) : line;
+          })
+          .join('\n');
+      final List<String> offenders = <String>[
+        for (final RegExpMatch m in literal.allMatches(code))
+          if (han.hasMatch(m.group(1)!)) m.group(1)!,
+      ];
+      expect(offenders, isEmpty, reason: '$path 仍有中文文案：$offenders');
+    }
   });
 }

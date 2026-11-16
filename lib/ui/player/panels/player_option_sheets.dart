@@ -101,7 +101,7 @@ class PlayerMorePanel extends StatelessWidget {
                       children: <Widget>[
                         Expanded(
                           child: Text(
-                            '更多',
+                            playerString(AppStrings.of(context), 'player.p01'),
                             style: AppTextStyle.title3
                                 .of(context, emphasized: true)
                                 .copyWith(color: tokens.onPanel),
@@ -124,7 +124,7 @@ class PlayerMorePanel extends StatelessWidget {
                         PlayerMetrics.gapL,
                       ),
                       children: <Widget>[
-                        _SectionLabel(text: '画面比例', tokens: tokens),
+                        _SectionLabel(text: playerString(AppStrings.of(context), 'player.p02'), tokens: tokens),
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
@@ -143,7 +143,7 @@ class PlayerMorePanel extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 16),
-                        _SectionLabel(text: '播放速度', tokens: tokens),
+                        _SectionLabel(text: playerString(AppStrings.of(context), 'player.p03'), tokens: tokens),
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
@@ -160,15 +160,15 @@ class PlayerMorePanel extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 16),
-                        _SectionLabel(text: '播放', tokens: tokens),
+                        _SectionLabel(text: playerString(AppStrings.of(context), 'player.p04'), tokens: tokens),
                         const SizedBox(height: 6),
                         _ActionRow(
                           tokens: tokens,
                           icon: Icons.skip_previous_rounded,
-                          label: '上一集',
+                          label: playerString(AppStrings.of(context), 'player.p05'),
                           value: hasPrevious
-                              ? '切到上一集'
-                              : (episodesKnown ? '已是第一集' : '没有选集列表'),
+                              ? playerString(AppStrings.of(context), 'player.p06')
+                              : (episodesKnown ? playerString(AppStrings.of(context), 'player.p07') : playerString(AppStrings.of(context), 'player.p08')),
                           enabled: hasPrevious,
                           onTap: () => Navigator.of(context)
                               .pop<_MoreResult>(const _MoreResult.previous()),
@@ -176,10 +176,10 @@ class PlayerMorePanel extends StatelessWidget {
                         _ActionRow(
                           tokens: tokens,
                           icon: Icons.skip_next_rounded,
-                          label: '下一集',
+                          label: playerString(AppStrings.of(context), 'player.p09'),
                           value: hasNext
-                              ? '切到下一集'
-                              : (episodesKnown ? '已是最后一集' : '没有选集列表'),
+                              ? playerString(AppStrings.of(context), 'player.p10')
+                              : (episodesKnown ? playerString(AppStrings.of(context), 'player.p11') : playerString(AppStrings.of(context), 'player.p08')),
                           enabled: hasNext,
                           onTap: () => Navigator.of(context)
                               .pop<_MoreResult>(const _MoreResult.next()),
@@ -187,16 +187,16 @@ class PlayerMorePanel extends StatelessWidget {
                         _ActionRow(
                           tokens: tokens,
                           icon: Icons.repeat_one_rounded,
-                          label: '单集循环',
-                          value: loopCurrent ? '已开启' : '已关闭',
+                          label: playerString(AppStrings.of(context), 'player.p12'),
+                          value: loopCurrent ? playerString(AppStrings.of(context), 'player.p13') : playerString(AppStrings.of(context), 'player.p14'),
                           onTap: () => Navigator.of(context)
                               .pop<_MoreResult>(const _MoreResult.toggleLoop()),
                         ),
                         _ActionRow(
                           tokens: tokens,
                           icon: Icons.playlist_play_rounded,
-                          label: '自动下一集',
-                          value: autoNext ? '已开启' : '已关闭',
+                          label: playerString(AppStrings.of(context), 'player.p15'),
+                          value: autoNext ? playerString(AppStrings.of(context), 'player.p13') : playerString(AppStrings.of(context), 'player.p14'),
                           onTap: () => Navigator.of(context).pop<_MoreResult>(
                             const _MoreResult.toggleAutoNext(),
                           ),
@@ -204,8 +204,8 @@ class PlayerMorePanel extends StatelessWidget {
                         _ActionRow(
                           tokens: tokens,
                           icon: Icons.fullscreen_rounded,
-                          label: '全屏',
-                          value: '进入',
+                          label: playerString(AppStrings.of(context), 'player.p16'),
+                          value: playerString(AppStrings.of(context), 'player.p17'),
                           onTap: () => Navigator.of(context)
                               .pop<_MoreResult>(const _MoreResult.fullscreen()),
                         ),
@@ -214,20 +214,20 @@ class PlayerMorePanel extends StatelessWidget {
                           icon: locked
                               ? Icons.lock_rounded
                               : Icons.lock_open_rounded,
-                          label: '锁定控制层',
-                          value: locked ? '已锁定' : '未锁定',
+                          label: playerString(AppStrings.of(context), 'player.p18'),
+                          value: locked ? playerString(AppStrings.of(context), 'player.p19') : playerString(AppStrings.of(context), 'player.p20'),
                           onTap: () => Navigator.of(context).pop<_MoreResult>(
                             const _MoreResult.lockControls(),
                           ),
                         ),
                         const SizedBox(height: 16),
-                        _SectionLabel(text: '播放会话', tokens: tokens),
+                        _SectionLabel(text: playerString(AppStrings.of(context), 'player.p21'), tokens: tokens),
                         const SizedBox(height: 6),
                         _ActionRow(
                           tokens: tokens,
                           icon: Icons.refresh_rounded,
-                          label: '刷新播放',
-                          value: '重建播放器',
+                          label: playerString(AppStrings.of(context), 'player.p22'),
+                          value: playerString(AppStrings.of(context), 'player.p23'),
                           onTap: () => Navigator.of(context).pop<_MoreResult>(
                             const _MoreResult.refreshSession(),
                           ),
@@ -235,32 +235,32 @@ class PlayerMorePanel extends StatelessWidget {
                         _ActionRow(
                           tokens: tokens,
                           icon: Icons.link_rounded,
-                          label: '重新解析',
-                          value: '重新取播放地址',
+                          label: playerString(AppStrings.of(context), 'player.p24'),
+                          value: playerString(AppStrings.of(context), 'player.p25'),
                           onTap: () => Navigator.of(context)
                               .pop<_MoreResult>(const _MoreResult.reparse()),
                         ),
                         const SizedBox(height: 16),
-                        _SectionLabel(text: '音轨与清晰度', tokens: tokens),
+                        _SectionLabel(text: playerString(AppStrings.of(context), 'player.p26'), tokens: tokens),
                         const SizedBox(height: 6),
                         _ActionRow(
                           tokens: tokens,
                           icon: Icons.graphic_eq_rounded,
-                          label: '音轨',
-                          value: tracks.audioSummary,
+                          label: playerString(AppStrings.of(context), 'player.p27'),
+                          value: audioSummaryOf(tracks, AppStrings.of(context)),
                           onTap: () => Navigator.of(context)
                               .pop<_MoreResult>(const _MoreResult.tracks(audio: true)),
                         ),
                         _ActionRow(
                           tokens: tokens,
                           icon: Icons.high_quality_rounded,
-                          label: '清晰度',
-                          value: tracks.videoSummary,
+                          label: playerString(AppStrings.of(context), 'player.p28'),
+                          value: videoSummaryOf(tracks, AppStrings.of(context)),
                           onTap: () => Navigator.of(context)
                               .pop<_MoreResult>(const _MoreResult.tracks(audio: false)),
                         ),
                         const SizedBox(height: 16),
-                        _SectionLabel(text: '音量', tokens: tokens),
+                        _SectionLabel(text: playerString(AppStrings.of(context), 'player.p29'), tokens: tokens),
                         const SizedBox(height: 6),
                         _VolumeRow(
                           tokens: tokens,
@@ -268,59 +268,59 @@ class PlayerMorePanel extends StatelessWidget {
                           onChanged: onVolumeChanged,
                         ),
                         const SizedBox(height: 16),
-                        _SectionLabel(text: '方向与能力', tokens: tokens),
+                        _SectionLabel(text: playerString(AppStrings.of(context), 'player.p30'), tokens: tokens),
                         const SizedBox(height: 6),
                         _CapabilityRow(
                           tokens: tokens,
-                          label: '方向控制',
+                          label: playerString(AppStrings.of(context), 'player.p31'),
                           value: orientationLabel,
-                          note: folded ? '合盖固定横屏（不跟随姿态）' : '右下角可切换三态',
+                          note: folded ? playerString(AppStrings.of(context), 'player.p32') : playerString(AppStrings.of(context), 'player.p33'),
                           available: true,
                         ),
                         _CapabilityRow(
                           tokens: tokens,
-                          label: '字幕',
-                          value: '未接入',
-                          note: '内核无字幕轨接口，需原生 Media3 扩展',
+                          label: playerString(AppStrings.of(context), 'player.p34'),
+                          value: playerString(AppStrings.of(context), 'player.p35'),
+                          note: playerString(AppStrings.of(context), 'player.p36'),
                           available: false,
                         ),
                         _CapabilityRow(
                           tokens: tokens,
-                          label: '解码方式',
-                          value: '未接入',
-                          note: '内核无可切换的解码档位，需原生 Media3 扩展',
+                          label: playerString(AppStrings.of(context), 'player.p37'),
+                          value: playerString(AppStrings.of(context), 'player.p35'),
+                          note: playerString(AppStrings.of(context), 'player.p38'),
                           available: false,
                         ),
                         _CapabilityRow(
                           tokens: tokens,
                           label: 'HDR',
-                          value: '未知',
-                          note: '无 HDR 能力接口',
+                          value: playerString(AppStrings.of(context), 'player.p39'),
+                          note: playerString(AppStrings.of(context), 'player.p40'),
                           available: false,
                         ),
                         const SizedBox(height: 14),
-                        _SectionLabel(text: '能力信息', tokens: tokens),
+                        _SectionLabel(text: playerString(AppStrings.of(context), 'player.p41'), tokens: tokens),
                         const SizedBox(height: 4),
                         _InfoRow(
                           tokens: tokens,
-                          label: '片源主机',
-                          value: host.isEmpty ? '未知' : host,
+                          label: playerString(AppStrings.of(context), 'player.p42'),
+                          value: host.isEmpty ? playerString(AppStrings.of(context), 'player.p39') : host,
                         ),
                         _InfoRow(
                           tokens: tokens,
-                          label: '时长',
+                          label: playerString(AppStrings.of(context), 'player.p43'),
                           value: _formatDuration(duration),
                         ),
                         _InfoRow(
                           tokens: tokens,
-                          label: '画面比',
+                          label: playerString(AppStrings.of(context), 'player.p44'),
                           value: mediaAspect <= 0
-                              ? '未知'
+                              ? playerString(AppStrings.of(context), 'player.p39')
                               : mediaAspect.toStringAsFixed(2),
                         ),
                         _InfoRow(
                           tokens: tokens,
-                          label: '已缓冲',
+                          label: playerString(AppStrings.of(context), 'player.p45'),
                           value: '${(buffered.clamp(0, 1) * 100).round()}%',
                         ),
                       ],
@@ -403,7 +403,7 @@ class _MoreCloseButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: '关闭面板',
+      label: playerString(AppStrings.of(context), 'player.p46'),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onPressed,

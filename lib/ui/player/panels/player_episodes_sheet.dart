@@ -91,14 +91,14 @@ class _PlayerEpisodesSheetState extends State<_PlayerEpisodesSheet> {
                 child: Row(
                   children: <Widget>[
                     Text(
-                      '选集',
+                      playerString(AppStrings.of(context), 'player.p70'),
                       style: AppTextStyle.title2
                           .of(context, emphasized: true)
                           .copyWith(color: scheme.onSurface),
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      '共 ${group.episodes.length} 集',
+                      playerStringf(AppStrings.of(context), 'player.p71', <String, String>{'count': '${group.episodes.length}'}),
                       style: AppTextStyle.caption1
                           .of(context)
                           .copyWith(color: scheme.onSurfaceVariant),
@@ -106,7 +106,7 @@ class _PlayerEpisodesSheetState extends State<_PlayerEpisodesSheet> {
                     const Spacer(),
                     if (currentIndex >= 0)
                       Text(
-                        '正在播放 第 ${currentIndex + 1} 集',
+                        playerStringf(AppStrings.of(context), 'player.p72', <String, String>{'index': '${currentIndex + 1}'}),
                         style: AppTextStyle.caption1.of(context).copyWith(
                               color: scheme.primary,
                               fontWeight: FontWeight.w600,

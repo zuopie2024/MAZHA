@@ -49,6 +49,9 @@ import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
+import '../../l10n/app_strings.dart';
+import 'panels/track_text.dart';
+import '../../l10n/player_option_strings.dart';
 
 part 'layouts/player_landscape_layout.dart';
 part 'layouts/player_portrait_layout.dart';
