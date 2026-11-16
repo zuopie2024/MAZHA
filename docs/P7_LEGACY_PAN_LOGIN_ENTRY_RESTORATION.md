@@ -49,10 +49,10 @@
 
 | 项 | 结果 | 说明 |
 | --- | --- | --- |
-| 从「我的」进入网盘账号管理 | PASS | 真机页面可达，见证据目录 |
-| 点夸克只进夸克扫码流程 | PASS | 未登录态直接调 `showQuarkTvLogin`，无中间选择框 |
-| 点优汐/嘟嘟只进对应扫码 | **未接入** | MAZHA 无实现，界面如实标注 |
-| 不再出现原始三端选择弹窗 | PASS（MAZHA 入口） | 播放入口守卫拦截；jar 内部行为属第三方源，未改 jar、未重打包 |
+| 从「我的」进入网盘账号管理 | PASS | 真机截图 `docs/evidence/source_p7_pan_login/p7_pan_accounts_zh.png`：标题「网盘账号」+ 夸克/优汐/嘟嘟 三张卡 |
+| 点夸克只进夸克扫码流程 | PASS（真机） | 点夸克卡「扫码登录」→ 直接弹出 `夸克网盘授权` 二维码面板（`p7_quark_login_only.png`），**没有** 旧「夸克/优汐/嘟嘟 三选一」对话框 |
+| 点优汐/嘟嘟只进对应扫码 | **未接入** | 真机卡片显示「未接入 / 该网盘的扫码能力目前只存在于第三方源内置组件里，MAZHA 尚未实现，不会伪造登录状态」，不可点 |
+| 不再出现原始三端选择弹窗 | PASS（MAZHA 入口） | 播放入口守卫拦截；本次真机点夸克实测未出现该弹窗；jar 内部行为属第三方源，未改 jar、未重打包 |
 | 已登录状态显示 | PARTIAL | 未登录态已验证；已登录态需真实扫码 |
 | 重新授权不破坏其他凭据 | 未测 | 需真实会话 |
 | 扫码成功刷新状态 | 未测 | 同上 |
@@ -87,3 +87,14 @@
 2. jar 内部弹窗无法从 MAZHA 修改，只能保证 MAZHA 不再把地址交出去；
 3. 真机「已登录 / 重新授权 / 扫码成功」需真实账号扫码，本批未取得；
 4. 本次取证期间设备触控注入间歇失效（`input tap` 无响应，`dumpsys window` 反复出现 Bouncer/Keyguard），未用模拟截图替代真机截图。
+
+## 11. 真机证据
+
+`docs/evidence/source_p7_pan_login/`
+
+| 文件 | 内容 |
+| --- | --- |
+| `p7_pan_accounts_zh.png` | 「我的 → 网盘账号」：夸克网盘（未登录 / 扫码登录）、优汐网盘（未接入）、嘟嘟网盘（未接入）+ 说明文案 |
+| `p7_quark_login_only.png` | 点夸克卡后直接进入「夸克网盘授权」二维码面板（刷新二维码 / 用夸克 App 扫一扫，手机上点确认），无三选一对话框 |
+
+真机取证期间的处理与还原：为让 adb 点击生效曾 `am force-stop hello.litiaotiao.app` 临时停掉无障碍悬浮层；取图结束后已 `monkey` 拉起（pid 28204）、`enabled_accessibility_services` 与 `accessibility_enabled=1` 复核含 `hello.litiaotiao.app/.LttService`；同时把 `svc power stayon usb` 复位为 `false`。
