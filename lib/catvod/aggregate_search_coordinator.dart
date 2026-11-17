@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
@@ -6,6 +6,7 @@ import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/catvod/aggregate_models.dart';
 import 'package:m3_catvod/catvod/source_health.dart';
+import 'package:m3_catvod/catvod/spider_failure.dart';
 
 /// 一个站源在一次搜索里的状态。
 ///
@@ -591,6 +592,12 @@ class AggregateSearchCoordinator {
           final busy = _isBusyError(error);
           final network = !busy && _isNetworkError(error);
           final siteTimeout = !busy && !network && _isSiteTimeoutError(error);
+          // 公共归因：把 `IllegalStateException("…Didn't find class…")` 这类
+          // 笼统异常细分成 spider-class-missing / spider-md5-mismatch 等，
+          // 让统计能分清「缺类」「下载失败」「加固壳」而不是一律 PlatformException。
+          final SpiderFailure spiderFailure = busy || network || siteTimeout
+              ? const SpiderFailure(kind: SpiderFailureKind.unknown)
+              : SpiderFailure.fromError(error, sourceKey: d.key, siteName: d.name);
           states[d.key] = states[d.key]!.copyWith(
             status: busy
                 ? SourceSearchStatus.busy
@@ -605,9 +612,19 @@ class AggregateSearchCoordinator {
                 ? 'NetworkError'
                 : siteTimeout
                 ? 'SiteTimeout'
-                : error.runtimeType.toString(),
+                : spiderFailure.kind == SpiderFailureKind.runtimeFailed
+                ? error.runtimeType.toString()
+                : spiderFailure.kind.code,
             durationMs: watch.elapsedMilliseconds - t0,
           );
+          if (spiderFailure.kind != SpiderFailureKind.unknown &&
+              spiderFailure.kind != SpiderFailureKind.runtimeFailed) {
+            _log(
+              'AGG spider_failure sid=$sessionId src=${d.key} '
+              'kind=${spiderFailure.kind.code} class=${_clip(spiderFailure.className)} '
+              'packed=${spiderFailure.needsPackedRuntime}',
+            );
+          }
         }
         _recordHealth(
           sessionId,
@@ -659,7 +676,7 @@ class AggregateSearchCoordinator {
     );
     _log(
       'AGG summary sid=$sessionId kw=${_clip(keyword)} ver=$configVersion '
-      'src=${s.length} planned=${eligibleCount} '
+      'src=${s.length} planned=$eligibleCount '
       'hit=${s.where((x) => x.status == SourceSearchStatus.hasResults).length} '
       'empty=${s.where((x) => x.status == SourceSearchStatus.empty).length} '
       'timeout=${s.where((x) => x.status == SourceSearchStatus.timeout).length} '
