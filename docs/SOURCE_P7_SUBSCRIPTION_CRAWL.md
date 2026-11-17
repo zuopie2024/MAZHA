@@ -89,7 +89,29 @@ if (crawl.isValid) { ... return _finish(crawl.config, first.url, watch); }
 
 `flutter analyze lib --no-pub`：**239 issues / 0 error**（新增 1 条 info）。
 
-## 六、已知限制
+## 六、真机运行证据
+
+装 2023 版后启动（14:27），设备上的真实订阅走的就是新链路。诊断日志
+`/storage/emulated/0/Android/data/com.m3catvod/files/source_03_b.log`：
+
+```
+2026-11-17T14:27:46.420442 SOURCE_03_C crawl nodes=1 fetched=1 sites=100 deps=5
+2026-11-17T14:27:47.523756 SOURCE_03_C crawl nodes=1 fetched=1 sites=49 deps=2
+2026-11-17T14:28:19.177119 SOURCE_03_C crawl nodes=1 fetched=1 sites=100 deps=5
+2026-11-17T14:28:20.085411 SOURCE_03_C crawl nodes=1 fetched=1 sites=49 deps=2
+```
+
+- 两条订阅都解析成功（100 站 / 49 站），首页正常出内容（`docs/evidence/source_p7_subscription_crawl/p7_crawl_app_2023.png`）。
+- `nodes=1` 说明这两条订阅本身没有 `urls`/`proxy` 子配置，递归分支在真机上**未被触发**（`NOT_TESTED`，只有单测覆盖）。
+- `deps` 分别为 5 / 2，说明 spider 与 js 依赖被识别并记下。
+
+## 七、构建与其它
+
+- APK（arm64 release，`--build-number=2023`）：`18,441,096 B`，SHA256 `4B3D2F2518BC57ED0BEBD6D55A890612C282CC6EC280FB1CA4E4517490905C90`，`versionCode=2023`，装机 `2026-11-17 14:28:03`（`adb install -r --user 0` → Success）。
+- 相关测试：`test/subscription_crawl_test.dart`（12）+ `test/subscription_test.dart` + `test/config_fingerprint_test.dart` + `test/aggregate_search_coverage_test.dart` 全通过；`test/app_smoke_test.dart` 在**干净树**上同样失败（`webview_flutter_platform_interface` 在测试环境里没有平台实现），属既有问题，与本批无关。
+- `git diff --stat 2692892 -- android spider pubspec.yaml` → `pubspec.yaml` 仅上一批的 `flutter_secure_storage` 1 行，`android/`、`spider/` 0 变更。
+
+## 八、已知限制
 
 - 未实现加密配置（AES/`**` 前缀一类）：识别为 `unknown` 并报错，不猜密钥。
 - 依赖只做「收集」，不下载；jar/js 的下载与加载仍由内核负责。

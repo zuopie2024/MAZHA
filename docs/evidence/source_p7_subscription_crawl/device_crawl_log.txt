@@ -1,0 +1,4 @@
+﻿2026-11-17T14:27:46.420442 SOURCE_03_C crawl nodes=1 fetched=1 sites=100 deps=5
+2026-11-17T14:27:47.523756 SOURCE_03_C crawl nodes=1 fetched=1 sites=49 deps=2
+2026-11-17T14:28:19.177119 SOURCE_03_C crawl nodes=1 fetched=1 sites=100 deps=5
+2026-11-17T14:28:20.085411 SOURCE_03_C crawl nodes=1 fetched=1 sites=49 deps=2
