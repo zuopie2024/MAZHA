@@ -37,7 +37,12 @@ Map<String, Object?> site(String key, {String? api}) => {
   'searchable': 1,
 };
 
-SubscriptionCrawler crawlerOf(Map<String, String> pages, {int maxDepth = 2, int maxNodes = 12}) {
+SubscriptionCrawler crawlerOf(
+  Map<String, String> pages, {
+  int maxDepth = 2,
+  int maxNodes = 12,
+  void Function(String message)? log,
+}) {
   return SubscriptionCrawler(
     fetch: (url) async {
       final body = pages[url];
@@ -49,6 +54,7 @@ SubscriptionCrawler crawlerOf(Map<String, String> pages, {int maxDepth = 2, int 
     parse: simpleParse,
     maxDepth: maxDepth,
     maxNodes: maxNodes,
+    log: log,
   );
 }
 
@@ -76,6 +82,23 @@ void main() {
     expect(result.config.sites.map((s) => s.key), ['root', 'b1']);
     expect(result.siteSources['b1'], 'http://b.test/tv.json');
     expect(result.nodes.map((n) => n.depth), [0, 1]);
+    expect(result.nodes.first.children, ['http://b.test/tv.json']);
+  });
+
+  test('多仓 storeHouse 索引同样被识别并递归（生态实际字段）', () async {
+    final result = await crawlerOf({
+      'http://a.test/multi.json': jsonEncode({
+        'storeHouse': [
+          {'sourceName': '甲', 'sourceUrl': 'http://b.test/tv.json'},
+          {'sourceName': '坏数据', 'sourceUrl': 'js:./x.js'},
+        ],
+      }),
+      'http://b.test/tv.json': configJson([site('b1')]),
+    }).crawl('http://a.test/multi.json');
+
+    expect(result.config.sites.map((s) => s.key), ['b1']);
+    expect(result.nodes.first.format, SubscriptionFormat.urlsIndex);
+    // 非 http 的 sourceUrl 不能被当子配置抓取。
     expect(result.nodes.first.children, ['http://b.test/tv.json']);
   });
 
@@ -281,5 +304,28 @@ void main() {
 
     expect(result.config.sites.map((s) => s.key), ['root', 'child']);
     expect(result.nodes[1].url, 'http://a.test/dir/child.json');
+  });
+
+  test('每个节点都打一行诊断，且不把 query 写进日志', () async {
+    final lines = <String>[];
+    final result = await crawlerOf(
+      {
+        'http://a.test/index.json?token=secret': jsonEncode({
+          'sites': [site('root')],
+          'urls': ['http://a.test/child.json?sign=abc'],
+        }),
+        'http://a.test/child.json?sign=abc': configJson([site('child')]),
+      },
+      log: lines.add,
+    ).crawl('http://a.test/index.json?token=secret');
+
+    expect(result.nodes, hasLength(2));
+    expect(lines, hasLength(2));
+    expect(lines.first, contains('depth=0'));
+    expect(lines.first, contains('ok=true'));
+    expect(lines.first, contains('url=http://a.test/index.json'));
+    expect(lines.last, contains('depth=1'));
+    expect(lines.join('\n'), isNot(contains('token=')));
+    expect(lines.join('\n'), isNot(contains('sign=')));
   });
 }

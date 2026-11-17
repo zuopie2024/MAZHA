@@ -456,6 +456,30 @@ void main() {
       expect(session.ranked.length, 1);
     });
 
+    test('汇总行写明计划数、未参与数与预算状态', () async {
+      final lines = <String>[];
+      final coordinator = AggregateSearchCoordinator(
+        search: (siteKey, keyword) async => [vod('1', '片')],
+        logger: lines.add,
+      );
+      await coordinator
+          .run(
+            keyword: '界门之下',
+            configVersion: 'v',
+            sources: [desc('A'), isolatedDesc('B')],
+          )
+          .lastWhere((s) => s.done);
+
+      final summary = lines.firstWhere((l) => l.contains('AGG summary'));
+      // planned = 真正进队列的源；隔离源以 isolated 出现，未参与源以 notpart 出现，
+      // 两者都不能悄悄从汇总里消失。
+      expect(summary.contains('planned=1'), isTrue);
+      expect(summary.contains('isolated=1'), isTrue);
+      expect(summary.contains('notpart='), isTrue);
+      expect(summary.contains('budget='), isTrue);
+      expect(summary.contains('max_dur='), isTrue);
+    });
+
     test('日志不含敏感信息：只打来源、关键词与计数', () async {
       final lines = <String>[];
       final coordinator = AggregateSearchCoordinator(

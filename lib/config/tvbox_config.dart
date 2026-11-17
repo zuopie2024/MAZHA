@@ -168,9 +168,23 @@ class TvBoxSite {
     playerType: playerType,
   );
 
-  /// 是否由 CatVodSpider 内核自己的类实现（`csp_AList` 之类）。
-  bool get isSpiderSite =>
-      (api ?? '').startsWith('csp_') || (api ?? '').startsWith('js_');
+  /// 是否由 CatVodSpider 内核自己的类/脚本实现。
+  ///
+  /// 除了 `csp_*`（Java 类）与 `js_*`（内核 JS 线程）之外，生态里还有一类
+  /// 直接把 **js 文件地址** 填在 `api` 里的写法（drpy2/drpy3 常见），内核
+  /// 会按 JS 源加载。这里一并归类，否则它会掉进 MacCMS 分支、被当成
+  /// 普通 JSON 接口去请求。
+  bool get isSpiderSite {
+    final value = api ?? '';
+    if (value.startsWith('csp_') || value.startsWith('js_')) {
+      return true;
+    }
+    if (!value.startsWith('http://') && !value.startsWith('https://')) {
+      return false;
+    }
+    final path = Uri.tryParse(value)?.path.toLowerCase() ?? '';
+    return path.endsWith('.js');
+  }
 
   factory TvBoxSite.fromJson(Map<String, dynamic> json) {
     return TvBoxSite(

@@ -126,6 +126,7 @@ class SubscriptionCrawler {
     this.maxDepth = 2,
     this.maxNodes = 12,
     this.htmlLinkLimit = 6,
+    this.log,
   });
 
   final SubscriptionFetch fetch;
@@ -133,6 +134,32 @@ class SubscriptionCrawler {
   final int maxDepth;
   final int maxNodes;
   final int htmlLinkLimit;
+
+  /// 每个节点的诊断行（只带 scheme/host/path，去掉 query 与 fragment）。
+  final void Function(String message)? log;
+
+  void _logNode(SubscriptionNode node) {
+    final sink = log;
+    if (sink == null) {
+      return;
+    }
+    final reason = node.error ?? '';
+    sink(
+      'node depth=${node.depth} fmt=${node.format.name} ok=${node.ok}'
+      ' sites=${node.siteCount} child=${node.children.length}'
+      ' url=${_safeUrl(node.url)}'
+      '${reason.isEmpty ? '' : ' err=$reason'}',
+    );
+  }
+
+  static String _safeUrl(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.host.isEmpty) {
+      return url.split('?').first;
+    }
+    final path = uri.path.length > 90 ? '${uri.path.substring(0, 90)}…' : uri.path;
+    return '${uri.scheme}://${uri.host}$path';
+  }
 
   Future<SubscriptionCrawlResult> crawl(String startUrl) async {
     final queue = <_Pending>[_Pending(startUrl.trim(), 0)];
@@ -216,6 +243,10 @@ class SubscriptionCrawler {
         }
         queue.add(_Pending(normalized, item.depth + 1));
       }
+    }
+
+    for (final node in nodes) {
+      _logNode(node);
     }
 
     return SubscriptionCrawlResult(
@@ -304,6 +335,27 @@ class SubscriptionCrawler {
       // `proxy` 可能是 `url?pwd=1` 或 `js:./x.js`，只把 http 地址当子配置。
       if (proxy.trim().startsWith('http')) {
         out.add(proxy.trim());
+      }
+    }
+    // 多仓（影视仓 / TVBox 衍生客户端）实际用的字段是 `storeHouse`：
+    // `[{"sourceName": "...", "sourceUrl": "https://..."}]`，生态里比 `urls`
+    // 更常见；不认它等于整类多仓订阅导入失败。
+    final storeHouse = json['storeHouse'];
+    if (storeHouse is List) {
+      for (final item in storeHouse) {
+        if (item is String) {
+          if (item.trim().startsWith('http')) {
+            out.add(item.trim());
+          }
+          continue;
+        }
+        if (item is! Map) {
+          continue;
+        }
+        final value = item['sourceUrl'] ?? item['url'];
+        if (value is String && value.trim().startsWith('http')) {
+          out.add(value.trim());
+        }
       }
     }
     return out;

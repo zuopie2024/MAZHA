@@ -148,4 +148,18 @@ void main() {
     );
     expect(sameHeaders.configVersion, base.configVersion);
   });
+
+  test('api 直接填 js 地址也算内核脚本源（drpy2/drpy3 写法）', () {
+    TvBoxSite s(String? api) =>
+        TvBoxSite(key: 'k', name: 'n', type: 3, api: api);
+
+    expect(s('csp_DemoGuard').isSpiderSite, isTrue);
+    expect(s('js_https://a.test/x.js').isSpiderSite, isTrue);
+    expect(s('https://a.test/drpy2.min.js').isSpiderSite, isTrue);
+    expect(s('https://a.test/drpy2.min.js?v=1').isSpiderSite, isTrue);
+    // MacCMS JSON 接口不是脚本源
+    expect(s('https://a.test/api.php/provide/vod/').isSpiderSite, isFalse);
+    expect(s('https://a.test/api').isSpiderSite, isFalse);
+    expect(s(null).isSpiderSite, isFalse);
+  });
 }

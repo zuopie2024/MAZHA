@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -157,6 +157,7 @@ class CatVodRepository {
       parse: _parseConfigText,
       maxDepth: 2,
       maxNodes: 8,
+      log: (message) => sourceLog('SOURCE_03_C $message'),
     ).crawl(text);
     if (crawl.isValid) {
       final first = crawl.nodes.firstWhere(
@@ -636,26 +637,11 @@ class CatVodRepository {
   }
 
   /// 内核只认 `sites`（spider jar 走单独参数），这里保持原样输出。
-  String _toKernelJson(TvBoxConfig config) {
-    return jsonEncode({
-      if (config.spider != null) 'spider': config.spider,
-      if (config.hosts.isNotEmpty) 'hosts': config.hosts,
-      'sites': [
-        for (final site in config.sites)
-          {
-            'key': site.key,
-            'name': site.name,
-            'type': site.type,
-            if (site.api != null) 'api': site.api,
-            if (site.ext != null) 'ext': site.ext,
-            'searchable': site.searchable,
-            'quickSearch': site.quickSearch,
-            'filterable': site.filterable,
-            if (site.playerType != 0) 'playerType': site.playerType,
-          },
-      ],
-    });
-  }
+  ///
+  /// 顶级 `headers` / `doh` / `rules` / `ads` 必须一起下发：内核拿到配置后
+  /// 才可能把它们用于请求头、DNS、嗅探规则与广告过滤；此前只发 `spider`/`hosts`，
+  /// 这四段等于在边界上被再次丢弃（字段保留 ≠ 字段生效）。
+  String _toKernelJson(TvBoxConfig config) => kernelConfigJson(config);
 
   Future<HomeContent> home(String siteKey) =>
       _dispatch(siteKey, 'HOME', () async {
@@ -1145,4 +1131,38 @@ bool _looksLikeUnsupportedPan(String id) {
     }
   }
   return false;
+}
+
+/// 交给 Java 内核的配置 JSON。
+///
+/// 顶层字段全部透传：`spider`（jar/js）、`hosts`（换域）、`headers`（请求头）、
+/// `doh`（DNS）、`rules`（嗅探/点击）、`ads`（广告过滤），以及 `sites`。
+/// 站点的 `ext` 保持原文（JSON 形态已在上游 `_extToText` 保住引号）。
+///
+/// 公开成顶层函数是为了让测试能直接断言「字段有没有过边界」——
+/// 这一步比在 UI 里看效果更能证伪「保留但没传」。
+String kernelConfigJson(TvBoxConfig config) {
+  return jsonEncode({
+    if (config.spider != null) 'spider': config.spider,
+    if (config.hosts.isNotEmpty) 'hosts': config.hosts,
+    if (config.headers != null && config.headers!.isNotEmpty)
+      'headers': config.headers,
+    if (config.doh.isNotEmpty) 'doh': config.doh,
+    if (config.rules.isNotEmpty) 'rules': config.rules,
+    if (config.ads.isNotEmpty) 'ads': config.ads,
+    'sites': [
+      for (final site in config.sites)
+        {
+          'key': site.key,
+          'name': site.name,
+          'type': site.type,
+          if (site.api != null) 'api': site.api,
+          if (site.ext != null) 'ext': site.ext,
+          'searchable': site.searchable,
+          'quickSearch': site.quickSearch,
+          'filterable': site.filterable,
+          if (site.playerType != 0) 'playerType': site.playerType,
+        },
+    ],
+  });
 }

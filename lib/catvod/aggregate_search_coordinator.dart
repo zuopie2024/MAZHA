@@ -512,6 +512,10 @@ class AggregateSearchCoordinator {
       final byKey = {for (final d in eligible) d.key: d};
       eligible = [for (final key in ranked) byKey[key]!];
     }
+    // eligibleCount 与 sources.length 的差就是「未参与」的来源数：
+    // 被质量隔离（isolated）或被健康度挡掉（blockedByHealth）的源不进队列，
+    // 但它们仍然要出现在汇总里，否则「100 站只跑了 74 站」永远说不清原因。
+    final eligibleCount = eligible.length;
     final queue = Queue<SourceDescriptor>.of(eligible);
     Future<void> worker() async {
       while (queue.isNotEmpty) {
@@ -646,20 +650,32 @@ class AggregateSearchCoordinator {
       }
     }
 
+    // 汇总行必须**无条件**打：预算到点后 `alive()` 已为 false，旧写法会把
+    // 「这一轮到底跑了多少源、多少超时」的唯一汇总吞掉，只剩零散行。
+    final s = states.values;
+    final int maxDur = s.fold<int>(
+      0,
+      (m, x) => x.durationMs > m ? x.durationMs : m,
+    );
+    _log(
+      'AGG summary sid=$sessionId kw=${_clip(keyword)} ver=$configVersion '
+      'src=${s.length} planned=${eligibleCount} '
+      'hit=${s.where((x) => x.status == SourceSearchStatus.hasResults).length} '
+      'empty=${s.where((x) => x.status == SourceSearchStatus.empty).length} '
+      'timeout=${s.where((x) => x.status == SourceSearchStatus.timeout).length} '
+      'fail=${s.where((x) => x.status == SourceSearchStatus.failed).length} '
+      'busy=${s.where((x) => x.status == SourceSearchStatus.busy).length} '
+      'net=${s.where((x) => x.status == SourceSearchStatus.networkError).length} '
+      'unknown=${s.where((x) => x.status == SourceSearchStatus.unknown).length} '
+      'auth=${s.where((x) => x.status == SourceSearchStatus.needsAuth).length} '
+      'isolated=${s.where((x) => x.status == SourceSearchStatus.qualityIsolated).length} '
+      'unhealthy=${s.where((x) => x.status == SourceSearchStatus.unhealthy).length} '
+      'notpart=${s.where((x) => x.status == SourceSearchStatus.notParticipating).length} '
+      'budget=${budgetExpired ? 'expired' : 'ok'} max_dur=${maxDur}ms '
+      'n=${hits.length} ms=${watch.elapsedMilliseconds}',
+    );
+
     if (alive()) {
-      final s = states.values;
-      _log(
-        'AGG summary sid=$sessionId kw=${_clip(keyword)} ver=$configVersion '
-        'src=${s.length} hit=${s.where((x) => x.status == SourceSearchStatus.hasResults).length} '
-        'empty=${s.where((x) => x.status == SourceSearchStatus.empty).length} '
-        'timeout=${s.where((x) => x.status == SourceSearchStatus.timeout).length} '
-        'fail=${s.where((x) => x.status == SourceSearchStatus.failed).length} '
-        'busy=${s.where((x) => x.status == SourceSearchStatus.busy).length} '
-        'isolated=${s.where((x) => x.status == SourceSearchStatus.qualityIsolated).length} '
-        'unhealthy=${s.where((x) => x.status == SourceSearchStatus.unhealthy).length} '
-        'auth=${s.where((x) => x.status == SourceSearchStatus.needsAuth).length} '
-        'n=${hits.length} ms=${watch.elapsedMilliseconds}',
-      );
       controller.add(snapshot(done: true));
       await controller.close();
     } else if (!controller.isClosed) {
