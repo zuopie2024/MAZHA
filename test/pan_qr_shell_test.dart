@@ -120,14 +120,27 @@ void main() {
     expect(aliyun.contains('AliyunQrLoginView'), isFalse);
   });
 
-  test('阿里云盘抽屉用运行时测量定位二维码，且只读几何', () async {
+  test('阿里云盘只读提取官方二维码，WebView 全程不可见', () async {
     final String aliyun =
         await File('lib/ui/pan/aliyun_qr_login_view.dart').readAsString();
     final String drawer =
         await File('lib/ui/pan/pan_qr_login_drawer.dart').readAsString();
 
-    expect(aliyun.contains('getBoundingClientRect'), isTrue);
+    // 只读提取真实二维码数据（canvas dataURL / img src）。
+    expect(aliyun.contains('toDataURL'), isTrue);
     expect(aliyun.contains('runJavaScriptReturningResult'), isTrue);
+    // 不得再用"裁切官方页"的方式展示：没有固定画布、没有位移变换、没有裁切容器。
+    expect(aliyun.contains('Transform.translate'), isFalse);
+    expect(aliyun.contains('OverflowBox'), isFalse);
+    expect(aliyun.contains('ClipRect'), isFalse);
+    expect(aliyun.contains('_rawViewport'), isFalse);
+    expect(aliyun.contains('getBoundingClientRect'), isFalse);
+    // 官方页从第一帧起就挂在这个 1×1 的不可见槽里。
+    expect(aliyun.contains('width: 1'), isTrue);
+    expect(aliyun.contains('height: 1'), isTrue);
+    expect(aliyun.contains('Opacity('), isTrue);
+    // 后台失败时给原生错误，不退回网页。
+    expect(aliyun.contains('pan.qrExtractFailed'), isTrue);
     // 只读：不得出现改 DOM / 改样式 / 改授权结果的脚本。
     for (final String banned in <String>[
       '.style',

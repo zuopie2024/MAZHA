@@ -281,4 +281,13 @@ const Map<String, Map<String, String>> kPanStrings = <String, Map<String, String
     'ko': '공식 QR 코드 위치를 자동 정렬하지 못했습니다. 표시된 대로 스캔하고, 잘리면 새로 고침하세요.',
     'ru': 'Не удалось автоматически выровнять официальный QR-код. Сканируйте как есть или обновите, если он обрезан.',
   },
+  'pan.qrExtractFailed': <String, String>{
+    'zh': '暂时取不到官方二维码，请点「重新获取二维码」',
+    'en': 'Official QR unavailable right now - tap Refresh to try again',
+    'es': 'No se pudo obtener el QR oficial; pulsa Actualizar para reintentar',
+    'fr': "QR officiel indisponible pour l'instant - touchez Actualiser",
+    'ja': '公式 QR を取得できませんでした。「QR を再取得」を押してください',
+    'ko': '공식 QR을 가져오지 못했습니다. QR 다시 받기를 눌러 주세요',
+    'ru': 'Официальный QR недоступен - нажмите «Обновить QR»',
+  },
 };

@@ -26,12 +26,12 @@ Future<bool?> showAliyunQrLoginDrawer(BuildContext context) {
 
 /// 抽屉里的阿里云盘扫码内容。
 ///
-/// 二维码来源始终是**官方登录页自己生成的那一张**：
+/// 官方 WebView 只是**后台授权引擎**，从创建的第一帧起就以 1×1 不可见挂载，
+/// 任何时刻都不会出现在界面上（不整页、不裁切、不用截图）：
 ///   1. 页面加载后，用只读 JS 把官方二维码节点的图像数据取出来
 ///      （`<img>` 取 `src`，`<canvas>` 取 `toDataURL`）；
-///   2. 取到后由 MAZHA 的二维码舞台**原生绘制**，页面本身缩到 1×1 继续跑它的
-///      轮询与 Cookie 会话（不截屏、不缩放整页、不伪造）；
-///   3. 只有取不到图像数据时才退回"官方页裁切"这一兼容方案，并在界面上说明。
+///   2. 取到后由 MAZHA 的二维码舞台**原生绘制**；
+///   3. 取不到就在原生舞台给明确错误与刷新，绝不把官方网页当兜底展示。
 class AliyunQrLoginDrawer extends StatefulWidget {
   const AliyunQrLoginDrawer({super.key});
 
@@ -41,9 +41,6 @@ class AliyunQrLoginDrawer extends StatefulWidget {
 
 class _AliyunQrLoginDrawerState extends State<AliyunQrLoginDrawer> {
   static const MethodChannel _cookies = MethodChannel('m3catvod/cookies');
-
-  /// 官方页排版用的逻辑画布（仅在退回裁切方案时使用）。
-  static const double _canvas = 560;
 
   /// 只读取官方二维码节点的图像数据：`<img>` 取 src，`<canvas>` 取 dataURL。
   /// 不写 DOM、不改样式、不触碰授权逻辑。
@@ -72,7 +69,6 @@ class _AliyunQrLoginDrawerState extends State<AliyunQrLoginDrawer> {
 ''';
 
   late final WebViewController _web;
-  int _progress = 0;
   AliyunWebLoginPhase _phase = AliyunWebLoginPhase.loading;
   bool _authorized = false;
 
@@ -80,9 +76,8 @@ class _AliyunQrLoginDrawerState extends State<AliyunQrLoginDrawer> {
   Uint8List? _qrBytes;
   String? _qrUrl;
 
-  /// 取图像数据失败时的兼容回落（裁切官方页）。
-  bool _fallbackCrop = false;
-  Offset _crop = const Offset(-143, -62);
+  /// 后台页面取不到二维码数据：在原生舞台给明确错误，不展示官方网页顶替。
+  bool _extractFailed = false;
 
   @override
   void initState() {
@@ -95,9 +90,6 @@ class _AliyunQrLoginDrawerState extends State<AliyunQrLoginDrawer> {
       )
       ..setNavigationDelegate(
         NavigationDelegate(
-          onProgress: (int p) {
-            if (mounted) setState(() => _progress = p);
-          },
           onPageFinished: (String url) {
             unawaited(_inspect(url));
             unawaited(_extract(attempt: 0));
@@ -105,6 +97,17 @@ class _AliyunQrLoginDrawerState extends State<AliyunQrLoginDrawer> {
         ),
       )
       ..loadRequest(Uri.parse(AliyunWebLoginProbe.loginUrl()));
+  }
+
+  @override
+  void dispose() {
+    // 关抽屉即让后台页停止轮询；控制器随 State 一起释放。
+    try {
+      unawaited(_web.loadRequest(Uri.parse('about:blank')));
+    } on Object {
+      // 控制器已释放时忽略。
+    }
+    super.dispose();
   }
 
   AppStrings get _s => AppStrings.of(context);
@@ -115,7 +118,7 @@ class _AliyunQrLoginDrawerState extends State<AliyunQrLoginDrawer> {
       _authorized = false;
       _qrBytes = null;
       _qrUrl = null;
-      _fallbackCrop = false;
+      _extractFailed = false;
     });
     await _web.loadRequest(Uri.parse(AliyunWebLoginProbe.loginUrl()));
   }
@@ -138,7 +141,7 @@ class _AliyunQrLoginDrawerState extends State<AliyunQrLoginDrawer> {
           debugPrint('ALIYUNQR qr from canvas bytes=${bytes.length}');
           setState(() {
             _qrBytes = bytes;
-            _fallbackCrop = false;
+            _extractFailed = false;
           });
           return;
         } on Object {
@@ -149,52 +152,17 @@ class _AliyunQrLoginDrawerState extends State<AliyunQrLoginDrawer> {
       debugPrint('ALIYUNQR qr from img url host=${Uri.parse(value).host}');
       setState(() {
         _qrUrl = value;
-        _fallbackCrop = false;
+        _extractFailed = false;
       });
       return;
     }
     if (attempt >= 6) {
       debugPrint('ALIYUNQR qr extract failed after ${attempt + 1} tries');
-      setState(() => _fallbackCrop = true);
-      unawaited(_measureForCrop(attempt: 0));
+      setState(() => _extractFailed = true);
       return;
     }
     await Future<void>.delayed(Duration(milliseconds: 700 + attempt * 300));
     await _extract(attempt: attempt + 1);
-  }
-
-  /// 兼容方案：量出官方二维码元素中心，用于裁切官方页。
-  Future<void> _measureForCrop({required int attempt}) async {
-    if (!mounted) return;
-    const String js = '''
-(function(){try{
-  var sels=['#qrcode img','.qrcode img','img[src*="qrcode"]','.qrcode','canvas'];
-  for(var i=0;i<sels.length;i++){var e=document.querySelector(sels[i]);if(!e)continue;
-    var r=e.getBoundingClientRect();
-    if(r&&r.width>60&&r.height>60){return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2});}}
-}catch(e){}
-return '';})()
-''';
-    String value = '';
-    try {
-      value = _unwrapJsString(await _web.runJavaScriptReturningResult(js));
-    } on Object {
-      value = '';
-    }
-    if (!mounted) return;
-    if (value.startsWith('{')) {
-      final Map<String, dynamic> json = jsonDecode(value) as Map<String, dynamic>;
-      final double cx = (json['x'] as num?)?.toDouble() ?? 0;
-      final double cy = (json['y'] as num?)?.toDouble() ?? 0;
-      if (cx > 0 && cy > 0) {
-        setState(() => _crop = Offset(130 - cx, 130 - cy));
-        return;
-      }
-    }
-    if (attempt < 5) {
-      await Future<void>.delayed(Duration(milliseconds: 700 + attempt * 300));
-      await _measureForCrop(attempt: attempt + 1);
-    }
   }
 
   String _unwrapJsString(Object? raw) {
@@ -243,75 +211,45 @@ return '';})()
       children: <Widget>[
         PanQrLoginBody(
           status: _statusText(),
-          error: _authorized
-              ? s.id('pan.qrNoCredential')
-              : (_fallbackCrop ? s.id('pan.qrManualHint') : ''),
+          error: _errorText(),
           finished: _authorized,
           refreshLabel: s.id('pan.qrReload'),
           onRefresh: () => unawaited(_reload()),
           qrSize: window,
           qr: _qrBytes,
-          qrChild: _qrBytes != null
+          // 只允许"原生 Image"这一种替代绘制；没有码时保持原生加载态。
+          qrChild: _qrUrl == null
               ? null
-              : (_qrUrl != null
-                  ? Image.network(
-                      _qrUrl!,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.none,
-                      errorBuilder: (BuildContext c, Object e, StackTrace? st) =>
-                          _rawViewport(window),
-                    )
-                  : _rawViewport(window)),
+              : Image.network(
+                  _qrUrl!,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.none,
+                  errorBuilder: (BuildContext c, Object e, StackTrace? st) =>
+                      const SizedBox.shrink(),
+                ),
           dense: true,
         ),
-        // 官方页面继续在后台跑轮询与 Cookie；拿到二维码后缩到 1×1 不可见。
-        if (_qrBytes != null || _qrUrl != null)
-          Positioned(
-            left: 0,
-            bottom: 0,
-            width: 1,
-            height: 1,
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: 0,
-                child: WebViewWidget(controller: _web),
-              ),
+        // 官方页面从第一帧起就在这个 1×1 的不可见槽里跑，永不进入可见布局。
+        Positioned(
+          left: 0,
+          top: 0,
+          width: 1,
+          height: 1,
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: 0,
+              child: WebViewWidget(controller: _web),
             ),
           ),
+        ),
       ],
     );
   }
 
-  /// 兼容方案的显示部分：把官方页裁进码区（仅在取不到图像数据时出现）。
-  Widget _rawViewport(double window) {
-    return ClipRect(
-      child: Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          Transform.translate(
-            offset: _crop,
-            child: OverflowBox(
-              alignment: Alignment.topLeft,
-              maxWidth: _canvas,
-              maxHeight: _canvas,
-              child: SizedBox(
-                width: _canvas,
-                height: _canvas,
-                child: WebViewWidget(controller: _web),
-              ),
-            ),
-          ),
-          if (_progress < 100)
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: LinearProgressIndicator(
-                value: _progress <= 0 ? null : _progress / 100,
-                minHeight: 2,
-              ),
-            ),
-        ],
-      ),
-    );
+  String _errorText() {
+    if (_authorized) return _s.id('pan.qrNoCredential');
+    if (_extractFailed) return _s.id('pan.qrExtractFailed');
+    return '';
   }
 
   String _statusText() {
