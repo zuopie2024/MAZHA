@@ -107,7 +107,7 @@ const Map<String, Object?> kAliyunWebHeaders = <String, Object?>{
 
 /// 阿里云盘只读客户端。
 class AliyunPan {
-  AliyunPan({Dio? dio})
+  AliyunPan({Dio? dio, Dio? openDio})
       : _dio = dio ??
             Dio(
               BaseOptions(
@@ -116,9 +116,20 @@ class AliyunPan {
                 receiveTimeout: const Duration(seconds: 15),
                 headers: kAliyunWebHeaders,
               ),
+            ),
+        _openDio = openDio ??
+            Dio(
+              BaseOptions(
+                baseUrl: 'https://openapi.alipan.com',
+                connectTimeout: const Duration(seconds: 12),
+                receiveTimeout: const Duration(seconds: 15),
+              ),
             );
 
   final Dio _dio;
+
+  /// 开放平台（OAuth 应用）专用域名：`openapi.alipan.com`。
+  final Dio _openDio;
 
   /// 从分享链接里取 share_id：`https://www.alipan.com/s/xxxx` / `aliyundrive.com/s/xxxx`。
   static String? shareIdOf(String url) {
@@ -339,6 +350,168 @@ class AliyunPan {
       'ApiGone',
       'get_share_link_download_url 已返回 410；只能先转存到自有网盘再取直链',
     );
+  }
+
+  // ── 开放平台（OAuth 应用）接口：openapi.alipan.com/adrive/v1.0/openFile/* ──
+  //
+  // 与上面的 api.alipan.com/adrive/v2/* 不是同一套凭据：
+  // 这里的 access_token 必须来自开放平台 OAuth（`aliyun_oauth.dart`）。
+
+  /// 列出分享目录（开放平台）。
+  Future<List<AliyunShareFile>> listShareOpen({
+    required AliyunSession session,
+    required String shareId,
+    String parentFileId = 'root',
+    int limit = 100,
+    String marker = '',
+  }) async {
+    _requireToken(session);
+    final String id = shareId.trim();
+    if (id.isEmpty) {
+      throw const AliyunPanException('EmptyShareId', '分享 ID 为空');
+    }
+    final Map<String, Object?> body = await _postOpen(
+      path: '/adrive/v1.0/openFile/list',
+      session: session,
+      data: <String, Object?>{
+        'share_id': id,
+        'parent_file_id': parentFileId,
+        'limit': limit,
+        if (marker.isNotEmpty) 'marker': marker,
+        'order_by': 'name',
+        'order_direction': 'ASC',
+      },
+    );
+    final Object? items = body['items'];
+    if (items is! List) return const <AliyunShareFile>[];
+    return items
+        .whereType<Map<Object?, Object?>>()
+        .map(AliyunShareFile.fromJson)
+        .toList(growable: false);
+  }
+
+  /// 把分享文件转存进本人网盘（开放平台），返回新文件定位。
+  ///
+  /// `toDriveId` 必须先由 `/adrive/v1.0/user/getDriveInfo` 拿到（本人资源库）。
+  Future<AliyunCopyResult> copyShareOpen({
+    required AliyunSession session,
+    required String shareId,
+    required String fileId,
+    required String toDriveId,
+    String toParentFileId = 'root',
+  }) async {
+    _requireToken(session);
+    final Map<String, Object?> body = await _postOpen(
+      path: '/adrive/v1.0/openFile/copy',
+      session: session,
+      data: <String, Object?>{
+        'share_id': shareId.trim(),
+        'file_id': fileId.trim(),
+        'to_drive_id': toDriveId.trim(),
+        'to_parent_file_id': toParentFileId,
+        'auto_rename': true,
+      },
+    );
+    final AliyunCopyResult result = AliyunCopyResult.fromJson(body);
+    if (!result.isValid) {
+      throw AliyunPanException(
+        '${body['code'] ?? 'CopyNoFileId'}',
+        '${body['message'] ?? '转存未返回 drive_id / file_id'}',
+      );
+    }
+    return result;
+  }
+
+  /// 取本人文件真实下载地址（开放平台）。
+  Future<AliyunDownloadTarget> downloadUrlOpen({
+    required AliyunSession session,
+    required String driveId,
+    required String fileId,
+    int expireSec = 900,
+  }) async {
+    _requireToken(session);
+    final Map<String, Object?> body = await _postOpen(
+      path: '/adrive/v1.0/openFile/getDownloadUrl',
+      session: session,
+      data: <String, Object?>{
+        'drive_id': driveId,
+        'file_id': fileId,
+        'expire_sec': expireSec,
+      },
+    );
+    final AliyunDownloadTarget target = AliyunDownloadTarget.fromJson(body);
+    if (target.isEmpty) {
+      throw AliyunPanException(
+        '${body['code'] ?? 'EmptyDownloadUrl'}',
+        '${body['message'] ?? '服务端未返回下载地址'}',
+      );
+    }
+    return target;
+  }
+
+  /// 本人资源库信息（转存目标 drive_id 的来源）。
+  Future<String> defaultDriveIdOpen({required AliyunSession session}) async {
+    _requireToken(session);
+    final Map<String, Object?> body = await _postOpen(
+      path: '/adrive/v1.0/user/getDriveInfo',
+      session: session,
+      data: const <String, Object?>{},
+    );
+    final Object? resource = body['resource_drive_id'];
+    final String driveId = '${resource ?? body['default_drive_id'] ?? ''}';
+    if (driveId.trim().isEmpty) {
+      throw AliyunPanException(
+        '${body['code'] ?? 'NoDriveId'}',
+        '${body['message'] ?? '未能取得本人网盘 drive_id'}',
+      );
+    }
+    return driveId;
+  }
+
+  Future<Map<String, Object?>> _postOpen({
+    required String path,
+    required AliyunSession session,
+    required Map<String, Object?> data,
+  }) async {
+    try {
+      final Response<Object?> resp = await _openDio.post<Object?>(
+        path,
+        data: data,
+        options: Options(
+          contentType: 'application/json',
+          headers: <String, Object?>{
+            'Authorization': 'Bearer ${session.accessToken}',
+            'Accept': 'application/json',
+          },
+        ),
+      );
+      return _decodeOrThrow(resp.data, resp.statusCode);
+    } on DioException catch (error) {
+      final int? status = error.response?.statusCode;
+      if (status == null) {
+        throw AliyunPanException('NetworkError', error.message ?? 'network');
+      }
+      return _decodeOrThrow(error.response?.data, status);
+    }
+  }
+
+  Map<String, Object?> _decodeOrThrow(Object? data, int? status) {
+    final Map<String, Object?> map = _decode(data);
+    final Object? code = map['code'];
+    final bool hasPayload = '${map['url'] ?? ''}'.isNotEmpty ||
+        '${map['file_id'] ?? ''}'.isNotEmpty ||
+        map['items'] is List ||
+        '${map['resource_drive_id'] ?? ''}'.isNotEmpty;
+    if (code != null && !hasPayload) {
+      throw AliyunPanException('$code', '${map['message'] ?? ''}');
+    }
+    if (status != null && status >= 400 && !hasPayload) {
+      throw AliyunPanException(
+        statusCodeOf(status),
+        '${map['message'] ?? 'HTTP $status'}',
+      );
+    }
+    return map;
   }
 
   Map<String, Object?> _decode(Object? body) {

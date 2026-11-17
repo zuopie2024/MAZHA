@@ -11,9 +11,11 @@
 // openapi 侧建码需要已注册客户端，两条路都不能在不申请开发者应用、
 // 不依赖第三方中转、不伪造风控参数的前提下完成。见
 // docs/SOURCE_P7_ALIYUN_QR_REAL_LOGIN_VERIFY.md。
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/catvod/aliyun_auth.dart';
+import 'package:m3_catvod/catvod/aliyun_oauth.dart';
 import 'package:m3_catvod/catvod/aliyun_pan.dart';
 import 'package:m3_catvod/catvod/aliyun_token_store.dart';
 import 'package:m3_catvod/catvod/secure_store.dart';
@@ -30,6 +32,7 @@ class AliyunView extends StatefulWidget {
 
 class _AliyunViewState extends State<AliyunView> {
   final AliyunAuth _auth = AliyunAuth();
+  final AliyunOAuth _oauth = AliyunOAuth();
   final AliyunPan _pan = AliyunPan();
   final AliyunTokenStore _store = AliyunTokenStore();
   final TextEditingController _linkCtrl = TextEditingController();
@@ -40,6 +43,9 @@ class _AliyunViewState extends State<AliyunView> {
   String _shareName = '';
   String _busy = '';
   String _error = '';
+
+  /// 当前会话来自哪条链路：`consumer`（refresh_token）或 `oauth`（本人注册应用）。
+  String _kind = 'consumer';
 
   @override
   void initState() {
@@ -58,6 +64,7 @@ class _AliyunViewState extends State<AliyunView> {
   /// 启动时用存下来的 refresh_token 重新换 access_token；换不到就退回未登录。
   Future<void> _restore() async {
     await _store.migrateLegacy();
+    _kind = await _store.loadKind();
     final AliyunSession stored = await _store.loadSession();
     if (_store.lastFailureWasSecureStore && mounted) {
       setState(() => _error = '系统安全存储暂不可用，请重新导入 refresh_token');
@@ -65,8 +72,8 @@ class _AliyunViewState extends State<AliyunView> {
     if (!stored.hasRefreshToken) return;
     setState(() => _busy = 'restore');
     try {
-      final AliyunSession fresh = await _auth.loginWithRefreshToken(stored.refreshToken);
-      await _store.saveSession(fresh);
+      final AliyunSession fresh = await _refreshFor(stored);
+      await _store.saveSession(fresh, kind: _kind);
       if (!mounted) return;
       setState(() {
         _session = fresh;
@@ -80,6 +87,26 @@ class _AliyunViewState extends State<AliyunView> {
         _error = _describe(error);
       });
     }
+  }
+
+  /// 按会话所属链路续期：OAuth 应用走 openapi 令牌页，消费端走 auth.alipan.com。
+  Future<AliyunSession> _refreshFor(AliyunSession current) async {
+    if (_kind != 'oauth') return _auth.refresh(current);
+    final AliyunOAuthApp? app = await _store.loadOAuthApp();
+    if (app == null) {
+      throw const AliyunOAuthException(
+        'OAuthAppMissing',
+        '本机没有保存 OAuth 应用配置，需要重新填写 client_id / client_secret',
+      );
+    }
+    return _oauth.refresh(app: app, refreshToken: current.refreshToken);
+  }
+
+  /// 需要时才续期（保留原会话对象表示未变动）。
+  Future<AliyunSession> _fresh(AliyunSession current) async {
+    final DateTime now = DateTime.now();
+    if (!current.expiredAt(now.add(const Duration(minutes: 2)))) return current;
+    return _refreshFor(current);
   }
 
   Future<void> _qrLogin() async {
@@ -132,7 +159,153 @@ class _AliyunViewState extends State<AliyunView> {
     });
     try {
       final AliyunSession session = await _auth.loginWithRefreshToken(token);
-      await _store.saveSession(session);
+      await _store.saveSession(session, kind: 'consumer');
+      _kind = 'consumer';
+      if (!mounted) return;
+      setState(() {
+        _session = session;
+        _busy = '';
+      });
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = '';
+        _error = _describe(error);
+      });
+    }
+  }
+
+  /// 本人注册的开放平台 OAuth 应用：填 client_id / client_secret / redirect_uri，
+  /// 打开官方授权页，粘贴回跳链接里的授权码换会话。
+  Future<void> _oauthSetup() async {
+    final AliyunOAuthApp? saved = await _store.loadOAuthApp();
+    final TextEditingController idCtrl =
+        TextEditingController(text: saved?.clientId ?? '');
+    final TextEditingController secretCtrl =
+        TextEditingController(text: saved?.clientSecret ?? '');
+    final TextEditingController redirectCtrl =
+        TextEditingController(text: saved?.redirectUri ?? '');
+    final TextEditingController codeCtrl = TextEditingController();
+    if (!mounted) return;
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: Text(_s.id('pan.oauthSetup')),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(_s.id('pan.oauthHint'), style: Theme.of(ctx).textTheme.bodySmall),
+              const SizedBox(height: 12),
+              TextField(
+                controller: idCtrl,
+                decoration: InputDecoration(
+                  labelText: _s.id('pan.oauthClientId'),
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: secretCtrl,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: _s.id('pan.oauthClientSecret'),
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: redirectCtrl,
+                decoration: InputDecoration(
+                  labelText: _s.id('pan.oauthRedirect'),
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: codeCtrl,
+                minLines: 2,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  labelText: _s.id('pan.oauthCode'),
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: <Widget>[
+                  TextButton.icon(
+                    onPressed: () {
+                      final AliyunOAuthApp app = AliyunOAuthApp(
+                        clientId: idCtrl.text.trim(),
+                        clientSecret: secretCtrl.text.trim(),
+                        redirectUri: redirectCtrl.text.trim(),
+                      );
+                      if (!app.isComplete) return;
+                      Clipboard.setData(ClipboardData(text: app.authorizeUrl()));
+                      ScaffoldMessenger.of(ctx).showSnackBar(
+                        SnackBar(content: Text(_s.id('pan.oauthCopied'))),
+                      );
+                    },
+                    icon: const Icon(Icons.link_rounded, size: 18),
+                    label: Text(_s.id('pan.oauthCopyUrl')),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(_s.id('common.back')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(_s.id('pan.oauthExchange')),
+          ),
+        ],
+      ),
+    );
+    final AliyunOAuthApp app = AliyunOAuthApp(
+      clientId: idCtrl.text.trim(),
+      clientSecret: secretCtrl.text.trim(),
+      redirectUri: redirectCtrl.text.trim(),
+    );
+    final String raw = codeCtrl.text.trim();
+    idCtrl.dispose();
+    secretCtrl.dispose();
+    redirectCtrl.dispose();
+    codeCtrl.dispose();
+    if (confirmed != true || !app.isComplete) return;
+    final String? code = AliyunOAuthApp.codeOf(raw);
+    if (code == null) {
+      if (!mounted) return;
+      setState(() => _error = _s.id('pan.oauthNoCode'));
+      return;
+    }
+    setState(() {
+      _busy = 'oauth';
+      _error = '';
+    });
+    try {
+      final AliyunSession session =
+          await _oauth.exchangeCode(app: app, code: code);
+      if (!session.hasRefreshToken) {
+        setState(() {
+          _busy = '';
+          _error = _s.id('pan.oauthNoRefresh');
+        });
+        return;
+      }
+      await _store.saveOAuthApp(app);
+      await _store.saveSession(session, kind: 'oauth');
+      _kind = 'oauth';
       if (!mounted) return;
       setState(() {
         _session = session;
@@ -149,6 +322,7 @@ class _AliyunViewState extends State<AliyunView> {
 
   Future<void> _logout() async {
     await _store.clear();
+    _kind = 'consumer';
     if (!mounted) return;
     setState(() {
       _session = null;
@@ -184,11 +358,18 @@ class _AliyunViewState extends State<AliyunView> {
         });
         return;
       }
-      final AliyunSession usable = await _auth.ensureFresh(session);
-      if (usable != session) await _store.saveSession(usable);
+      final AliyunSession usable = await _fresh(session);
+      if (usable != session) await _store.saveSession(usable, kind: _kind);
       final AliyunShareInfo info = await _pan.shareByAnonymous(shareId);
-      final List<AliyunShareFile> files =
-          await _pan.listShareWithSession(session: usable, shareId: shareId);
+      // 两条链路分别对应两套服务端接口，不能混用：
+      //   consumer → api.alipan.com/adrive/v2/*（refresh_token 会话）
+      //   oauth    → openapi.alipan.com/adrive/v1.0/openFile/*（本人注册应用）
+      final List<AliyunShareFile> files = _kind == 'oauth'
+          ? await _pan.listShareOpen(session: usable, shareId: shareId)
+          : await _pan.listShareWithSession(
+              session: usable,
+              shareId: shareId,
+            );
       if (!mounted) return;
       setState(() {
         _session = usable;
@@ -215,21 +396,39 @@ class _AliyunViewState extends State<AliyunView> {
       _error = '';
     });
     try {
-      final AliyunSession usable = await _auth.ensureFresh(session);
+      final AliyunSession usable = await _fresh(session);
       if (usable != session) {
         // 刷新可能轮换了 refresh_token：整键原子替换，写失败要立刻暴露。
-        await _store.saveSession(usable);
+        await _store.saveSession(usable, kind: _kind);
       }
-      final AliyunCopyResult copied = await _pan.copyShareFile(
-        session: usable,
-        shareId: _shareId,
-        fileId: file.fileId,
-      );
-      final AliyunDownloadTarget target = await _pan.downloadUrlOfOwnFile(
-        session: usable,
-        driveId: copied.driveId,
-        fileId: copied.fileId,
-      );
+      // 分享内直链接口已下线（410），所以两条链路都走「先转存本人网盘」。
+      final AliyunCopyResult copied;
+      final AliyunDownloadTarget target;
+      if (_kind == 'oauth') {
+        final String driveId = await _pan.defaultDriveIdOpen(session: usable);
+        copied = await _pan.copyShareOpen(
+          session: usable,
+          shareId: _shareId,
+          fileId: file.fileId,
+          toDriveId: driveId,
+        );
+        target = await _pan.downloadUrlOpen(
+          session: usable,
+          driveId: copied.driveId,
+          fileId: copied.fileId,
+        );
+      } else {
+        copied = await _pan.copyShareFile(
+          session: usable,
+          shareId: _shareId,
+          fileId: file.fileId,
+        );
+        target = await _pan.downloadUrlOfOwnFile(
+          session: usable,
+          driveId: copied.driveId,
+          fileId: copied.fileId,
+        );
+      }
       if (!mounted) return;
       setState(() {
         _session = usable;
@@ -264,8 +463,13 @@ class _AliyunViewState extends State<AliyunView> {
           : '登录失败：${error.code}';
     }
     if (error is AliyunPanException) {
-      if (error.needsLogin) return '会话已失效，请重新导入 refresh_token';
+      if (error.needsLogin) return '会话已失效，请重新授权';
       return '接口返回 ${error.code}';
+    }
+    if (error is AliyunOAuthException) {
+      return error.needsReauthorize
+          ? '授权码或应用凭据已失效，请重新授权'
+          : 'OAuth 失败：${error.code}';
     }
     if (error is SecureStoreException) {
       return '系统安全存储写入失败，令牌未保存，请重试';
@@ -320,6 +524,11 @@ class _AliyunViewState extends State<AliyunView> {
                   TextButton(
                     onPressed: _busy.isEmpty ? _import : null,
                     child: Text(_s.id('pan.yunToken')),
+                  ),
+                  // 本人注册的开放平台应用：官方授权页 + 授权码换会话。
+                  TextButton(
+                    onPressed: _busy.isEmpty ? _oauthSetup : null,
+                    child: Text(_s.id('pan.oauthSetup')),
                   ),
                 ],
               ),
