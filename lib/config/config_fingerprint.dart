@@ -149,6 +149,15 @@ void _feedShared(_Sha256Builder hash, TvBoxConfig config) {
       ..write(';');
   }
   hash.addField('parses', parses.toString());
+  // 顶级 headers / doh / rules / ads 会改变请求头、DNS 解析与嗅探行为，
+  // 属于「影响运行」的共用段，必须进指纹，否则改了它们旧结果仍然被判有效。
+  hash.addField(
+    'headers',
+    config.headers == null ? '' : canonicalJson(config.headers),
+  );
+  hash.addField('doh', (List<String>.of(config.doh)..sort()).join('\u0001'));
+  hash.addField('rules', (List<String>.of(config.rules)..sort()).join('\u0001'));
+  hash.addField('ads', (List<String>.of(config.ads)..sort()).join('\u0001'));
 }
 
 /// 单个站点的规范化字节序列。

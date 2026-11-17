@@ -19,6 +19,10 @@ class TvBoxConfig {
     this.parses = const [],
     this.lives = const [],
     this.hosts = const [],
+    this.headers,
+    this.doh = const [],
+    this.rules = const [],
+    this.ads = const [],
   });
 
   /// 配置里自带的 jar / js 地址（CatVod 的 `spider` 字段），内核加载时要用。
@@ -31,6 +35,20 @@ class TvBoxConfig {
 
   /// 域名热替换表：老域名=新域名（CatVod 的 hosts 字段，源站换域时用）。
   final List<String> hosts;
+
+  /// 全局请求头（CatVod 的 `headers` 字段：`{"host": "...", "header": {...}}`）。
+  ///
+  /// 顶级播放/请求会用它；原样保留，不在这一层做去重或改写。
+  final Map<String, dynamic>? headers;
+
+  /// 自定义 DoH 解析器（`doh` 字段，数组，含 http/https 地址或已知 provider 名）。
+  final List<String> doh;
+
+  /// 嗅探 / 点击 / 代理规则（`rules` 字段，数组，内核按字符串自己解释）。
+  final List<String> rules;
+
+  /// 广告过滤规则（`ads` 字段，数组）。
+  final List<String> ads;
 
   bool get isValid => sites.isNotEmpty;
 
@@ -52,6 +70,12 @@ class TvBoxConfig {
       parses: _listOf(json['parses'], TvBoxParse.fromJson),
       lives: _listOf(json['lives'], TvBoxLive.fromJson),
       hosts: [for (final h in (json['hosts'] is List ? json['hosts'] as List : const [])) h.toString()],
+      headers: json['headers'] is Map
+          ? (json['headers'] as Map).cast<String, dynamic>()
+          : null,
+      doh: _stringListOf(json['doh']),
+      rules: _stringListOf(json['rules']),
+      ads: _stringListOf(json['ads']),
     );
   }
 
@@ -66,6 +90,10 @@ class TvBoxConfig {
       parses: [...parses, ...other.parses],
       lives: [...lives, ...other.lives],
       hosts: [...hosts, ...other.hosts],
+      headers: headers ?? other.headers,
+      doh: _union(doh, other.doh),
+      rules: _union(rules, other.rules),
+      ads: _union(ads, other.ads),
     );
   }
 
@@ -78,6 +106,10 @@ class TvBoxConfig {
     parses: parses,
     lives: lives,
     hosts: hosts,
+    headers: headers,
+    doh: doh,
+    rules: rules,
+    ads: ads,
   );
 
   /// 只替换 spider（订阅里的相对路径要在拿到配置地址后才能解析成绝对地址）。
@@ -89,6 +121,10 @@ class TvBoxConfig {
     parses: parses,
     lives: lives,
     hosts: hosts,
+    headers: headers,
+    doh: doh,
+    rules: rules,
+    ads: ads,
   );
 }
 
@@ -188,6 +224,32 @@ List<T> _listOf<T>(Object? value, T Function(Map<String, dynamic>) build) {
     for (final item in value)
       if (item is Map) build(item.cast<String, dynamic>()),
   ];
+}
+
+/// 字符串数组字段（`doh`/`rules`/`ads`）：非数组给空表，元素转字符串并丢掉空值。
+List<String> _stringListOf(Object? value) {
+  if (value is! List) {
+    return const [];
+  }
+  final out = <String>[];
+  for (final item in value) {
+    final text = item?.toString().trim() ?? '';
+    if (text.isNotEmpty && !out.contains(text)) {
+      out.add(text);
+    }
+  }
+  return out;
+}
+
+/// 多订阅合并时按「先到者优先、去重」拼数组。
+List<String> _union(List<String> a, List<String> b) {
+  final out = <String>[...a];
+  for (final item in b) {
+    if (!out.contains(item)) {
+      out.add(item);
+    }
+  }
+  return out;
 }
 
 int _asInt(Object? value) {

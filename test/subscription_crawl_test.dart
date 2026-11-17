@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:m3_catvod/config/subscription_crawl.dart';
@@ -212,6 +212,53 @@ void main() {
       'http://a.test/drpy3.min.js',
       'http://a.test/parse',
     ]);
+  });
+
+  test('sites[].ext 里的 http(s) 地址也进依赖表（列表/附加 js）', () async {
+    final result = await crawlerOf({
+      'http://a.test/tv.json': jsonEncode({
+        'sites': [
+          <String, Object?>{
+            'key': 'douban',
+            'name': '豆瓣',
+            'type': 3,
+            'api': 'csp_Douban',
+            'searchable': 1,
+            'ext': 'https://a.test/douban.txt',
+          },
+          <String, Object?>{
+            'key': 'mixed',
+            'name': '混合',
+            'type': 3,
+            'api': 'csp_Mixed',
+            'searchable': 1,
+            'ext': '{"json":"https://a.test/list.json","js":"https://a.test/extra.js"}',
+          },
+          <String, Object?>{
+            'key': 'plain',
+            'name': '纯文本 ext',
+            'type': 3,
+            'api': 'csp_Plain',
+            'searchable': 1,
+            'ext': 'cookie=abcd;token=efgh',
+          },
+        ],
+      }),
+    }).crawl('http://a.test/tv.json');
+
+    expect(result.dependencies, contains('https://a.test/douban.txt'));
+    expect(result.dependencies, contains('https://a.test/list.json'));
+    expect(result.dependencies, contains('https://a.test/extra.js'));
+    expect(
+      result.dependencies.any((d) => d.contains('cookie=')),
+      isFalse,
+      reason: '非 http(s) 的 ext 内容不是依赖',
+    );
+    expect(
+      result.dependencies.toSet().length,
+      result.dependencies.length,
+      reason: '依赖表必须去重',
+    );
   });
 
   test('能解析 JSON 但没有 sites 也不带 urls 时给出明确错误', () async {

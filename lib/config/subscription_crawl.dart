@@ -1,4 +1,4 @@
-﻿/// 订阅源的「发现层」：把一份外部输入（地址 / 文本）先做格式识别，
+/// 订阅源的「发现层」：把一份外部输入（地址 / 文本）先做格式识别，
 /// 再递归发现它引用的其它配置，最后合并成一份统一站点表。
 ///
 /// 这一层只做三件事，不碰站源业务：
@@ -461,6 +461,17 @@ class SubscriptionCrawler {
     for (final parse in config.parses) {
       add(parse.url);
     }
+    // `sites[].ext` 里常放 douban/txt 列表或附加 js 地址，同样是运行期依赖。
+    // 只收 http(s) 形态（ext 也可能是纯 JSON 或 cookie，不当依赖）。
+    for (final site in config.sites) {
+      final ext = site.ext;
+      if (ext == null || ext.trim().isEmpty) {
+        continue;
+      }
+      for (final match in _extUrlPattern.allMatches(ext)) {
+        add(match.group(0)!.replaceAll(RegExp(r'[),;.\]]+$'), ''));
+      }
+    }
   }
 }
 
@@ -525,3 +536,11 @@ String _stripJsonComments(String raw) {
   }
   return buffer.toString();
 }
+
+/// `sites[].ext` 里可能出现的 http(s) 地址（douban/txt 列表、附加 js）。
+///
+/// 用白名单字符集而不是"排除引号"的写法：ext 是 JSON 文本时地址后面紧跟
+/// `"`，白名单天然在那里停下，不需要在 Dart 里拼接引号常量。
+final RegExp _extUrlPattern = RegExp(
+  r'https?://[A-Za-z0-9\-._~:/?#\[\]@!$&()*+,;=%]+',
+);

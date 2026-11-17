@@ -29,10 +29,10 @@ class AboutView extends StatelessWidget {
   final ScrollController? controller;
 
   static String _introOf(AppStrings strings) =>
-      "\${strings.id('about.intro1')}\n\n"
-      "\${strings.id('about.intro3')}\n\n"
-      "\${strings.id('about.intro2')}\n\n"
-      "\${strings.id('about.intro4')}";
+      "${strings.id('about.intro1')}\n\n"
+      "${strings.id('about.intro3')}\n\n"
+      "${strings.id('about.intro2')}\n\n"
+      "${strings.id('about.intro4')}";
 
   @override
   Widget build(BuildContext context) {
