@@ -83,9 +83,8 @@ class _AliyunViewState extends State<AliyunView> {
   }
 
   Future<void> _qrLogin() async {
-    final Object? result = await Navigator.of(context).push<Object?>(
-      MaterialPageRoute<Object?>(builder: (BuildContext _) => const AliyunQrLoginView()),
-    );
+    // 与夸克同一个抽屉容器：从当前页面弹出，不跳整页。
+    final Object? result = await showAliyunQrLoginDrawer(context);
     if (!mounted) return;
     if (result == 'authorized') {
       // 官方网页已登录，但官方不向第三方客户端交付 refresh_token。

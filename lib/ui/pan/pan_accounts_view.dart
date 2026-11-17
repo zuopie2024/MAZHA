@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/catvod/quark_tv_api.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
+import 'package:m3_catvod/ui/pan/aliyun_qr_login_view.dart';
 import 'package:m3_catvod/ui/pan/aliyun_view.dart';
 import 'package:m3_catvod/ui/pan/quark_drive_view.dart';
 import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
@@ -50,7 +51,7 @@ class PanAccountsView extends ConsumerWidget {
                   }
                   await ref.read(quarkTvStatusProvider.notifier).reload();
                 },
-                child: Text(quark.loggedIn ? s.id('pan.manage') : s.id('pan.signIn')),
+                child: Text(quark.loggedIn ? s.id('pan.manage') : s.id('pan.qrLogin')),
               ),
               if (quark.loggedIn) ...<Widget>[
                 const SizedBox(width: 8),
@@ -71,7 +72,14 @@ class PanAccountsView extends ConsumerWidget {
             statusOk: true,
             detail: s.id('pan.yunTokenHint'),
             actions: <Widget>[
-              FilledButton.tonal(
+              // 一级入口：直接弹出与夸克同一套扫码抽屉，不再先进二级页面。
+              FilledButton.icon(
+                onPressed: () => showAliyunQrLoginDrawer(context),
+                icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                label: Text(s.id('pan.qrLogin')),
+              ),
+              const SizedBox(width: 8),
+              TextButton(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => const AliyunView()),
                 ),

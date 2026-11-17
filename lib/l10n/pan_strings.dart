@@ -272,4 +272,13 @@ const Map<String, Map<String, String>> kPanStrings = <String, Map<String, String
     'ko': '이 빌드에는 Keystore가 없어 토큰은 난독화만 되어 저장됩니다',
     'ru': 'В этой сборке нет Keystore — токен только обфусцируется',
   },
+  'pan.qrManualHint': <String, String>{
+    'zh': '未能自动对准官方二维码，请按页面提示扫码；若显示不全可点刷新。',
+    'en': 'Could not auto-align the official QR code. Scan it as shown, or refresh if it is cut off.',
+    'es': 'No se pudo alinear el código QR oficial. Escanéalo tal como se muestra o actualiza si se corta.',
+    'fr': 'Impossible d’aligner automatiquement le QR officiel. Scannez-le tel quel ou actualisez s’il est coupé.',
+    'ja': '公式QRコードの位置を自動調整できませんでした。表示のままスキャンするか、欠ける場合は更新してください。',
+    'ko': '공식 QR 코드 위치를 자동 정렬하지 못했습니다. 표시된 대로 스캔하고, 잘리면 새로 고침하세요.',
+    'ru': 'Не удалось автоматически выровнять официальный QR-код. Сканируйте как есть или обновите, если он обрезан.',
+  },
 };

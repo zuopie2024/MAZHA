@@ -90,9 +90,56 @@ void main() {
         .readAsStringSync();
     expect(src.contains('AliyunWebLoginProbe.loginUrl'), isTrue);
     expect(src.contains('looksAuthorized'), isTrue);
-    expect(src.contains('PanQrLoginShell'), isTrue);
+    // 抽屉内容用统一的 QR 内容区，不再是整页外壳。
+    expect(src.contains('PanQrLoginBody'), isTrue);
+    expect(src.contains('PanQrLoginShell'), isFalse);
     // 不允许出现自绘二维码/伪造成功
     expect(src.contains('QrPainter'), isFalse);
     expect(src.contains('authorized = true'), isFalse);
+  });
+
+
+  test('夸克与阿里云盘共用同一个抽屉容器', () async {
+    final String quark =
+        await File('lib/ui/pan/quark_tv_login_view.dart').readAsString();
+    final String aliyun =
+        await File('lib/ui/pan/aliyun_qr_login_view.dart').readAsString();
+    final String drawer =
+        await File('lib/ui/pan/pan_qr_login_drawer.dart').readAsString();
+
+    // 抽屉只有一份实现，且两种网盘都调用它。
+    expect(drawer.contains('showPanQrLoginDrawer'), isTrue);
+    expect(drawer.contains('PanQrDrawerSheet'), isTrue);
+    expect(quark.contains('PanQrDrawerSheet'), isTrue);
+    expect(quark.contains('PanQrDrawerCard'), isTrue);
+    expect(aliyun.contains('showPanQrLoginDrawer'), isTrue);
+
+    // 阿里云盘不得再自己开整页：没有 Navigator.push、没有 PanQrLoginShell。
+    expect(aliyun.contains('MaterialPageRoute'), isFalse);
+    expect(aliyun.contains('PanQrLoginShell'), isFalse);
+    expect(aliyun.contains('AliyunQrLoginView'), isFalse);
+  });
+
+  test('阿里云盘抽屉用运行时测量定位二维码，且只读几何', () async {
+    final String aliyun =
+        await File('lib/ui/pan/aliyun_qr_login_view.dart').readAsString();
+    final String drawer =
+        await File('lib/ui/pan/pan_qr_login_drawer.dart').readAsString();
+
+    expect(aliyun.contains('getBoundingClientRect'), isTrue);
+    expect(aliyun.contains('runJavaScriptReturningResult'), isTrue);
+    // 只读：不得出现改 DOM / 改样式 / 改授权结果的脚本。
+    for (final String banned in <String>[
+      '.style',
+      'innerHTML',
+      'document.cookie =',
+      'localStorage.setItem',
+    ]) {
+      expect(aliyun.contains(banned), isFalse, reason: 'JS 不得写入: $banned');
+    }
+    // 抽屉尺寸规则与夸克一致（520 / 0.92 / 28）。
+    expect(drawer.contains('520'), isTrue);
+    expect(drawer.contains('0.92'), isTrue);
+    expect(drawer.contains('circular(28)'), isTrue);
   });
 }
