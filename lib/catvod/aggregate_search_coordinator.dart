@@ -449,6 +449,9 @@ class AggregateSearchCoordinator {
         ),
     };
     final hits = <AggregateHit>[];
+    // 失败归因的**全量**计数：class-missing 之外还有 runtime/unknown，
+    // 只看单行日志会把「没有类名可抠」的失败漏掉。
+    final Map<String, int> failureKinds = <String, int>{};
 
     SearchSession snapshot({required bool done}) => SearchSession(
       sessionId: sessionId,
@@ -617,6 +620,14 @@ class AggregateSearchCoordinator {
                 : spiderFailure.kind.code,
             durationMs: watch.elapsedMilliseconds - t0,
           );
+          final String effectiveKind = busy
+              ? 'busy'
+              : network
+              ? 'network'
+              : siteTimeout
+              ? 'timeout'
+              : spiderFailure.kind.code;
+          failureKinds[effectiveKind] = (failureKinds[effectiveKind] ?? 0) + 1;
           if (spiderFailure.kind != SpiderFailureKind.unknown &&
               spiderFailure.kind != SpiderFailureKind.runtimeFailed) {
             _log(
@@ -689,6 +700,7 @@ class AggregateSearchCoordinator {
       'unhealthy=${s.where((x) => x.status == SourceSearchStatus.unhealthy).length} '
       'notpart=${s.where((x) => x.status == SourceSearchStatus.notParticipating).length} '
       'budget=${budgetExpired ? 'expired' : 'ok'} max_dur=${maxDur}ms '
+      'kinds=${_kindSummary(failureKinds)} '
       'n=${hits.length} ms=${watch.elapsedMilliseconds}',
     );
 
@@ -852,4 +864,13 @@ class AggregateSearchCoordinator {
     }
     return false;
   }
+}
+
+/// `kind=a:162,b:3` 形式的一行归因，按键名排序，空表给 `none`。
+String _kindSummary(Map<String, int> kinds) {
+  if (kinds.isEmpty) {
+    return 'none';
+  }
+  final List<String> keys = kinds.keys.toList()..sort();
+  return keys.map((k) => '$k:${kinds[k]}').join(',');
 }

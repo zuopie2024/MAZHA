@@ -159,14 +159,22 @@ class CatVodRepository {
       maxNodes: 8,
       log: (message) => sourceLog('SOURCE_03_C $message'),
     ).crawl(text);
+    // 汇总行**无条件**打：本轮抓了几个节点、几个索引、多少子仓库成功/失败/被截断，
+    // 是判断「多仓根节点没 sites」还是「真失败」的唯一依据，不能因为最终没合并出
+    // 站点就一条日志都不留。
+    if (crawl.nodes.isNotEmpty) {
+      sourceLog('SOURCE_03_C ${crawl.summaryLine}');
+      for (final node in crawl.indexNodes) {
+        sourceLog(
+          'SOURCE_03_C index_node depth=${node.depth} child=${node.children.length} '
+          'url=${node.url.split('?').first}',
+        );
+      }
+    }
     if (crawl.isValid) {
       final first = crawl.nodes.firstWhere(
         (node) => node.ok && node.siteCount > 0,
         orElse: () => crawl.nodes.first,
-      );
-      sourceLog(
-        'SOURCE_03_C crawl nodes=${crawl.nodes.length} fetched=${crawl.fetched} '
-        'sites=${crawl.config.sites.length} deps=${crawl.dependencies.length}',
       );
       return _finish(crawl.config, first.url, watch);
     }

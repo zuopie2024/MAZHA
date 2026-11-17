@@ -478,6 +478,37 @@ void main() {
       expect(summary.contains('notpart='), isTrue);
       expect(summary.contains('budget='), isTrue);
       expect(summary.contains('max_dur='), isTrue);
+      // 失败归因的全量计数：没有失败时也要有 `kinds=none` 这一格，
+      // 否则事后看日志无法区分「没跑」和「跑了但全成功」。
+      expect(summary.contains('kinds='), isTrue);
+    });
+
+    test('失败归因计数把 class-missing 之外的类型也算进去', () async {
+      final lines = <String>[];
+      final coordinator = AggregateSearchCoordinator(
+        search: (siteKey, keyword) async {
+          if (siteKey == 'A') {
+            throw Exception(
+              'IllegalStateException: 站点「A」的 spider 加载失败：'
+              "Didn't find class \"com.github.catvod.spider.csp_X\" on path: "
+              'DexPathList[[zip file "/data/user/0/com.m3catvod/files/catvod/x.jar"]]',
+            );
+          }
+          throw StateError('boom');
+        },
+        logger: lines.add,
+      );
+      await coordinator
+          .run(
+            keyword: 'kw',
+            configVersion: 'v',
+            sources: [desc('A'), desc('B')],
+          )
+          .lastWhere((s) => s.done);
+
+      final summary = lines.firstWhere((l) => l.contains('AGG summary'));
+      expect(summary.contains('spider-class-missing:1'), isTrue);
+      expect(summary.contains('spider-runtime-failed:1'), isTrue);
     });
 
     test('日志不含敏感信息：只打来源、关键词与计数', () async {
