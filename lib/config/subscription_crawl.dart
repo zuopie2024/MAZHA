@@ -1,4 +1,4 @@
-/// 订阅源的「发现层」：把一份外部输入（地址 / 文本）先做格式识别，
+﻿/// 订阅源的「发现层」：把一份外部输入（地址 / 文本）先做格式识别，
 /// 再递归发现它引用的其它配置，最后合并成一份统一站点表。
 ///
 /// 这一层只做三件事，不碰站源业务：
@@ -47,6 +47,7 @@ class SubscriptionNode {
     this.siteCount = 0,
     this.error,
     this.children = const <String>[],
+    this.index = false,
   });
 
   final String url;
@@ -56,11 +57,16 @@ class SubscriptionNode {
   final String? error;
   final List<String> children;
 
+  /// 多仓索引节点（`storeHouse` / `urls` / 导航页）：本身没有 sites 是**正常**的，
+  /// 它的价值在于 children。不能因为「没有 sites」就判成解析失败。
+  final bool index;
+
   bool get ok => error == null;
 
   @override
   String toString() =>
       'SubscriptionNode($url depth=$depth format=${format.name} sites=$siteCount'
+      '${index ? ' index=${children.length}' : ''}'
       '${error == null ? '' : ' error=$error'})';
 }
 
@@ -71,6 +77,8 @@ class SubscriptionCrawlResult {
     required this.nodes,
     required this.siteSources,
     required this.dependencies,
+    this.discoveredChildren = 0,
+    this.skippedChildren = 0,
   });
 
   final TvBoxConfig config;
@@ -82,12 +90,34 @@ class SubscriptionCrawlResult {
   /// spider jar / js 库 / 解析器地址，去重后按发现顺序排列。
   final List<String> dependencies;
 
+  /// 发现到的子仓库地址总数（去重后）。
+  final int discoveredChildren;
+
+  /// 因预算/节点上限还没抓就被截断的子仓库数量。
+  final int skippedChildren;
+
   bool get isValid => config.isValid;
 
   int get fetched => nodes.where((node) => node.error == null).length;
 
   List<SubscriptionNode> get failures =>
       nodes.where((node) => !node.ok).toList(growable: false);
+
+  /// 多仓索引节点（没有 sites 但有子仓库）。
+  List<SubscriptionNode> get indexNodes =>
+      nodes.where((node) => node.index).toList(growable: false);
+
+  int get childFailed =>
+      nodes.where((node) => node.depth > 0 && !node.ok).length;
+
+  int get childOk => nodes.where((node) => node.depth > 0 && node.ok).length;
+
+  /// 一行汇总，用于 `SOURCE_03_C crawl …` 日志。
+  String get summaryLine =>
+      'nodes=${nodes.length} fetched=$fetched sites=${config.sites.length} '
+      'deps=${dependencies.length} index=${indexNodes.length} '
+      'child=$discoveredChildren child_ok=$childOk child_fail=$childFailed '
+      'skipped=$skippedChildren';
 }
 
 /// 把配置文本解析成 `TvBoxConfig`（仓库那一层的 `_parseConfigText`）。
@@ -170,6 +200,7 @@ class SubscriptionCrawler {
   Future<SubscriptionCrawlResult> crawl(String startUrl) async {
     final queue = <_Pending>[_Pending(startUrl.trim(), 0)];
     final visited = <String>{};
+    final discovered = <String>{};
     final nodes = <SubscriptionNode>[];
     final siteSources = <String, String>{};
     final dependencies = <String>[];
@@ -207,15 +238,20 @@ class SubscriptionCrawler {
 
       final detected = detect(body);
       if (detected.configText == null) {
+        // 有子地址 → 这是多仓索引/导航页，没有 sites 属于正常形态。
+        final bool isIndex = detected.children.isNotEmpty;
         nodes.add(
           SubscriptionNode(
             url: url,
             depth: item.depth,
             format: detected.format,
-            error: detected.format == SubscriptionFormat.unknown
-                ? '内容既不是 TVBox 配置，也没有可用的配置链接'
-                : '配置里没有 sites（不是 TVBox 订阅）',
+            index: isIndex,
             children: detected.children,
+            error: isIndex
+                ? null
+                : detected.format == SubscriptionFormat.unknown
+                ? '内容既不是 TVBox 配置，也没有可用的配置链接'
+                : '配置既没有 sites，也没有可递归的子地址',
           ),
         );
       } else {
@@ -253,7 +289,11 @@ class SubscriptionCrawler {
       }
       for (final child in detected.children) {
         final normalized = normalizeUrl(child, base: url);
-        if (normalized.isEmpty || visited.contains(normalized)) {
+        if (normalized.isEmpty) {
+          continue;
+        }
+        discovered.add(normalized);
+        if (visited.contains(normalized)) {
           continue;
         }
         queue.add(_Pending(normalized, item.depth + 1));
@@ -264,11 +304,18 @@ class SubscriptionCrawler {
       _logNode(node);
     }
 
+    // 被发现但因预算/节点上限没抓到的子仓库：如实计数，不当作失败。
+    final int skipped = discovered
+        .where((url) => !visited.contains(url))
+        .length;
+
     return SubscriptionCrawlResult(
       config: merged ?? const TvBoxConfig(),
       nodes: nodes,
       siteSources: siteSources,
       dependencies: dependencies,
+      discoveredChildren: discovered.length,
+      skippedChildren: skipped,
     );
   }
 
