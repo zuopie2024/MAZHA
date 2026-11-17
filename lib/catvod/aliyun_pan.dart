@@ -21,12 +21,14 @@ class AliyunPanException implements Exception {
   final String code;
   final String message;
 
-  /// 需要 access_token 才能继续的情况。
+  /// 需要重新授权才能继续的情况。
+  ///
+  /// 限流（429）**不在这里**：它不是凭据问题，重试即可，
+  /// 归到 `aliyun_errors.dart` 的 busy 分类，否则会误导用户去重新登录。
   bool get needsLogin =>
       code == 'AccessTokenInvalid' ||
       code == 'AccessTokenExpired' ||
-      code == 'UserDeviceOffline' ||
-      code == 'TooManyRequests';
+      code == 'UserDeviceOffline';
 
   @override
   String toString() => 'AliyunPanException($code: $message)';

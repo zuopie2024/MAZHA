@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/catvod/aliyun_auth.dart';
+import 'package:m3_catvod/catvod/aliyun_errors.dart';
 import 'package:m3_catvod/catvod/aliyun_oauth.dart';
 import 'package:m3_catvod/catvod/aliyun_pan.dart';
 import 'package:m3_catvod/catvod/aliyun_token_store.dart';
@@ -463,7 +464,11 @@ class _AliyunViewState extends State<AliyunView> {
           : '登录失败：${error.code}';
     }
     if (error is AliyunPanException) {
-      if (error.needsLogin) return '会话已失效，请重新授权';
+      // 先按服务端 code 归类（过期/无权限/不存在/空间不足/限流），
+      // 归不上再退回「会话失效」与「接口返回 code」。
+      final ({String? key, String code})? mapped = aliyunPanErrorOf(error);
+      final String? key = mapped?.key;
+      if (key != null) return _s.id(key);
       return '接口返回 ${error.code}';
     }
     if (error is AliyunOAuthException) {
