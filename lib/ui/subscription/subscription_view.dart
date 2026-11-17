@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+﻿import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
@@ -58,6 +58,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
       // 先落盘再让 provider 解析：解析逻辑只有一份，避免两套代码走岔。
       await ref.read(subscriptionListProvider.notifier).add(input);
       ref.invalidate(parsedConfigProvider);
+      ref.invalidate(activeSubscriptionConfigProvider);
       final parsed = await ref.read(parsedConfigProvider.future);
       if (!mounted) {
         return;
@@ -94,6 +95,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
     Haptics.select();
     await ref.read(subscriptionListProvider.notifier).setActive(url);
     ref.invalidate(parsedConfigProvider);
+    ref.invalidate(activeSubscriptionConfigProvider);
     if (mounted) {
       setState(() => _message = '已切换到 $url');
     }
@@ -103,6 +105,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
     Haptics.tap();
     await ref.read(subscriptionListProvider.notifier).remove(url);
     ref.invalidate(parsedConfigProvider);
+    ref.invalidate(activeSubscriptionConfigProvider);
     if (mounted) {
       setState(() => _message = '已删除 $url');
     }
@@ -228,6 +231,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
                 TextButton.icon(
                   onPressed: () {
                     ref.invalidate(parsedConfigProvider);
+                    ref.invalidate(activeSubscriptionConfigProvider);
                   },
                   icon: const GlyphIcon(AppGlyphs.refresh, size: 16),
                   label: const Text('重新解析'),

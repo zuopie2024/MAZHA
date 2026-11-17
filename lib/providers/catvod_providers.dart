@@ -135,6 +135,28 @@ final parsedConfigProvider = FutureProvider<ParsedConfig?>((ref) async {
   }
 });
 
+/// 当前选中订阅源**自己**的解析结果（不合并其它订阅源）。
+///
+/// 站点列表、换源面板按它取数：选中谁就只显示谁的站点。它和
+/// [parsedConfigProvider]（全体合并，供首页/搜索）并存——合并结果照旧
+/// 保留在后台，这里只决定「展示范围」。
+///
+/// 解析失败/未完成时由调用方按 AsyncValue 的 loading/error 呈现，
+/// **不允许回退到其它订阅源的站点**。
+final activeSubscriptionConfigProvider = FutureProvider<ParsedConfig?>((
+  ref,
+) async {
+  final active = ref.watch(
+    subscriptionListProvider.select((state) => state.activeUrl),
+  );
+  final url = active?.trim() ?? '';
+  if (url.isEmpty) {
+    return null;
+  }
+  final repository = ref.watch(catVodRepositoryProvider);
+  return repository.parse(url).timeout(const Duration(seconds: 45));
+});
+
 /// 兼容旧调用点：只取配置本身。停用的站点在这里被摘掉——列表、搜索、首页
 /// 都从这份配置派生，所以只过滤一次就够，不用每个调用点各判一遍。
 final subscriptionProvider = FutureProvider<TvBoxConfig?>((ref) async {

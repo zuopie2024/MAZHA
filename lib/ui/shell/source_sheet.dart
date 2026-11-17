@@ -7,6 +7,7 @@ import 'package:m3_catvod/providers/subscription_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/home/home_view.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
+import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
@@ -31,17 +32,52 @@ class _SourceSheet extends ConsumerStatefulWidget {
   ConsumerState<_SourceSheet> createState() => _SourceSheetState();
 }
 
+/// 换源面板的四种展示态。独立成纯函数，测试可以直接锁死
+/// 「未选中 / 加载中 / 失败 / 就绪」之间**不允许回退到别的订阅源**。
+enum SourceSheetPhase { noSelection, loading, failed, empty, ready }
+
+SourceSheetPhase sourceSheetPhaseOf({
+  required String activeUrl,
+  required bool loading,
+  required bool hasError,
+  required int siteCount,
+}) {
+  if (activeUrl.trim().isEmpty) {
+    return SourceSheetPhase.noSelection;
+  }
+  // 加载优先于 error/value：切换订阅源时 AsyncValue 会短暂保留上一份
+  // value，这一帧必须是加载态，否则列表会闪出旧订阅源的站点。
+  if (loading) {
+    return SourceSheetPhase.loading;
+  }
+  if (hasError) {
+    return SourceSheetPhase.failed;
+  }
+  if (siteCount == 0) {
+    return SourceSheetPhase.empty;
+  }
+  return SourceSheetPhase.ready;
+}
+
 class _SourceSheetState extends ConsumerState<_SourceSheet> {
   String _filter = '';
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    // 这里要读「未过滤」的配置：停用的站点也得列出来，否则没法再启用。
-    final config = ref.watch(parsedConfigProvider).value?.config;
+    // 只读「当前选中订阅源」自己的配置：换源面板是订阅源的筛选入口，
+    // 不把多个订阅源合并后的站点堆在同一个列表里。
+    final activeUrl =
+        ref.watch(subscriptionListProvider.select((s) => s.activeUrl))?.trim() ??
+        '';
+    final activeConfig = ref.watch(activeSubscriptionConfigProvider);
     final current = ref.watch(selectedSiteProvider);
     final disabled = ref.watch(subscriptionListProvider).disabledSites;
-    final all = config?.sites ?? const [];
+    // 切换订阅源时 AsyncValue 可能带着上一份 value 处于 loading：
+    // 这一帧宁可显示加载态，也不能把旧订阅源的站点留在列表里。
+    final bool loading = activeUrl.isNotEmpty && activeConfig.isLoading;
+    final config = loading ? null : activeConfig.value?.config;
+    final all = config?.sites ?? const <TvBoxSite>[];
     final sites = all
         .where(
           (site) =>
@@ -50,6 +86,22 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
               site.key.toLowerCase().contains(_filter.toLowerCase()),
         )
         .toList(growable: false);
+    final phase = sourceSheetPhaseOf(
+      activeUrl: activeUrl,
+      loading: loading,
+      hasError: activeConfig.hasError,
+      siteCount: all.length,
+    );
+    final String subtitle;
+    if (activeUrl.isEmpty) {
+      subtitle = '未选择订阅源';
+    } else if (loading) {
+      subtitle = '正在解析当前订阅源…';
+    } else if (activeConfig.hasError) {
+      subtitle = '当前订阅源解析失败';
+    } else {
+      subtitle = '共 ${all.length} 个站点 · 仅当前订阅源';
+    }
 
     final body = Column(
       children: [
@@ -66,7 +118,7 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
                       style: AppTextStyle.title2.of(context, emphasized: true),
                     ),
                     Text(
-                      '共 ${all.length} 个站点 · 点一行立即切换',
+                      subtitle,
                       style: AppTextStyle.caption1
                           .of(context)
                           .copyWith(color: colorScheme.onSurfaceVariant),
@@ -123,14 +175,35 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
           ),
         ),
         Expanded(
-          child: sites.isEmpty
-              ? Center(
-                  child: Text(
-                    '没有匹配的站点',
-                    style: AppTextStyle.subheadline
-                        .of(context)
-                        .copyWith(color: colorScheme.onSurfaceVariant),
-                  ),
+          child: activeUrl.isEmpty
+              ? _SourceSheetStatus(
+                  icon: AppGlyphs.link,
+                  title: '还没有选择订阅源',
+                  detail: '去「我的 → 订阅源」添加并选中一条，站点只显示选中订阅源自己的内容。',
+                )
+              : loading
+              ? const _SourceSheetStatus(
+                  title: '正在解析当前订阅源…',
+                  detail: '解析完成后这里只显示该订阅源的站点。',
+                  busy: true,
+                )
+              : activeConfig.hasError
+              ? _SourceSheetStatus(
+                  icon: AppGlyphs.warning,
+                  title: '当前订阅源解析失败',
+                  detail: '${activeConfig.error}',
+                  actionLabel: '重新解析',
+                  onAction: () {
+                    ref.invalidate(activeSubscriptionConfigProvider);
+                  },
+                )
+              : sites.isEmpty
+              ? _SourceSheetStatus(
+                  icon: AppGlyphs.search,
+                  title: _filter.isEmpty ? '当前订阅源没有站点' : '没有匹配的站点',
+                  detail: _filter.isEmpty
+                      ? '这条订阅源解析出的站点为空，换一条试试。'
+                      : '换个关键词，或清空筛选。',
                 )
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
@@ -361,6 +434,72 @@ class _TypeBadge extends StatelessWidget {
         style: AppTextStyle.caption2.of(context, emphasized: true).copyWith(
           color: high ? colorScheme.onSurfaceVariant : colorScheme.primary,
           fontSize: 10.5,
+        ),
+      ),
+    );
+  }
+}
+/// 换源面板的空/加载/错误态：三态共用一套排版，避免「没有站点」被当成
+/// 「解析成功但零结果」而误显示上一份订阅源的列表。
+class _SourceSheetStatus extends StatelessWidget {
+  const _SourceSheetStatus({
+    required this.title,
+    required this.detail,
+    this.icon,
+    this.busy = false,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String title;
+  final String detail;
+  final Glyph? icon;
+  final bool busy;
+  final String? actionLabel;
+  final void Function()? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(28, 12, 28, 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (busy)
+              SizedBox(
+                width: 26,
+                height: 26,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: colorScheme.primary,
+                ),
+              )
+            else if (icon != null)
+              GlyphIcon(icon!, size: 28, color: colorScheme.onSurfaceVariant),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: AppTextStyle.title3.of(context, emphasized: true),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              detail,
+              textAlign: TextAlign.center,
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(color: colorScheme.onSurfaceVariant),
+            ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 16),
+              FilledButton.tonal(
+                onPressed: onAction,
+                child: Text(actionLabel!),
+              ),
+            ],
+          ],
         ),
       ),
     );
