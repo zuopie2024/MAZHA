@@ -152,3 +152,39 @@ UI：`lib/ui/pan/aliyun_view.dart` 的 `_oauthSetup()` 对话框（`pan.oauth*` 
 | 扫码 Drawer / 原生二维码 / 隐藏 WebView | 未改动 | 上一批 `ef59f84` 已交付 |
 
 **没有**用模拟响应冒充任何一项真实调用：所有真实链路在拿到你本人应用凭据之前都停在 BLOCKED，并保留可复现的探针证据。
+
+---
+
+## 九、第二轮补充（2026-11-17 14:05）
+
+### 9.1 错误分类（P4 第 6 条）
+
+新增 `lib/catvod/aliyun_errors.dart`：把服务端 `code` 归到五类，UI 不再一律说「登录失败」或「接口返回 X」。
+
+| 分类 | 命中的 code | 文案 key |
+| --- | --- | --- |
+| 会话失效 | `AccessTokenInvalid` / `AccessTokenExpired` / `UserDeviceOffline` / `InvalidParameter.RefreshToken` / `invalid_grant` / `invalid_client` | `pan.errSession` |
+| 分享失效 | `ShareLinkExpired` / `ShareExpired` / `ShareLink.Cancelled` / `ShareLink.Forbidden` | `pan.errShareExpired` |
+| 无权限 | `ForbiddenFile` / `Forbidden` / `NoPermission` / `AccessDenied` | `pan.errNoPermission` |
+| 文件不存在 | `NotFound` / `FileNotFound` / `InvalidResource.FileId` / `ItemNotFound` | `pan.errFileMissing` |
+| 空间不足 | `SpaceExceeded` / `QuotaExhausted` / `SpaceNotEnough` / `InsufficientStorage` | `pan.errNoSpace` |
+| 限流 | `TooManyRequests` / `Throttling` / `RequestLimitExceeded` | `pan.errBusy` |
+
+同时修正一处语义错误：`AliyunPanException.needsLogin` 原来把 `TooManyRequests` 也算「需要重新授权」，会误导用户去重新登录；现改为只有三个 token 类 code 算会话问题，429 归 busy 重试。
+
+新增 `test/aliyun_errors_test.dart` **9 例**（分类命中、未知 code 不误判、空串、非阿里云异常、429 不再算 needsLogin）。
+
+### 9.2 Keystore 真机证据（P3 部分）
+
+- 真机页面显示 `refresh_token 已加密保存在系统安全存储（Keystore）中`，这行只在 `KeystoreSecureStore.isHardwareBacked == true` 时出现，说明插件在本机可用、读写通道建立（`docs/evidence/source_p7_aliyun_oauth/p7_oauth_view_2022.png`）。
+- `logcat` 过滤 `secure_storage` / `MissingPluginException` / `FlutterSecureStorage` → **无输出**。
+- 写入 / 轮换 / 重启读回 / 退出清除的**真机**证据仍要等真实会话：没有会话时 `_import()` 不会落盘（换令牌失败即返回），`退出登录` 按钮也不出现。这四项当前状态 = **NOT_TESTED（需真实凭据）**，不是 PASS。
+
+### 9.3 本轮增量数据
+
+| 项 | 结果 |
+| --- | --- |
+| `test/aliyun_errors_test.dart` | **9 passed** |
+| 八个相关套件合计 | **84 passed** |
+| `flutter analyze lib --no-pub` | **238 issues / 0 error** |
+| APK（arm64 release） | `18,433,464 B`，SHA256 `159401E981F7CB8090BE0A8AF2E8B6102A0D3123693763D56FFF8FB9F815A1DA`，`versionCode=2022`，装机 `2026-11-17 14:05:47` |
