@@ -6,15 +6,14 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import 'package:m3_catvod/catvod/aliyun_web_login.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
+import 'package:m3_catvod/ui/pan/pan_qr_login_shell.dart';
 
-/// 阿里云盘「扫码登录」：装的是**官方登录页**，二维码由官方页面自己生成与轮询。
+/// 阿里云盘「扫码登录」：统一扫码外壳 + 官方登录页作为码区内容。
 ///
-/// 边界（必须如实）：
-///   · 不自绘二维码、不伪造状态——页面显示什么就是什么；
-///   · 只从 Cookie **名字**判断网页是否已登录，不读值、不注入脚本改结果；
-///   · 网页登录成功 ≠ 拿到 refresh_token。官方网页只下发 Cookie 会话，
-///     换 refresh_token 需要已注册的 OAuth 应用；本页在检测到网页已登录后
-///     给出明确阻断说明，并保留下方"高级"入口由用户自行导入令牌。
+/// 二维码由官方页面自己生成与轮询，我们只做三件事：
+///   · 把官方页裁到外壳的码区里（不缩放失真、不注入脚本）；
+///   · 从 Cookie **名字**判断网页是否已登录（不读值、不改结果）；
+///   · 登录后如实说明官方网页不下发 refresh_token，保留下方「高级」导入。
 class AliyunQrLoginView extends StatefulWidget {
   const AliyunQrLoginView({super.key});
 
@@ -25,10 +24,12 @@ class AliyunQrLoginView extends StatefulWidget {
 class _AliyunQrLoginViewState extends State<AliyunQrLoginView> {
   static const MethodChannel _cookies = MethodChannel('m3catvod/cookies');
 
+  /// 官方页在这个逻辑画布里排版，外壳只露出二维码所在的那一块。
+  static const double _canvas = 560;
+
   late final WebViewController _web;
   int _progress = 0;
   AliyunWebLoginPhase _phase = AliyunWebLoginPhase.loading;
-  Set<String> _cookieNames = <String>{};
   bool _authorized = false;
 
   @override
@@ -73,11 +74,9 @@ class _AliyunQrLoginViewState extends State<AliyunQrLoginView> {
     } on Object {
       raw = '';
     }
-    final Set<String> names = AliyunWebLoginProbe.cookieNames(raw);
     final bool authorized = AliyunWebLoginProbe.looksAuthorized(raw);
     if (!mounted) return;
     setState(() {
-      _cookieNames = names;
       _authorized = authorized;
       _phase = authorized
           ? AliyunWebLoginPhase.authorized
@@ -90,81 +89,50 @@ class _AliyunQrLoginViewState extends State<AliyunQrLoginView> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme cs = theme.colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_s.id('pan.qrLogin')),
-        actions: <Widget>[
-          IconButton(
-            tooltip: _s.id('pan.qrReload'),
-            onPressed: () => unawaited(_reload()),
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
-      ),
-      body: Column(
+    final AppStrings s = _s;
+    return PanQrLoginShell(
+      title: s.id('pan.qrLogin'),
+      status: _statusText(),
+      error: _authorized ? s.id('pan.qrNoCredential') : '',
+      finished: _authorized,
+      refreshLabel: s.id('pan.qrReload'),
+      onRefresh: () => unawaited(_reload()),
+      onClose: () =>
+          Navigator.of(context).maybePop(_authorized ? 'authorized' : null),
+      qrChild: _viewport(s),
+    );
+  }
+
+  /// 官方页只露出二维码那一块：固定逻辑画布 + 裁切窗口，
+  /// 缩放为 1:1（不拉伸），标题栏与「短信/账号登录」标签在窗口外。
+  Widget _viewport(AppStrings s) {
+    return ClipRect(
+      child: Stack(
+        fit: StackFit.expand,
         children: <Widget>[
-          if (_progress < 100)
-            LinearProgressIndicator(
-              value: _progress <= 0 ? null : _progress / 100,
-              minHeight: 2,
-            ),
-          Expanded(child: WebViewWidget(controller: _web)),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-            color: cs.surfaceContainerHigh,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  _statusText(),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: _authorized ? cs.primary : cs.onSurfaceVariant,
-                  ),
-                ),
-                if (_authorized) ...<Widget>[
-                  const SizedBox(height: 6),
-                  Text(
-                    _s.id('pan.qrNoCredential'),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-                const SizedBox(height: 10),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: FilledButton.tonalIcon(
-                        onPressed: () => unawaited(_reload()),
-                        icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-                        label: Text(_s.id('pan.qrReload')),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextButton(
-                        onPressed: () => Navigator.of(context).maybePop(
-                          _authorized ? 'authorized' : null,
-                        ),
-                        child: Text(_s.id('pan.qrCancel')),
-                      ),
-                    ),
-                  ],
-                ),
-                if (_cookieNames.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      // 只展示名字数量，不展示值。
-                      'cookies: ${_cookieNames.length}',
-                      style: theme.textTheme.labelSmall,
-                    ),
-                  ),
-              ],
+          // 官方页按 560×560 排版；只平移窗口对准二维码（不缩放平台视图，
+          // 避免 AndroidView 缩放裁剪异常），标题栏与登录标签留在窗口外。
+          Transform.translate(
+            offset: const Offset(-143, -62),
+            child: OverflowBox(
+              alignment: Alignment.topLeft,
+              maxWidth: _canvas,
+              maxHeight: _canvas,
+              child: SizedBox(
+                width: _canvas,
+                height: _canvas,
+                child: WebViewWidget(controller: _web),
+              ),
             ),
           ),
+          if (_progress < 100)
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: LinearProgressIndicator(
+                value: _progress <= 0 ? null : _progress / 100,
+                minHeight: 2,
+              ),
+            ),
         ],
       ),
     );
