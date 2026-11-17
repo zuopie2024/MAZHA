@@ -19,6 +19,7 @@ import 'package:m3_catvod/catvod/aliyun_token_store.dart';
 import 'package:m3_catvod/catvod/secure_store.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/ui/player/player_view.dart';
+import 'package:m3_catvod/ui/pan/aliyun_qr_login_view.dart';
 
 class AliyunView extends StatefulWidget {
   const AliyunView({super.key});
@@ -79,6 +80,20 @@ class _AliyunViewState extends State<AliyunView> {
         _error = _describe(error);
       });
     }
+  }
+
+  Future<void> _qrLogin() async {
+    final Object? result = await Navigator.of(context).push<Object?>(
+      MaterialPageRoute<Object?>(builder: (BuildContext _) => const AliyunQrLoginView()),
+    );
+    if (!mounted) return;
+    if (result == 'authorized') {
+      // 官方网页已登录，但官方不向第三方客户端交付 refresh_token。
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_s.id('pan.qrNoCredential'))),
+      );
+    }
+    await _restore();
   }
 
   Future<void> _import() async {
@@ -295,13 +310,18 @@ class _AliyunViewState extends State<AliyunView> {
                 spacing: 8,
                 runSpacing: 8,
                 children: <Widget>[
-                  FilledButton.tonalIcon(
-                    onPressed: _busy.isEmpty ? _import : null,
-                    icon: const Icon(Icons.key_rounded, size: 18),
-                    label: Text(_s.id('pan.yunToken')),
+                  FilledButton.icon(
+                    onPressed: _busy.isEmpty ? _qrLogin : null,
+                    icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                    label: Text(_s.id('pan.qrLogin')),
                   ),
                   if (loggedIn)
                     TextButton(onPressed: _busy.isEmpty ? _logout : null, child: Text(_s.id('pan.logout'))),
+                  // 高级/调试入口：底层导入能力保留，但不再是主路径。
+                  TextButton(
+                    onPressed: _busy.isEmpty ? _import : null,
+                    child: Text(_s.id('pan.yunToken')),
+                  ),
                 ],
               ),
               if (_store.isHardwareBacked) ...<Widget>[
