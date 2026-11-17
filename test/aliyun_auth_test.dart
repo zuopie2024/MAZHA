@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:m3_catvod/catvod/aliyun_auth.dart';
 import 'package:m3_catvod/catvod/aliyun_pan.dart';
 import 'package:m3_catvod/catvod/aliyun_token_store.dart';
+import 'package:m3_catvod/catvod/secure_store.dart';
 
 /// 记录请求并返回预设 JSON，全程离线。
 class _Fake implements HttpClientAdapter {
@@ -133,51 +134,172 @@ void main() {
     });
   });
 
-  group('AliyunTokenStore', () {
-    setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+  group('AliyunTokenStore / 系统安全存储', () {
+    late _MemorySecureStore vault;
 
-    test('保存后不出现明文 refresh_token，且能读回', () async {
-      final AliyunTokenStore store = AliyunTokenStore();
+    setUp(() {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      vault = _MemorySecureStore();
+    });
+
+    test('首次写入即可读回，且不落 access_token', () async {
+      final AliyunTokenStore store = AliyunTokenStore(store: vault);
       await store.saveSession(
         AliyunSession(
-          accessToken: 'ignored',
+          accessToken: 'access-should-not-persist',
           refreshToken: 'refresh-secret-value',
           expiresAt: DateTime(2026, 11, 17, 20),
         ),
         nickName: 'tester',
       );
 
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      final String raw = prefs.getString('aliyun_refresh_token') ?? '';
+      final String raw = vault.data[AliyunTokenStore.kSessionKey] ?? '';
       expect(raw, isNotEmpty);
-      expect(raw.contains('refresh-secret-value'), isFalse);
+      expect(raw.contains('access-should-not-persist'), isFalse);
+      expect(store.isHardwareBacked, isTrue);
 
       final AliyunSession loaded = await store.loadSession();
       expect(loaded.refreshToken, 'refresh-secret-value');
-      expect(loaded.accessToken, isEmpty); // 不落盘 access_token
+      expect(loaded.accessToken, isEmpty);
+      expect(loaded.expiresAt, DateTime(2026, 11, 17, 20));
       expect(await store.loadNickName(), 'tester');
-      expect(store.isObfuscatedOnly, isTrue);
     });
 
-    test('退出登录清空全部字段', () async {
-      final AliyunTokenStore store = AliyunTokenStore();
+    test('重启后（新实例、同一存储）仍能读到会话', () async {
+      await AliyunTokenStore(store: vault).saveSession(
+        const AliyunSession(accessToken: 'a', refreshToken: 'r1', expiresAt: null),
+      );
+      final AliyunTokenStore reopened = AliyunTokenStore(store: vault);
+      expect((await reopened.loadSession()).refreshToken, 'r1');
+      expect(await reopened.hasSession(), isTrue);
+    });
+
+    test('令牌轮换后原子覆盖：只保留新 refresh_token', () async {
+      final AliyunTokenStore store = AliyunTokenStore(store: vault);
+      await store.saveSession(
+        const AliyunSession(accessToken: 'a1', refreshToken: 'old-refresh', expiresAt: null),
+      );
+      await store.saveSession(
+        const AliyunSession(accessToken: 'a2', refreshToken: 'new-refresh', expiresAt: null),
+      );
+
+      expect(vault.data.keys.where((String k) => k == AliyunTokenStore.kSessionKey).length, 1);
+      final String raw = vault.data[AliyunTokenStore.kSessionKey]!;
+      expect(raw.contains('new-refresh'), isTrue);
+      expect(raw.contains('old-refresh'), isFalse);
+      expect((await store.loadSession()).refreshToken, 'new-refresh');
+    });
+
+    test('退出登录删除会话与昵称键，并清掉旧版残留键', () async {
+      final AliyunTokenStore store = AliyunTokenStore(store: vault);
       await store.saveSession(
         const AliyunSession(accessToken: 'a', refreshToken: 'r', expiresAt: null),
         nickName: 'tester',
       );
-      expect(await store.hasSession(), isTrue);
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString('aliyun_refresh_token', 'legacy');
 
       await store.clear();
+      expect(vault.data.containsKey(AliyunTokenStore.kSessionKey), isFalse);
+      expect(vault.data.containsKey(AliyunTokenStore.kNickKey), isFalse);
       expect(await store.hasSession(), isFalse);
+      expect(prefs.getString('aliyun_refresh_token'), isNull);
+    });
+
+    test('空令牌不写入（避免把空串当会话）', () async {
+      final AliyunTokenStore store = AliyunTokenStore(store: vault);
+      await store.saveSession(const AliyunSession(accessToken: 'a', refreshToken: '   '));
+      expect(vault.data.containsKey(AliyunTokenStore.kSessionKey), isFalse);
+      expect(await store.hasSession(), isFalse);
+    });
+
+    test('存储内容损坏时按未登录处理，不抛异常', () async {
+      vault.data[AliyunTokenStore.kSessionKey] = 'not-json!!';
+      final AliyunSession session = await AliyunTokenStore(store: vault).loadSession();
+      expect(session.hasRefreshToken, isFalse);
+    });
+
+    test('Keystore 读失败时安全降级：不崩溃、标记失败、会话为空', () async {
+      final AliyunTokenStore store = AliyunTokenStore(store: _BrokenSecureStore());
+      final AliyunSession session = await store.loadSession();
+      expect(session.hasRefreshToken, isFalse);
+      expect(store.lastFailureWasSecureStore, isTrue);
       expect(await store.loadNickName(), isEmpty);
     });
 
-    test('落盘内容被破坏时按未登录处理，不抛异常', () async {
+    test('写失败抛出安全存储异常，且消息里不含令牌', () async {
+      final AliyunTokenStore store = AliyunTokenStore(store: _BrokenWriteStore());
+      Object? caught;
+      try {
+        await store.saveSession(
+          const AliyunSession(accessToken: 'a', refreshToken: 'very-secret-refresh'),
+        );
+      } on Object catch (error) {
+        caught = error;
+      }
+      expect(caught, isA<SecureStoreException>());
+      expect(caught.toString().contains('very-secret-refresh'), isFalse);
+      expect(caught.toString().contains('write failed'), isTrue);
+    });
+
+    test('旧版混淆令牌一次性迁移到安全存储，并删除旧键', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{
-        'aliyun_refresh_token': 'not-base64!!',
+        'aliyun_refresh_token': base64Url.encode(utf8.encode('legacy-refresh')),
+        'aliyun_token_expires_at': DateTime(2026, 12, 1).millisecondsSinceEpoch,
+        'aliyun_nick_name': 'legacy-user',
       });
-      final AliyunSession session = await AliyunTokenStore().loadSession();
-      expect(session.hasRefreshToken, isFalse);
+      final AliyunTokenStore store = AliyunTokenStore(store: vault);
+      expect(await store.migrateLegacy(), isTrue);
+
+      final AliyunSession session = await store.loadSession();
+      expect(session.refreshToken, 'legacy-refresh');
+      expect(await store.loadNickName(), 'legacy-user');
+
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('aliyun_refresh_token'), isNull);
+      expect(prefs.getInt('aliyun_token_expires_at'), isNull);
+      // 幂等：再跑一次不应重复迁移
+      expect(await store.migrateLegacy(), isFalse);
     });
   });
+}
+
+/// 内存版安全存储：只用于验证读写/轮换/清除逻辑，平台级加密由真机验收负责。
+class _MemorySecureStore implements SecureKeyValueStore {
+  final Map<String, String> data = <String, String>{};
+
+  @override
+  bool get isHardwareBacked => true;
+
+  @override
+  Future<String?> read(String key) async => data[key];
+
+  @override
+  Future<void> write(String key, String value) async => data[key] = value;
+
+  @override
+  Future<void> delete(String key) async => data.remove(key);
+}
+
+class _BrokenSecureStore implements SecureKeyValueStore {
+  @override
+  bool get isHardwareBacked => false;
+
+  @override
+  Future<String?> read(String key) async =>
+      throw const SecureStoreException('read failed', 'PlatformException');
+
+  @override
+  Future<void> write(String key, String value) async =>
+      throw const SecureStoreException('write failed', 'PlatformException');
+
+  @override
+  Future<void> delete(String key) async =>
+      throw const SecureStoreException('delete failed', 'PlatformException');
+}
+
+class _BrokenWriteStore extends _MemorySecureStore {
+  @override
+  Future<void> write(String key, String value) async =>
+      throw const SecureStoreException('write failed', 'PlatformException');
 }

@@ -16,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/catvod/aliyun_auth.dart';
 import 'package:m3_catvod/catvod/aliyun_pan.dart';
 import 'package:m3_catvod/catvod/aliyun_token_store.dart';
+import 'package:m3_catvod/catvod/secure_store.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/ui/player/player_view.dart';
 
@@ -55,7 +56,11 @@ class _AliyunViewState extends State<AliyunView> {
 
   /// 启动时用存下来的 refresh_token 重新换 access_token；换不到就退回未登录。
   Future<void> _restore() async {
+    await _store.migrateLegacy();
     final AliyunSession stored = await _store.loadSession();
+    if (_store.lastFailureWasSecureStore && mounted) {
+      setState(() => _error = '系统安全存储暂不可用，请重新导入 refresh_token');
+    }
     if (!stored.hasRefreshToken) return;
     setState(() => _busy = 'restore');
     try {
@@ -197,6 +202,10 @@ class _AliyunViewState extends State<AliyunView> {
     });
     try {
       final AliyunSession usable = await _auth.ensureFresh(session);
+      if (usable != session) {
+        // 刷新可能轮换了 refresh_token：整键原子替换，写失败要立刻暴露。
+        await _store.saveSession(usable);
+      }
       final AliyunCopyResult copied = await _pan.copyShareFile(
         session: usable,
         shareId: _shareId,
@@ -243,6 +252,9 @@ class _AliyunViewState extends State<AliyunView> {
     if (error is AliyunPanException) {
       if (error.needsLogin) return '会话已失效，请重新导入 refresh_token';
       return '接口返回 ${error.code}';
+    }
+    if (error is SecureStoreException) {
+      return '系统安全存储写入失败，令牌未保存，请重试';
     }
     return '网络或接口异常，请稍后重试';
   }
@@ -292,7 +304,10 @@ class _AliyunViewState extends State<AliyunView> {
                     TextButton(onPressed: _busy.isEmpty ? _logout : null, child: Text(_s.id('pan.logout'))),
                 ],
               ),
-              if (_store.isObfuscatedOnly) ...<Widget>[
+              if (_store.isHardwareBacked) ...<Widget>[
+                const SizedBox(height: 8),
+                Text(_s.id('pan.yunKeystore'), style: theme.textTheme.bodySmall),
+              ] else ...<Widget>[
                 const SizedBox(height: 8),
                 Text(_s.id('pan.yunObfuscated'), style: theme.textTheme.bodySmall),
               ],

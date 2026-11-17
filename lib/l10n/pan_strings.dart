@@ -191,6 +191,15 @@ const Map<String, Map<String, String>> kPanStrings = <String, Map<String, String
     'ko': '로그아웃',
     'ru': 'Выйти',
   },
+  'pan.yunKeystore': <String, String>{
+    'zh': 'refresh_token 已加密保存在系统安全存储（Keystore）中',
+    'en': 'The refresh_token is encrypted in the system keystore',
+    'es': 'El refresh_token está cifrado en el almacén seguro del sistema',
+    'fr': 'Le refresh_token est chiffré dans le magasin sécurisé du système',
+    'ja': 'refresh_token はシステムの安全なストレージ（Keystore）に暗号化保存されます',
+    'ko': 'refresh_token은 시스템 보안 저장소(Keystore)에 암호화되어 저장됩니다',
+    'ru': 'refresh_token хранится в зашифрованном системном хранилище (Keystore)',
+  },
   'pan.yunObfuscated': <String, String>{
     'zh': '本版未引入 Keystore 加密组件，令牌只做混淆保存',
     'en': 'This build has no Keystore component, so the token is only obfuscated',

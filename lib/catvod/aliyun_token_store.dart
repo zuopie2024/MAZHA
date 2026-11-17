@@ -1,105 +1,149 @@
-// 阿里云盘会话持久化。
+// 阿里云盘会话持久化（系统安全存储版）。
 //
-// 安全边界（必须如实说明，不得含糊）：
-//   · 期望形态是用 Android Keystore 包裹的密钥加密后再落盘；
-//   · 但本项目 pubspec.yaml 属受保护范围（本轮禁止改动），当前依赖里没有
-//     flutter_secure_storage / 同等能力，android/ 也不在可改范围内，
-//     所以**无法在不动 pubspec 的前提下真正调用 Keystore**；
-//   · 因此这里只做「不明文直存」的最低限处理：落盘前用 Base64 包裹，
-//     并明确标注这是**混淆而非加密**。真要达到 Keystore 级别，
-//     只需放开 pubspec.yaml 一处依赖，替换本文件的 [AliyunSecretBox] 实现即可。
+// 设计要点：
+//   · 正式存储走 [KeystoreSecureStore]（Android Keystore + EncryptedSharedPreferences）；
+//   · 会话用**一个** JSON 键保存 `{refresh_token, expires_at}`，刷新时整键替换——
+//     单次写入即原子，避免"refresh_token 已换、过期时间没跟上"的半更新状态；
+//   · access_token 不落盘：每次启动用 refresh_token 重换，避免陈旧令牌被复用；
+//   · 退出登录删除会话键与昵称键；
+//   · 读失败（Keystore 不可用/数据损坏）不让应用崩，返回空会话并标记
+//     [lastFailureWasSecureStore]，由 UI 提示"需要重新导入"；
+//   · 旧版本用过 SharedPreferences + Base64 混淆，这里提供一次性迁移并**删除旧键**。
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:m3_catvod/catvod/aliyun_pan.dart';
-
-/// 落盘前的最后一层包装。默认实现是混淆，不是加密。
-abstract class AliyunSecretBox {
-  String seal(String plain);
-
-  /// 解不开时返回空串（视为没有登录），不抛异常打断启动。
-  String open(String sealed);
-}
-
-/// 默认实现：Base64 混淆。**不具备密码学保护**，仅避免肉眼可见的明文。
-class ObfuscatedSecretBox implements AliyunSecretBox {
-  const ObfuscatedSecretBox();
-
-  @override
-  String seal(String plain) => base64Url.encode(utf8.encode(plain));
-
-  @override
-  String open(String sealed) {
-    try {
-      return utf8.decode(base64Url.decode(sealed));
-    } on FormatException {
-      return '';
-    }
-  }
-}
+import 'package:m3_catvod/catvod/secure_store.dart';
 
 class AliyunTokenStore {
-  AliyunTokenStore({
-    SharedPreferences? prefs,
-    this.box = const ObfuscatedSecretBox(),
-  }) : _prefs = prefs;
+  AliyunTokenStore({SecureKeyValueStore? store, SharedPreferences? prefs})
+    : _store = store ?? KeystoreSecureStore(),
+      _prefs = prefs;
 
-  static const String _kRefresh = 'aliyun_refresh_token';
-  static const String _kExpiresAt = 'aliyun_token_expires_at';
-  static const String _kNineName = 'aliyun_nick_name';
+  /// 会话（refresh_token + 过期时间）所在的安全存储键。
+  static const String kSessionKey = 'aliyun.session.v1';
 
-  final AliyunSecretBox box;
+  /// 昵称不是密文，但放同一安全存储里可以随退出登录一起清掉。
+  static const String kNickKey = 'aliyun.nick.v1';
+
+  // 旧版（混淆存储）键名，仅用于迁移与清理。
+  static const String _legacyRefresh = 'aliyun_refresh_token';
+  static const String _legacyExpiresAt = 'aliyun_token_expires_at';
+  static const String _legacyNick = 'aliyun_nick_name';
+
+  final SecureKeyValueStore _store;
   SharedPreferences? _prefs;
 
-  /// 当前是否用的混淆实现；UI 需要据此给出如实提示。
-  bool get isObfuscatedOnly => box is ObfuscatedSecretBox;
+  bool _lastFailureWasSecureStore = false;
 
-  Future<SharedPreferences> _store() async =>
+  /// 上一次 [loadSession] 是否因为安全存储不可用而返回了空会话。
+  bool get lastFailureWasSecureStore => _lastFailureWasSecureStore;
+
+  /// 当前存储是否由系统安全存储承载（用于 UI 如实提示）。
+  bool get isHardwareBacked => _store.isHardwareBacked;
+
+  Future<SharedPreferences> _legacy() async =>
       _prefs ??= await SharedPreferences.getInstance();
 
+  /// 保存会话。[persist] 是唯一写盘入口，刷新成功后必须调用。
   Future<void> saveSession(AliyunSession session, {String nickName = ''}) async {
-    final SharedPreferences prefs = await _store();
     final String refresh = session.refreshToken.trim();
     if (refresh.isEmpty) return;
-    await prefs.setString(_kRefresh, box.seal(refresh));
-    final DateTime? at = session.expiresAt;
-    if (at == null) {
-      await prefs.remove(_kExpiresAt);
-    } else {
-      await prefs.setInt(_kExpiresAt, at.millisecondsSinceEpoch);
-    }
+    final Map<String, Object?> payload = <String, Object?>{
+      'refresh_token': refresh,
+      'expires_at': session.expiresAt?.millisecondsSinceEpoch,
+    };
+    await _store.write(kSessionKey, jsonEncode(payload));
     if (nickName.trim().isNotEmpty) {
-      await prefs.setString(_kNineName, nickName.trim());
+      await _store.write(kNickKey, nickName.trim());
     }
   }
 
-  /// 只回 refresh_token 与过期时间；access_token 每次启动重新换，避免陈旧。
+  /// 只回 refresh_token 与过期时间；access_token 永远留空。
+  ///
+  /// 不抛异常：安全存储读失败时降级为"未登录"，并把原因记在
+  /// [lastFailureWasSecureStore] 上，让 UI 提示重新导入而不是无声失败。
   Future<AliyunSession> loadSession() async {
-    final SharedPreferences prefs = await _store();
-    final String sealed = prefs.getString(_kRefresh) ?? '';
-    final String refresh = sealed.isEmpty ? '' : box.open(sealed).trim();
+    _lastFailureWasSecureStore = false;
+    String raw;
+    try {
+      raw = (await _store.read(kSessionKey)) ?? '';
+    } on SecureStoreException {
+      _lastFailureWasSecureStore = true;
+      return const AliyunSession(accessToken: '');
+    }
+    if (raw.isEmpty) return const AliyunSession(accessToken: '');
+    Object? decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } on FormatException {
+      return const AliyunSession(accessToken: '');
+    }
+    if (decoded is! Map) return const AliyunSession(accessToken: '');
+    final Object? token = decoded['refresh_token'];
+    final String refresh = token is String ? token.trim() : '';
     if (refresh.isEmpty) return const AliyunSession(accessToken: '');
-    final int? ms = prefs.getInt(_kExpiresAt);
+    final Object? ms = decoded['expires_at'];
     return AliyunSession(
       accessToken: '',
       refreshToken: refresh,
-      expiresAt: ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms),
+      expiresAt: ms is int ? DateTime.fromMillisecondsSinceEpoch(ms) : null,
     );
   }
 
   Future<String> loadNickName() async {
-    final SharedPreferences prefs = await _store();
-    return prefs.getString(_kNineName) ?? '';
+    try {
+      return (await _store.read(kNickKey)) ?? '';
+    } on SecureStoreException {
+      return '';
+    }
   }
 
-  /// 退出登录：令牌与昵称一并清掉。
+  /// 退出登录：会话与昵称一并删除；顺带清掉可能残留的旧键。
   Future<void> clear() async {
-    final SharedPreferences prefs = await _store();
-    await prefs.remove(_kRefresh);
-    await prefs.remove(_kExpiresAt);
-    await prefs.remove(_kNineName);
+    await _store.delete(kSessionKey);
+    await _store.delete(kNickKey);
+    await clearLegacy();
   }
 
   Future<bool> hasSession() async => (await loadSession()).hasRefreshToken;
+
+  /// 把旧版 SharedPreferences 里的混淆令牌搬到安全存储，随后删掉旧键。
+  ///
+  /// 返回是否发生过迁移。旧值解不开（损坏）时也一并删除，避免反复尝试。
+  Future<bool> migrateLegacy() async {
+    final SharedPreferences prefs = await _legacy();
+    final String legacy = prefs.getString(_legacyRefresh) ?? '';
+    if (legacy.isEmpty) return false;
+    String plain = '';
+    try {
+      plain = utf8.decode(base64Url.decode(legacy)).trim();
+    } on FormatException {
+      plain = '';
+    }
+    if (plain.isEmpty) {
+      await clearLegacy();
+      return false;
+    }
+    final int? ms = prefs.getInt(_legacyExpiresAt);
+    await saveSession(
+      AliyunSession(
+        accessToken: '',
+        refreshToken: plain,
+        expiresAt: ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms),
+      ),
+      nickName: prefs.getString(_legacyNick) ?? '',
+    );
+    await clearLegacy();
+    return true;
+  }
+
+  /// 删除旧版明文/混淆键（幂等）。
+  Future<void> clearLegacy() async {
+    final SharedPreferences prefs = await _legacy();
+    await prefs.remove(_legacyRefresh);
+    await prefs.remove(_legacyExpiresAt);
+    await prefs.remove(_legacyNick);
+  }
 }
