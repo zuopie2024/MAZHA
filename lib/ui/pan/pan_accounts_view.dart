@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/catvod/quark_tv_api.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
+import 'package:m3_catvod/ui/pan/aliyun_view.dart';
 import 'package:m3_catvod/ui/pan/quark_drive_view.dart';
 import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
 
@@ -61,6 +62,21 @@ class PanAccountsView extends ConsumerWidget {
                   child: Text(s.id('pan.reauthorize')),
                 ),
               ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          _PanAccountCard(
+            title: s.id('pan.aliyun'),
+            statusText: s.id('pan.manage'),
+            statusOk: true,
+            detail: s.id('pan.yunTokenHint'),
+            actions: <Widget>[
+              FilledButton.tonal(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const AliyunView()),
+                ),
+                child: Text(s.id('pan.manage')),
+              ),
             ],
           ),
           const SizedBox(height: 12),

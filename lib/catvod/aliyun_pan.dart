@@ -242,6 +242,37 @@ class AliyunPan {
         .toList(growable: false);
   }
 
+  /// 把分享里的文件转存到自有网盘根目录，返回转存结果（drive_id + file_id）。
+  ///
+  /// 取下载地址要用 drive_id，所以这里单独给一个带 drive_id 的版本；
+  /// 旧的 [copyShareFileToDrive] 保留给只关心 file_id 的调用点。
+  Future<AliyunCopyResult> copyShareFile({
+    required AliyunSession session,
+    required String shareId,
+    required String fileId,
+    String toParentFileId = 'root',
+  }) async {
+    _requireToken(session);
+    final Map<String, Object?> body = await _post(
+      path: '/adrive/v2/file/copy',
+      session: session,
+      data: <String, Object?>{
+        'share_id': shareId.trim(),
+        'file_id': fileId.trim(),
+        'to_parent_file_id': toParentFileId,
+        'auto_rename': true,
+      },
+    );
+    final AliyunCopyResult result = AliyunCopyResult.fromJson(body);
+    if (!result.isValid) {
+      throw AliyunPanException(
+        '${body['code'] ?? 'CopyNoFileId'}',
+        '${body['message'] ?? '转存未返回 file_id'}',
+      );
+    }
+    return result;
+  }
+
   /// 把分享里的文件转存到自有网盘根目录，返回新文件的 file_id。
   ///
   /// 分享直链接口（`get_share_link_download_url`）已 410 下线，转存是当前唯一路径。
@@ -394,6 +425,21 @@ class AliyunPan {
   }
 }
 
+/// 转存结果：自有网盘里新文件的定位（取直链需要 drive_id）。
+class AliyunCopyResult {
+  const AliyunCopyResult({required this.driveId, required this.fileId});
+
+  final String driveId;
+  final String fileId;
+
+  bool get isValid => driveId.trim().isNotEmpty && fileId.trim().isNotEmpty;
+
+  static AliyunCopyResult fromJson(Map<String, Object?> raw) => AliyunCopyResult(
+        driveId: '${raw['drive_id'] ?? ''}',
+        fileId: '${raw['file_id'] ?? ''}',
+      );
+}
+
 /// 已授权会话：只带令牌与过期时间，不负责持久化。
 class AliyunSession {
   const AliyunSession({
@@ -407,6 +453,8 @@ class AliyunSession {
   final DateTime? expiresAt;
 
   bool get hasAccessToken => accessToken.trim().isNotEmpty;
+
+  bool get hasRefreshToken => refreshToken.trim().isNotEmpty;
 
   /// 提前 60 秒视为过期，避免「刚好卡在边界」。
   bool expiredAt(DateTime now) {
