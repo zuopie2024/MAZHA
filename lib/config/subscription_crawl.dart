@@ -1,0 +1,527 @@
+﻿/// 订阅源的「发现层」：把一份外部输入（地址 / 文本）先做格式识别，
+/// 再递归发现它引用的其它配置，最后合并成一份统一站点表。
+///
+/// 这一层只做三件事，不碰站源业务：
+/// 1. **格式识别**：TVBox JSON、`{"urls":[…]}` 索引、图片/网页里藏 base64 的配置、
+///    列链接的 HTML 页面。识别结果决定下一步是「解析成配置」还是「继续发现」。
+/// 2. **递归发现**：`urls` / `proxy` / HTML 链接里的地址按层展开，去重、限深、限量，
+///    单条失败只记在节点上，不中断其它分支。
+/// 3. **来源保留**：每个站点 key 记下它第一次出现的配置地址，依赖（spider jar、
+///    js 库、解析器地址）单独收集，供后续依赖解析与诊断使用。
+///
+/// 解析配置文本本身仍由仓库的 `_parseConfigText` 负责（spider / js 相对路径解析在
+/// 那一层做），这里通过注入的 `parse` 回调复用，避免两套语义。
+library;
+
+import 'dart:convert';
+
+import 'package:m3_catvod/config/tvbox_config.dart';
+
+/// 一份输入被识别成什么。
+enum SubscriptionFormat {
+  /// 顶层是 TVBox 配置（有 sites）。
+  tvboxJson,
+
+  /// 顶层只有 `urls` / `proxy`，是配置文件索引。
+  urlsIndex,
+
+  /// 配置被 base64 藏在网页或图片正文里。
+  base64Json,
+
+  /// 列着若干配置地址的网页。
+  htmlLinks,
+
+  /// 能解析成 JSON，但没有 sites 也没有 urls。
+  jsonNoSites,
+
+  /// 既不是 JSON 也不是能抽链接的网页。
+  unknown,
+}
+
+/// 一次抓取的节点：哪个地址、第几层、识别成什么、拿到几个站点、失败原因。
+class SubscriptionNode {
+  const SubscriptionNode({
+    required this.url,
+    required this.depth,
+    required this.format,
+    this.siteCount = 0,
+    this.error,
+    this.children = const <String>[],
+  });
+
+  final String url;
+  final int depth;
+  final SubscriptionFormat format;
+  final int siteCount;
+  final String? error;
+  final List<String> children;
+
+  bool get ok => error == null;
+
+  @override
+  String toString() =>
+      'SubscriptionNode($url depth=$depth format=${format.name} sites=$siteCount'
+      '${error == null ? '' : ' error=$error'})';
+}
+
+/// 递归发现的结果。
+class SubscriptionCrawlResult {
+  const SubscriptionCrawlResult({
+    required this.config,
+    required this.nodes,
+    required this.siteSources,
+    required this.dependencies,
+  });
+
+  final TvBoxConfig config;
+  final List<SubscriptionNode> nodes;
+
+  /// 站点 key → 它第一次出现的配置地址（来源保留，便于排错与去重解释）。
+  final Map<String, String> siteSources;
+
+  /// spider jar / js 库 / 解析器地址，去重后按发现顺序排列。
+  final List<String> dependencies;
+
+  bool get isValid => config.isValid;
+
+  int get fetched => nodes.where((node) => node.error == null).length;
+
+  List<SubscriptionNode> get failures =>
+      nodes.where((node) => !node.ok).toList(growable: false);
+}
+
+/// 把配置文本解析成 `TvBoxConfig`（仓库那一层的 `_parseConfigText`）。
+typedef ConfigTextParser = TvBoxConfig? Function(String text, String baseUrl);
+
+/// 抓取一个地址的正文。
+typedef SubscriptionFetch = Future<String> Function(String url);
+
+class _Pending {
+  const _Pending(this.url, this.depth);
+  final String url;
+  final int depth;
+}
+
+class _Detected {
+  const _Detected({
+    required this.format,
+    this.configText,
+    this.children = const <String>[],
+  });
+
+  final SubscriptionFormat format;
+  final String? configText;
+  final List<String> children;
+}
+
+/// 递归发现订阅配置。
+///
+/// 默认限深 2 层（入口 → 子配置 → 孙配置），最多抓 12 个地址，
+/// 网页链接一次最多试 6 条：够覆盖常见的「导航页 → 配置 → 子配置」三层结构，
+/// 又不会因为一条坏链接把解析拖成几十秒。
+class SubscriptionCrawler {
+  SubscriptionCrawler({
+    required this.fetch,
+    required this.parse,
+    this.maxDepth = 2,
+    this.maxNodes = 12,
+    this.htmlLinkLimit = 6,
+  });
+
+  final SubscriptionFetch fetch;
+  final ConfigTextParser parse;
+  final int maxDepth;
+  final int maxNodes;
+  final int htmlLinkLimit;
+
+  Future<SubscriptionCrawlResult> crawl(String startUrl) async {
+    final queue = <_Pending>[_Pending(startUrl.trim(), 0)];
+    final visited = <String>{};
+    final nodes = <SubscriptionNode>[];
+    final siteSources = <String, String>{};
+    final dependencies = <String>[];
+    TvBoxConfig? merged;
+
+    while (queue.isNotEmpty && nodes.length < maxNodes) {
+      final item = queue.removeAt(0);
+      final url = normalizeUrl(item.url);
+      if (url.isEmpty || !visited.add(url)) {
+        continue;
+      }
+      String body;
+      try {
+        body = await fetch(url);
+      } on Object catch (error) {
+        nodes.add(
+          SubscriptionNode(
+            url: url,
+            depth: item.depth,
+            format: SubscriptionFormat.unknown,
+            error: '$error',
+          ),
+        );
+        continue;
+      }
+
+      final detected = detect(body);
+      if (detected.configText == null) {
+        nodes.add(
+          SubscriptionNode(
+            url: url,
+            depth: item.depth,
+            format: detected.format,
+            error: detected.format == SubscriptionFormat.unknown
+                ? '内容既不是 TVBox 配置，也没有可用的配置链接'
+                : '配置里没有 sites（不是 TVBox 订阅）',
+            children: detected.children,
+          ),
+        );
+      } else {
+        final config = parse(detected.configText!, url);
+        if (config == null || !config.isValid) {
+          nodes.add(
+            SubscriptionNode(
+              url: url,
+              depth: item.depth,
+              format: detected.format,
+              error: '配置解析失败或没有 sites',
+              children: detected.children,
+            ),
+          );
+        } else {
+          for (final site in config.sites) {
+            siteSources.putIfAbsent(site.key, () => url);
+          }
+          _collectDependencies(config, dependencies);
+          merged = merged == null ? config : merged.merge(config);
+          nodes.add(
+            SubscriptionNode(
+              url: url,
+              depth: item.depth,
+              format: detected.format,
+              siteCount: config.sites.length,
+              children: detected.children,
+            ),
+          );
+        }
+      }
+
+      if (item.depth >= maxDepth) {
+        continue;
+      }
+      for (final child in detected.children) {
+        final normalized = normalizeUrl(child, base: url);
+        if (normalized.isEmpty || visited.contains(normalized)) {
+          continue;
+        }
+        queue.add(_Pending(normalized, item.depth + 1));
+      }
+    }
+
+    return SubscriptionCrawlResult(
+      config: merged ?? const TvBoxConfig(),
+      nodes: nodes,
+      siteSources: siteSources,
+      dependencies: dependencies,
+    );
+  }
+
+  /// 识别正文格式，产出「要么配置文本，要么待发现子地址」。
+  _Detected detect(String body) {
+    final text = body.trim();
+    if (text.isEmpty) {
+      return const _Detected(format: SubscriptionFormat.unknown);
+    }
+
+    final direct = _asConfigJson(text);
+    if (direct != null) {
+      return direct;
+    }
+
+    for (final blob in _base64Blobs(text)) {
+      final decoded = _tryDecodeBase64(blob);
+      if (decoded == null || !decoded.contains('sites')) {
+        continue;
+      }
+      final found = _asConfigJson(decoded);
+      if (found != null && found.configText != null) {
+        return _Detected(
+          format: SubscriptionFormat.base64Json,
+          configText: found.configText,
+          children: found.children,
+        );
+      }
+    }
+
+    final links = linksFromHtml(text);
+    if (links.isNotEmpty) {
+      return _Detected(
+        format: SubscriptionFormat.htmlLinks,
+        children: links,
+      );
+    }
+    return const _Detected(format: SubscriptionFormat.unknown);
+  }
+
+  _Detected? _asConfigJson(String text) {
+    final json = _jsonObjectOf(text);
+    if (json == null) {
+      return null;
+    }
+    final urls = _childrenOf(json);
+    final sites = json['sites'];
+    if (sites is List && sites.isNotEmpty) {
+      return _Detected(
+        format: SubscriptionFormat.tvboxJson,
+        configText: text,
+        children: urls,
+      );
+    }
+    if (urls.isNotEmpty) {
+      return _Detected(format: SubscriptionFormat.urlsIndex, children: urls);
+    }
+    return const _Detected(format: SubscriptionFormat.jsonNoSites);
+  }
+
+  /// 从配置里取子配置地址：`urls`（字符串或对象）与 `proxy`（字符串）。
+  List<String> _childrenOf(Map<String, dynamic> json) {
+    final out = <String>[];
+    final urls = json['urls'];
+    if (urls is List) {
+      for (final item in urls) {
+        if (item is String && item.trim().isNotEmpty) {
+          out.add(item.trim());
+        } else if (item is Map) {
+          final value = item['url'] ?? item['api'] ?? item['name'];
+          if (value is String && value.trim().isNotEmpty) {
+            out.add(value.trim());
+          }
+        }
+      }
+    }
+    final proxy = json['proxy'];
+    if (proxy is String && proxy.trim().isNotEmpty) {
+      // `proxy` 可能是 `url?pwd=1` 或 `js:./x.js`，只把 http 地址当子配置。
+      if (proxy.trim().startsWith('http')) {
+        out.add(proxy.trim());
+      }
+    }
+    return out;
+  }
+
+  Map<String, dynamic>? _jsonObjectOf(String text) {
+    final start = text.indexOf('{');
+    final end = text.lastIndexOf('}');
+    if (start < 0 || end <= start) {
+      return null;
+    }
+    final candidate = _stripJsonComments(text.substring(start, end + 1));
+    try {
+      final decoded = jsonDecode(candidate);
+      return decoded is Map ? decoded.cast<String, dynamic>() : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  /// 挖出可能藏着配置的 base64 串。
+  ///
+  /// 两条来源都要：
+  /// * 不含空白的连续串（网页里正常嵌的 base64）——门槛 60，小配置也能过；
+  /// * 含换行/空格的长串（图片末尾以行折断的 base64）——门槛 200，先去空白。
+  /// 解码后还要校验文本里含 `sites`，所以放宽门槛不会把普通文本误判成配置。
+  List<String> _base64Blobs(String body) {
+    final blobs = <String>[];
+    for (final match in RegExp(r'[A-Za-z0-9+/=]{60,}').allMatches(body)) {
+      blobs.add(match.group(0)!);
+    }
+    for (final match in RegExp(r'[A-Za-z0-9+/=\s]{400,}').allMatches(body)) {
+      final compact = match.group(0)!.replaceAll(RegExp(r'\s'), '');
+      if (compact.length >= 200) {
+        blobs.add(compact);
+      }
+    }
+    blobs.sort((a, b) => b.length.compareTo(a.length));
+    return blobs.take(4).toList(growable: false);
+  }
+
+  /// base64 解码：长度不是 4 的倍数时先补齐，再解；失败返回 null。
+  String? _tryDecodeBase64(String blob) {
+    var value = blob.replaceAll(RegExp(r'\s'), '');
+    if (value.isEmpty) {
+      return null;
+    }
+    final padding = value.length % 4;
+    if (padding != 0) {
+      value = value.substring(0, value.length - padding);
+    }
+    if (value.isEmpty) {
+      return null;
+    }
+    try {
+      final bytes = base64Decode(value);
+      if (bytes.isEmpty) {
+        return null;
+      }
+      return utf8.decode(bytes, allowMalformed: true);
+    } on Object {
+      return null;
+    }
+  }
+
+  /// 网页里抽配置候选：只留像配置的 http 地址，图片/备案/网盘页直接丢。
+  List<String> linksFromHtml(String body) {
+    final found = <String>[];
+    for (final match in RegExp(
+      r'''https?://[^\s"'<>()\[\]（）]+''',
+      caseSensitive: false,
+    ).allMatches(body)) {
+      final link = match.group(0)!;
+      if (_blocked(link) || found.contains(link)) {
+        continue;
+      }
+      if (_score(link) > 0) {
+        found.add(link);
+      }
+      if (found.length >= htmlLinkLimit) {
+        break;
+      }
+    }
+    return found;
+  }
+
+  bool _blocked(String link) {
+    final lower = link.toLowerCase();
+    const bad = <String>[
+      'assets.',
+      '.png',
+      '.jpg',
+      '.jpeg',
+      '.svg',
+      '.webp',
+      '.gif',
+      '.css',
+      'beian.miit.gov.cn',
+      'analytics',
+      'aliyundrive',
+      'alipan.com',
+      'pan.quark.cn',
+      'pan.baidu.com',
+    ];
+    return bad.any(lower.contains);
+  }
+
+  int _score(String link) {
+    final lower = link.toLowerCase();
+    var score = 0;
+    if (lower.endsWith('.json')) {
+      score += 6;
+    }
+    if (lower.contains('tvbox')) {
+      score += 5;
+    }
+    if (lower.contains('/tv') || lower.contains('/box/')) {
+      score += 3;
+    }
+    if (lower.endsWith('.txt') || lower.endsWith('.js') || lower.endsWith('.jar')) {
+      score += 2;
+    }
+    if (lower.contains('github')) {
+      score += 1;
+    }
+    return score;
+  }
+
+  /// spider / js / 解析器地址统一进依赖表，去重保序。
+  void _collectDependencies(TvBoxConfig config, List<String> out) {
+    void add(String? value, {bool splitPipe = false}) {
+      if (value == null || value.trim().isEmpty) {
+        return;
+      }
+      final parts = splitPipe ? value.split('|') : <String>[value];
+      for (final part in parts) {
+        final url = part.split(';').first.trim();
+        if (url.isEmpty || out.contains(url)) {
+          continue;
+        }
+        out.add(url);
+      }
+    }
+
+    add(config.spider, splitPipe: true);
+    for (final site in config.sites) {
+      final api = site.api;
+      if (api == null) {
+        continue;
+      }
+      if (api.startsWith('js:') || api.toLowerCase().endsWith('.js')) {
+        add(api.startsWith('js:') ? api.substring(3) : api);
+      }
+    }
+    for (final parse in config.parses) {
+      add(parse.url);
+    }
+  }
+}
+
+/// 去空白，能相对父地址解析的解析成绝对地址。
+String normalizeUrl(String raw, {String? base}) {
+  final text = raw.trim();
+  if (text.isEmpty) {
+    return '';
+  }
+  final uri = Uri.tryParse(text);
+  if (uri != null && uri.hasScheme) {
+    return text;
+  }
+  final parent = base == null ? null : Uri.tryParse(base);
+  if (parent == null || !parent.hasScheme) {
+    return text;
+  }
+  return parent.resolve(text).toString();
+}
+
+String _stripJsonComments(String raw) {
+  final buffer = StringBuffer();
+  var inString = false;
+  var escaped = false;
+  for (var i = 0; i < raw.length; i++) {
+    final ch = raw[i];
+    if (inString) {
+      buffer.write(ch);
+      if (escaped) {
+        escaped = false;
+      } else if (ch == r'\') {
+        escaped = true;
+      } else if (ch == '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch == '"') {
+      inString = true;
+      buffer.write(ch);
+      continue;
+    }
+    if (ch == '/' && i + 1 < raw.length) {
+      final next = raw[i + 1];
+      if (next == '/') {
+        while (i < raw.length && raw[i] != '\n') {
+          i++;
+        }
+        buffer.write('\n');
+        continue;
+      }
+      if (next == '*') {
+        i += 2;
+        while (i + 1 < raw.length && !(raw[i] == '*' && raw[i + 1] == '/')) {
+          i++;
+        }
+        i++;
+        continue;
+      }
+    }
+    buffer.write(ch);
+  }
+  return buffer.toString();
+}

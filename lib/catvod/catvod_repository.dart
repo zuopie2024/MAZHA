@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -18,6 +18,7 @@ import 'package:m3_catvod/catvod/quark_web_api.dart';
 import 'package:m3_catvod/catvod/maccms.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/config/subscription.dart';
+import 'package:m3_catvod/config/subscription_crawl.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 
 /// 一次订阅解析的结果（配置 + 耗时 + 实际使用的地址），供「订阅源」页展示。
@@ -148,14 +149,34 @@ class CatVodRepository {
     // 中文域名要先转 punycode（饭太硬.cc 这类），否则 DNS 一定失败
     final text = normalizeSubscriptionUrl(raw);
 
-    // ② 配置地址
+    // ② 配置地址：先走「发现层」——识别格式、展开 urls/proxy 子配置、
+    //    收集 spider/js/解析器依赖，最后把各层站点合并成一份。
+    //    单条子配置失败只记在节点上，不影响其它分支。
+    final crawl = await SubscriptionCrawler(
+      fetch: _getText,
+      parse: _parseConfigText,
+      maxDepth: 2,
+      maxNodes: 8,
+    ).crawl(text);
+    if (crawl.isValid) {
+      final first = crawl.nodes.firstWhere(
+        (node) => node.ok && node.siteCount > 0,
+        orElse: () => crawl.nodes.first,
+      );
+      sourceLog(
+        'SOURCE_03_C crawl nodes=${crawl.nodes.length} fetched=${crawl.fetched} '
+        'sites=${crawl.config.sites.length} deps=${crawl.dependencies.length}',
+      );
+      return _finish(crawl.config, first.url, watch);
+    }
+
+    // ③ 发现层没拿到配置：退回旧路径，保留原错误信息
+    //   （网页里的链接已在发现层试过一轮，这里只是再抽一次做兜底）
     final body = await _getText(text);
     final direct = _tryParseJson(body, text);
     if (direct != null) {
       return _finish(direct, text, watch);
     }
-
-    // ③ 网页（例如导航页）：抽链接按「像配置的程度」排序后逐个试
     final links = extractLinks(body, baseUrl: text);
     for (final link in links) {
       try {
