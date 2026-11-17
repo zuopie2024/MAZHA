@@ -1,0 +1,6 @@
+﻿2026-11-17T18:21:23.558360 SOURCE_03_C nodes=5 fetched=4 sites=364 deps=203 index=1 child=92 child_ok=3 child_fail=1 skipped=88
+2026-11-17T18:21:23.558371 SOURCE_03_C index_node depth=0 child=93 url=https://cdn.jsdelivr.net/gh/25175/tvyuan@master/tvbox_multi.json
+2026-11-17T18:37:40.675264 SOURCE_03_C nodes=2 fetched=1 sites=0 deps=0 index=1 child=92 child_ok=0 child_fail=1 skipped=91
+2026-11-17T18:37:40.675277 SOURCE_03_C index_node depth=0 child=93 url=https://cdn.jsdelivr.net/gh/25175/tvyuan@master/tvbox_multi.json
+2026-11-17T18:38:42.935864 SOURCE_03_C nodes=2 fetched=1 sites=0 deps=0 index=1 child=92 child_ok=0 child_fail=1 skipped=91
+2026-11-17T18:38:42.935868 SOURCE_03_C index_node depth=0 child=93 url=https://cdn.jsdelivr.net/gh/25175/tvyuan@master/tvbox_multi.json

@@ -1,0 +1,13 @@
+﻿# W25 device (2033 / pid 11375) aggregate search failure attribution
+11-17 18:39:29.757 11375 11375 I flutter : AGG summary sid=1 kw=走马上任 ver=fp2:6aba2483f848a2a1cf290010d891d842 src=152 planned=152 hit=10 empty=12 timeout=5 fail=123 busy=1 net=0 unknown=0 auth=1 isolated=0 unhealthy=0 notpart=0 budget=ok max_dur=11509ms kinds=busy:1,spider-class-missing:114,spider-runtime-failed:9,timeout:5 n=38 ms=28434
+
+## AGG spider_failure samples
+11-17 18:39:01.341 11375 11375 I flutter : AGG spider_failure sid=1 src=360_spider kind=spider-class-missing class=com.github.catvod.spider.csp_SP360 packed=true
+11-17 18:39:01.347 11375 11375 I flutter : AGG spider_failure sid=1 src=AiNewGuanYing kind=spider-class-missing class=com.github.catvod.spider.csp_AiNewGuanYi… packed=true
+11-17 18:39:01.348 11375 11375 I flutter : AGG spider_failure sid=1 src=AiNewHuBan kind=spider-class-missing class=com.github.catvod.spider.csp_AiNewHuBanG… packed=true
+11-17 18:39:01.348 11375 11375 I flutter : AGG spider_failure sid=1 src=AiNewDuoDuo kind=spider-class-missing class=com.github.catvod.spider.csp_AiNewDuoDuo… packed=true
+11-17 18:39:01.349 11375 11375 I flutter : AGG spider_failure sid=1 src=AiNewKuaiYing kind=spider-class-missing class=com.github.catvod.spider.csp_AiNewKuaiYi… packed=true
+11-17 18:39:01.353 11375 11375 I flutter : AGG spider_failure sid=1 src=AiNewJuTou kind=spider-class-missing class=com.github.catvod.spider.csp_AiNewJuTouG… packed=true
+
+## kinds in this buffer
+kind_spider-class-missing=114
