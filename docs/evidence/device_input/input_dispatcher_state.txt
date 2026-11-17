@@ -1,0 +1,1424 @@
+﻿INPUT MANAGER (dumpsys input)
+
+Input properties:
+  velocitytracker_strategy (flag value) = default
+
+Input Manager State:
+  Interactive: true
+  InteractiveInternalDisplay: true
+  System UI Lights Out: false
+  System UI Lights Out on Dex: false
+  Pointer Speed: 0
+  Display with Mouse Pointer Acceleration Disabled: {}
+  Pointer Gestures Enabled: true
+  Pointer Capture: Disabled, seq=0
+  DeX Mode: 0
+  DeX DisplayType: 0
+  VirtualTouchpad: false
+  VirtualTouchpadType: 0
+  VirtualTouchpadRegion: <empty>
+  xdpi: 377.139
+  ydpi: 375.780
+  Primary Mouse Button Location: 0
+  Scroll speed: 1
+  Use mouse acceleration: true
+  Mouse button behavior(S/T/B/F): (1/3/7/4)
+  Multi Control out of focus: false
+
+Event Hub State:
+  BuiltInKeyboardId: -2
+  Devices:
+    8: sec_touchpad
+      Classes: KEYBOARD | TOUCH | TOUCH_MT | TOUCHPAD
+      Path: /dev/input/event9
+      Enabled: true
+      Descriptor: 6bb78087f323d376bc537679f3f2a4c034fb4659
+      Location: sec_touchpad
+      ControllerNumber: 0
+      UniqueId: 
+      Identifier: bus=0x0018, vendor=0x0000, product=0x0000, version=0x0000, bluetoothAddress=<not set>
+      KeyBitmask: (128:8000) (256:3000000) (320:e520) (544:40) (672:40000000) 
+      KeyLayoutFile: /system/usr/keylayout/Generic_internal.kl
+      KeyCharacterMapFile: /system/usr/keychars/Generic.kcm
+      Overlay KeyCharacterMapFile: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us
+      ConfigurationFile: 
+      VideoDevice: <none>
+      SysfsDevicePath: /sys/devices/platform/soc/ac0000.qcom,qupv3_1_geni_se/a90000.spi/spi_master/spi1/spi1.0
+      KeyState (pressed): <none>
+      AbsState: ABS_X=0, ABS_Y=0, ABS_MT_SLOT=0, ABS_MT_TOUCH_MAJOR=0, ABS_MT_TOUCH_MINOR=0, ABS_MT_POSITION_X=0, ABS_MT_POSITION_Y=0, ABS_MT_TRACKING_ID=0
+    9: sec_touchscreen
+      Classes: KEYBOARD | TOUCH | TOUCH_MT
+      Path: /dev/input/event8
+      Enabled: true
+      Descriptor: 0fa9d3d0d40f7f5b316320876742e00ad5eb1ba9
+      Location: sec_touchscreen
+      ControllerNumber: 0
+      UniqueId: 
+      Identifier: bus=0x0018, vendor=0x0000, product=0x0000, version=0x0000, bluetoothAddress=<not set>
+      KeyBitmask: (128:8000) (256:3000000) (320:420) (544:40) (672:40000000) 
+      KeyLayoutFile: /system/usr/keylayout/Generic_internal.kl
+      KeyCharacterMapFile: /system/usr/keychars/Generic.kcm
+      Overlay KeyCharacterMapFile: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us
+      ConfigurationFile: 
+      VideoDevice: <none>
+      SysfsDevicePath: /sys/devices/platform/soc/ac0000.qcom,qupv3_1_geni_se/a90000.spi/spi_master/spi1/spi1.0
+      KeyState (pressed): <none>
+      AbsState: ABS_X=0, ABS_Y=0, ABS_MT_SLOT=0, ABS_MT_TOUCH_MAJOR=5, ABS_MT_TOUCH_MINOR=4, ABS_MT_POSITION_X=3473, ABS_MT_POSITION_Y=3672, ABS_MT_TRACKING_ID=-1
+    11: sec_unused_e-pen
+      Classes: KEYBOARD | TOUCH | SWITCH
+      Path: /dev/input/event6
+      Enabled: true
+      Descriptor: a3ce98a345d7e0ac4328e32634763980ca43e9ba
+      Location: sec_unused_e-pen
+      ControllerNumber: 0
+      UniqueId: 
+      Identifier: bus=0x0018, vendor=0x0000, product=0x0000, version=0x0000, bluetoothAddress=<not set>
+      KeyBitmask: (160:1000) (224:20000000) (320:c03) 
+      KeyLayoutFile: /system/usr/keylayout/Generic_internal.kl
+      KeyCharacterMapFile: /system/usr/keychars/Generic.kcm
+      Overlay KeyCharacterMapFile: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us
+      ConfigurationFile: 
+      VideoDevice: <none>
+      SysfsDevicePath: /sys/devices/platform/soc/ac0000.qcom,qupv3_1_geni_se/a9c000.i2c/i2c-65/65-0056
+      KeyState (pressed): <none>
+      SwState (pressed): <none>
+      AbsState: ABS_X=0, ABS_Y=0, ABS_PRESSURE=0, ABS_DISTANCE=0, ABS_TILT_X=0, ABS_TILT_Y=0
+    12: sec_e-pen
+      Classes: KEYBOARD | TOUCH | SWITCH
+      Path: /dev/input/event5
+      Enabled: true
+      Descriptor: 8d3a4578bc04c65b36fda3518c1104ce811ed68e
+      Location: sec_e-pen
+      ControllerNumber: 0
+      UniqueId: 
+      Identifier: bus=0x0018, vendor=0x0000, product=0x0000, version=0x0000, bluetoothAddress=<not set>
+      KeyBitmask: (160:1000) (224:20000000) (320:c03) 
+      KeyLayoutFile: /system/usr/keylayout/Generic_internal.kl
+      KeyCharacterMapFile: /system/usr/keychars/Generic.kcm
+      Overlay KeyCharacterMapFile: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us
+      ConfigurationFile: /system/usr/idc/sec_e-pen.idc
+      VideoDevice: <none>
+      SysfsDevicePath: /sys/devices/platform/soc/ac0000.qcom,qupv3_1_geni_se/a9c000.i2c/i2c-65/65-0056
+      KeyState (pressed): <none>
+      SwState (pressed): <none>
+      AbsState: ABS_X=0, ABS_Y=0, ABS_PRESSURE=0, ABS_DISTANCE=0, ABS_TILT_X=0, ABS_TILT_Y=0
+    13: flip
+      Classes: SWITCH
+      Path: /dev/input/event4
+      Enabled: true
+      Descriptor: 1ec033b2aa54fb0e0b92b091803d326865d9feae
+      Location: flip
+      ControllerNumber: 0
+      UniqueId: 
+      Identifier: bus=0x0000, vendor=0x0000, product=0x0000, version=0x0000, bluetoothAddress=<not set>
+      KeyBitmask: 
+      KeyLayoutFile: 
+      KeyCharacterMapFile: 
+      Overlay KeyCharacterMapFile: 
+      ConfigurationFile: 
+      VideoDevice: <none>
+      SysfsDevicePath: /sys/devices/virtual
+      SwState (pressed): <none>
+    14: pmic_resin
+      Classes: KEYBOARD
+      Path: /dev/input/event3
+      Enabled: true
+      Descriptor: 653e1ca6257fe659881d6f71b799cb02b0d69ace
+      Location: pmic_resin/input0
+      ControllerNumber: 0
+      UniqueId: 
+      Identifier: bus=0x0000, vendor=0x0000, product=0x0000, version=0x0000, bluetoothAddress=<not set>
+      KeyBitmask: (96:40000) 
+      KeyLayoutFile: /system/usr/keylayout/Generic_internal.kl
+      KeyCharacterMapFile: /system/usr/keychars/Generic.kcm
+      Overlay KeyCharacterMapFile: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us
+      ConfigurationFile: 
+      VideoDevice: <none>
+      SysfsDevicePath: /sys/devices/platform/soc/c42d000.qcom,spmi/spmi-0/0-00/c42d000.qcom,spmi:qcom,pmk8550@0:pon_hlos@1300/c42d000.qcom,spmi:qcom,pmk8550@0:pon_hlos@1300:resin
+      KeyState (pressed): <none>
+    16: pmic_pwrkey
+      Classes: KEYBOARD
+      Path: /dev/input/event1
+      Enabled: true
+      Descriptor: 39f0cc2fda6f8287fd99ffa0db53ae80f4837e18
+      Location: pmic_pwrkey/input0
+      ControllerNumber: 0
+      UniqueId: 
+      Identifier: bus=0x0000, vendor=0x0000, product=0x0000, version=0x0000, bluetoothAddress=<not set>
+      KeyBitmask: (96:100000) 
+      KeyLayoutFile: /system/usr/keylayout/Generic_internal.kl
+      KeyCharacterMapFile: /system/usr/keychars/Generic.kcm
+      Overlay KeyCharacterMapFile: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us
+      ConfigurationFile: 
+      VideoDevice: <none>
+      SysfsDevicePath: /sys/devices/platform/soc/c42d000.qcom,spmi/spmi-0/0-00/c42d000.qcom,spmi:qcom,pmk8550@0:pon_hlos@1300/c42d000.qcom,spmi:qcom,pmk8550@0:pon_hlos@1300:pwrkey
+      KeyState (pressed): <none>
+    17: gpio-keys
+      Classes: KEYBOARD
+      Path: /dev/input/event0
+      Enabled: true
+      Descriptor: 485d69228e24f5e46da1598745890b214130dbc4
+      Location: gpio-keys/input0
+      ControllerNumber: 0
+      UniqueId: 
+      Identifier: bus=0x0019, vendor=0x0001, product=0x0001, version=0x0100, bluetoothAddress=<not set>
+      KeyBitmask: (96:80000) 
+      KeyLayoutFile: /system/usr/keylayout/gpio-keys.kl
+      KeyCharacterMapFile: /system/usr/keychars/Generic.kcm
+      Overlay KeyCharacterMapFile: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us
+      ConfigurationFile: 
+      VideoDevice: <none>
+      SysfsDevicePath: /sys/devices/platform/soc/soc:gpio_keys
+      KeyState (pressed): <none>
+    4: sec_touchscreen2
+      Classes: KEYBOARD | TOUCH | TOUCH_MT
+      Path: /dev/input/event13
+      Enabled: true
+      Descriptor: be50c7516dc47f1b108a081a56c3606345e99c82
+      Location: sec_touchscreen2
+      ControllerNumber: 0
+      UniqueId: 
+      Identifier: bus=0x0018, vendor=0x0000, product=0x0000, version=0x0000, bluetoothAddress=<not set>
+      KeyBitmask: (128:8000) (256:3000000) (320:420) (544:40) (672:40000000) 
+      KeyLayoutFile: /system/usr/keylayout/Generic_internal.kl
+      KeyCharacterMapFile: /system/usr/keychars/Generic.kcm
+      Overlay KeyCharacterMapFile: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us
+      ConfigurationFile: 
+      VideoDevice: <none>
+      SysfsDevicePath: /sys/devices/platform/soc/8c0000.qcom,qupv3_2_geni_se/880000.i2c/i2c-66/66-0049
+      KeyState (pressed): <none>
+      AbsState: ABS_X=0, ABS_Y=0, ABS_MT_SLOT=0, ABS_MT_TOUCH_MAJOR=9, ABS_MT_TOUCH_MINOR=4, ABS_MT_POSITION_X=166, ABS_MT_POSITION_Y=2243, ABS_MT_TRACKING_ID=-1
+    -1: Virtual
+      Classes: KEYBOARD | ALPHAKEY | DPAD | VIRTUAL
+      Path: <virtual>
+      Enabled: true
+      Descriptor: a718a782d34bc767f4689c232d64d527998ea7fd
+      Location: 
+      ControllerNumber: 0
+      UniqueId: <virtual>
+      Identifier: bus=0x0000, vendor=0x0000, product=0x0000, version=0x0000, bluetoothAddress=<not set>
+      KeyBitmask: 
+      KeyLayoutFile: /system/usr/keylayout/Generic_internal.kl
+      KeyCharacterMapFile: /system/usr/keychars/Virtual.kcm
+      Overlay KeyCharacterMapFile: 
+      ConfigurationFile: 
+      VideoDevice: <none>
+      SysfsDevicePath: <none>
+  Unattached video devices:
+    <none>
+
+Input Reader State (Nums of device: 10):
+  Device 10: sec_touchscreen2
+    EventHub Devices: [ 4 ] 
+    Generation: 2973
+    IsExternal: false
+    IsWaking: false
+    AssociatedDisplayPort: 132
+    AssociatedDisplayUniqueIdByPort: <none>
+    AssociatedDisplayUniqueIdByDescriptor: <none>
+    HasMic:     false
+    Sources: KEYBOARD | TOUCHSCREEN
+    KeyboardType: 1
+    ControllerNum: 0
+    Motion Ranges:
+      X: source=TOUCHSCREEN, min=0.000, max=967.764, flat=0.000, fuzz=0.000, resolution=0.000
+      Y: source=TOUCHSCREEN, min=0.000, max=2375.420, flat=0.000, fuzz=0.000, resolution=0.000
+      PRESSURE: source=TOUCHSCREEN, min=0.000, max=1.000, flat=0.000, fuzz=0.000, resolution=0.000
+      SIZE: source=TOUCHSCREEN, min=0.000, max=1.000, flat=0.000, fuzz=0.000, resolution=0.000
+      TOUCH_MAJOR: source=TOUCHSCREEN, min=0.000, max=2565.619, flat=0.000, fuzz=0.000, resolution=0.000
+      TOUCH_MINOR: source=TOUCHSCREEN, min=0.000, max=2565.619, flat=0.000, fuzz=0.000, resolution=0.000
+      TOOL_MAJOR: source=TOUCHSCREEN, min=0.000, max=2565.619, flat=0.000, fuzz=0.000, resolution=0.000
+      TOOL_MINOR: source=TOUCHSCREEN, min=0.000, max=2565.619, flat=0.000, fuzz=0.000, resolution=0.000
+    Keyboard Input Mapper:
+      Parameters:
+        OrientationAware: false
+        HandlesKeyRepeat: false
+      Orientation: Rotation0
+      KeyDowns: 0 keys currently down
+      MetaState: 0x0
+      KeyboardLayoutInfo: <not set>
+    Touch Input Mapper (mode - DIRECT):
+      Parameters:
+        GestureMode: MULTI_TOUCH
+        DeviceType: TOUCH_SCREEN
+        AssociatedDisplay: hasAssociatedDisplay=true, isExternal=false, displayId=''
+        OrientationAware: true
+        Orientation: Rotation0
+        UsiVersion: <not set>
+        EnableForInactiveViewport: false
+      Raw Touch Axes:
+        X: min=0, max=4095, flat=0, fuzz=0, resolution=0
+        Y: min=0, max=4095, flat=0, fuzz=0, resolution=0
+        Pressure: unknown range
+        TouchMajor: min=0, max=255, flat=0, fuzz=0, resolution=0
+        TouchMinor: min=0, max=255, flat=0, fuzz=0, resolution=0
+        ToolMajor: unknown range
+        ToolMinor: unknown range
+        Orientation: unknown range
+        Distance: unknown range
+        TiltX: unknown range
+        TiltY: unknown range
+        TrackingId: min=0, max=65535, flat=0, fuzz=0, resolution=0
+        Slot: min=0, max=9, flat=0, fuzz=0, resolution=0
+      Calibration:
+        touch.size.calibration: GEOMETRIC
+        touch.pressure.calibration: none
+        touch.orientation.calibration: none
+        touch.distance.calibration: none
+      Affine Transformation:
+        X scale: 1.000
+        X ymix: 0.000
+        X offset: 0.000
+        Y xmix: 0.000
+        Y scale: 1.000
+        Y offset: 0.000
+      Viewport INTERNAL: displayId=1, uniqueId=local:4630947194243491972, port=132, orientation=0, logicalFrame=[0, 0, 968, 2376], physicalFrame=[0, 0, 968, 2376], deviceSize=[968, 2376], isActive=[0]
+      DisplayBounds: 968x2376
+      PhysicalFrameInRotatedDisplay: Rect{0, 0, 968, 2376}
+      InputDeviceOrientation: Rotation0
+      Translation and Scaling Factors:
+        RawToDisplay Transform: (ROT_0) (SCALE )
+            0.2363  0.0000  0.0000
+            0.0000  0.5801  0.0000
+            0.0000  0.0000  1.0000
+        RawRotation Transform: (ROT_0) (IDENTITY)
+        OrientedXPrecision: 4.231
+        OrientedYPrecision: 1.724
+        GeometricScale: 0.408
+        PressureScale: 0.000
+        SizeScale: 0.004
+        OrientationScale: 0.000
+        DistanceScale: 0.000
+        HaveTilt: false
+        TiltXCenter: 0.000
+        TiltXScale: 0.000
+        TiltYCenter: 0.000
+        TiltYScale: 0.000
+      Last Raw Button State: 0x00000000
+      Last Raw Touch: pointerCount=0
+      Last Cooked Button State: 0x00000000
+      Last Cooked Touch: pointerCount=0
+      Stylus Fusion:
+        ExternalStylusConnected: false
+        Fused External Stylus Pointer ID: <not set>
+        External Stylus Data Timeout: 9223372036854775807
+        External Stylus Buttons Applied: 0x00000000
+      External Stylus State:
+        When: 0
+        Pressure: <not set>
+        Button State: 0x00000000
+        Tool Type: UNKNOWN
+      DPI x: 0.000, y: 0.000
+      TSP Features: 0x321
+    Multi Touch Input Mapper:
+      Slot  0: inUse=false, x= 166, y=2243, trackingId= 9822, touchMajor=   9, pressure=   0, toolType=0, palm=0
+      Slot  1: inUse=false, x=2687, y=2482, trackingId=   -1, touchMajor=   4, pressure=   0, toolType=0, palm=0
+      Slot  2: inUse=false, x=  31, y=3598, trackingId=   -1, touchMajor=   2, pressure=   0, toolType=0, palm=0
+      Slot  3: inUse=false, x=  29, y=3529, trackingId=   -1, touchMajor=   2, pressure=   0, toolType=0, palm=0
+      Slot  4: inUse=false, x= 128, y=3173, trackingId=   -1, touchMajor=   2, pressure=   0, toolType=0, palm=0
+      Slot  5: inUse=false, x= 173, y=2287, trackingId=   -1, touchMajor=   5, pressure=   0, toolType=0, palm=0
+      Slot  6: inUse=false, x=4052, y=1653, trackingId=   -1, touchMajor=   5, pressure=   0, toolType=0, palm=0
+      Slot  7: inUse=false, x=   0, y=   0, trackingId=   -1, touchMajor=   0, pressure=   0, toolType=0, palm=0
+      Slot  8: inUse=false, x=   0, y=   0, trackingId=   -1, touchMajor=   0, pressure=   0, toolType=0, palm=0
+      Slot  9: inUse=false, x=   0, y=   0, trackingId=   -1, touchMajor=   0, pressure=   0, toolType=0, palm=0
+  Device 9: sec_touchpad
+    EventHub Devices: [ 8 ] 
+    Generation: 2966
+    IsExternal: false
+    IsWaking: false
+    AssociatedDisplayPort: <none>
+    AssociatedDisplayUniqueIdByPort: <none>
+    AssociatedDisplayUniqueIdByDescriptor: <none>
+    HasMic:     false
+    Sources: KEYBOARD | MOUSE | TOUCHPAD
+    KeyboardType: 1
+    ControllerNum: 0
+    Motion Ranges:
+      PRESSURE: source=MOUSE, min=0.000, max=1.000, flat=0.000, fuzz=0.000, resolution=0.000
+      X: source=MOUSE, min=0.000, max=1855.000, flat=0.000, fuzz=0.000, resolution=0.000
+      Y: source=MOUSE, min=0.000, max=2159.000, flat=0.000, fuzz=0.000, resolution=0.000
+      GESTURE_X_OFFSET: source=MOUSE, min=-1.000, max=1.000, flat=0.000, fuzz=0.000, resolution=0.000
+      GESTURE_Y_OFFSET: source=MOUSE, min=-1.000, max=1.000, flat=0.000, fuzz=0.000, resolution=0.000
+    Keyboard Input Mapper:
+      Parameters:
+        OrientationAware: false
+        HandlesKeyRepeat: false
+      Orientation: Rotation0
+      KeyDowns: 0 keys currently down
+      MetaState: 0x0
+      KeyboardLayoutInfo: <not set>
+    Touchpad Input Mapper:
+      Pointer captured: false
+      Gesture converter:
+        Orientation: Rotation0
+        Axis info:
+          X: min=0, max=4095, flat=0, fuzz=0, resolution=14
+          Y: min=0, max=4095, flat=0, fuzz=0, resolution=14
+        Button state: 0x00000000
+        Down time: 0
+        Current classification: NONE
+        Is hovering: 0
+        Enable Tap Timestamp: 0
+      Gesture properties:
+        Accel Max dt (real): [0.050000]
+        Accel Min dt (real): [0.003000]
+        Australian Scrolling (boolean): [false]
+        Bottom Zone Size (real): [10.000000]
+        Box Height (real): [0.000000]
+        Box Width (real): [0.000000]
+        Button Evaluation Timeout (real): [0.050000]
+        Button Finger Timeout (real): [0.030000]
+        Button Max Distance From Expected (real): [20.000000]
+        Button Move Distance (real): [10.000000]
+        Button Right Click Zone Enable (boolean): [false]
+        Button Right Click Zone Size (real): [20.000000]
+        Change Min Move Distance (real): [3.000000]
+        Change Timeout (real): [0.200000]
+        Click Drag Min Slope (real): [2.220000]
+        Click Drag Pressure Diff Factor (real): [1.200000]
+        Click Drag Pressure Diff Thresh (real): [10.000000]
+        Compute Surface Area from Pressure (boolean): [true]
+        Compute Surface Area from Touch Size for Haptic Pads (boolean): [false]
+        Custom Haptic Button Force Threshold Down (real): [150.000000]
+        Custom Haptic Button Force Threshold Up (real): [130.000000]
+        Damp Scroll Min Move Factor (real): [0.200000]
+        Delay On Possible Liftoff (boolean): [false]
+        Device Mouse (boolean): [false]
+        Device Pointing Stick (boolean): [false]
+        Device Touchpad (boolean): [true]
+        Drumroll Co Move Ratio (real): [1.200000]
+        Drumroll Max Speed Change Factor (real): [15.000000]
+        Drumroll Speed Thresh (real): [400.000000]
+        Drumroll Suppression Enable (boolean): [true]
+        Dynamic Haptic Down Ratio (real): [1.200000]
+        Dynamic Haptic Up Ratio (real): [0.500000]
+        Enable Haptic Button Generation (boolean): [false]
+        Evaluation Timeout (real): [0.150000]
+        Event Debug Logging Components Enable (integer): [0]
+        Event Logging Enable (boolean): [false]
+        Fake Timestamp Delta (real): [0.000000]
+        Fat Finger Min Move Distance (real): [15.000000]
+        Fat Finger Pressure Ratio (real): [1.400000]
+        Fat Finger Width Ratio (real): [1.300000]
+        Filter Low Pressure (boolean): [false]
+        Finger Merge Distance Thresh (real): [140.000000]
+        Finger Merge Filter Enabled (boolean): [false]
+        Finger Merge Maximum Pressure (real): [83.000000]
+        Finger Merge Min Pressure (real): [51.000000]
+        Finger Merge Minimum Touch Major (real): [280.000000]
+        Finger Moving Energy (real): [0.012000]
+        Finger Moving Hysteresis (real): [0.006000]
+        Fling Buffer Depth (integer): [10]
+        Fling Buffer Min Avg Speed (real): [10.000000]
+        Fling Buffer Suppress Zero Length Scrolls (boolean): [true]
+        Fling Stop Extra Delay (real): [0.055000]
+        Fling Stop Timeout (real): [0.030000]
+        Force Calibration Offset (real): [0.000000]
+        Force Calibration Slope (real): [1.000000]
+        Force Touch Count To Match Finger Count (boolean): [false]
+        Four Finger Swipe Distance Ratio (real): [0.200000]
+        Four Finger Swipe Distance Thresh (real): [1.500000]
+        Haptic Button Sensitivity (integer): [3]
+        Haptic Complete Release Suppression Speed (real): [200.000000]
+        Horizontal Scroll Snap Slope (real): [0.577350]
+        Hysteresis Pinch Scale Resolution Squared (real): [1.050000]
+        Input Queue Delay (real): [0.000000]
+        Input Queue Max Delay (real): [0.017000]
+        Input Queue Min Nonsuppression Speed (real): [200.000000]
+        Integrated Touchpad (boolean): [false]
+        Inter-Tap Timeout (real): [0.150000]
+        Invert Scrolling (boolean): [true]
+        Inward Pinch Minimum Angle (real): [0.300000]
+        Keyboard Palm Prevent Timeout (real): [0.500000]
+        Keyboard Touched Timeval High (integer): [0]
+        Keyboard Touched Timeval Low (integer): [0]
+        Liftoff Speed Factor (real): [5.000000]
+        Log Path (string): /var/log/xorg/touchpad_activity_log.txt
+        Logging Notify (integer): [0]
+        Logging Reset (integer): [0]
+        Max Allowed Pressure Change Per Sec (real): [800.000000]
+        Max Dynamic Haptic Up Force (real): [350.000000]
+        Max Finger Stationary Speed (real): [0.000000]
+        Max Hysteresis Pressure Per Sec (real): [600.000000]
+        Max Pressure Change Duration (real): [0.016000]
+        Max Stationary Move Speed (real): [0.000000]
+        Max Stationary Move Speed Hysteresis (real): [0.000000]
+        Max Stationary Move Suppress Distance (real): [1.000000]
+        Merged Finger Max Age (real): [0.350000]
+        Merged Finger Max X Move (real): [180.000000]
+        Merged Finger Max Y Move (real): [60.000000]
+        Merged Finger Suspicious Angle Min Displacement (real): [7.000000]
+        Merged Finger Touch Major Pressure Ratio (real): [5.000000]
+        Merged Finger Touch Major Thresh (real): [380.000000]
+        Merged Finger X Jump Max Disp (real): [9.000000]
+        Merged Finger X Jump Min Disp (real): [6.000000]
+        Metrics Mouse Moving Time (real): [0.050000]
+        Metrics Mouse Warmup Session (integer): [100]
+        Metrics Noisy Ground Distance (real): [10.000000]
+        Metrics Noisy Ground Time (real): [0.100000]
+        Min Interpolate Period (real): [0.021000]
+        Minimum Movement Direction Detection (real): [0.003000]
+        Minimum Pinch Scale Resolution Squared (real): [1.005000]
+        Motion Tap Prevent Timeout (real): [0.050000]
+        Mouse Accel Curves (boolean): [false]
+        Mouse CPI (real): [1000.000000]
+        Mouse Pointer Accel Curve (80 reals): [inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000, inf, 0.000000, 1.000000, 0.000000]
+        Mouse Scroll Curves (boolean): [false]
+        Move Lock Speed (real): [10.000000]
+        Move Report Distance (real): [0.350000]
+        Multiple Palm Width (real): [75.000000]
+        Old Mouse Accel Curves (boolean): [false]
+        One Finger Click Wiggle Timeout (real): [0.200000]
+        Palm Edge Zone Min Point Speed (real): [100.000000]
+        Palm Edge Zone Width (real): [14.000000]
+        Palm Eval Timeout (real): [0.100000]
+        Palm Filter Top Edge Enable (boolean): [false]
+        Palm Pointing Max Reverse Move Distance (real): [0.300000]
+        Palm Pointing Min Move Distance (real): [8.000000]
+        Palm Pressure (real): [200.000000]
+        Palm Split Maximum Distance (real): [4.000000]
+        Palm Stationary Distance (real): [4.000000]
+        Palm Stationary Time (real): [2.000000]
+        Palm Width (real): [21.200000]
+        Pinch Certain Minimum Movement (real): [8.000000]
+        Pinch Enable (boolean): [true]
+        Pinch Evaluation Timeout (real): [0.100000]
+        Pinch Guess Consistent Movement Ratio (real): [0.400000]
+        Pinch Guess Minimum Movement (real): [2.000000]
+        Pinch Initial Scale Time Inverse (real): [3.330000]
+        Pinch Noise Level Squared (real): [2.000000]
+        Pinch Thumb Minimum Movement (real): [1.410000]
+        Pinch Zoom Maximum Angle (real): [-0.400000]
+        Pinch Zoom Minimum Events (integer): [3]
+        Point X Out Scale (real): [1.000000]
+        Point Y Out Scale (real): [1.000000]
+        Pointer Accel Curve (80 reals): [32.002000, 0.000000, 3.190000, 0.000000, 52.830000, 0.000000, 4.790000, -51.254000, 119.124000, 0.000000, 7.280000, -182.737000, inf, 0.000000, 15.040000, -1107.556000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000]
+        Pointer Acceleration (boolean): [true]
+        Pointer Sensitivity (integer): [3]
+        Pressure Calibration Offset (real): [0.000000]
+        Pressure Calibration Slope (real): [1.000000]
+        Pressure Minimum Threshold (real): [0.000000]
+        Quick Acceleration Factor (real): [0.000000]
+        Quick Move Distance Thresh (real): [3.000000]
+        Right Click Second Finger Age Thresh (real): [0.500000]
+        Right Click Start Time Diff Thresh (real): [0.100000]
+        Scroll Accel Curve (80 reals): [32.002000, 0.000000, 3.190000, 0.000000, 52.830000, 0.000000, 4.790000, -51.254000, 119.124000, 0.000000, 7.280000, -182.737000, inf, 0.000000, 15.040000, -1107.556000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000]
+        Scroll Minimum Angle (real): [-0.200000]
+        Scroll Sensitivity (integer): [3]
+        Scroll X Out Scale (real): [1.000000]
+        Scroll Y Out Scale (real): [1.000000]
+        Smooth Accel (boolean): [false]
+        Stationary Pinch Scale Resolution Squared (real): [1.050000]
+        Stationary Pinch Time (real): [0.100000]
+        Stationary Wiggle Filter Enabled (boolean): [false]
+        Suppress Immediate Tapdown (boolean): [true]
+        T5R2 Three Finger Click Enable (boolean): [false]
+        Tap Drag Delay (real): [0.000000]
+        Tap Drag Enable (boolean): [false]
+        Tap Drag Lock Enable (boolean): [false]
+        Tap Drag Stationary Time (real): [0.000000]
+        Tap Drag Timeout (real): [0.300000]
+        Tap Enable (boolean): [true]
+        Tap Exclusion Border Width (real): [8.000000]
+        Tap Maximum Finger Age (real): [1.200000]
+        Tap Maximum Movement (real): [0.000100]
+        Tap Min Separation (real): [10.000000]
+        Tap Minimum Pressure (real): [25.000000]
+        Tap Move Distance (real): [2.000000]
+        Tap Paused (boolean): [false]
+        Tap Timeout (real): [0.200000]
+        Three Finger Click Enable (boolean): [true]
+        Three Finger Swipe Distance Ratio (real): [0.200000]
+        Three Finger Swipe Distance Thresh (real): [1.500000]
+        Three Finger Swipe Enable (boolean): [true]
+        Thumb Click Prevention Timeout (real): [0.150000]
+        Thumb Evaluation Timeout (real): [0.060000]
+        Thumb Movement Factor (real): [0.500000]
+        Thumb Pinch Delay Factor (real): [9.000000]
+        Thumb Pinch Evaluation Timeout (real): [0.250000]
+        Thumb Pinch Minimum Movement (real): [0.800000]
+        Thumb Pinch Movement Ratio (real): [20.000000]
+        Thumb Pinch Threshold Ratio (real): [0.250000]
+        Thumb Slow Pinch Similarity Ratio (real): [5.000000]
+        Thumb Speed Factor (real): [0.500000]
+        Top Edge Tap Exclusion Border Width (real): [3.000000]
+        Touchpad Device Output Bias on X-Axis (real): [0.000000]
+        Touchpad Device Output Bias on Y-Axis (real): [0.000000]
+        Touchpad Stack Version (integer): [2]
+        Tracing Enabled (boolean): [false]
+        Trend Classifying 2nd-order Motion Enabled (boolean): [false]
+        Trend Classifying Filter Enabled (boolean): [true]
+        Trend Classifying Min Num of Samples (integer): [6]
+        Trend Classifying Num of Samples (integer): [20]
+        Trend Classifying Z Threshold (real): [2.575829]
+        Two Finger Horizontal Close Distance Thresh (real): [50.000000]
+        Two Finger Move Distance Thresh (real): [7.000000]
+        Two Finger Pressure Diff Factor (real): [1.650000]
+        Two Finger Pressure Diff Thresh (real): [32.000000]
+        Two Finger Scroll Distance Thresh (real): [1.500000]
+        Two Finger Vertical Close Distance Thresh (real): [45.000000]
+        Use Custom Haptic Button Force Thresholds (boolean): [false]
+        Use Custom Mouse Pointer Accel Curve (boolean): [false]
+        Use Custom Touchpad Pointer Accel Curve (boolean): [true]
+        Use Custom Touchpad Scroll Accel Curve (boolean): [true]
+        Use Dynamic Haptic Thresholds (boolean): [false]
+        Vertical Scroll Snap Slope (real): [1.191754]
+        Wiggle Button Down Timeout (real): [0.750000]
+        Wiggle Max Distance (real): [5.500000]
+        Wiggle Timeout (real): [0.075000]
+        Zero Finger Click Enable (boolean): [true]
+      Timer provider:
+        Timer IDs: [0]
+        Deadlines and corresponding timer IDs:
+        
+      Captured event converter:
+        Orientation scale: 0
+        Pressure scale: 1
+        Size scale: 0.00392157
+        Dimension axes: touch major, touch minor
+        Down time: 0
+        Button state: 0x00000000
+        Pointer IDs in use: 00000000000000000000000000000000
+        Pointer IDs for slot numbers:
+        
+      DisplayId: -1
+  Device 5: flip
+    EventHub Devices: [ 13 ] 
+    Generation: 21
+    IsExternal: false
+    IsWaking: false
+    AssociatedDisplayPort: <none>
+    AssociatedDisplayUniqueIdByPort: <none>
+    AssociatedDisplayUniqueIdByDescriptor: <none>
+    HasMic:     false
+    Sources: 0x80000000
+    KeyboardType: 0
+    ControllerNum: 0
+    Switch Input Mapper:
+      SwitchValues: 0
+      SwitchValid:  1
+  Device 8: sec_touchscreen
+    EventHub Devices: [ 9 ] 
+    Generation: 2967
+    IsExternal: false
+    IsWaking: false
+    AssociatedDisplayPort: 131
+    AssociatedDisplayUniqueIdByPort: <none>
+    AssociatedDisplayUniqueIdByDescriptor: <none>
+    HasMic:     false
+    Sources: KEYBOARD | TOUCHSCREEN
+    KeyboardType: 1
+    ControllerNum: 0
+    Motion Ranges:
+      X: source=TOUCHSCREEN, min=0.000, max=1855.547, flat=0.000, fuzz=0.000, resolution=0.000
+      Y: source=TOUCHSCREEN, min=0.000, max=2159.473, flat=0.000, fuzz=0.000, resolution=0.000
+      PRESSURE: source=TOUCHSCREEN, min=0.000, max=1.000, flat=0.000, fuzz=0.000, resolution=0.000
+      SIZE: source=TOUCHSCREEN, min=0.000, max=1.000, flat=0.000, fuzz=0.000, resolution=0.000
+      TOUCH_MAJOR: source=TOUCHSCREEN, min=0.000, max=2847.865, flat=0.000, fuzz=0.000, resolution=0.000
+      TOUCH_MINOR: source=TOUCHSCREEN, min=0.000, max=2847.865, flat=0.000, fuzz=0.000, resolution=0.000
+      TOOL_MAJOR: source=TOUCHSCREEN, min=0.000, max=2847.865, flat=0.000, fuzz=0.000, resolution=0.000
+      TOOL_MINOR: source=TOUCHSCREEN, min=0.000, max=2847.865, flat=0.000, fuzz=0.000, resolution=0.000
+    Keyboard Input Mapper:
+      Parameters:
+        OrientationAware: false
+        HandlesKeyRepeat: false
+      Orientation: Rotation0
+      KeyDowns: 0 keys currently down
+      MetaState: 0x0
+      KeyboardLayoutInfo: <not set>
+    Touch Input Mapper (mode - DIRECT):
+      Parameters:
+        GestureMode: MULTI_TOUCH
+        DeviceType: TOUCH_SCREEN
+        AssociatedDisplay: hasAssociatedDisplay=true, isExternal=false, displayId=''
+        OrientationAware: true
+        Orientation: Rotation0
+        UsiVersion: <not set>
+        EnableForInactiveViewport: false
+      Raw Touch Axes:
+        X: min=0, max=4095, flat=0, fuzz=0, resolution=0
+        Y: min=0, max=4095, flat=0, fuzz=0, resolution=0
+        Pressure: unknown range
+        TouchMajor: min=0, max=255, flat=0, fuzz=0, resolution=0
+        TouchMinor: min=0, max=255, flat=0, fuzz=0, resolution=0
+        ToolMajor: unknown range
+        ToolMinor: unknown range
+        Orientation: unknown range
+        Distance: unknown range
+        TiltX: unknown range
+        TiltY: unknown range
+        TrackingId: min=0, max=65535, flat=0, fuzz=0, resolution=0
+        Slot: min=0, max=9, flat=0, fuzz=0, resolution=0
+      Calibration:
+        touch.size.calibration: GEOMETRIC
+        touch.pressure.calibration: none
+        touch.orientation.calibration: none
+        touch.distance.calibration: none
+      Affine Transformation:
+        X scale: 1.000
+        X ymix: 0.000
+        X offset: 0.000
+        Y xmix: 0.000
+        Y scale: 1.000
+        Y offset: 0.000
+      Viewport INTERNAL: displayId=0, uniqueId=local:4630946165277524611, port=131, orientation=0, logicalFrame=[0, 0, 1856, 2160], physicalFrame=[0, 0, 1856, 2160], deviceSize=[1856, 2160], isActive=[1]
+      DisplayBounds: 1856x2160
+      PhysicalFrameInRotatedDisplay: Rect{0, 0, 1856, 2160}
+      InputDeviceOrientation: Rotation0
+      Translation and Scaling Factors:
+        RawToDisplay Transform: (ROT_0) (SCALE )
+            0.4531  0.0000  0.0000
+            0.0000  0.5273  0.0000
+            0.0000  0.0000  1.0000
+        RawRotation Transform: (ROT_0) (IDENTITY)
+        OrientedXPrecision: 2.207
+        OrientedYPrecision: 1.896
+        GeometricScale: 0.490
+        PressureScale: 0.000
+        SizeScale: 0.004
+        OrientationScale: 0.000
+        DistanceScale: 0.000
+        HaveTilt: false
+        TiltXCenter: 0.000
+        TiltXScale: 0.000
+        TiltYCenter: 0.000
+        TiltYScale: 0.000
+      Last Raw Button State: 0x00000000
+      Last Raw Touch: pointerCount=0
+      Last Cooked Button State: 0x00000000
+      Last Cooked Touch: pointerCount=0
+      Stylus Fusion:
+        ExternalStylusConnected: false
+        Fused External Stylus Pointer ID: <not set>
+        External Stylus Data Timeout: 9223372036854775807
+        External Stylus Buttons Applied: 0x00000000
+      External Stylus State:
+        When: 0
+        Pressure: <not set>
+        Button State: 0x00000000
+        Tool Type: UNKNOWN
+      DPI x: 0.000, y: 0.000
+      TSP Features: 0x321
+    Multi Touch Input Mapper:
+      Slot  0: inUse=false, x=3473, y=3672, trackingId= 7631, touchMajor=   5, pressure=   0, toolType=0, palm=0
+      Slot  1: inUse=false, x=3591, y=2367, trackingId=   -1, touchMajor=  29, pressure=   0, toolType=0, palm=0
+      Slot  2: inUse=false, x= 185, y=3953, trackingId=   -1, touchMajor=  11, pressure=   0, toolType=0, palm=0
+      Slot  3: inUse=false, x=3725, y=2834, trackingId=   -1, touchMajor=  14, pressure=   0, toolType=0, palm=0
+      Slot  4: inUse=false, x=3975, y=4000, trackingId=   -1, touchMajor=   4, pressure=   0, toolType=0, palm=0
+      Slot  5: inUse=false, x=3930, y=3025, trackingId=   -1, touchMajor=   9, pressure=   0, toolType=0, palm=0
+      Slot  6: inUse=false, x=2126, y=2432, trackingId=   -1, touchMajor=  22, pressure=   0, toolType=0, palm=0
+      Slot  7: inUse=false, x=2707, y=2420, trackingId=   -1, touchMajor=  17, pressure=   0, toolType=0, palm=0
+      Slot  8: inUse=false, x=3355, y=4067, trackingId=   -1, touchMajor=   2, pressure=   0, toolType=0, palm=0
+      Slot  9: inUse=false, x=2807, y=1583, trackingId=   -1, touchMajor=  26, pressure=   0, toolType=0, palm=0
+  Device 4: pmic_resin
+    EventHub Devices: [ 14 ] 
+    Generation: 2970
+    IsExternal: false
+    IsWaking: false
+    AssociatedDisplayPort: <none>
+    AssociatedDisplayUniqueIdByPort: <none>
+    AssociatedDisplayUniqueIdByDescriptor: <none>
+    HasMic:     false
+    Sources: KEYBOARD
+    KeyboardType: 1
+    ControllerNum: 0
+    Keyboard Input Mapper:
+      Parameters:
+        OrientationAware: false
+        HandlesKeyRepeat: false
+      Orientation: Rotation0
+      KeyDowns: 0 keys currently down
+      MetaState: 0x0
+      KeyboardLayoutInfo: <not set>
+  Device 3: pmic_pwrkey
+    EventHub Devices: [ 16 ] 
+    Generation: 2971
+    IsExternal: false
+    IsWaking: false
+    AssociatedDisplayPort: <none>
+    AssociatedDisplayUniqueIdByPort: <none>
+    AssociatedDisplayUniqueIdByDescriptor: <none>
+    HasMic:     false
+    Sources: KEYBOARD
+    KeyboardType: 1
+    ControllerNum: 0
+    Keyboard Input Mapper:
+      Parameters:
+        OrientationAware: false
+        HandlesKeyRepeat: false
+      Orientation: Rotation0
+      KeyDowns: 0 keys currently down
+      MetaState: 0x0
+      KeyboardLayoutInfo: <not set>
+  Device 7: sec_unused_e-pen
+    EventHub Devices: [ 11 ] 
+    Generation: 2968
+    IsExternal: false
+    IsWaking: false
+    AssociatedDisplayPort: <none>
+    AssociatedDisplayUniqueIdByPort: <none>
+    AssociatedDisplayUniqueIdByDescriptor: <none>
+    HasMic:     false
+    Sources: KEYBOARD | TOUCHSCREEN | STYLUS
+    KeyboardType: 1
+    ControllerNum: 0
+    Motion Ranges:
+      X: source=TOUCHSCREEN | STYLUS, min=0.000, max=1855.914, flat=0.000, fuzz=0.590, resolution=0.000
+      Y: source=TOUCHSCREEN | STYLUS, min=0.000, max=2159.853, flat=0.000, fuzz=0.590, resolution=0.000
+      PRESSURE: source=TOUCHSCREEN | STYLUS, min=0.000, max=1.000, flat=0.000, fuzz=0.000, resolution=0.000
+      ORIENTATION: source=TOUCHSCREEN | STYLUS, min=-3.142, max=3.142, flat=0.000, fuzz=0.000, resolution=0.000
+      DISTANCE: source=TOUCHSCREEN | STYLUS, min=0.000, max=255.000, flat=0.000, fuzz=0.000, resolution=0.000
+      TILT: source=TOUCHSCREEN | STYLUS, min=0.000, max=1.571, flat=0.000, fuzz=0.000, resolution=0.000
+    Switch Input Mapper:
+      SwitchValues: 0
+      SwitchValid:  8000
+    Keyboard Input Mapper:
+      Parameters:
+        OrientationAware: false
+        HandlesKeyRepeat: false
+      Orientation: Rotation0
+      KeyDowns: 0 keys currently down
+      MetaState: 0x0
+      KeyboardLayoutInfo: <not set>
+    Touch Input Mapper (mode - POINTER):
+      Parameters:
+        GestureMode: MULTI_TOUCH
+        DeviceType: POINTER
+        AssociatedDisplay: hasAssociatedDisplay=true, isExternal=false, displayId=''
+        OrientationAware: true
+        Orientation: Rotation0
+        UsiVersion: <not set>
+        EnableForInactiveViewport: false
+      Raw Touch Axes:
+        X: min=0, max=12591, flat=0, fuzz=4, resolution=0
+        Y: min=0, max=14653, flat=0, fuzz=4, resolution=0
+        Pressure: min=0, max=4095, flat=0, fuzz=0, resolution=0
+        TouchMajor: unknown range
+        TouchMinor: unknown range
+        ToolMajor: unknown range
+        ToolMinor: unknown range
+        Orientation: unknown range
+        Distance: min=0, max=255, flat=0, fuzz=0, resolution=0
+        TiltX: min=-63, max=63, flat=0, fuzz=0, resolution=0
+        TiltY: min=-63, max=63, flat=0, fuzz=0, resolution=0
+        TrackingId: unknown range
+        Slot: unknown range
+      Calibration:
+        touch.size.calibration: NONE
+        touch.pressure.calibration: physical
+        touch.orientation.calibration: none
+        touch.distance.calibration: scaled
+      Affine Transformation:
+        X scale: 1.000
+        X ymix: 0.000
+        X offset: 0.000
+        Y xmix: 0.000
+        Y scale: 1.000
+        Y offset: 0.000
+      Viewport INTERNAL: displayId=0, uniqueId=local:4630946165277524611, port=131, orientation=0, logicalFrame=[0, 0, 1856, 2160], physicalFrame=[0, 0, 1856, 2160], deviceSize=[1856, 2160], isActive=[1]
+      DisplayBounds: 1856x2160
+      PhysicalFrameInRotatedDisplay: Rect{0, 0, 1856, 2160}
+      InputDeviceOrientation: Rotation0
+      Translation and Scaling Factors:
+        RawToDisplay Transform: (ROT_0) (SCALE )
+            0.1474  0.0000  0.0000
+            0.0000  0.1474  0.0000
+            0.0000  0.0000  1.0000
+        RawRotation Transform: (ROT_0) (IDENTITY)
+        OrientedXPrecision: 6.784
+        OrientedYPrecision: 6.784
+        GeometricScale: 0.147
+        PressureScale: 0.000
+        SizeScale: 0.000
+        OrientationScale: 0.000
+        DistanceScale: 1.000
+        HaveTilt: true
+        TiltXCenter: 0.000
+        TiltXScale: 0.017
+        TiltYCenter: 0.000
+        TiltYScale: 0.017
+      Last Raw Button State: 0x00000000
+      Last Raw Touch: pointerCount=0
+      Last Cooked Button State: 0x00000000
+      Last Cooked Touch: pointerCount=0
+      Stylus Fusion:
+        ExternalStylusConnected: false
+        Fused External Stylus Pointer ID: <not set>
+        External Stylus Data Timeout: 9223372036854775807
+        External Stylus Buttons Applied: 0x00000000
+      External Stylus State:
+        When: 0
+        Pressure: <not set>
+        Button State: 0x00000000
+        Tool Type: UNKNOWN
+      Pointer Gesture Detector:
+        XMovementScale: 0.118
+        YMovementScale: 0.118
+        XZoomScale: 0.044
+        YZoomScale: 0.044
+        MaxSwipeWidth: 4830.231445
+      DPI x: 0.000, y: 0.000
+  Device 2: gpio-keys
+    EventHub Devices: [ 17 ] 
+    Generation: 2972
+    IsExternal: false
+    IsWaking: false
+    AssociatedDisplayPort: <none>
+    AssociatedDisplayUniqueIdByPort: <none>
+    AssociatedDisplayUniqueIdByDescriptor: <none>
+    HasMic:     false
+    Sources: KEYBOARD
+    KeyboardType: 1
+    ControllerNum: 0
+    Keyboard Input Mapper:
+      Parameters:
+        OrientationAware: false
+        HandlesKeyRepeat: false
+      Orientation: Rotation0
+      KeyDowns: 0 keys currently down
+      MetaState: 0x0
+      KeyboardLayoutInfo: <not set>
+  Device 6: sec_e-pen
+    EventHub Devices: [ 12 ] 
+    Generation: 2969
+    IsExternal: false
+    IsWaking: false
+    AssociatedDisplayPort: 131
+    AssociatedDisplayUniqueIdByPort: <none>
+    AssociatedDisplayUniqueIdByDescriptor: <none>
+    HasMic:     false
+    Sources: KEYBOARD | TOUCHSCREEN | STYLUS
+    KeyboardType: 1
+    ControllerNum: 0
+    Motion Ranges:
+      X: source=TOUCHSCREEN | STYLUS, min=0.000, max=1855.914, flat=0.000, fuzz=0.590, resolution=0.000
+      Y: source=TOUCHSCREEN | STYLUS, min=0.000, max=2159.853, flat=0.000, fuzz=0.590, resolution=0.000
+      PRESSURE: source=TOUCHSCREEN | STYLUS, min=0.000, max=1.000, flat=0.000, fuzz=0.000, resolution=0.000
+      ORIENTATION: source=TOUCHSCREEN | STYLUS, min=-3.142, max=3.142, flat=0.000, fuzz=0.000, resolution=0.000
+      DISTANCE: source=TOUCHSCREEN | STYLUS, min=0.000, max=255.000, flat=0.000, fuzz=0.000, resolution=0.000
+      TILT: source=TOUCHSCREEN | STYLUS, min=0.000, max=1.571, flat=0.000, fuzz=0.000, resolution=0.000
+    Switch Input Mapper:
+      SwitchValues: 0
+      SwitchValid:  80000
+      ModifySwitchCodes: 0xa -> 0x1f
+      ModifySwitchCodes: 0xb -> 0x1b
+      ModifySwitchCodes: 0xc -> 0x1e
+      ModifySwitchCodes: 0xd -> 0x14
+      ModifySwitchCodes: 0xf -> 0x13
+      ModifySwitchCodes: 0x10 -> 0x15
+    Keyboard Input Mapper:
+      Parameters:
+        OrientationAware: false
+        HandlesKeyRepeat: false
+      Orientation: Rotation0
+      KeyDowns: 0 keys currently down
+      MetaState: 0x0
+      KeyboardLayoutInfo: <not set>
+    Touch Input Mapper (mode - POINTER):
+      Parameters:
+        GestureMode: MULTI_TOUCH
+        DeviceType: POINTER
+        AssociatedDisplay: hasAssociatedDisplay=true, isExternal=false, displayId=''
+        OrientationAware: true
+        Orientation: Rotation0
+        UsiVersion: <not set>
+        EnableForInactiveViewport: false
+      Raw Touch Axes:
+        X: min=0, max=12591, flat=0, fuzz=4, resolution=0
+        Y: min=0, max=14653, flat=0, fuzz=4, resolution=0
+        Pressure: min=0, max=4095, flat=0, fuzz=0, resolution=0
+        TouchMajor: unknown range
+        TouchMinor: unknown range
+        ToolMajor: unknown range
+        ToolMinor: unknown range
+        Orientation: unknown range
+        Distance: min=0, max=255, flat=0, fuzz=0, resolution=0
+        TiltX: min=-63, max=63, flat=0, fuzz=0, resolution=0
+        TiltY: min=-63, max=63, flat=0, fuzz=0, resolution=0
+        TrackingId: unknown range
+        Slot: unknown range
+      Calibration:
+        touch.size.calibration: NONE
+        touch.pressure.calibration: physical
+        touch.orientation.calibration: none
+        touch.distance.calibration: scaled
+      Affine Transformation:
+        X scale: 1.000
+        X ymix: 0.000
+        X offset: 0.000
+        Y xmix: 0.000
+        Y scale: 1.000
+        Y offset: 0.000
+      Viewport INTERNAL: displayId=0, uniqueId=local:4630946165277524611, port=131, orientation=0, logicalFrame=[0, 0, 1856, 2160], physicalFrame=[0, 0, 1856, 2160], deviceSize=[1856, 2160], isActive=[1]
+      DisplayBounds: 1856x2160
+      PhysicalFrameInRotatedDisplay: Rect{0, 0, 1856, 2160}
+      InputDeviceOrientation: Rotation0
+      Translation and Scaling Factors:
+        RawToDisplay Transform: (ROT_0) (SCALE )
+            0.1474  0.0000  0.0000
+            0.0000  0.1474  0.0000
+            0.0000  0.0000  1.0000
+        RawRotation Transform: (ROT_0) (IDENTITY)
+        OrientedXPrecision: 6.784
+        OrientedYPrecision: 6.784
+        GeometricScale: 0.147
+        PressureScale: 0.000
+        SizeScale: 0.000
+        OrientationScale: 0.000
+        DistanceScale: 1.000
+        HaveTilt: true
+        TiltXCenter: 0.000
+        TiltXScale: 0.017
+        TiltYCenter: 0.000
+        TiltYScale: 0.017
+      Last Raw Button State: 0x00000000
+      Last Raw Touch: pointerCount=0
+      Last Cooked Button State: 0x00000000
+      Last Cooked Touch: pointerCount=0
+      Stylus Fusion:
+        ExternalStylusConnected: false
+        Fused External Stylus Pointer ID: <not set>
+        External Stylus Data Timeout: 9223372036854775807
+        External Stylus Buttons Applied: 0x00000000
+      External Stylus State:
+        When: 0
+        Pressure: <not set>
+        Button State: 0x00000000
+        Tool Type: UNKNOWN
+      Pointer Gesture Detector:
+        XMovementScale: 0.118
+        YMovementScale: 0.118
+        XZoomScale: 0.044
+        YZoomScale: 0.044
+        MaxSwipeWidth: 4830.231445
+      DPI x: 0.000, y: 0.000
+  Device -1: Virtual
+    EventHub Devices: [ -1 ] 
+    Generation: 3
+    IsExternal: false
+    IsWaking: false
+    AssociatedDisplayPort: <none>
+    AssociatedDisplayUniqueIdByPort: <none>
+    AssociatedDisplayUniqueIdByDescriptor: <none>
+    HasMic:     false
+    Sources: KEYBOARD | DPAD
+    KeyboardType: 2
+    ControllerNum: 0
+    Keyboard Input Mapper:
+      Parameters:
+        OrientationAware: false
+        HandlesKeyRepeat: false
+      Orientation: Rotation0
+      KeyDowns: 0 keys currently down
+      MetaState: 0x0
+      KeyboardLayoutInfo: <not set>
+  NextTimeout: 9223372036854775807
+  Configuration:
+    ExcludedDeviceNames: [qti-haptics, qcom-hv-haptics]
+    VirtualKeyQuietTime: 0.0ms
+    PointerVelocityControlParameters: scale=1.000, lowThreshold=500.000, highThreshold=3000.000, acceleration=3.000
+    WheelVelocityControlParameters: scale=1.000, lowThreshold=15.000, highThreshold=50.000, acceleration=4.000
+    PointerGesture:
+      Enabled: true
+      QuietInterval: 100.0ms
+      DragMinSwitchSpeed: 50.0px/s
+      TapInterval: 150.0ms
+      TapDragInterval: 300.0ms
+      TapSlop: 20.0px
+      MultitouchSettleInterval: 100.0ms
+      MultitouchMinDistance: 15.0px
+      SwipeTransitionAngleCosine: 0.3
+      SwipeMaxWidthRatio: 0.2
+      MovementSpeedRatio: 0.8
+      ZoomSpeedRatio: 0.3
+      Viewports:
+        Viewport INTERNAL: displayId=0, uniqueId=local:4630946165277524611, port=131, orientation=0, logicalFrame=[0, 0, 1856, 2160], physicalFrame=[0, 0, 1856, 2160], deviceSize=[1856, 2160], isActive=[1]
+        Viewport INTERNAL: displayId=1, uniqueId=local:4630947194243491972, port=132, orientation=0, logicalFrame=[0, 0, 968, 2376], physicalFrame=[0, 0, 968, 2376], deviceSize=[968, 2376], isActive=[0]
+  Input meta state: 0x0
+  Input meta data: 0/0/0/0/0/
+  Cover State:
+    Verifier type: none, Verified: false
+    Cover type: -1, Front: opened, Back: detached
+    Test mode enabled: false, type: -1
+    Front state change time: 0
+    Glove mode enabled: false
+
+UnwantedInteractionBlocker:
+  mPreferStylusOverTouchBlocker:
+    mActiveStyli: {}
+    mLastTouchEvents: 
+    mDevicesWithMixedToolType: {}
+    mCanceledDevices: {}
+  mEnablePalmRejection: 0
+  isPalmRejectionEnabled (flag value): 0
+  mPalmRejectors: None
+
+PointerChoreographer:
+show touches: false
+show all touches: false
+stylus pointer icon enabled: true
+S-pen deviceId: 6, show hovering enabled: true
+Default mouse displayId: 0
+DeX displayId: <unset>
+Overriden mouse displayId: <unset>
+Flow pointer mode: NONE
+Dex type: -1
+Touchpad enabled: false
+S-pen touchpad: <unset>
+Force hide cursor: false
+  MousePointerControllers:
+  0 :     PointerController:
+      Presentation: POINTER
+      Pointer Display ID: 0
+      Viewports:
+        DisplayViewport[id=0]
+          Width=1856, Height=2160
+          Transform (ROT_0) (IDENTITY)
+        DisplayViewport[id=-1]
+          Width=968, Height=2376
+          Transform (ROT_0) (IDENTITY)
+      Spot Controllers:
+  TouchPointerControllers:
+  StylusPointerControllers:
+  DrawingTabletControllers:
+
+
+Input Processor State:
+  Motion Classifier:
+    <nullptr>
+
+InputDeviceMetricsCollector:
+  Logged device IDs: {2, 3, 4, 5, 6, 7, 8, 9, 10}
+  Devices with active usage sessions: {8}
+
+Input Dispatcher State:
+  DispatchEnabled: true
+  DispatchFrozen: false
+  InputFilterEnabled: true
+  FocusedDisplayId: 0
+  FocusedApplications:
+    displayId=0, name='ActivityRecord{637a5ec u0 com.m3catvod/.MainActivity t5696}', dispatchingTimeout=10000ms
+  FocusedWindows:
+    displayId=0, name='6f6a601 com.m3catvod/com.m3catvod.MainActivity'
+  FocusRequests:
+    displayId=0, name='6f6a601 com.m3catvod/com.m3catvod.MainActivity' result='OK'
+  Pointer Capture Requested: false
+  Current Window with Pointer Capture: None
+  TouchStates: <no displays touched>
+  Display: 0
+    logicalSize=1856x2160
+        transform (ROT_0) (IDENTITY)
+    Windows:
+      0: name=stylus-handwriting-event-receiver-0, id=179, displayId=0, inputConfig=NOT_FOCUSABLE | NOT_TOUCHABLE | TRUSTED_OVERLAY | SPY | INTERCEPTS_STYLUS, samsungFlags=0x0, alpha=1, frame=[0,0][0,0], globalScale=1, applicationInfo.name=stylus-handwriting-event-receiver-0, applicationInfo.token=<null>, touchableRegion=[-18559,-23759][18560,23760], pTouchableRegion=<empty>, 1HXY=[0, 0, 0], ownerPid=3030, ownerUid=1000, dispatchingTimeout=10000ms, token=0xb4000079c6a87c50, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (IDENTITY)
+      1: name=[Gesture Monitor] secinputdev, id=42922, displayId=0, inputConfig=NOT_FOCUSABLE | TRUSTED_OVERLAY | SPY, samsungFlags=0x0, alpha=1, frame=[0,0][0,0], globalScale=1, applicationInfo.name=[Gesture Monitor] secinputdev, applicationInfo.token=<null>, touchableRegion=[-18559,-23759][18560,23760], pTouchableRegion=<empty>, 1HXY=[0, 0, 0], ownerPid=3030, ownerUid=1000, dispatchingTimeout=10000ms, token=0xb4000079c6be4a50, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (IDENTITY)
+      2: name=[Gesture Monitor] iaft, id=176, displayId=0, inputConfig=NOT_FOCUSABLE | TRUSTED_OVERLAY | SPY, samsungFlags=0x0, alpha=1, frame=[0,0][0,0], globalScale=1, applicationInfo.name=[Gesture Monitor] iaft, applicationInfo.token=<null>, touchableRegion=[-18559,-23759][18560,23760], pTouchableRegion=<empty>, 1HXY=[0, 0, 0], ownerPid=9497, ownerUid=1000, dispatchingTimeout=10000ms, token=0xb4000079c6a99e50, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (IDENTITY)
+      3: name=[Gesture Monitor] PalmMotion, id=145, displayId=0, inputConfig=NOT_FOCUSABLE | TRUSTED_OVERLAY | SPY, samsungFlags=0x0, alpha=1, frame=[0,0][0,0], globalScale=1, applicationInfo.name=[Gesture Monitor] PalmMotion, applicationInfo.token=<null>, touchableRegion=[-18559,-23759][18560,23760], pTouchableRegion=<empty>, 1HXY=[0, 0, 0], ownerPid=3030, ownerUid=1000, dispatchingTimeout=10000ms, token=0xb4000079c6969110, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (IDENTITY)
+      4: name=[Gesture Monitor] swipe-up, id=132, displayId=0, inputConfig=NOT_FOCUSABLE | TRUSTED_OVERLAY | SPY, samsungFlags=0x0, alpha=1, frame=[0,0][0,0], globalScale=1, applicationInfo.name=[Gesture Monitor] swipe-up, applicationInfo.token=<null>, touchableRegion=[-18559,-23759][18560,23760], pTouchableRegion=<empty>, 1HXY=[0, 0, 0], ownerPid=4671, ownerUid=10154, dispatchingTimeout=10000ms, token=0xb4000079c69676d0, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (IDENTITY)
+      5: name=[Gesture Monitor] edge-swipe, id=115, displayId=0, inputConfig=NOT_FOCUSABLE | TRUSTED_OVERLAY | SPY, samsungFlags=0x0, alpha=1, frame=[0,0][0,0], globalScale=1, applicationInfo.name=[Gesture Monitor] edge-swipe, applicationInfo.token=<null>, touchableRegion=[-18559,-23759][18560,23760], pTouchableRegion=<empty>, 1HXY=[0, 0, 0], ownerPid=3969, ownerUid=10044, dispatchingTimeout=10000ms, token=0xb4000079c6987410, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (IDENTITY)
+      6: name=8fa0302 TaskbarWindow, id=482, displayId=0, inputConfig=NOT_FOCUSABLE | TRUSTED_OVERLAY | WATCH_OUTSIDE_TOUCH, samsungFlags=0x0, alpha=1, frame=[0,1800][1856,2160], globalScale=1, applicationInfo.name=, applicationInfo.token=<null>, touchableRegion=[0,2034][1856,2160], pTouchableRegion=<empty>, 1HXY=[0, 0, 1], ownerPid=4671, ownerUid=10154, dispatchingTimeout=10000ms, token=0xb4000079c6a636d0, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (TRANSLATE)
+        1.0000  0.0000  -0.0000
+        0.0000  1.0000  -1800.0000
+        0.0000  0.0000  1.0000
+      7: name=6f0d1fe NavigationBar0, id=127, displayId=0, inputConfig=NOT_VISIBLE | NOT_FOCUSABLE | TRUSTED_OVERLAY | WATCH_OUTSIDE_TOUCH | SLIPPERY, samsungFlags=0x0, alpha=1, frame=[0,2250][968,2376], globalScale=1, applicationInfo.name=, applicationInfo.token=<null>, touchableRegion=[0,2250][968,2376], pTouchableRegion=<empty>, 1HXY=[0, 0, 1], ownerPid=3969, ownerUid=10044, dispatchingTimeout=10000ms, token=0xb4000079c6970590, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (TRANSLATE)
+        1.0000  0.0000  -0.0000
+        0.0000  1.0000  -2250.0000
+        0.0000  0.0000  1.0000
+      8: name=96bad04 StatusBar, id=131, displayId=0, inputConfig=NOT_FOCUSABLE | PREVENT_SPLITTING | TRUSTED_OVERLAY, samsungFlags=0x2000, alpha=1, frame=[0,0][1856,85], globalScale=1, applicationInfo.name=, applicationInfo.token=<null>, touchableRegion=[0,0][1856,85], pTouchableRegion=<empty>, 1HXY=[0, 0, 1], ownerPid=3969, ownerUid=10044, dispatchingTimeout=10000ms, token=0xb4000079c696f7d0, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (IDENTITY)
+      9: name=a46e647 RecentsTransitionOverlay, id=173, displayId=0, inputConfig=NO_INPUT_CHANNEL | NOT_VISIBLE | NOT_FOCUSABLE | NOT_TOUCHABLE | PREVENT_SPLITTING | TRUSTED_OVERLAY, samsungFlags=0x0, alpha=1, frame=[0,0][1,1], globalScale=1, applicationInfo.name=, applicationInfo.token=<null>, touchableRegion=<empty>, pTouchableRegion=<empty>, 1HXY=[0, 0, 0], ownerPid=4671, ownerUid=10154, dispatchingTimeout=0ms, token=0x0, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (IDENTITY)
+      10: name=dc994fa InputMethod, id=44860, displayId=0, inputConfig=NOT_FOCUSABLE | TRUSTED_OVERLAY, samsungFlags=0x0, alpha=1, frame=[0,85][1856,2160], globalScale=1, applicationInfo.name=, applicationInfo.token=<null>, touchableRegion=[0,1229][1856,2034], pTouchableRegion=<empty>, 1HXY=[0, 0, 1], ownerPid=9606, ownerUid=10189, dispatchingTimeout=10000ms, token=0xb4000079c6a34350, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (TRANSLATE)
+        1.0000  0.0000  -0.0000
+        0.0000  1.0000  -85.0000
+        0.0000  0.0000  1.0000
+      11: name=6f6a601 com.m3catvod/com.m3catvod.MainActivity, id=44797, displayId=0, inputConfig=0x0, samsungFlags=0x0, alpha=1, frame=[0,0][1856,2160], globalScale=1, applicationInfo.name=ActivityRecord{637a5ec u0 com.m3catvod/.MainActivity t5696}, applicationInfo.token=0xb4000079b6b44bd0, touchableRegion=[0,0][1856,2160], pTouchableRegion=<empty>, 1HXY=[0, 0, 1], ownerPid=9058, ownerUid=10495, dispatchingTimeout=10000ms, token=0xb4000079c6c7d9d0, touchOcclusionMode=BLOCK_UNTRUSTED, canOccludePresentation
+    transform (ROT_0) (IDENTITY)
+      12: name=47f9a3e ActivityRecordInputSink com.m3catvod/.MainActivity, id=44795, displayId=0, inputConfig=NO_INPUT_CHANNEL | NOT_FOCUSABLE, samsungFlags=0x0, alpha=1, frame=[0,0][0,0], globalScale=0, applicationInfo.name=, applicationInfo.token=<null>, touchableRegion=[-18559,-23759][18560,23760], pTouchableRegion=<empty>, 1HXY=[0, 0, 0], ownerPid=3030, ownerUid=1000, dispatchingTimeout=0ms, token=0x0, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (IDENTITY)
+      13: name=a1053ad ActivityRecordInputSink com.sec.android.app.launcher/com.android.quickstep.RecentsActivity, id=229, displayId=0, inputConfig=NO_INPUT_CHANNEL | NOT_VISIBLE | NOT_FOCUSABLE | NOT_TOUCHABLE, samsungFlags=0x0, alpha=1, frame=[0,0][0,0], globalScale=0, applicationInfo.name=, applicationInfo.token=<null>, touchableRegion=[-18559,-23759][18560,23760], pTouchableRegion=<empty>, 1HXY=[0, 0, 0], ownerPid=3030, ownerUid=1000, dispatchingTimeout=0ms, token=0x0, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (IDENTITY)
+      14: name=recents_animation_input_consumer, id=170, displayId=0, inputConfig=NOT_VISIBLE | TRUSTED_OVERLAY, samsungFlags=0x0, alpha=1, frame=[0,0][1856,2160], globalScale=1, applicationInfo.name=recents_animation_input_consumer, applicationInfo.token=0xb4000079b697a290, touchableRegion=[0,0][1856,2160], pTouchableRegion=<empty>, 1HXY=[0, 0, 0], ownerPid=3030, ownerUid=1000, dispatchingTimeout=10000ms, token=0xb4000079c6a99910, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (IDENTITY)
+      15: name=df0ffaf ActivityRecordInputSink com.tencent.mm/.ui.chatting.ChattingUI, id=44574, displayId=0, inputConfig=NO_INPUT_CHANNEL | NOT_VISIBLE | NOT_FOCUSABLE | NOT_TOUCHABLE, samsungFlags=0x0, alpha=1, frame=[1937,400][1937,400], globalScale=0, applicationInfo.name=, applicationInfo.token=<null>, touchableRegion=[1937,447][2444,1559], pTouchableRegion=<empty>, 1HXY=[0, 0, 0], ownerPid=3030, ownerUid=1000, dispatchingTimeout=0ms, token=0x0, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (SCALE TRANSLATE)
+        1.8284  -0.0000  -3541.6157
+        -0.0000  1.8291  -731.6241
+        0.0000  0.0000  1.0000
+      16: name=f1365ed ActivityRecordInputSink com.tencent.mm/.ui.EmptyActivity, id=44556, displayId=0, inputConfig=NO_INPUT_CHANNEL | NOT_VISIBLE | NOT_FOCUSABLE | NOT_TOUCHABLE, samsungFlags=0x0, alpha=1, frame=[928,0][928,0], globalScale=0, applicationInfo.name=, applicationInfo.token=<null>, touchableRegion=[928,0][1856,2160], pTouchableRegion=<empty>, 1HXY=[0, 0, 0], ownerPid=3030, ownerUid=1000, dispatchingTimeout=0ms, token=0x0, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (TRANSLATE)
+        1.0000  0.0000  -928.0000
+        0.0000  1.0000  -0.0000
+        0.0000  0.0000  1.0000
+      17: name=b0131b5 ActivityRecordInputSink com.tencent.mm/.ui.LauncherUI, id=44543, displayId=0, inputConfig=NO_INPUT_CHANNEL | NOT_VISIBLE | NOT_FOCUSABLE | NOT_TOUCHABLE, samsungFlags=0x0, alpha=1, frame=[1429,400][1429,400], globalScale=0, applicationInfo.name=, applicationInfo.token=<null>, touchableRegion=[1430,447][1937,1559], pTouchableRegion=<empty>, 1HXY=[0, 0, 0], ownerPid=3030, ownerUid=1000, dispatchingTimeout=0ms, token=0x0, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (SCALE TRANSLATE)
+        1.8284  -0.0000  -2613.6157
+        -0.0000  1.8291  -731.6241
+        0.0000  0.0000  1.0000
+      18: name=488af4 ActivityRecordInputSink com.sec.android.app.launcher/.Launcher, id=169, displayId=0, inputConfig=NO_INPUT_CHANNEL | NOT_VISIBLE | NOT_FOCUSABLE | NOT_TOUCHABLE, samsungFlags=0x0, alpha=1, frame=[0,0][0,0], globalScale=0, applicationInfo.name=, applicationInfo.token=<null>, touchableRegion=[-18559,-23759][18560,23760], pTouchableRegion=<empty>, 1HXY=[0, 0, 0], ownerPid=3030, ownerUid=1000, dispatchingTimeout=0ms, token=0x0, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (IDENTITY)
+      19: name=6267b20 com.android.systemui.wallpapers.ImageWallpaper, id=100, displayId=0, inputConfig=NOT_VISIBLE | NOT_FOCUSABLE | NOT_TOUCHABLE | PREVENT_SPLITTING | IS_WALLPAPER, samsungFlags=0x8, alpha=1, frame=[-134,-330][-134,-330], globalScale=1, applicationInfo.name=, applicationInfo.token=<null>, touchableRegion=<empty>, pTouchableRegion=<empty>, 1HXY=[0, 0, 1], ownerPid=3969, ownerUid=10044, dispatchingTimeout=10000ms, token=0xb4000079c69440d0, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (SCALE TRANSLATE)
+        0.7821  -0.0000  105.4525
+        -0.0000  0.7821  258.8379
+        0.0000  0.0000  1.0000
+      20: name=b214c30 com.android.systemui.wallpapers.ImageWallpaper, id=105, displayId=0, inputConfig=NOT_VISIBLE | NOT_FOCUSABLE | NOT_TOUCHABLE | PREVENT_SPLITTING | IS_WALLPAPER, samsungFlags=0x8, alpha=1, frame=[0,0][968,2376], globalScale=1, applicationInfo.name=, applicationInfo.token=<null>, touchableRegion=[0,0][968,2376], pTouchableRegion=<empty>, 1HXY=[0, 0, 1], ownerPid=3969, ownerUid=10044, dispatchingTimeout=10000ms, token=0xb4000079c6974b50, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (IDENTITY)
+      21: name=b4f32ea com.android.systemui.wallpapers.ImageWallpaper, id=108, displayId=0, inputConfig=NOT_VISIBLE | NOT_FOCUSABLE | NOT_TOUCHABLE | PREVENT_SPLITTING | IS_WALLPAPER, samsungFlags=0x0, alpha=1, frame=[0,0][1856,2160], globalScale=1, applicationInfo.name=, applicationInfo.token=<null>, touchableRegion=[0,0][1856,2160], pTouchableRegion=<empty>, 1HXY=[0, 0, 1], ownerPid=3969, ownerUid=10044, dispatchingTimeout=10000ms, token=0xb4000079c6974550, touchOcclusionMode=BLOCK_UNTRUSTED
+    transform (ROT_0) (IDENTITY)
+  Global monitors on display 1:
+    0: 'PointerEventDispatcher1 (server)', 
+  Global monitors on display 0:
+    0: 'PointerEventDispatcher0 (server)', 
+  RecentQueue: length=10
+    KeyEvent, age=58404ms
+    KeyEvent, age=58404ms
+    KeyEvent, age=58404ms
+    KeyEvent, age=58404ms
+    KeyEvent, age=58404ms
+    KeyEvent, age=58404ms
+    MotionEvent, age=46083ms
+    TouchModeEvent(inTouchMode=true), age=46079ms
+    TouchModeEvent(inTouchMode=true), age=46079ms
+    MotionEvent, age=46083ms
+  PendingEvent: <none>
+  InboundQueue: <empty>
+  CommandQueue: <empty>
+  Connections:
+    1384: channelName='6f6a601 com.m3catvod/com.m3catvod.MainActivity (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    1408: channelName='fc35132 com.tencent.mm/com.tencent.mm.ui.EmptyActivity (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    1419: channelName='b6aaa91 com.tencent.mm/com.tencent.mm.ui.LauncherUI (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    1171: channelName='[Gesture Monitor] secinputdev (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    1312: channelName='20a78cd com.samsung.android.app.sreminder (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    1056: channelName='8fa0302 TaskbarWindow (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    1062: channelName='f99afa5 com.samsung.android.app.spage (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    1385: channelName='c4416e8 com.samsung.android.app.sreminder (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    1223: channelName='dc994fa InputMethod (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    1200: channelName='[Gesture Monitor] iaft (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    1147: channelName='1af1e5 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    948: channelName='[Gesture Monitor] PalmMotion (server)', filter=0x   1, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    1189: channelName='bfcbedb com.sec.android.app.launcher/com.android.quickstep.RecentsActivity (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    969: channelName='[Gesture Monitor] swipe-up (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    967: channelName='ce30e84 SecondaryHomeHandle0 (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    963: channelName='1a28c2e Bouncer (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    957: channelName='ebca1d1 EdgeBackGestureHandler0 (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    946: channelName='b4f32ea com.android.systemui.wallpapers.ImageWallpaper (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    955: channelName='[Gesture Monitor] edge-swipe (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    1212: channelName='stylus-handwriting-event-receiver-0 (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    1262: channelName='3c099e com.tencent.mm/com.tencent.mm.ui.chatting.ChattingUI (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    953: channelName='96bad04 StatusBar (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    1158: channelName='recents_animation_input_consumer (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    944: channelName='b214c30 com.android.systemui.wallpapers.ImageWallpaper (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    942: channelName='a8211fb LockscreenShortcutBlur (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    1081: channelName='24e978f KeyguardBiometricToastView (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    950: channelName='6f0d1fe NavigationBar0 (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    940: channelName='6267b20 com.android.systemui.wallpapers.ImageWallpaper (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    782: channelName='a90110c ShellDropTarget (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    1242: channelName='cd7e480 com.samsung.android.app.sreminder (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    959: channelName='a47acbe NotificationShade (server)', filter=0xffff, status=NORMAL, monitor=false, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    341: channelName='PointerEventDispatcher1 (server)', filter=0xffff, status=NORMAL, monitor=true, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+    336: channelName='PointerEventDispatcher0 (server)', filter=0xffff, status=NORMAL, monitor=true, responsive=true
+      OutboundQueue: <empty>
+      WaitQueue: <empty>
+  TouchModePerDisplay:
+    Display: 0 TouchMode: 1
+    Display: 1 TouchMode: 1
+  Configuration:
+    KeyRepeatDelay: 50ms
+    KeyRepeatTimeout: 400ms
+    Show Pen hovering (Air view): true
+    LatencyTracker:
+      mTimelines.size() = 186
+      mEventTimes.size() = 186
+    LatencyAggregator:
+      Sketches:
+        mDownSketches[0]->num_values = 0 size = 0.0KB mMoveSketches[0]->num_values = 0 size = 0.0KB
+        mDownSketches[1]->num_values = 0 size = 0.0KB mMoveSketches[1]->num_values = 0 size = 0.0KB
+        mDownSketches[2]->num_values = 0 size = 0.0KB mMoveSketches[2]->num_values = 0 size = 0.0KB
+        mDownSketches[3]->num_values = 0 size = 0.0KB mMoveSketches[3]->num_values = 0 size = 0.0KB
+        mDownSketches[4]->num_values = 0 size = 0.0KB mMoveSketches[4]->num_values = 0 size = 0.0KB
+        mDownSketches[5]->num_values = 0 size = 0.0KB mMoveSketches[5]->num_values = 0 size = 0.0KB
+        mDownSketches[6]->num_values = 0 size = 0.0KB mMoveSketches[6]->num_values = 0 size = 0.0KB
+      mNumSketchEventsProcessed=0
+      mLastSlowEventTime=0
+      mNumEventsSinceLastSlowEventReport = 0
+      mNumSkippedSlowEvents = 0
+  InputTracer: Disabled
+
+Input Manager Service (Java) State:
+  Static Associations:
+    port: sec_touchscreen  display: 131
+    port: sec_e-pen  display: 131
+    port: sec_touchscreen2  display: 132
+  Gesture Monitors (implemented as spy windows):
+    0: name='[Gesture Monitor] edge-swipe', inputChannelToken=android.os.BinderProxy@c740555 displayId=0
+    1: name='[Gesture Monitor] PalmMotion', inputChannelToken=android.os.BinderProxy@d14de15 displayId=0
+    2: name='[Gesture Monitor] iaft', inputChannelToken=android.os.BinderProxy@962d71a displayId=0
+    3: name='[Gesture Monitor] swipe-up', inputChannelToken=android.os.BinderProxy@b6e3e52 displayId=0
+    4: name='[Gesture Monitor] secinputdev', inputChannelToken=android.os.BinderProxy@6391425 displayId=0
+  mAdditionalDisplayInputProperties:
+    <none>
+  BatteryController:
+    State: Polling = true, Interactive = true
+    Listeners: 1 battery listeners
+      0: pid=3969, monitored devices=[6, 7]
+    Device Monitors: 2 monitors
+      0: DeviceId=6, Name='sec_e-pen', NativeBattery=State{<not present>}, UEventListener=none, BluetoothState=null
+      1: DeviceId=7, Name='sec_unused_e-pen', NativeBattery=State{<not present>}, UEventListener=none, BluetoothState=null
+  KbdBacklightController: 0 keyboard backlights
+  KeyboardLedController: 0 keyboard mic mute lights
+  KeyboardLayoutManager:
+    mCurrentImeInfo: userId=0, subtypeHandle=InputMethodSubtypeHandle{mHandle=com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:4653073}, subtype=android.view.inputmethod.InputMethodSubtype@470011, languageTag=zh-CN
+    mConfiguredKeyboards:
+    Keyboard layout cache:
+      key: layoutDescriptor:6bb78087f323d376bc537679f3f2a4c034fb4659,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:65537  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:653e1ca6257fe659881d6f71b799cb02b0d69ace,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:65537  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:a3ce98a345d7e0ac4328e32634763980ca43e9ba,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:65537  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:8d3a4578bc04c65b36fda3518c1104ce811ed68e,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:4653073  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:6bb78087f323d376bc537679f3f2a4c034fb4659,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:4653073  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:653e1ca6257fe659881d6f71b799cb02b0d69ace,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:4653073  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:vendor:1,product:1,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:4653073  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:be50c7516dc47f1b108a081a56c3606345e99c82,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:65537  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:vendor:12994,product:26145,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:4653073  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:be50c7516dc47f1b108a081a56c3606345e99c82,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:4653073  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:a3ce98a345d7e0ac4328e32634763980ca43e9ba,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:4653073  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:0fa9d3d0d40f7f5b316320876742e00ad5eb1ba9,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:65537  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:39f0cc2fda6f8287fd99ffa0db53ae80f4837e18,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:4653073  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:0fa9d3d0d40f7f5b316320876742e00ad5eb1ba9,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:4653073  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:39f0cc2fda6f8287fd99ffa0db53ae80f4837e18,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:65537  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:vendor:1,product:1,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:65537  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:vendor:12994,product:26145,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:65537  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+      key: layoutDescriptor:8d3a4578bc04c65b36fda3518c1104ce811ed68e,userId:0,subtypeHandle:com.samsung.android.honeyboard/.service.HoneyBoardService:subtype:65537  layout: KeyboardLayoutSelectionResult { layoutDescriptor = com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, selectionCriteria = LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD }
+  Data store:
+    InputDevice (vendor:12994,product:26145)
+      Selected keyboard layouts:
+      com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us
+  All Keyboard Layouts:
+    "KeyboardLayout 英语（英国）， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_uk, priority: 0, locales: [en_GB_#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_uk
+    "KeyboardLayout 英语（美国）， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us, priority: 0, locales: [en__#Latn,en_US_#Latn,en_AU,xh,zu,af,id,ms,sq,uz,tl,hg_IN,vi,ko,th,zh,zh_CN,zh_HK,zh_TW], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us
+    "KeyboardLayout 英语（美国）， 国际风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us_intl, priority: 0, locales: [en_US_#Latn], layout type: extended, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us_intl
+    "KeyboardLayout 英语（美国）， Colemak 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us_colemak, priority: 0, locales: [en_US_#Latn], layout type: colemak, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us_colemak
+    "KeyboardLayout 英语（美国）， Dvorak 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us_dvorak, priority: 0, locales: [en_US_#Latn], layout type: dvorak, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us_dvorak
+    "KeyboardLayout 英语（美国）， Workman 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us_workman, priority: 0, locales: [en_US_#Latn], layout type: workman, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_english_us_workman
+    "KeyboardLayout 德语， Qwertz 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_german, priority: 0, locales: [de__#Latn], layout type: qwertz, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_german
+    "KeyboardLayout 法语， Azerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_french, priority: 0, locales: [fr_FR_#Latn], layout type: azerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_french
+    "KeyboardLayout 法语（加拿大）， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_french_ca, priority: 0, locales: [fr_CA_#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_french_ca
+    "KeyboardLayout 俄语 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_russian, priority: 0, locales: [ru__#Cyrl], layout type: undefined, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_russian
+    "KeyboardLayout 俄语， Mac 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_russian_mac, priority: 0, locales: [ru__#Cyrl], layout type: extended, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_russian_mac
+    "KeyboardLayout 西班牙语， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_spanish, priority: 0, locales: [es_ES_#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_spanish
+    "KeyboardLayout 瑞士法语， Qwertz 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_swiss_french, priority: 0, locales: [fr_CH_#Latn], layout type: qwertz, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_swiss_french
+    "KeyboardLayout 瑞士德语， Qwertz 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_swiss_german, priority: 0, locales: [de_CH_#Latn,gsw_CH_#Latn], layout type: qwertz, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_swiss_german
+    "KeyboardLayout 比利时语， Azerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_belgian, priority: 0, locales: [fr_BE_#Latn], layout type: azerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_belgian
+    "KeyboardLayout 保加利亚语 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_bulgarian, priority: 0, locales: [bg__#Cyrl], layout type: undefined, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_bulgarian
+    "KeyboardLayout 保加利亚语，注音 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_bulgarian_phonetic, priority: 0, locales: [bg__#Cyrl], layout type: extended, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_bulgarian_phonetic
+    "KeyboardLayout 意大利语， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_italian, priority: 0, locales: [it__#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_italian
+    "KeyboardLayout 丹麦语， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_danish, priority: 0, locales: [da__#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_danish
+    "KeyboardLayout 挪威语， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_norwegian, priority: 0, locales: [nb__#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_norwegian
+    "KeyboardLayout 瑞典语， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_swedish, priority: 0, locales: [sv__#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_swedish
+    "KeyboardLayout 芬兰语， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_finnish, priority: 0, locales: [fi__#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_finnish
+    "KeyboardLayout 克罗地亚语， Qwertz 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_croatian, priority: 0, locales: [hr__#Latn], layout type: qwertz, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_croatian
+    "KeyboardLayout 捷克语， Qwertz 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_czech, priority: 0, locales: [cs__#Latn], layout type: qwertz, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_czech
+    "KeyboardLayout 捷克语， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_czech_qwerty, priority: 0, locales: [cs__#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_czech_qwerty
+    "KeyboardLayout 爱沙尼亚语， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_estonian, priority: 0, locales: [et__#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_estonian
+    "KeyboardLayout 匈牙利语， Qwertz 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_hungarian, priority: 0, locales: [hu__#Latn], layout type: qwertz, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_hungarian
+    "KeyboardLayout 冰岛语， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_icelandic, priority: 0, locales: [is__#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_icelandic
+    "KeyboardLayout 巴西语， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_brazilian, priority: 0, locales: [pt_BR_#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_brazilian
+    "KeyboardLayout 葡萄牙语， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_portuguese, priority: 0, locales: [pt_PT_#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_portuguese
+    "KeyboardLayout 斯洛伐克语， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_slovak, priority: 0, locales: [sk__#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_slovak
+    "KeyboardLayout 斯洛文尼亚语， Qwertz 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_slovenian, priority: 0, locales: [sl__#Latn], layout type: qwertz, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_slovenian
+    "KeyboardLayout 土耳其语 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_turkish, priority: 0, locales: [tr__#Latn], layout type: turkish_q, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_turkish
+    "KeyboardLayout 土耳其语 F 型键盘 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_turkish_f, priority: 0, locales: [tr__#Latn], layout type: turkish_f, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_turkish_f
+    "KeyboardLayout 乌克兰语 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_ukrainian, priority: 0, locales: [uk__#Cyrl], layout type: undefined, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_ukrainian
+    "KeyboardLayout 阿拉伯语 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_arabic, priority: 0, locales: [ar__#Arab], layout type: undefined, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_arabic
+    "KeyboardLayout 希腊语 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_greek, priority: 0, locales: [el__#Grek], layout type: undefined, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_greek
+    "KeyboardLayout 希伯来语 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_hebrew, priority: 0, locales: [he__#Hebr], layout type: undefined, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_hebrew
+    "KeyboardLayout 立陶宛语， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_lithuanian, priority: 0, locales: [lt__#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_lithuanian
+    "KeyboardLayout 西班牙语（拉丁美洲）， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_spanish_latin, priority: 0, locales: [es_419_#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_spanish_latin
+    "KeyboardLayout 拉脱维亚语， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_latvian, priority: 0, locales: [lv__#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_latvian
+    "KeyboardLayout 波斯语 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_persian, priority: 0, locales: [fa__#Arab], layout type: undefined, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_persian
+    "KeyboardLayout 阿塞拜疆语， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_azerbaijani, priority: 0, locales: [az_AZ_#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_azerbaijani
+    "KeyboardLayout 波兰语， Qwerty 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_polish, priority: 0, locales: [pl__#Latn], layout type: qwerty, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_polish
+    "KeyboardLayout 白俄罗斯语 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_belarusian, priority: 0, locales: [be__#Cyrl], layout type: undefined, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_belarusian
+    "KeyboardLayout 日语 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_japanese, priority: 0, locales: [ja_JP], layout type: undefined, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_japanese
+    "KeyboardLayout 蒙古语 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_mongolian, priority: 0, locales: [mn__#Cyrl], layout type: undefined, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_mongolian
+    "KeyboardLayout 格鲁吉亚语 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_georgian, priority: 0, locales: [ka__#Geor], layout type: undefined, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_georgian
+    "KeyboardLayout 泰语 (Kedmanee) - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_thai_kedmanee, priority: 0, locales: [th__#Thai], layout type: extended, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_thai_kedmanee
+    "KeyboardLayout 泰语 (Pattachote) - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_thai_pattachote, priority: 0, locales: [th__#Thai], layout type: extended, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_thai_pattachote
+    "KeyboardLayout 塞尔维亚语（拉丁字母） - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_serbian_latin, priority: 0, locales: [sr_RS_#Latn], layout type: qwertz, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_serbian_latin
+    "KeyboardLayout 黑山语（拉丁字母） - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_montenegrin_latin, priority: 0, locales: [cnr_ME_#Latn], layout type: qwertz, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_montenegrin_latin
+    "KeyboardLayout 塞尔维亚语（西里尔字母） - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_serbian_cyrillic, priority: 0, locales: [sr_RS_#Cyrl], layout type: extended, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_serbian_cyrillic
+    "KeyboardLayout 黑山语（西里尔字母） - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_montenegrin_cyrillic, priority: 0, locales: [cnr_ME_#Cyrl], layout type: extended, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_montenegrin_cyrillic
+    "KeyboardLayout 斯洛伐克语， Qwertz 风格 - Android键盘, descriptor: com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_slovak_qwertz, priority: 0, locales: [sk__#Latn], layout type: qwertz, vendorId: -1, productId: -1": com.android.inputdevices/com.android.inputdevices.InputDeviceReceiver/keyboard_layout_slovak_qwertz
+  mBlockDeviceMode=0
