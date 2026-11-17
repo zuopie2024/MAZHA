@@ -1,0 +1,8 @@
+﻿2026-11-17T17:09:42.848774 SOURCE_03_C node depth=1 fmt=unknown ok=false sites=0 child=0 url=https://mpimg.cn/text.php err=TimeoutException after 0:00:01.443464: Future not completed
+2026-11-17T17:11:25.859577 SOURCE_03_C node depth=0 fmt=base64Json ok=true sites=49 child=0 url=http://www.xn--sss604efuw.cc/tv
+2026-11-17T17:11:26.385378 SOURCE_03_C node depth=0 fmt=tvboxJson ok=true sites=100 child=0 url=http://tvbox.xn--4kq62z5rby2qupq9ub.top/
+2026-11-17T17:11:51.385782 SOURCE_03_C node depth=0 fmt=urlsIndex ok=false sites=0 child=93 url=https://cdn.jsdelivr.net/gh/25175/tvyuan@master/tvbox_multi.json err=配置里没有 sites（不是 TVBox 订阅）
+2026-11-17T17:11:51.385807 SOURCE_03_C node depth=1 fmt=tvboxJson ok=true sites=163 child=0 url=https://qist.wyfc.qzz.io/jsm.json
+2026-11-17T17:11:51.385815 SOURCE_03_C node depth=1 fmt=tvboxJson ok=true sites=56 child=0 url=https://gh-proxy.org/https://raw.github.com/tly824/TM-TY/main/8.10.json
+2026-11-17T17:11:51.385820 SOURCE_03_C node depth=1 fmt=tvboxJson ok=true sites=168 child=0 url=https://mpimg.cn/text.php
+2026-11-17T17:11:51.385825 SOURCE_03_C node depth=1 fmt=unknown ok=false sites=0 child=0 url=http://xn--6orr3pi6g9uu.top/ err=TimeoutException after 0:00:08.476364: Future not completed
