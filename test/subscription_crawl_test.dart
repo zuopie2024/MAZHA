@@ -328,4 +328,38 @@ void main() {
     expect(lines.join('\n'), isNot(contains('token=')));
     expect(lines.join('\n'), isNot(contains('sign=')));
   });
+
+  test('整轮预算到点带部分结果返回，不把整份配置丢掉', () async {
+    final pages = <String, String>{
+      'http://a.test/root.json': jsonEncode({
+        'sites': [site('root')],
+        'urls': [
+          'http://a.test/1.json',
+          'http://a.test/2.json',
+          'http://a.test/3.json',
+        ],
+      }),
+      for (var i = 1; i <= 3; i++)
+        'http://a.test/$i.json': configJson([site('s$i')]),
+    };
+    final crawler = SubscriptionCrawler(
+      fetch: (url) async {
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+        final body = pages[url];
+        if (body == null) {
+          throw StateError('404 $url');
+        }
+        return body;
+      },
+      parse: simpleParse,
+      budget: const Duration(milliseconds: 120),
+    );
+
+    final result = await crawler.crawl('http://a.test/root.json');
+
+    // 预算到点时仍要给出已经合并的配置，且节点数少于全部 4 个。
+    expect(result.config.isValid, isTrue);
+    expect(result.config.sites.map((s) => s.key), contains('root'));
+    expect(result.nodes.length, lessThan(4));
+  });
 }

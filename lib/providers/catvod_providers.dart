@@ -77,7 +77,7 @@ final parsedConfigProvider = FutureProvider<ParsedConfig?>((ref) async {
       try {
         final parsed = await repository
             .parse(url)
-            .timeout(const Duration(seconds: 30));
+            .timeout(const Duration(seconds: 45));
         if (parsed.siteCount == 0) {
           failures[url] = '解析出 0 个站点';
           continue;

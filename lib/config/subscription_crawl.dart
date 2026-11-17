@@ -126,6 +126,7 @@ class SubscriptionCrawler {
     this.maxDepth = 2,
     this.maxNodes = 12,
     this.htmlLinkLimit = 6,
+    this.budget = const Duration(seconds: 25),
     this.log,
   });
 
@@ -134,6 +135,11 @@ class SubscriptionCrawler {
   final int maxDepth;
   final int maxNodes;
   final int htmlLinkLimit;
+
+  /// 整轮抓取的时间预算。到点就带着**已经合并好的部分结果**返回，
+  /// 而不是让外层超时把整份配置丢掉（多仓索引常见 90+ 个子地址，
+  /// 每个子地址最坏要等一次连接超时）。
+  final Duration budget;
 
   /// 每个节点的诊断行（只带 scheme/host/path，去掉 query 与 fragment）。
   final void Function(String message)? log;
@@ -169,7 +175,11 @@ class SubscriptionCrawler {
     final dependencies = <String>[];
     TvBoxConfig? merged;
 
-    while (queue.isNotEmpty && nodes.length < maxNodes) {
+    final clock = Stopwatch()..start();
+
+    while (queue.isNotEmpty &&
+        nodes.length < maxNodes &&
+        clock.elapsed < budget) {
       final item = queue.removeAt(0);
       final url = normalizeUrl(item.url);
       if (url.isEmpty || !visited.add(url)) {
