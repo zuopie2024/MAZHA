@@ -187,7 +187,12 @@ class SubscriptionCrawler {
       }
       String body;
       try {
-        body = await fetch(url);
+        // 单次抓取最多用到本轮预算的剩余时间：一个卡住的地址不该把整轮
+        // 拖过外层超时（否则外层直接丢掉已经抓到的部分结果）。
+        final remaining = budget - clock.elapsed;
+        body = await fetch(
+          url,
+        ).timeout(remaining > Duration.zero ? remaining : Duration.zero);
       } on Object catch (error) {
         nodes.add(
           SubscriptionNode(
