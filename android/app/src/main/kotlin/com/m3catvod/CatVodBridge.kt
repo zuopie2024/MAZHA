@@ -23,7 +23,12 @@ class CatVodBridge(private val activity: Activity) : MethodChannel.MethodCallHan
     }
 
     private val handler = Handler(Looper.getMainLooper())
-    private val executor = Executors.newFixedThreadPool(4)
+    /**
+     * 只承载"等待内核返回"的调用，**不是并发上限**：真正的 spider 并发由
+     * SpiderTaskScheduler(6) 决定。开 8 条是为了让 6 个并发搜索不会先在这个池里排队
+     * （旧值 4 会让 6 个并发中的 2 个在 Dart 视角"消失"，被误读成源站慢）。
+     */
+    private val executor = Executors.newFixedThreadPool(8)
 
     private val engine: CatVodEngine
         get() = CatVodEngine.get()
@@ -76,7 +81,20 @@ class CatVodBridge(private val activity: Activity) : MethodChannel.MethodCallHan
                     requireArg(call, "site"),
                     requireArg(call, "keyword"),
                     call.argument<Boolean>("quick") ?: false,
+                    call.argument<String>("taskId"),
                 )
+            }
+
+            // 取消要立刻生效，不能排在上面的等待队列后面：这里直接在主线程里做
+            // （只查表 + interrupt + 打日志，毫秒级）。
+            "cancelSearch" -> {
+                val taskId = call.argument<String>("taskId")
+                if (taskId.isNullOrEmpty()) {
+                    result.success(false)
+                } else {
+                    engine.cancelTask(taskId, call.argument<String>("reason") ?: "caller")
+                    result.success(true)
+                }
             }
 
             "player" -> runAsync(result) {

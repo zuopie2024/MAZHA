@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
@@ -327,6 +327,11 @@ bool isHitStale(AggregateHit hit, String currentConfigVersion) {
 ({String siteKey, String vodId, String vodName}) detailArgsOf(AggregateHit hit) =>
     (siteKey: hit.sourceKey, vodId: hit.vodId, vodName: hit.vod.vodName);
 
+/// 会话被作废时用来打断 worker 的等待（内部信号，不外泄）。
+class _SessionAbandoned implements Exception {
+  const _SessionAbandoned();
+}
+
 /// 多站并发搜索协调器。
 ///
 /// - 单源超时 [perSourceTimeout]，整体预算 [overallBudget]；
@@ -341,6 +346,8 @@ bool isHitStale(AggregateHit hit, String currentConfigVersion) {
 class AggregateSearchCoordinator {
   AggregateSearchCoordinator({
     required this.search,
+    this.searchTask,
+    this.cancelSearch,
     this.concurrency = 6,
     this.perSourceTimeout = const Duration(seconds: 20),
     this.overallBudget = const Duration(seconds: 45),
@@ -352,6 +359,19 @@ class AggregateSearchCoordinator {
        _clock = clock ?? DateTime.now;
 
   final Future<List<Vod>> Function(String siteKey, String keyword) search;
+
+  /// 带 taskId 的搜索：给了它才会把句柄交给内核，[cancelSearch] 才有意义。
+  /// 测试里不传，行为与旧版完全一致（纯 Dart 超时）。
+  final Future<List<Vod>> Function(
+    String siteKey,
+    String keyword,
+    String taskId,
+  )?
+  searchTask;
+
+  /// 把取消下传给内核。返回 false 表示任务已真正结束（幂等，不报错）。
+  final Future<bool> Function(String taskId, String reason)? cancelSearch;
+
   final int concurrency;
   final Duration perSourceTimeout;
   final Duration overallBudget;
@@ -372,23 +392,82 @@ class AggregateSearchCoordinator {
   int _sequence = 0;
   int? _active;
 
+  /// sessionId → (siteKey → taskId)：用于 cancel()/新会话/预算到点时下传取消。
+  final Map<int, Map<String, String>> _inflight = <int, Map<String, String>>{};
+
+  /// 会话级取消信号：一旦 complete，worker 立刻停止等待底层 Future
+  /// （否则它还会傻等到自己的 perSourceTimeout 才收口，等于取消没生效）。
+  final Map<int, Completer<void>> _sessionCancel = <int, Completer<void>>{};
+
   static void _defaultLog(String line) => debugPrint(line);
 
-  /// 作废当前会话（例如用户清空了搜索框）。
-  void cancel() => _active = null;
+  /// 作废当前会话（例如用户清空了搜索框），并把取消真正下传到底层任务。
+  void cancel() {
+    final int? session = _active;
+    _active = null;
+    if (session != null) {
+      unawaited(_cancelSession(session, 'session-cancel'));
+    }
+  }
+
+  /// 把一个会话里所有还在跑的任务取消掉（best-effort，逐个幂等）。
+  Future<void> _cancelSession(int sessionId, String reason) async {
+    final tasks = _inflight.remove(sessionId);
+    // 先唤醒 worker：不管底层有没有取消通道，这一轮都不该再等下去了。
+    _signalCancel(sessionId);
+    if (tasks == null || tasks.isEmpty) {
+      return;
+    }
+    final cancel = cancelSearch;
+    if (cancel == null) {
+      _log('AGG life sid=$sessionId state=cancel-skipped '
+          'reason=$reason tasks=${tasks.length} (no cancel channel)');
+      return;
+    }
+    _log('AGG life sid=$sessionId state=cancel reason=$reason '
+        'tasks=${tasks.length}');
+    for (final entry in tasks.entries) {
+      try {
+        final bool stopped = await cancel(entry.value, reason);
+        _log('AGG life sid=$sessionId src=${entry.key} task=${entry.value} '
+            'state=cancel-result stopped=$stopped reason=$reason');
+      } on Object catch (error) {
+        _log('AGG life sid=$sessionId src=${entry.key} task=${entry.value} '
+            'state=cancel-failed err=${error.runtimeType}');
+      }
+    }
+  }
+
+  /// 唤醒 worker，让它们不再等底层 Future。
+  void _signalCancel(int sessionId) {
+    final completer = _sessionCancel.remove(sessionId);
+    if (completer != null && !completer.isCompleted) {
+      completer.complete();
+    }
+  }
 
   Stream<SearchSession> run({
     required String keyword,
     required String configVersion,
     required List<SourceDescriptor> sources,
   }) {
+    final int? previous = _active;
     final sessionId = ++_sequence;
     _active = sessionId;
+    _sessionCancel[sessionId] = Completer<void>();
+    if (previous != null && previous != sessionId) {
+      // 新关键词＝作废旧会话：旧任务的底层调用必须被告知，否则它们会继续
+      // 占着 6 个槽位，把新会话挤成"全超时"。
+      unawaited(_cancelSession(previous, 'superseded'));
+    }
     final controller = StreamController<SearchSession>();
     controller.onCancel = () {
+      // 离开搜索页时 StreamProvider 会 dispose 这个流：这里必须把取消下传到内核，
+      // 否则用户一走，底层 6 个线程还在替一轮没人要的搜索跑。
       if (_active == sessionId) {
         _active = null;
       }
+      unawaited(_cancelSession(sessionId, 'stream-cancelled'));
     };
     unawaited(
       _execute(
@@ -500,6 +579,8 @@ class AggregateSearchCoordinator {
         'AGG budget sid=$sessionId kw=${_clip(keyword)} '
         'ms=${watch.elapsedMilliseconds} timeout=BudgetExceeded',
       );
+      // 预算到点：连同底层一起收口，不然旧任务会一直占着 6 个槽位。
+      unawaited(_cancelSession(sessionId, 'budget-expired'));
       if (alive()) {
         controller.add(snapshot(done: true));
       }
@@ -532,9 +613,19 @@ class AggregateSearchCoordinator {
           'AGG request sid=$sessionId src=${d.key} kw=${_clip(keyword)} '
           'budget_ms=${perSourceTimeout.inMilliseconds}',
         );
+        final String taskId = 's$sessionId-${d.key}';
+        (_inflight[sessionId] ??= <String, String>{})[d.key] = taskId;
         try {
           final vods = await _searchWithBusyRetry(
-            () => search(d.key, keyword).timeout(perSourceTimeout),
+            () => Future.any(<Future<List<Vod>>>[
+              (searchTask ?? (k, w, _) => search(k, w))(
+                d.key,
+                keyword,
+                taskId,
+              ).timeout(perSourceTimeout),
+              (_sessionCancel[sessionId]?.future ?? Completer<void>().future)
+                  .then<List<Vod>>((_) => throw const _SessionAbandoned()),
+            ]),
             siteKey: d.key,
             keyword: keyword,
             sessionId: sessionId,
@@ -566,7 +657,20 @@ class AggregateSearchCoordinator {
               durationMs: cost,
             );
           }
+        } on _SessionAbandoned {
+          _inflight[sessionId]?.remove(d.key);
+          return;
         } on TimeoutException {
+          // 我们自己不等了，但底层可能还在跑：立刻下传取消，让内核把线程
+          // interrupt 掉、把实例退休，别让它继续占着槽位。
+          final cancel = cancelSearch;
+          if (cancel != null) {
+            try {
+              await cancel(taskId, 'dart-timeout');
+            } on Object catch (_) {
+              // 取消失败不影响本轮结论，内核侧仍会按自己的预算收口。
+            }
+          }
           if (!alive()) {
             return;
           }
@@ -637,6 +741,7 @@ class AggregateSearchCoordinator {
             );
           }
         }
+        _inflight[sessionId]?.remove(d.key);
         _recordHealth(
           sessionId,
           d.key,
@@ -701,9 +806,12 @@ class AggregateSearchCoordinator {
       'notpart=${s.where((x) => x.status == SourceSearchStatus.notParticipating).length} '
       'budget=${budgetExpired ? 'expired' : 'ok'} max_dur=${maxDur}ms '
       'kinds=${_kindSummary(failureKinds)} '
+      'inflight=${_inflight[sessionId]?.length ?? 0} '
       'n=${hits.length} ms=${watch.elapsedMilliseconds}',
     );
 
+    _inflight.remove(sessionId);
+    _sessionCancel.remove(sessionId);
     if (alive()) {
       controller.add(snapshot(done: true));
       await controller.close();

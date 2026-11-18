@@ -81,17 +81,36 @@ class CatVodApi {
         '{}';
   }
 
+  /// [taskId] 是这条搜索在内核里的句柄：超时/换关键词时用它精确取消，
+  /// 内核日志与 Dart 日志靠它串成一条生命周期。
   Future<String> search({
     required String siteKey,
     required String keyword,
     required bool quick,
+    String? taskId,
   }) async {
     return await _channel.invokeMethod<String>('search', {
           'site': siteKey,
           'keyword': keyword,
           'quick': quick,
+          if (taskId != null) 'taskId': taskId,
         }) ??
         '{}';
+  }
+
+  /// 取消一条搜索任务。内核若已真正结束会返回 false（幂等，不报错）。
+  Future<bool> cancelSearch({
+    required String taskId,
+    String reason = 'caller',
+  }) async {
+    if (taskId.isEmpty) {
+      return false;
+    }
+    return await _channel.invokeMethod<bool>('cancelSearch', {
+          'taskId': taskId,
+          'reason': reason,
+        }) ??
+        false;
   }
 
   /// 解析型线路（`parse=1`）的播放页地址交给原生 WebView 嗅探，

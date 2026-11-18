@@ -811,9 +811,15 @@ class CatVodRepository {
     required String siteKey,
     required String keyword,
     bool quick = false,
+    String? taskId,
   }) => _dispatch(siteKey, 'SEARCH', () async {
     final json = decodeKernelJson(
-      await _api.search(siteKey: siteKey, keyword: keyword, quick: quick),
+      await _api.search(
+        siteKey: siteKey,
+        keyword: keyword,
+        quick: quick,
+        taskId: taskId,
+      ),
     );
     final list = json['list'];
     if (list is! List) {

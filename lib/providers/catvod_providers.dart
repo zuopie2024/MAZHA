@@ -470,9 +470,18 @@ final sourceHealthProvider = Provider<SourceHealthStore>((ref) {
 /// 聚合协调器：注入真实的单站搜索函数，测试可整体替换。
 final aggregateCoordinatorProvider = Provider<AggregateSearchCoordinator>((ref) {
   final repo = ref.watch(catVodRepositoryProvider);
+  final api = CatVodApi.instance;
   return AggregateSearchCoordinator(
     search: (siteKey, keyword) =>
         repo.search(siteKey: siteKey, keyword: keyword),
+    // 带 taskId 的版本：让内核知道这条搜索是谁，超时/换词时才能精确取消。
+    searchTask: (siteKey, keyword, taskId) => repo.search(
+      siteKey: siteKey,
+      keyword: keyword,
+      taskId: taskId,
+    ),
+    cancelSearch: (taskId, reason) =>
+        api.cancelSearch(taskId: taskId, reason: reason),
     health: ref.watch(sourceHealthProvider),
   );
 });

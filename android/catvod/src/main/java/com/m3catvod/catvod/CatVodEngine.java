@@ -910,6 +910,22 @@ public final class CatVodEngine {
         return scheduler.call(key, foreground, task, seconds);
     }
 
+    /** 带 taskId 的版本：Dart 侧用同一个 id 精确取消，日志也靠它串联。 */
+    private String withTimeout(String taskId, String key, boolean foreground,
+            java.util.concurrent.Callable<String> task, int seconds) throws Exception {
+        return scheduler.call(taskId, key, foreground, task, seconds);
+    }
+
+    /** 取消一个正在排队/正在执行的 spider 任务（不提前释放槽位）。 */
+    public void cancelTask(String taskId, String reason) {
+        scheduler.cancel(taskId, reason);
+    }
+
+    /** 当前调度器快照，用于生命周期诊断。 */
+    public String taskSnapshot() {
+        return scheduler.snapshot();
+    }
+
     /**
      * 探针在每一阶段开始前调用：只要前台在排队或刚用过，就让出并等后台在跑的调用收尾。
      */
@@ -1096,11 +1112,15 @@ public final class CatVodEngine {
     }
 
     public String search(String key, String keyword, boolean quick) throws Exception {
-        String first = withTimeout(key, true,
+        return search(key, keyword, quick, null);
+    }
+
+    public String search(String key, String keyword, boolean quick, String taskId) throws Exception {
+        String first = withTimeout(taskId, key, true,
                 () -> spider(key).searchContent(keyword, quick), FOREGROUND_BUDGET_SECONDS);
         // 很多源 quick=true 时只回首页命中，空结果时按 TVBox 的做法再要一次全量
         if (isEmptySearch(first) && quick) {
-            String second = withTimeout(key, true,
+            String second = withTimeout(taskId, key, true,
                     () -> spider(key).searchContent(keyword, false), FOREGROUND_BUDGET_SECONDS);
             if (!isEmptySearch(second)) {
                 Log.i(TAG, "search retry(quick=false) hit: " + key);
