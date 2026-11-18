@@ -1,0 +1,54 @@
+﻿11-18 08:21:05.894 22087 22087 I flutter : AGG plan sid=5 kw=batman src=134 conc=6 per_src_ms=20000 overall_ms=45000 ver=fp2:6b562e442eadb07b862920dfd40c3dcd
+11-18 08:21:05.894 22087 22087 I flutter : AGG request sid=5 src=AiDj kw=batman budget_ms=20000
+11-18 08:21:05.894 22087 22087 I flutter : AGG request sid=5 src=Bili kw=batman budget_ms=20000
+11-18 08:21:05.894 22087 22087 I flutter : AGG request sid=5 src=BpanSo kw=batman budget_ms=20000
+11-18 08:21:05.894 22087 22087 I flutter : AGG request sid=5 src=Dm84 kw=batman budget_ms=20000
+11-18 08:21:05.894 22087 22087 I flutter : AGG request sid=5 src=YpanSo kw=batman budget_ms=20000
+11-18 08:21:05.894 22087 22087 I flutter : AGG request sid=5 src=lf_js_lf_live kw=batman budget_ms=20000
+11-18 08:21:05.903 22087 22087 I flutter : AGG search sid=5 src=lf_js_lf_live(🥏电视┃直播) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=8ms status=empty n=0
+11-18 08:21:05.903 22087 22087 I flutter : AGG request sid=5 src=seed kw=batman budget_ms=20000
+11-18 08:21:05.998 22087 22087 I flutter : AGG search sid=5 src=Bili(🅱哔哔合集┃弹幕) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=104ms status=empty n=0
+11-18 08:21:05.998 22087 22087 I flutter : AGG request sid=5 src=光影 kw=batman budget_ms=20000
+11-18 08:21:06.334 22087 22087 I flutter : AGG search sid=5 src=Dm84(🚌巴士┃动漫) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=439ms status=hasResults n=4
+11-18 08:21:06.334 22087 22087 I flutter : AGG request sid=5 src=剧迷 kw=batman budget_ms=20000
+11-18 08:21:06.457 22087 22087 I flutter : AGG search sid=5 src=剧迷(🍊橘猫┃多线) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=123ms status=empty n=0
+11-18 08:21:06.457 22087 22087 I flutter : AGG request sid=5 src=厂长 kw=batman budget_ms=20000
+11-18 08:21:06.818 22087 22087 I flutter : AGG search sid=5 src=seed(💡聚剧┃四盘) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=915ms status=empty n=0
+11-18 08:21:06.818 22087 22087 I flutter : AGG request sid=5 src=奥特 kw=batman budget_ms=20000
+11-18 08:21:06.884 22087 22087 I flutter : AGG health sid=5 src=BpanSo state=candidate reason=awaiting_detail_verified timeouts=0 fails=0 faults=0 search_ok=true detail_ok=false unknown=0 net=0
+11-18 08:21:06.884 22087 22087 I flutter : AGG search sid=5 src=BpanSo(🐞盘他┃嘟嘟) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=989ms status=hasResults n=2
+11-18 08:21:06.884 22087 22087 I flutter : AGG request sid=5 src=奶酪 kw=batman budget_ms=20000
+11-18 08:21:06.911 22087 22087 I flutter : AGG search sid=5 src=YpanSo(🐌盘她┃夸父) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1017ms status=hasResults n=15
+11-18 08:21:06.911 22087 22087 I flutter : AGG request sid=5 src=文采 kw=batman budget_ms=20000
+11-18 08:21:07.019 22087 22087 I flutter : AGG search sid=5 src=奥特(🏝奥特┃多线) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=200ms status=empty n=0
+11-18 08:21:07.019 22087 22087 I flutter : AGG request sid=5 src=斗鱼js kw=batman budget_ms=20000
+11-18 08:21:07.023 22087 22087 I flutter : AGG search sid=5 src=斗鱼js(🐟斗鱼┃直播) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=empty n=0
+11-18 08:21:07.023 22087 22087 I flutter : AGG request sid=5 src=比特 kw=batman budget_ms=20000
+11-18 08:21:07.107 22087 22087 I flutter : AGG search sid=5 src=奶酪(🧀奶酪┃秒播) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=224ms status=empty n=0
+11-18 08:21:07.108 22087 22087 I flutter : AGG request sid=5 src=海绵 kw=batman budget_ms=20000
+11-18 08:21:07.243 22087 22087 I flutter : AGG search sid=5 src=比特(🍄比特┃不卡) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=220ms status=empty n=0
+11-18 08:21:07.243 22087 22087 I flutter : AGG request sid=5 src=热播 kw=batman budget_ms=20000
+11-18 08:21:07.248 22087 22087 I flutter : AGG search sid=5 src=热播(📺热播┃多线) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=empty n=0
+11-18 08:21:07.248 22087 22087 I flutter : AGG request sid=5 src=玩偶 kw=batman budget_ms=20000
+11-18 08:21:07.593 22087 22087 I flutter : AGG search sid=5 src=光影(🌞光影┃不卡) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1594ms status=empty n=0
+11-18 08:21:07.593 22087 22087 I flutter : AGG request sid=5 src=瓜子 kw=batman budget_ms=20000
+11-18 08:21:07.594 22087 22087 I flutter : AGG search sid=5 src=AiDj(❤️AI剧┃弹幕) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1700ms status=hasResults n=6
+11-18 08:21:07.594 22087 22087 I flutter : AGG request sid=5 src=粤迷 kw=batman budget_ms=20000
+11-18 08:21:07.596 22087 22087 I flutter : AGG search sid=5 src=瓜子(👀瓜子┃不卡) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=empty n=0
+11-18 08:21:07.596 22087 22087 I flutter : AGG request sid=5 src=虎牙js kw=batman budget_ms=20000
+11-18 08:21:07.638 22087 22087 I flutter : AGG search sid=5 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=389ms status=hasResults n=7
+11-18 08:21:07.638 22087 22087 I flutter : AGG request sid=5 src=风云 kw=batman budget_ms=20000
+11-18 08:21:07.723 22087 22087 I flutter : AGG search sid=5 src=海绵(🐬海绵┃不卡) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=615ms status=empty n=0
+11-18 08:21:07.723 22087 22087 I flutter : AGG request sid=5 src=MDrive kw=batman budget_ms=20000
+11-18 08:21:07.732 22087 22087 I flutter : AGG search sid=5 src=MDrive(🗂我的云盘┃配置) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=9ms status=needsAuth n=0
+11-18 08:21:07.732 22087 22087 I flutter : AGG request sid=5 src=UC kw=batman budget_ms=20000
+11-18 08:21:07.865 22087 22087 I flutter : AGG search sid=5 src=风云(☁️风云┃多线) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=227ms status=empty n=0
+11-18 08:21:07.865 22087 22087 I flutter : AGG request sid=5 src=抠搜 kw=batman budget_ms=20000
+11-18 08:21:07.946 22087 22087 I flutter : AGG search sid=5 src=粤迷(🦊粤迷┃港剧) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=351ms status=empty n=0
+11-18 08:21:08.352 22087 22087 I flutter : AGG search sid=5 src=虎牙js(🐯虎牙┃直播) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=756ms status=empty n=0
+11-18 08:21:08.560 22087 22087 I flutter : AGG life sid=5 state=cancel reason=stream-cancelled tasks=4
+11-18 08:21:08.560 22087 22087 I flutter : AGG summary sid=5 kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd src=134 planned=25 hit=5 empty=15 timeout=0 fail=0 busy=0 net=0 unknown=0 auth=1 isolated=0 unhealthy=109 notpart=0 budget=ok max_dur=1700ms kinds=none inflight=0 n=34 ms=2666
+11-18 08:21:08.561 22087 22087 I flutter : AGG life sid=5 src=厂长 task=s5-厂长 state=cancel-result stopped=true reason=stream-cancelled
+11-18 08:21:08.561 22087 22087 I flutter : AGG life sid=5 src=文采 task=s5-文采 state=cancel-result stopped=true reason=stream-cancelled
+11-18 08:21:08.562 22087 22087 I flutter : AGG life sid=5 src=UC task=s5-UC state=cancel-result stopped=true reason=stream-cancelled
+11-18 08:21:08.562 22087 22087 I flutter : AGG life sid=5 src=抠搜 task=s5-抠搜 state=cancel-result stopped=true reason=stream-cancelled

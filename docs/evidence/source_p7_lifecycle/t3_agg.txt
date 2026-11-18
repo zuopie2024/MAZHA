@@ -1,0 +1,412 @@
+﻿11-18 08:18:51.735 22087 22087 I flutter : AGG plan sid=3 kw=solo src=134 conc=6 per_src_ms=20000 overall_ms=45000 ver=fp2:6b562e442eadb07b862920dfd40c3dcd
+11-18 08:18:51.735 22087 22087 I flutter : AGG request sid=3 src=360 kw=solo budget_ms=20000
+11-18 08:18:51.735 22087 22087 I flutter : AGG request sid=3 src=360资源 kw=solo budget_ms=20000
+11-18 08:18:51.735 22087 22087 I flutter : AGG request sid=3 src=360资源ZZ kw=solo budget_ms=20000
+11-18 08:18:51.735 22087 22087 I flutter : AGG request sid=3 src=AcFuns kw=solo budget_ms=20000
+11-18 08:18:51.735 22087 22087 I flutter : AGG request sid=3 src=AiDj kw=solo budget_ms=20000
+11-18 08:18:51.735 22087 22087 I flutter : AGG request sid=3 src=AppDramaPingguo kw=solo budget_ms=20000
+11-18 08:18:51.747 22087 22087 I flutter : AGG health sid=3 src=360资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.747 22087 22087 I flutter : AGG search sid=3 src=360资源(360资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=11ms status=failed n=0 err=PlatformException
+11-18 08:18:51.747 22087 22087 I flutter : AGG request sid=3 src=AppRJ kw=solo budget_ms=20000
+11-18 08:18:51.747 22087 22087 I flutter : AGG health sid=3 src=360 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.747 22087 22087 I flutter : AGG search sid=3 src=360(🦚360┃采集) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=12ms status=failed n=0 err=PlatformException
+11-18 08:18:51.747 22087 22087 I flutter : AGG request sid=3 src=AppTd kw=solo budget_ms=20000
+11-18 08:18:51.747 22087 22087 I flutter : AGG health sid=3 src=360资源ZZ state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.747 22087 22087 I flutter : AGG search sid=3 src=360资源ZZ(360资源ZZ) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=12ms status=failed n=0 err=PlatformException
+11-18 08:18:51.747 22087 22087 I flutter : AGG request sid=3 src=AppV7_Dsx kw=solo budget_ms=20000
+11-18 08:18:51.747 22087 22087 I flutter : AGG spider_failure sid=3 src=AppDramaPingguo kind=spider-class-missing class=com.github.catvod.spider.csp_AppDramaV5 packed=true
+11-18 08:18:51.747 22087 22087 I flutter : AGG health sid=3 src=AppDramaPingguo state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.747 22087 22087 I flutter : AGG search sid=3 src=AppDramaPingguo(🍏苹果┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=12ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.747 22087 22087 I flutter : AGG request sid=3 src=AppV7_Fz kw=solo budget_ms=20000
+11-18 08:18:51.747 22087 22087 I flutter : AGG health sid=3 src=AcFuns state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.747 22087 22087 I flutter : AGG search sid=3 src=AcFuns(AcFuns) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=12ms status=failed n=0 err=PlatformException
+11-18 08:18:51.747 22087 22087 I flutter : AGG request sid=3 src=AppV7_Zjdr kw=solo budget_ms=20000
+11-18 08:18:51.750 22087 22087 I flutter : AGG spider_failure sid=3 src=AppRJ kind=spider-class-missing class=com.github.catvod.spider.csp_AppRJ packed=true
+11-18 08:18:51.750 22087 22087 I flutter : AGG health sid=3 src=AppRJ state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.750 22087 22087 I flutter : AGG search sid=3 src=AppRJ(⚡秒播┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.750 22087 22087 I flutter : AGG request sid=3 src=AppXY kw=solo budget_ms=20000
+11-18 08:18:51.750 22087 22087 I flutter : AGG spider_failure sid=3 src=AppV7_Fz kind=spider-class-missing class=com.github.catvod.spider.csp_AppV7 packed=true
+11-18 08:18:51.750 22087 22087 I flutter : AGG health sid=3 src=AppV7_Fz state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.750 22087 22087 I flutter : AGG search sid=3 src=AppV7_Fz(🐷猪猪┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.750 22087 22087 I flutter : AGG request sid=3 src=Bili kw=solo budget_ms=20000
+11-18 08:18:51.751 22087 22087 I flutter : AGG spider_failure sid=3 src=AppTd kind=spider-class-missing class=com.github.catvod.spider.csp_AppTd packed=true
+11-18 08:18:51.751 22087 22087 I flutter : AGG health sid=3 src=AppTd state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.751 22087 22087 I flutter : AGG search sid=3 src=AppTd(💃糖豆┃舞蹈) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.751 22087 22087 I flutter : AGG request sid=3 src=BpanSo kw=solo budget_ms=20000
+11-18 08:18:51.752 22087 22087 I flutter : AGG spider_failure sid=3 src=AppV7_Zjdr kind=spider-class-missing class=com.github.catvod.spider.csp_AppV7 packed=true
+11-18 08:18:51.752 22087 22087 I flutter : AGG health sid=3 src=AppV7_Zjdr state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.752 22087 22087 I flutter : AGG search sid=3 src=AppV7_Zjdr(📺追剧┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.752 22087 22087 I flutter : AGG request sid=3 src=Ciyuancheng kw=solo budget_ms=20000
+11-18 08:18:51.755 22087 22087 I flutter : AGG spider_failure sid=3 src=AppV7_Dsx kind=spider-class-missing class=com.github.catvod.spider.csp_DaShiXiong packed=true
+11-18 08:18:51.755 22087 22087 I flutter : AGG health sid=3 src=AppV7_Dsx state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.755 22087 22087 I flutter : AGG search sid=3 src=AppV7_Dsx(📦师兄┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=8ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.755 22087 22087 I flutter : AGG request sid=3 src=Dm84 kw=solo budget_ms=20000
+11-18 08:18:51.755 22087 22087 I flutter : AGG spider_failure sid=3 src=AppXY kind=spider-class-missing class=com.github.catvod.spider.csp_AppXY packed=true
+11-18 08:18:51.755 22087 22087 I flutter : AGG health sid=3 src=AppXY state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.755 22087 22087 I flutter : AGG search sid=3 src=AppXY(🌟星丫┃短剧) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.755 22087 22087 I flutter : AGG request sid=3 src=Gulu kw=solo budget_ms=20000
+11-18 08:18:51.757 22087 22087 I flutter : AGG spider_failure sid=3 src=Ciyuancheng kind=spider-class-missing class=com.github.catvod.spider.csp_Ciyuancheng packed=true
+11-18 08:18:51.757 22087 22087 I flutter : AGG health sid=3 src=Ciyuancheng state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.757 22087 22087 I flutter : AGG search sid=3 src=Ciyuancheng(🧚次元┃动漫) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.757 22087 22087 I flutter : AGG request sid=3 src=Gz360 kw=solo budget_ms=20000
+11-18 08:18:51.757 22087 22087 I flutter : AGG spider_failure sid=3 src=Gulu kind=spider-class-missing class=com.github.catvod.spider.csp_Gulu packed=true
+11-18 08:18:51.757 22087 22087 I flutter : AGG health sid=3 src=Gulu state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.757 22087 22087 I flutter : AGG search sid=3 src=Gulu(🌀咕噜┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.757 22087 22087 I flutter : AGG request sid=3 src=HJZhenCai kw=solo budget_ms=20000
+11-18 08:18:51.758 22087 22087 I flutter : AGG spider_failure sid=3 src=Gz360 kind=spider-class-missing class=com.github.catvod.spider.csp_Gz360 packed=true
+11-18 08:18:51.758 22087 22087 I flutter : AGG health sid=3 src=Gz360 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.758 22087 22087 I flutter : AGG search sid=3 src=Gz360(🌻瓜子┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.758 22087 22087 I flutter : AGG request sid=3 src=JPan kw=solo budget_ms=20000
+11-18 08:18:51.758 22087 22087 I flutter : AGG spider_failure sid=3 src=HJZhenCai kind=spider-class-missing class=com.github.catvod.spider.csp_HJZhenCai packed=true
+11-18 08:18:51.758 22087 22087 I flutter : AGG health sid=3 src=HJZhenCai state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.758 22087 22087 I flutter : AGG search sid=3 src=HJZhenCai(🍎花卷┃网盘不卡4K) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.758 22087 22087 I flutter : AGG request sid=3 src=Jianpian kw=solo budget_ms=20000
+11-18 08:18:51.759 22087 22087 I flutter : AGG spider_failure sid=3 src=Jianpian kind=spider-class-missing class=com.github.catvod.spider.csp_Jianpian packed=true
+11-18 08:18:51.759 22087 22087 I flutter : AGG health sid=3 src=Jianpian state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.759 22087 22087 I flutter : AGG search sid=3 src=Jianpian(🎯荐片┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.759 22087 22087 I flutter : AGG request sid=3 src=JuXiaFan kw=solo budget_ms=20000
+11-18 08:18:51.760 22087 22087 I flutter : AGG spider_failure sid=3 src=JuXiaFan kind=spider-class-missing class=com.github.catvod.spider.csp_JuXiaFan packed=true
+11-18 08:18:51.760 22087 22087 I flutter : AGG health sid=3 src=JuXiaFan state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.760 22087 22087 I flutter : AGG search sid=3 src=JuXiaFan(🍚下饭┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.760 22087 22087 I flutter : AGG request sid=3 src=KanJuMe kw=solo budget_ms=20000
+11-18 08:18:51.763 22087 22087 I flutter : AGG spider_failure sid=3 src=KanJuMe kind=spider-class-missing class=com.github.catvod.spider.csp_KanJuMe packed=true
+11-18 08:18:51.763 22087 22087 I flutter : AGG health sid=3 src=KanJuMe state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.763 22087 22087 I flutter : AGG search sid=3 src=KanJuMe(🌍世界┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.763 22087 22087 I flutter : AGG request sid=3 src=OK资源 kw=solo budget_ms=20000
+11-18 08:18:51.766 22087 22087 I flutter : AGG health sid=3 src=OK资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.766 22087 22087 I flutter : AGG search sid=3 src=OK资源(OK资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:18:51.766 22087 22087 I flutter : AGG request sid=3 src=ShanJu kw=solo budget_ms=20000
+11-18 08:18:51.766 22087 22087 I flutter : AGG spider_failure sid=3 src=ShanJu kind=spider-class-missing class=com.github.catvod.spider.csp_ShanJu packed=true
+11-18 08:18:51.766 22087 22087 I flutter : AGG health sid=3 src=ShanJu state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.767 22087 22087 I flutter : AGG search sid=3 src=ShanJu(⚡闪剧┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=0ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.767 22087 22087 I flutter : AGG request sid=3 src=Shipu kw=solo budget_ms=20000
+11-18 08:18:51.768 22087 22087 I flutter : AGG spider_failure sid=3 src=Shipu kind=spider-class-missing class=com.github.catvod.spider.csp_Shipu packed=true
+11-18 08:18:51.768 22087 22087 I flutter : AGG health sid=3 src=Shipu state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.768 22087 22087 I flutter : AGG search sid=3 src=Shipu(🥘AI漫剧┃漫剧) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.768 22087 22087 I flutter : AGG request sid=3 src=U酷资源 kw=solo budget_ms=20000
+11-18 08:18:51.772 22087 22087 I flutter : AGG health sid=3 src=U酷资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.772 22087 22087 I flutter : AGG search sid=3 src=U酷资源(U酷资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=PlatformException
+11-18 08:18:51.772 22087 22087 I flutter : AGG request sid=3 src=YpanSo kw=solo budget_ms=20000
+11-18 08:18:51.940 22087 22087 I flutter : AGG search sid=3 src=Bili(🅱哔哔合集┃弹幕) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=190ms status=empty n=0
+11-18 08:18:51.940 22087 22087 I flutter : AGG request sid=3 src=YunDuo kw=solo budget_ms=20000
+11-18 08:18:51.944 22087 22087 I flutter : AGG spider_failure sid=3 src=YunDuo kind=spider-class-missing class=com.github.catvod.spider.csp_YunDuo packed=true
+11-18 08:18:51.944 22087 22087 I flutter : AGG health sid=3 src=YunDuo state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:51.944 22087 22087 I flutter : AGG search sid=3 src=YunDuo(🦢大鹅┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=spider-class-missing
+11-18 08:18:51.944 22087 22087 I flutter : AGG request sid=3 src=ZPan kw=solo budget_ms=20000
+11-18 08:18:52.021 22087 22087 I flutter : AGG health sid=3 src=BpanSo state=authRequired reason=needs_auth timeouts=0 fails=0 faults=0 search_ok=true detail_ok=false unknown=0 net=0
+11-18 08:18:52.021 22087 22087 I flutter : AGG search sid=3 src=BpanSo(🐞盘他┃嘟嘟) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=270ms status=needsAuth n=0
+11-18 08:18:52.021 22087 22087 I flutter : AGG request sid=3 src=bfzy kw=solo budget_ms=20000
+11-18 08:18:52.024 22087 22087 I flutter : AGG health sid=3 src=bfzy state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:52.024 22087 22087 I flutter : AGG search sid=3 src=bfzy(暴风资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:18:52.024 22087 22087 I flutter : AGG request sid=3 src=cc kw=solo budget_ms=20000
+11-18 08:18:52.027 22087 22087 I flutter : AGG health sid=3 src=cc state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:52.027 22087 22087 I flutter : AGG search sid=3 src=cc(请勿信视频中任何广告) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:18:52.027 22087 22087 I flutter : AGG request sid=3 src=ckzy kw=solo budget_ms=20000
+11-18 08:18:52.035 22087 22087 I flutter : AGG health sid=3 src=ckzy state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:52.035 22087 22087 I flutter : AGG search sid=3 src=ckzy(C K 资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=8ms status=failed n=0 err=PlatformException
+11-18 08:18:52.035 22087 22087 I flutter : AGG request sid=3 src=dbzy kw=solo budget_ms=20000
+11-18 08:18:52.045 22087 22087 I flutter : AGG health sid=3 src=dbzy state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:52.045 22087 22087 I flutter : AGG search sid=3 src=dbzy(豆瓣资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=10ms status=failed n=0 err=PlatformException
+11-18 08:18:52.045 22087 22087 I flutter : AGG request sid=3 src=dongpian kw=solo budget_ms=20000
+11-18 08:18:52.047 22087 22087 I flutter : AGG spider_failure sid=3 src=dongpian kind=spider-class-missing class=com.github.catvod.spider.csp_DongPianDi packed=true
+11-18 08:18:52.047 22087 22087 I flutter : AGG health sid=3 src=dongpian state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:52.047 22087 22087 I flutter : AGG search sid=3 src=dongpian(📼懂片┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=spider-class-missing
+11-18 08:18:53.048 22087 22087 I flutter : AGG request sid=3 src=dyttzy kw=solo budget_ms=20000
+11-18 08:18:53.048 22087 22087 I flutter : AGG health sid=3 src=dyttzy state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.048 22087 22087 I flutter : AGG search sid=3 src=dyttzy(电影天堂) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:53.048 22087 22087 I flutter : AGG request sid=3 src=dyx kw=solo budget_ms=20000
+11-18 08:18:53.048 22087 22087 I flutter : AGG spider_failure sid=3 src=dyx kind=spider-class-missing class=com.github.catvod.spider.csp_DianYingXia packed=true
+11-18 08:18:53.048 22087 22087 I flutter : AGG health sid=3 src=dyx state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.048 22087 22087 I flutter : AGG search sid=3 src=dyx(🦸影侠┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=spider-class-missing
+11-18 08:18:53.048 22087 22087 I flutter : AGG request sid=3 src=ffzy kw=solo budget_ms=20000
+11-18 08:18:53.048 22087 22087 I flutter : AGG health sid=3 src=ffzy state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.048 22087 22087 I flutter : AGG search sid=3 src=ffzy(非凡影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=PlatformException
+11-18 08:18:53.048 22087 22087 I flutter : AGG request sid=3 src=heimuer kw=solo budget_ms=20000
+11-18 08:18:53.048 22087 22087 I flutter : AGG health sid=3 src=heimuer state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.048 22087 22087 I flutter : AGG search sid=3 src=heimuer(虎牙资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:18:53.048 22087 22087 I flutter : AGG request sid=3 src=jisu kw=solo budget_ms=20000
+11-18 08:18:53.048 22087 22087 I flutter : AGG health sid=3 src=jisu state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.048 22087 22087 I flutter : AGG search sid=3 src=jisu(极速资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:53.048 22087 22087 I flutter : AGG request sid=3 src=lf_js_lf_live kw=solo budget_ms=20000
+11-18 08:18:53.048 22087 22087 I flutter : AGG search sid=3 src=lf_js_lf_live(🥏电视┃直播) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=6ms status=empty n=0
+11-18 08:18:53.048 22087 22087 I flutter : AGG request sid=3 src=lzi kw=solo budget_ms=20000
+11-18 08:18:53.048 22087 22087 I flutter : AGG health sid=3 src=lzi state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.048 22087 22087 I flutter : AGG search sid=3 src=lzi(量子资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:18:53.048 22087 22087 I flutter : AGG request sid=3 src=maotaizy kw=solo budget_ms=20000
+11-18 08:18:53.048 22087 22087 I flutter : AGG health sid=3 src=maotaizy state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.048 22087 22087 I flutter : AGG search sid=3 src=maotaizy(茅台资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=0ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=mdzy kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=mdzy state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=mdzy(魔都资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=mino kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG spider_failure sid=3 src=mino kind=spider-class-missing class=com.github.catvod.spider.csp_MiNO packed=true
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=mino state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=mino(📱MiNO┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=spider-class-missing
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=mtq kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG spider_failure sid=3 src=mtq kind=spider-class-missing class=com.github.catvod.spider.csp_Mtq packed=true
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=mtq state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=mtq(🍊太奇┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=qishui kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG spider_failure sid=3 src=qishui kind=spider-class-missing class=com.github.catvod.spider.csp_QiShui packed=true
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=qishui state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=qishui(🥤汽水┃音乐) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=ryzy kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=ryzy state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=ryzy(牛牛资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=seed kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=JPan(🦋易搜┃四盘) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=405ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=site_mwek7dk983bmn kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=site_mwek7dk983bmn state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=site_mwek7dk983bmn(火狐资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=site_mwek85v84fy7d kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=site_mwek85v84fy7d state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=site_mwek85v84fy7d(速播资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=site_mwek92qu36q2c kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=site_mwek92qu36q2c state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=site_mwek92qu36q2c(百度资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=site_mwek9i4l1p0tt kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=site_mwek9i4l1p0tt state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=site_mwek9i4l1p0tt(闪电资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=10ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=site_mwekapidnvcvu kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=site_mwekapidnvcvu state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=site_mwekapidnvcvu(丫丫资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=site_mwekdvp9jrvf5 kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=site_mwekdvp9jrvf5 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=site_mwekdvp9jrvf5(豪华资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=suonizy kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=suonizy state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=suonizy(索尼资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=symx kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG spider_failure sid=3 src=symx kind=spider-class-missing class=com.github.catvod.spider.csp_Symx packed=true
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=symx state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=symx(🌿木兮┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=tingshijie kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG spider_failure sid=3 src=tingshijie kind=spider-class-missing class=com.github.catvod.spider.csp_TingShiJie packed=true
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=tingshijie state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=tingshijie(🎧听书┃有声) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=tvb_yunbo kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG spider_failure sid=3 src=tvb_yunbo kind=spider-class-missing class=com.github.catvod.spider.csp_HiApp packed=true
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=tvb_yunbo state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=tvb_yunbo(🌐云播┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=tyyszy kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=tyyszy state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=tyyszy(天涯资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=wujin kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=wujin state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=wujin(无尽资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=xifan kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG spider_failure sid=3 src=xifan kind=spider-class-missing class=com.github.catvod.spider.csp_XiFanAcg packed=true
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=xifan state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=xifan(🥣稀饭┃动漫) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=spider-class-missing
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=yinghua kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=yinghua state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=yinghua(樱花资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=zuid kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=zuid state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=zuid(最大资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=zy360 kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=zy360 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=zy360(360资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=光影 kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=Dm84 state=candidate reason=awaiting_detail_verified timeouts=0 fails=0 faults=0 search_ok=true detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=Dm84(🚌巴士┃动漫) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=483ms status=hasResults n=2
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=光速资源 kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=光速资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=光速资源(光速资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=光速资源2 kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=光速资源2 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=光速资源2(光速资源2) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=共和国 kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG spider_failure sid=3 src=共和国 kind=spider-class-missing class=com.github.catvod.spider.csp_Dmghg packed=true
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=共和国 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:53.049 22087 22087 I flutter : AGG search sid=3 src=共和国(🚩国国┃动漫) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=11ms status=failed n=0 err=spider-class-missing
+11-18 08:18:53.049 22087 22087 I flutter : AGG request sid=3 src=剧迷 kw=solo budget_ms=20000
+11-18 08:18:53.049 22087 22087 I flutter : AGG health sid=3 src=ZPan state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.050 22087 22087 I flutter : AGG search sid=3 src=ZPan(🎈盘搜┃四盘) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=315ms status=failed n=0 err=PlatformException
+11-18 08:18:54.050 22087 22087 I flutter : AGG request sid=3 src=华数 kw=solo budget_ms=20000
+11-18 08:18:54.050 22087 22087 I flutter : AGG spider_failure sid=3 src=华数 kind=spider-class-missing class=com.github.catvod.spider.csp_JingCai packed=true
+11-18 08:18:54.050 22087 22087 I flutter : AGG health sid=3 src=华数 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.050 22087 22087 I flutter : AGG search sid=3 src=华数(🍒咖啡┃老剧) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=6ms status=failed n=0 err=spider-class-missing
+11-18 08:18:54.050 22087 22087 I flutter : AGG request sid=3 src=厂长 kw=solo budget_ms=20000
+11-18 08:18:54.050 22087 22087 I flutter : AGG search sid=3 src=YpanSo(🐌盘她┃夸父) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=587ms status=hasResults n=15
+11-18 08:18:54.050 22087 22087 I flutter : AGG request sid=3 src=咖啡·短剧 kw=solo budget_ms=20000
+11-18 08:18:54.050 22087 22087 I flutter : AGG spider_failure sid=3 src=咖啡·短剧 kind=spider-class-missing class=com.github.catvod.spider.csp_KaFeiDJ packed=true
+11-18 08:18:54.050 22087 22087 I flutter : AGG health sid=3 src=咖啡·短剧 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.050 22087 22087 I flutter : AGG search sid=3 src=咖啡·短剧(☕️果果┃短剧) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=26ms status=failed n=0 err=spider-class-missing
+11-18 08:18:54.050 22087 22087 I flutter : AGG request sid=3 src=天涯API kw=solo budget_ms=20000
+11-18 08:18:54.050 22087 22087 I flutter : AGG health sid=3 src=天涯API state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.050 22087 22087 I flutter : AGG search sid=3 src=天涯API(天涯API) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:18:54.050 22087 22087 I flutter : AGG request sid=3 src=天涯资源 kw=solo budget_ms=20000
+11-18 08:18:54.050 22087 22087 I flutter : AGG health sid=3 src=天涯资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.050 22087 22087 I flutter : AGG search sid=3 src=天涯资源(天涯资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:54.050 22087 22087 I flutter : AGG request sid=3 src=奥特 kw=solo budget_ms=20000
+11-18 08:18:54.050 22087 22087 I flutter : AGG search sid=3 src=剧迷(🍊橘猫┃多线) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=241ms status=empty n=0
+11-18 08:18:54.050 22087 22087 I flutter : AGG request sid=3 src=奶酪 kw=solo budget_ms=20000
+11-18 08:18:54.050 22087 22087 I flutter : AGG search sid=3 src=奶酪(🧀奶酪┃秒播) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=386ms status=empty n=0
+11-18 08:18:54.050 22087 22087 I flutter : AGG request sid=3 src=快车资源 kw=solo budget_ms=20000
+11-18 08:18:54.050 22087 22087 I flutter : AGG health sid=3 src=快车资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.050 22087 22087 I flutter : AGG search sid=3 src=快车资源(快车资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:18:54.050 22087 22087 I flutter : AGG request sid=3 src=文采 kw=solo budget_ms=20000
+11-18 08:18:54.050 22087 22087 I flutter : AGG search sid=3 src=seed(💡聚剧┃四盘) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=817ms status=empty n=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=斗鱼js kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=斗鱼js(🐟斗鱼┃直播) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=empty n=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=新6V kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=奥特(🏝奥特┃多线) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=927ms status=empty n=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=新浪资源 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=AiDj(❤️AI剧┃弹幕) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1583ms status=hasResults n=6
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=无尽CC kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=厂长(📔厂长┃不卡) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1065ms status=empty n=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=无尽COM kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=新浪资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=新浪资源(新浪资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=15ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=无尽ME kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=无尽CC state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=无尽CC(无尽CC) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=12ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=无尽NET kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=无尽ME state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=无尽ME(无尽ME) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=暴風 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=无尽NET state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=无尽NET(无尽NET) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=暴风资源 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=无尽COM state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=无尽COM(无尽COM) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=暴风资源2 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=暴風 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=暴風(🦔暴風┃采集) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=最大资源 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=暴风资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=暴风资源(暴风资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=极速资源 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=最大资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=最大资源(最大资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=橘子 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=极速资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=极速资源(极速资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=比特 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=暴风资源2 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=暴风资源2(暴风资源2) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=7ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=海绵 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG spider_failure sid=3 src=橘子 kind=spider-class-missing class=com.github.catvod.spider.csp_AppDramaV5 packed=true
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=橘子 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=橘子(🍊橘子┃影视) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=spider-class-missing
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=海豚资源 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=海豚资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=海豚资源(海豚资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=热播 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=热播(📺热播┃多线) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=empty n=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=爱奇艺资源 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=爱奇艺资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=爱奇艺资源(爱奇艺资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=18ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=爱蛋资源 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=爱蛋资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=爱蛋资源(爱蛋资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=牛牛资源 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=牛牛资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=牛牛资源(牛牛资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=猫眼资源 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=猫眼资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=猫眼资源(猫眼资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=玩偶 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=光影(🌞光影┃不卡) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1629ms status=empty n=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=瓜子 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=瓜子(👀瓜子┃不卡) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=empty n=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=电影天堂 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=电影天堂 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=电影天堂(电影天堂) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=百度资源 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=百度资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=百度资源(百度资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=立播 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=海绵(🐬海绵┃不卡) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=553ms status=empty n=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=粤迷 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=558ms status=hasResults n=25
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=糯米 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=糯米 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=糯米(🍓糯米┃秒播) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=索尼 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=索尼 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.051 22087 22087 I flutter : AGG search sid=3 src=索尼(🦜索尼┃采集) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:54.051 22087 22087 I flutter : AGG request sid=3 src=索尼-闪电 kw=solo budget_ms=20000
+11-18 08:18:54.051 22087 22087 I flutter : AGG health sid=3 src=索尼-闪电 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.052 22087 22087 I flutter : AGG search sid=3 src=索尼-闪电(索尼-闪电) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=13ms status=failed n=0 err=PlatformException
+11-18 08:18:54.052 22087 22087 I flutter : AGG request sid=3 src=索尼资源 kw=solo budget_ms=20000
+11-18 08:18:54.052 22087 22087 I flutter : AGG health sid=3 src=索尼资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.052 22087 22087 I flutter : AGG search sid=3 src=索尼资源(索尼资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=PlatformException
+11-18 08:18:54.052 22087 22087 I flutter : AGG request sid=3 src=茅台资源 kw=solo budget_ms=20000
+11-18 08:18:54.052 22087 22087 I flutter : AGG health sid=3 src=茅台资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.052 22087 22087 I flutter : AGG search sid=3 src=茅台资源(茅台资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=6ms status=failed n=0 err=PlatformException
+11-18 08:18:54.052 22087 22087 I flutter : AGG request sid=3 src=荐片 kw=solo budget_ms=20000
+11-18 08:18:54.052 22087 22087 I flutter : AGG health sid=3 src=新6V state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.052 22087 22087 I flutter : AGG search sid=3 src=新6V(🧲新6V┃磁力) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1108ms status=failed n=0 err=PlatformException
+11-18 08:18:54.052 22087 22087 I flutter : AGG request sid=3 src=虎牙js kw=solo budget_ms=20000
+11-18 08:18:54.068 22087 22087 I flutter : AGG health sid=3 src=粤迷 state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:54.068 22087 22087 I flutter : AGG search sid=3 src=粤迷(🦊粤迷┃港剧) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=175ms status=hasResults n=3
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=豆瓣资源 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=豆瓣资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=豆瓣资源(豆瓣资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=14ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=豆瓣采集 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=荐片 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=荐片(🥝荐片┃多线) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=126ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=豆瓣采集2 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=豆瓣采集2 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=豆瓣采集2(豆瓣采集2) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=豆瓣采集3 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=豆瓣采集 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=豆瓣采集(豆瓣采集) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=追剧吧 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=豆瓣采集3 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=豆瓣采集3(豆瓣采集3) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=9ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=速播资源 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=追剧吧 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=追剧吧(追剧吧) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=10ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=量子 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=速播资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=速播资源(速播资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=量子资源 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=量子 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=量子(🦚量子┃采集) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=金鹰资源 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=量子资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=量子资源(量子资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=闪电API kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=金鹰资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=金鹰资源(金鹰资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=闪电资源 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=闪电API state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=闪电API(闪电API) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=非凡 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=闪电资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=闪电资源(闪电资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=非凡资源 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=非凡资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=非凡资源(非凡资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=0ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=非凡资源2 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=非凡 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=非凡(🍭非凡┃采集) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=风云 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=非凡资源2 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=非凡资源2(非凡资源2) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=魔都资源 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=魔都资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=魔都资源(魔都资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=鸭鸭资源 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=鸭鸭资源 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=鸭鸭资源(鸭鸭资源) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=鸭鸭资源2 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=鸭鸭资源2 state=unhealthy reason=consecutive_failures(3) timeouts=0 fails=3 faults=3 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=鸭鸭资源2(鸭鸭资源2) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=0ms status=failed n=0 err=PlatformException
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=MDrive kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=MDrive(🗂我的云盘┃配置) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=7ms status=needsAuth n=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=UC kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=比特(🍄比特┃不卡) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=873ms status=empty n=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG request sid=3 src=抠搜 kw=solo budget_ms=20000
+11-18 08:18:55.069 22087 22087 I flutter : AGG health sid=3 src=风云 state=candidate reason=awaiting_detail_verified timeouts=0 fails=0 faults=0 search_ok=true detail_ok=false unknown=0 net=0
+11-18 08:18:55.069 22087 22087 I flutter : AGG search sid=3 src=风云(☁️风云┃多线) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=925ms status=hasResults n=5
+11-18 08:18:55.375 22087 22087 I flutter : AGG search sid=3 src=虎牙js(🐯虎牙┃直播) kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1369ms status=empty n=0
+11-18 08:18:58.152 22087 22087 I flutter : AGG life sid=3 state=cancel reason=stream-cancelled tasks=4
+11-18 08:18:58.154 22087 22087 I flutter : AGG summary sid=3 kw=solo ver=fp2:6b562e442eadb07b862920dfd40c3dcd src=134 planned=134 hit=6 empty=14 timeout=0 fail=108 busy=0 net=0 unknown=0 auth=2 isolated=0 unhealthy=0 notpart=0 budget=ok max_dur=1629ms kinds=spider-class-missing:30,spider-runtime-failed:78 inflight=0 n=56 ms=6418
+11-18 08:18:58.155 22087 22087 I flutter : AGG life sid=3 src=文采 task=s3-文采 state=cancel-result stopped=true reason=stream-cancelled
+11-18 08:18:58.155 22087 22087 I flutter : AGG life sid=3 src=立播 task=s3-立播 state=cancel-result stopped=true reason=stream-cancelled
+11-18 08:18:58.155 22087 22087 I flutter : AGG life sid=3 src=UC task=s3-UC state=cancel-result stopped=true reason=stream-cancelled
+11-18 08:18:58.156 22087 22087 I flutter : AGG life sid=3 src=抠搜 task=s3-抠搜 state=cancel-result stopped=true reason=stream-cancelled

@@ -1,0 +1,307 @@
+﻿11-18 08:17:40.644 22087 22087 I flutter : AGG plan sid=2 kw=batman src=134 conc=6 per_src_ms=20000 overall_ms=45000 ver=fp2:6b562e442eadb07b862920dfd40c3dcd
+11-18 08:17:40.645 22087 22087 I flutter : AGG request sid=2 src=360 kw=batman budget_ms=20000
+11-18 08:17:40.645 22087 22087 I flutter : AGG request sid=2 src=360资源 kw=batman budget_ms=20000
+11-18 08:17:40.645 22087 22087 I flutter : AGG request sid=2 src=360资源ZZ kw=batman budget_ms=20000
+11-18 08:17:40.645 22087 22087 I flutter : AGG request sid=2 src=AcFuns kw=batman budget_ms=20000
+11-18 08:17:40.645 22087 22087 I flutter : AGG request sid=2 src=AiDj kw=batman budget_ms=20000
+11-18 08:17:40.645 22087 22087 I flutter : AGG request sid=2 src=AppDramaPingguo kw=batman budget_ms=20000
+11-18 08:17:40.652 22087 22087 I flutter : AGG search sid=2 src=360资源(360资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=7ms status=failed n=0 err=PlatformException
+11-18 08:17:40.652 22087 22087 I flutter : AGG request sid=2 src=AppRJ kw=batman budget_ms=20000
+11-18 08:17:40.652 22087 22087 I flutter : AGG search sid=2 src=360资源ZZ(360资源ZZ) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=8ms status=failed n=0 err=PlatformException
+11-18 08:17:40.653 22087 22087 I flutter : AGG request sid=2 src=AppTd kw=batman budget_ms=20000
+11-18 08:17:40.655 22087 22087 I flutter : AGG search sid=2 src=AcFuns(AcFuns) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=10ms status=failed n=0 err=PlatformException
+11-18 08:17:40.655 22087 22087 I flutter : AGG request sid=2 src=AppV7_Dsx kw=batman budget_ms=20000
+11-18 08:17:40.655 22087 22087 I flutter : AGG search sid=2 src=360(🦚360┃采集) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=11ms status=failed n=0 err=PlatformException
+11-18 08:17:40.655 22087 22087 I flutter : AGG request sid=2 src=AppV7_Fz kw=batman budget_ms=20000
+11-18 08:17:40.657 22087 22087 I flutter : AGG spider_failure sid=2 src=AppDramaPingguo kind=spider-class-missing class=com.github.catvod.spider.csp_AppDramaV5 packed=true
+11-18 08:17:40.657 22087 22087 I flutter : AGG search sid=2 src=AppDramaPingguo(🍏苹果┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=12ms status=failed n=0 err=spider-class-missing
+11-18 08:17:40.657 22087 22087 I flutter : AGG request sid=2 src=AppV7_Zjdr kw=batman budget_ms=20000
+11-18 08:17:40.657 22087 22087 I flutter : AGG spider_failure sid=2 src=AppTd kind=spider-class-missing class=com.github.catvod.spider.csp_AppTd packed=true
+11-18 08:17:40.657 22087 22087 I flutter : AGG search sid=2 src=AppTd(💃糖豆┃舞蹈) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=spider-class-missing
+11-18 08:17:40.657 22087 22087 I flutter : AGG request sid=2 src=AppXY kw=batman budget_ms=20000
+11-18 08:17:40.658 22087 22087 I flutter : AGG spider_failure sid=2 src=AppRJ kind=spider-class-missing class=com.github.catvod.spider.csp_AppRJ packed=true
+11-18 08:17:40.658 22087 22087 I flutter : AGG search sid=2 src=AppRJ(⚡秒播┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=6ms status=failed n=0 err=spider-class-missing
+11-18 08:17:40.658 22087 22087 I flutter : AGG request sid=2 src=Bili kw=batman budget_ms=20000
+11-18 08:17:40.660 22087 22087 I flutter : AGG spider_failure sid=2 src=AppV7_Zjdr kind=spider-class-missing class=com.github.catvod.spider.csp_AppV7 packed=true
+11-18 08:17:40.660 22087 22087 I flutter : AGG search sid=2 src=AppV7_Zjdr(📺追剧┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=spider-class-missing
+11-18 08:17:40.660 22087 22087 I flutter : AGG request sid=2 src=BpanSo kw=batman budget_ms=20000
+11-18 08:17:40.661 22087 22087 I flutter : AGG spider_failure sid=2 src=AppV7_Fz kind=spider-class-missing class=com.github.catvod.spider.csp_AppV7 packed=true
+11-18 08:17:40.661 22087 22087 I flutter : AGG search sid=2 src=AppV7_Fz(🐷猪猪┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=spider-class-missing
+11-18 08:17:40.661 22087 22087 I flutter : AGG request sid=2 src=Ciyuancheng kw=batman budget_ms=20000
+11-18 08:17:40.661 22087 22087 I flutter : AGG spider_failure sid=2 src=AppV7_Dsx kind=spider-class-missing class=com.github.catvod.spider.csp_DaShiXiong packed=true
+11-18 08:17:40.661 22087 22087 I flutter : AGG search sid=2 src=AppV7_Dsx(📦师兄┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=6ms status=failed n=0 err=spider-class-missing
+11-18 08:17:40.661 22087 22087 I flutter : AGG request sid=2 src=Dm84 kw=batman budget_ms=20000
+11-18 08:17:40.662 22087 22087 I flutter : AGG spider_failure sid=2 src=AppXY kind=spider-class-missing class=com.github.catvod.spider.csp_AppXY packed=true
+11-18 08:17:40.662 22087 22087 I flutter : AGG search sid=2 src=AppXY(🌟星丫┃短剧) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=spider-class-missing
+11-18 08:17:40.662 22087 22087 I flutter : AGG request sid=2 src=Gulu kw=batman budget_ms=20000
+11-18 08:17:40.665 22087 22087 I flutter : AGG spider_failure sid=2 src=Ciyuancheng kind=spider-class-missing class=com.github.catvod.spider.csp_Ciyuancheng packed=true
+11-18 08:17:40.665 22087 22087 I flutter : AGG search sid=2 src=Ciyuancheng(🧚次元┃动漫) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=spider-class-missing
+11-18 08:17:40.665 22087 22087 I flutter : AGG request sid=2 src=Gz360 kw=batman budget_ms=20000
+11-18 08:17:40.666 22087 22087 I flutter : AGG spider_failure sid=2 src=Gulu kind=spider-class-missing class=com.github.catvod.spider.csp_Gulu packed=true
+11-18 08:17:40.666 22087 22087 I flutter : AGG search sid=2 src=Gulu(🌀咕噜┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=spider-class-missing
+11-18 08:17:40.666 22087 22087 I flutter : AGG request sid=2 src=HJZhenCai kw=batman budget_ms=20000
+11-18 08:17:40.667 22087 22087 I flutter : AGG spider_failure sid=2 src=Gz360 kind=spider-class-missing class=com.github.catvod.spider.csp_Gz360 packed=true
+11-18 08:17:40.667 22087 22087 I flutter : AGG search sid=2 src=Gz360(🌻瓜子┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=spider-class-missing
+11-18 08:17:40.667 22087 22087 I flutter : AGG request sid=2 src=JPan kw=batman budget_ms=20000
+11-18 08:17:40.672 22087 22087 I flutter : AGG spider_failure sid=2 src=HJZhenCai kind=spider-class-missing class=com.github.catvod.spider.csp_HJZhenCai packed=true
+11-18 08:17:40.673 22087 22087 I flutter : AGG search sid=2 src=HJZhenCai(🍎花卷┃网盘不卡4K) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=6ms status=failed n=0 err=spider-class-missing
+11-18 08:17:40.673 22087 22087 I flutter : AGG request sid=2 src=Jianpian kw=batman budget_ms=20000
+11-18 08:17:40.799 22087 22087 I flutter : AGG search sid=2 src=Bili(🅱哔哔合集┃弹幕) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=141ms status=empty n=0
+11-18 08:17:40.799 22087 22087 I flutter : AGG request sid=2 src=JuXiaFan kw=batman budget_ms=20000
+11-18 08:17:40.801 22087 22087 I flutter : AGG spider_failure sid=2 src=Jianpian kind=spider-class-missing class=com.github.catvod.spider.csp_Jianpian packed=true
+11-18 08:17:40.801 22087 22087 I flutter : AGG search sid=2 src=Jianpian(🎯荐片┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=128ms status=failed n=0 err=spider-class-missing
+11-18 08:17:40.801 22087 22087 I flutter : AGG request sid=2 src=KanJuMe kw=batman budget_ms=20000
+11-18 08:17:40.802 22087 22087 I flutter : AGG spider_failure sid=2 src=JuXiaFan kind=spider-class-missing class=com.github.catvod.spider.csp_JuXiaFan packed=true
+11-18 08:17:40.802 22087 22087 I flutter : AGG search sid=2 src=JuXiaFan(🍚下饭┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=spider-class-missing
+11-18 08:17:40.802 22087 22087 I flutter : AGG request sid=2 src=OK资源 kw=batman budget_ms=20000
+11-18 08:17:40.809 22087 22087 I flutter : AGG spider_failure sid=2 src=KanJuMe kind=spider-class-missing class=com.github.catvod.spider.csp_KanJuMe packed=true
+11-18 08:17:40.809 22087 22087 I flutter : AGG search sid=2 src=KanJuMe(🌍世界┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=8ms status=failed n=0 err=spider-class-missing
+11-18 08:17:40.809 22087 22087 I flutter : AGG request sid=2 src=ShanJu kw=batman budget_ms=20000
+11-18 08:17:40.809 22087 22087 I flutter : AGG search sid=2 src=OK资源(OK资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=7ms status=failed n=0 err=PlatformException
+11-18 08:17:40.809 22087 22087 I flutter : AGG request sid=2 src=Shipu kw=batman budget_ms=20000
+11-18 08:17:40.811 22087 22087 I flutter : AGG spider_failure sid=2 src=ShanJu kind=spider-class-missing class=com.github.catvod.spider.csp_ShanJu packed=true
+11-18 08:17:40.811 22087 22087 I flutter : AGG search sid=2 src=ShanJu(⚡闪剧┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=spider-class-missing
+11-18 08:17:40.811 22087 22087 I flutter : AGG request sid=2 src=UC kw=batman budget_ms=20000
+11-18 08:17:40.816 22087 22087 I flutter : AGG spider_failure sid=2 src=Shipu kind=spider-class-missing class=com.github.catvod.spider.csp_Shipu packed=true
+11-18 08:17:40.816 22087 22087 I flutter : AGG search sid=2 src=Shipu(🥘AI漫剧┃漫剧) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=7ms status=failed n=0 err=spider-class-missing
+11-18 08:17:40.816 22087 22087 I flutter : AGG request sid=2 src=U酷资源 kw=batman budget_ms=20000
+11-18 08:17:41.021 22087 22087 I flutter : AGG search sid=2 src=JPan(🦋易搜┃四盘) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=353ms status=failed n=0 err=PlatformException
+11-18 08:17:41.021 22087 22087 I flutter : AGG request sid=2 src=YpanSo kw=batman budget_ms=20000
+11-18 08:17:41.022 22087 22087 I flutter : AGG search sid=2 src=U酷资源(U酷资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=206ms status=failed n=0 err=PlatformException
+11-18 08:17:41.022 22087 22087 I flutter : AGG request sid=2 src=YunDuo kw=batman budget_ms=20000
+11-18 08:17:41.107 22087 22087 I flutter : AGG health sid=2 src=Dm84 state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:17:41.108 22087 22087 I flutter : AGG search sid=2 src=Dm84(🚌巴士┃动漫) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=447ms status=hasResults n=4
+11-18 08:17:41.108 22087 22087 I flutter : AGG request sid=2 src=ZPan kw=batman budget_ms=20000
+11-18 08:17:41.110 22087 22087 I flutter : AGG spider_failure sid=2 src=YunDuo kind=spider-class-missing class=com.github.catvod.spider.csp_YunDuo packed=true
+11-18 08:17:41.110 22087 22087 I flutter : AGG search sid=2 src=YunDuo(🦢大鹅┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=87ms status=failed n=0 err=spider-class-missing
+11-18 08:17:41.110 22087 22087 I flutter : AGG request sid=2 src=bfzy kw=batman budget_ms=20000
+11-18 08:17:41.408 22087 22087 I flutter : AGG search sid=2 src=ZPan(🎈盘搜┃四盘) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=300ms status=failed n=0 err=PlatformException
+11-18 08:17:41.408 22087 22087 I flutter : AGG request sid=2 src=cc kw=batman budget_ms=20000
+11-18 08:17:41.409 22087 22087 I flutter : AGG search sid=2 src=bfzy(暴风资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=299ms status=failed n=0 err=PlatformException
+11-18 08:17:41.409 22087 22087 I flutter : AGG request sid=2 src=ckzy kw=batman budget_ms=20000
+11-18 08:17:41.409 22087 22087 I flutter : AGG search sid=2 src=cc(请勿信视频中任何广告) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:17:41.409 22087 22087 I flutter : AGG request sid=2 src=dbzy kw=batman budget_ms=20000
+11-18 08:17:41.410 22087 22087 I flutter : AGG search sid=2 src=ckzy(C K 资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:41.410 22087 22087 I flutter : AGG request sid=2 src=dongpian kw=batman budget_ms=20000
+11-18 08:17:41.411 22087 22087 I flutter : AGG search sid=2 src=dbzy(豆瓣资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:41.411 22087 22087 I flutter : AGG request sid=2 src=dyttzy kw=batman budget_ms=20000
+11-18 08:17:41.416 22087 22087 I flutter : AGG spider_failure sid=2 src=dongpian kind=spider-class-missing class=com.github.catvod.spider.csp_DongPianDi packed=true
+11-18 08:17:41.416 22087 22087 I flutter : AGG search sid=2 src=dongpian(📼懂片┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=6ms status=failed n=0 err=spider-class-missing
+11-18 08:17:41.416 22087 22087 I flutter : AGG request sid=2 src=dyx kw=batman budget_ms=20000
+11-18 08:17:41.417 22087 22087 I flutter : AGG search sid=2 src=dyttzy(电影天堂) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=6ms status=failed n=0 err=PlatformException
+11-18 08:17:41.417 22087 22087 I flutter : AGG request sid=2 src=ffzy kw=batman budget_ms=20000
+11-18 08:17:41.418 22087 22087 I flutter : AGG spider_failure sid=2 src=dyx kind=spider-class-missing class=com.github.catvod.spider.csp_DianYingXia packed=true
+11-18 08:17:41.418 22087 22087 I flutter : AGG search sid=2 src=dyx(🦸影侠┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:17:41.418 22087 22087 I flutter : AGG request sid=2 src=heimuer kw=batman budget_ms=20000
+11-18 08:17:41.418 22087 22087 I flutter : AGG search sid=2 src=ffzy(非凡影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:41.418 22087 22087 I flutter : AGG request sid=2 src=jisu kw=batman budget_ms=20000
+11-18 08:17:41.419 22087 22087 I flutter : AGG search sid=2 src=heimuer(虎牙资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:41.419 22087 22087 I flutter : AGG request sid=2 src=lf_js_lf_live kw=batman budget_ms=20000
+11-18 08:17:41.419 22087 22087 I flutter : AGG search sid=2 src=jisu(极速资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:41.419 22087 22087 I flutter : AGG request sid=2 src=lzi kw=batman budget_ms=20000
+11-18 08:17:41.423 22087 22087 I flutter : AGG search sid=2 src=lf_js_lf_live(🥏电视┃直播) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=empty n=0
+11-18 08:17:41.423 22087 22087 I flutter : AGG request sid=2 src=maotaizy kw=batman budget_ms=20000
+11-18 08:17:41.423 22087 22087 I flutter : AGG search sid=2 src=lzi(量子资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=PlatformException
+11-18 08:17:41.423 22087 22087 I flutter : AGG request sid=2 src=mdzy kw=batman budget_ms=20000
+11-18 08:17:41.424 22087 22087 I flutter : AGG search sid=2 src=maotaizy(茅台资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:41.424 22087 22087 I flutter : AGG request sid=2 src=mino kw=batman budget_ms=20000
+11-18 08:17:41.424 22087 22087 I flutter : AGG search sid=2 src=mdzy(魔都资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:41.424 22087 22087 I flutter : AGG request sid=2 src=mtq kw=batman budget_ms=20000
+11-18 08:17:41.425 22087 22087 I flutter : AGG spider_failure sid=2 src=mino kind=spider-class-missing class=com.github.catvod.spider.csp_MiNO packed=true
+11-18 08:17:41.425 22087 22087 I flutter : AGG search sid=2 src=mino(📱MiNO┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:17:41.425 22087 22087 I flutter : AGG request sid=2 src=qishui kw=batman budget_ms=20000
+11-18 08:17:41.426 22087 22087 I flutter : AGG spider_failure sid=2 src=mtq kind=spider-class-missing class=com.github.catvod.spider.csp_Mtq packed=true
+11-18 08:17:41.426 22087 22087 I flutter : AGG search sid=2 src=mtq(🍊太奇┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=spider-class-missing
+11-18 08:17:41.426 22087 22087 I flutter : AGG request sid=2 src=ryzy kw=batman budget_ms=20000
+11-18 08:17:41.426 22087 22087 I flutter : AGG spider_failure sid=2 src=qishui kind=spider-class-missing class=com.github.catvod.spider.csp_QiShui packed=true
+11-18 08:17:41.426 22087 22087 I flutter : AGG search sid=2 src=qishui(🥤汽水┃音乐) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:17:41.426 22087 22087 I flutter : AGG request sid=2 src=seed kw=batman budget_ms=20000
+11-18 08:17:41.427 22087 22087 I flutter : AGG search sid=2 src=ryzy(牛牛资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:41.427 22087 22087 I flutter : AGG request sid=2 src=site_mwek7dk983bmn kw=batman budget_ms=20000
+11-18 08:17:41.574 22087 22087 I flutter : AGG health sid=2 src=BpanSo state=candidate reason=awaiting_detail_verified timeouts=0 fails=0 faults=0 search_ok=true detail_ok=false unknown=0 net=0
+11-18 08:17:41.574 22087 22087 I flutter : AGG search sid=2 src=BpanSo(🐞盘他┃嘟嘟) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=914ms status=hasResults n=2
+11-18 08:17:41.574 22087 22087 I flutter : AGG request sid=2 src=site_mwek85v84fy7d kw=batman budget_ms=20000
+11-18 08:17:41.575 22087 22087 I flutter : AGG search sid=2 src=site_mwek7dk983bmn(火狐资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=148ms status=failed n=0 err=PlatformException
+11-18 08:17:41.575 22087 22087 I flutter : AGG request sid=2 src=site_mwek92qu36q2c kw=batman budget_ms=20000
+11-18 08:17:41.577 22087 22087 I flutter : AGG search sid=2 src=site_mwek85v84fy7d(速播资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=site_mwek9i4l1p0tt kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=site_mwek92qu36q2c(百度资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=site_mwekapidnvcvu kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=site_mwek9i4l1p0tt(闪电资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=11ms status=failed n=0 err=PlatformException
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=site_mwekdvp9jrvf5 kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=site_mwekapidnvcvu(丫丫资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=11ms status=failed n=0 err=PlatformException
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=suonizy kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=site_mwekdvp9jrvf5(豪华资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=symx kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=suonizy(索尼资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=tingshijie kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG spider_failure sid=2 src=symx kind=spider-class-missing class=com.github.catvod.spider.csp_Symx packed=true
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=symx(🌿木兮┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=tvb_yunbo kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG spider_failure sid=2 src=tingshijie kind=spider-class-missing class=com.github.catvod.spider.csp_TingShiJie packed=true
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=tingshijie(🎧听书┃有声) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=spider-class-missing
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=tyyszy kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG spider_failure sid=2 src=tvb_yunbo kind=spider-class-missing class=com.github.catvod.spider.csp_HiApp packed=true
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=tvb_yunbo(🌐云播┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=spider-class-missing
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=wujin kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=tyyszy(天涯资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=PlatformException
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=xifan kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=wujin(无尽资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=yinghua kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG spider_failure sid=2 src=xifan kind=spider-class-missing class=com.github.catvod.spider.csp_XiFanAcg packed=true
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=xifan(🥣稀饭┃动漫) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=spider-class-missing
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=zuid kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=yinghua(樱花资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=zy360 kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=zuid(最大资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=光影 kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=zy360(360资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=光速资源 kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG health sid=2 src=YpanSo state=candidate reason=awaiting_detail_verified timeouts=0 fails=0 faults=0 search_ok=true detail_ok=false unknown=0 net=0
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=YpanSo(🐌盘她┃夸父) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=896ms status=hasResults n=15
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=光速资源2 kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=光速资源(光速资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=319ms status=failed n=0 err=PlatformException
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=共和国 kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=光速资源2(光速资源2) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=剧迷 kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG spider_failure sid=2 src=共和国 kind=spider-class-missing class=com.github.catvod.spider.csp_Dmghg packed=true
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=共和国(🚩国国┃动漫) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=spider-class-missing
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=华数 kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=剧迷(🍊橘猫┃多线) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=150ms status=empty n=0
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=厂长 kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG spider_failure sid=2 src=华数 kind=spider-class-missing class=com.github.catvod.spider.csp_JingCai packed=true
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=华数(🍒咖啡┃老剧) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=150ms status=failed n=0 err=spider-class-missing
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=咖啡·短剧 kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG health sid=2 src=AiDj state=candidate reason=awaiting_detail_verified timeouts=0 fails=0 faults=0 search_ok=true detail_ok=false unknown=0 net=0
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=AiDj(❤️AI剧┃弹幕) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1591ms status=hasResults n=6
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=天涯API kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG spider_failure sid=2 src=咖啡·短剧 kind=spider-class-missing class=com.github.catvod.spider.csp_KaFeiDJ packed=true
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=咖啡·短剧(☕️果果┃短剧) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=164ms status=failed n=0 err=spider-class-missing
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=天涯资源 kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=天涯API(天涯API) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=奥特 kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=天涯资源(天涯资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=奶酪 kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=seed(💡聚剧┃四盘) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=888ms status=empty n=0
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=快车资源 kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=奥特(🏝奥特┃多线) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=197ms status=empty n=0
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=抠搜 kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=快车资源(快车资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=124ms status=failed n=0 err=PlatformException
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=文采 kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=奶酪(🧀奶酪┃秒播) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=298ms status=empty n=0
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=斗鱼js kw=batman budget_ms=20000
+11-18 08:17:42.580 22087 22087 I flutter : AGG search sid=2 src=斗鱼js(🐟斗鱼┃直播) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=empty n=0
+11-18 08:17:42.580 22087 22087 I flutter : AGG request sid=2 src=新6V kw=batman budget_ms=20000
+11-18 08:17:43.114 22087 22087 I flutter : AGG search sid=2 src=光影(🌞光影┃不卡) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1514ms status=empty n=0
+11-18 08:17:43.114 22087 22087 I flutter : AGG request sid=2 src=新浪资源 kw=batman budget_ms=20000
+11-18 08:17:43.115 22087 22087 I flutter : AGG search sid=2 src=新浪资源(新浪资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:43.116 22087 22087 I flutter : AGG request sid=2 src=无尽CC kw=batman budget_ms=20000
+11-18 08:17:43.116 22087 22087 I flutter : AGG search sid=2 src=无尽CC(无尽CC) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=0ms status=failed n=0 err=PlatformException
+11-18 08:17:43.116 22087 22087 I flutter : AGG request sid=2 src=无尽COM kw=batman budget_ms=20000
+11-18 08:17:43.117 22087 22087 I flutter : AGG search sid=2 src=无尽COM(无尽COM) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=0ms status=failed n=0 err=PlatformException
+11-18 08:17:43.117 22087 22087 I flutter : AGG request sid=2 src=无尽ME kw=batman budget_ms=20000
+11-18 08:17:43.118 22087 22087 I flutter : AGG search sid=2 src=无尽ME(无尽ME) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:43.118 22087 22087 I flutter : AGG request sid=2 src=无尽NET kw=batman budget_ms=20000
+11-18 08:17:43.119 22087 22087 I flutter : AGG search sid=2 src=无尽NET(无尽NET) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:43.119 22087 22087 I flutter : AGG request sid=2 src=暴風 kw=batman budget_ms=20000
+11-18 08:17:43.123 22087 22087 I flutter : AGG search sid=2 src=暴風(🦔暴風┃采集) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=PlatformException
+11-18 08:17:43.123 22087 22087 I flutter : AGG request sid=2 src=暴风资源 kw=batman budget_ms=20000
+11-18 08:17:43.125 22087 22087 I flutter : AGG search sid=2 src=暴风资源(暴风资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:43.125 22087 22087 I flutter : AGG request sid=2 src=暴风资源2 kw=batman budget_ms=20000
+11-18 08:17:43.126 22087 22087 I flutter : AGG search sid=2 src=暴风资源2(暴风资源2) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:43.126 22087 22087 I flutter : AGG request sid=2 src=最大资源 kw=batman budget_ms=20000
+11-18 08:17:43.127 22087 22087 I flutter : AGG search sid=2 src=最大资源(最大资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:43.127 22087 22087 I flutter : AGG request sid=2 src=极速资源 kw=batman budget_ms=20000
+11-18 08:17:43.127 22087 22087 I flutter : AGG search sid=2 src=极速资源(极速资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=0ms status=failed n=0 err=PlatformException
+11-18 08:17:43.127 22087 22087 I flutter : AGG request sid=2 src=橘子 kw=batman budget_ms=20000
+11-18 08:17:43.132 22087 22087 I flutter : AGG spider_failure sid=2 src=橘子 kind=spider-class-missing class=com.github.catvod.spider.csp_AppDramaV5 packed=true
+11-18 08:17:43.132 22087 22087 I flutter : AGG search sid=2 src=橘子(🍊橘子┃影视) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=spider-class-missing
+11-18 08:17:43.132 22087 22087 I flutter : AGG request sid=2 src=比特 kw=batman budget_ms=20000
+11-18 08:17:43.600 22087 22087 I flutter : AGG search sid=2 src=新6V(🧲新6V┃磁力) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1058ms status=failed n=0 err=PlatformException
+11-18 08:17:43.600 22087 22087 I flutter : AGG request sid=2 src=海绵 kw=batman budget_ms=20000
+11-18 08:17:43.847 22087 22087 I flutter : AGG search sid=2 src=厂长(📔厂长┃不卡) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1776ms status=empty n=0
+11-18 08:17:43.848 22087 22087 I flutter : AGG request sid=2 src=海豚资源 kw=batman budget_ms=20000
+11-18 08:17:43.851 22087 22087 I flutter : AGG search sid=2 src=海豚资源(海豚资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:17:43.851 22087 22087 I flutter : AGG request sid=2 src=热播 kw=batman budget_ms=20000
+11-18 08:17:43.864 22087 22087 I flutter : AGG search sid=2 src=热播(📺热播┃多线) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=13ms status=empty n=0
+11-18 08:17:43.864 22087 22087 I flutter : AGG request sid=2 src=爱奇艺资源 kw=batman budget_ms=20000
+11-18 08:17:43.866 22087 22087 I flutter : AGG search sid=2 src=爱奇艺资源(爱奇艺资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:43.866 22087 22087 I flutter : AGG request sid=2 src=爱蛋资源 kw=batman budget_ms=20000
+11-18 08:17:43.867 22087 22087 I flutter : AGG search sid=2 src=爱蛋资源(爱蛋资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:43.867 22087 22087 I flutter : AGG request sid=2 src=牛牛资源 kw=batman budget_ms=20000
+11-18 08:17:43.869 22087 22087 I flutter : AGG search sid=2 src=牛牛资源(牛牛资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:43.869 22087 22087 I flutter : AGG request sid=2 src=猫眼资源 kw=batman budget_ms=20000
+11-18 08:17:43.874 22087 22087 I flutter : AGG search sid=2 src=猫眼资源(猫眼资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=PlatformException
+11-18 08:17:43.874 22087 22087 I flutter : AGG request sid=2 src=玩偶 kw=batman budget_ms=20000
+11-18 08:17:44.001 22087 22087 I flutter : AGG search sid=2 src=比特(🍄比特┃不卡) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=869ms status=empty n=0
+11-18 08:17:44.001 22087 22087 I flutter : AGG request sid=2 src=瓜子 kw=batman budget_ms=20000
+11-18 08:17:44.006 22087 22087 I flutter : AGG search sid=2 src=瓜子(👀瓜子┃不卡) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=empty n=0
+11-18 08:17:44.006 22087 22087 I flutter : AGG request sid=2 src=电影天堂 kw=batman budget_ms=20000
+11-18 08:17:44.008 22087 22087 I flutter : AGG search sid=2 src=电影天堂(电影天堂) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:17:44.008 22087 22087 I flutter : AGG request sid=2 src=百度资源 kw=batman budget_ms=20000
+11-18 08:17:44.011 22087 22087 I flutter : AGG search sid=2 src=百度资源(百度资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:17:44.011 22087 22087 I flutter : AGG request sid=2 src=立播 kw=batman budget_ms=20000
+11-18 08:17:44.266 22087 22087 I flutter : AGG search sid=2 src=海绵(🐬海绵┃不卡) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=666ms status=empty n=0
+11-18 08:17:44.266 22087 22087 I flutter : AGG request sid=2 src=粤迷 kw=batman budget_ms=20000
+11-18 08:17:44.321 22087 22087 I flutter : AGG health sid=2 src=玩偶 state=candidate reason=awaiting_detail_verified timeouts=0 fails=0 faults=0 search_ok=true detail_ok=false unknown=0 net=0
+11-18 08:17:44.321 22087 22087 I flutter : AGG search sid=2 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=447ms status=hasResults n=7
+11-18 08:17:44.321 22087 22087 I flutter : AGG request sid=2 src=糯米 kw=batman budget_ms=20000
+11-18 08:17:44.323 22087 22087 I flutter : AGG search sid=2 src=糯米(🍓糯米┃秒播) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:17:44.324 22087 22087 I flutter : AGG request sid=2 src=索尼 kw=batman budget_ms=20000
+11-18 08:17:44.325 22087 22087 I flutter : AGG search sid=2 src=索尼(🦜索尼┃采集) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:44.325 22087 22087 I flutter : AGG request sid=2 src=索尼-闪电 kw=batman budget_ms=20000
+11-18 08:17:44.326 22087 22087 I flutter : AGG search sid=2 src=索尼-闪电(索尼-闪电) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:17:44.326 22087 22087 I flutter : AGG request sid=2 src=索尼资源 kw=batman budget_ms=20000
+11-18 08:17:44.327 22087 22087 I flutter : AGG search sid=2 src=索尼资源(索尼资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=0ms status=failed n=0 err=PlatformException
+11-18 08:17:44.327 22087 22087 I flutter : AGG request sid=2 src=茅台资源 kw=batman budget_ms=20000
+11-18 08:17:44.351 22087 22087 I flutter : AGG search sid=2 src=茅台资源(茅台资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=24ms status=failed n=0 err=PlatformException
+11-18 08:17:44.351 22087 22087 I flutter : AGG request sid=2 src=荐片 kw=batman budget_ms=20000
+11-18 08:17:44.412 22087 22087 I flutter : AGG search sid=2 src=荐片(🥝荐片┃多线) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=61ms status=failed n=0 err=PlatformException
+11-18 08:17:44.412 22087 22087 I flutter : AGG request sid=2 src=虎牙js kw=batman budget_ms=20000
+11-18 08:17:44.601 22087 22087 I flutter : AGG search sid=2 src=粤迷(🦊粤迷┃港剧) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=335ms status=empty n=0
+11-18 08:17:44.602 22087 22087 I flutter : AGG request sid=2 src=豆瓣资源 kw=batman budget_ms=20000
+11-18 08:17:44.613 22087 22087 I flutter : AGG search sid=2 src=豆瓣资源(豆瓣资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=11ms status=failed n=0 err=PlatformException
+11-18 08:17:44.613 22087 22087 I flutter : AGG request sid=2 src=豆瓣采集 kw=batman budget_ms=20000
+11-18 08:17:44.616 22087 22087 I flutter : AGG search sid=2 src=豆瓣采集(豆瓣采集) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:17:44.616 22087 22087 I flutter : AGG request sid=2 src=豆瓣采集2 kw=batman budget_ms=20000
+11-18 08:17:44.617 22087 22087 I flutter : AGG search sid=2 src=豆瓣采集2(豆瓣采集2) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:44.617 22087 22087 I flutter : AGG request sid=2 src=豆瓣采集3 kw=batman budget_ms=20000
+11-18 08:17:44.618 22087 22087 I flutter : AGG search sid=2 src=豆瓣采集3(豆瓣采集3) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:44.618 22087 22087 I flutter : AGG request sid=2 src=追剧吧 kw=batman budget_ms=20000
+11-18 08:17:44.625 22087 22087 I flutter : AGG search sid=2 src=追剧吧(追剧吧) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=6ms status=failed n=0 err=PlatformException
+11-18 08:17:44.625 22087 22087 I flutter : AGG request sid=2 src=速播资源 kw=batman budget_ms=20000
+11-18 08:17:44.632 22087 22087 I flutter : AGG search sid=2 src=速播资源(速播资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=7ms status=failed n=0 err=PlatformException
+11-18 08:17:44.632 22087 22087 I flutter : AGG request sid=2 src=量子 kw=batman budget_ms=20000
+11-18 08:17:44.640 22087 22087 I flutter : AGG search sid=2 src=量子(🦚量子┃采集) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=8ms status=failed n=0 err=PlatformException
+11-18 08:17:44.640 22087 22087 I flutter : AGG request sid=2 src=量子资源 kw=batman budget_ms=20000
+11-18 08:17:44.643 22087 22087 I flutter : AGG search sid=2 src=量子资源(量子资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:17:44.643 22087 22087 I flutter : AGG request sid=2 src=金鹰资源 kw=batman budget_ms=20000
+11-18 08:17:44.643 22087 22087 I flutter : AGG search sid=2 src=金鹰资源(金鹰资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:44.643 22087 22087 I flutter : AGG request sid=2 src=闪电API kw=batman budget_ms=20000
+11-18 08:17:44.648 22087 22087 I flutter : AGG search sid=2 src=闪电API(闪电API) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=PlatformException
+11-18 08:17:44.648 22087 22087 I flutter : AGG request sid=2 src=闪电资源 kw=batman budget_ms=20000
+11-18 08:17:44.650 22087 22087 I flutter : AGG search sid=2 src=闪电资源(闪电资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:17:44.650 22087 22087 I flutter : AGG request sid=2 src=非凡 kw=batman budget_ms=20000
+11-18 08:17:44.652 22087 22087 I flutter : AGG search sid=2 src=非凡(🍭非凡┃采集) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:17:44.652 22087 22087 I flutter : AGG request sid=2 src=非凡资源 kw=batman budget_ms=20000
+11-18 08:17:44.657 22087 22087 I flutter : AGG search sid=2 src=非凡资源(非凡资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=PlatformException
+11-18 08:17:44.657 22087 22087 I flutter : AGG request sid=2 src=非凡资源2 kw=batman budget_ms=20000
+11-18 08:17:44.659 22087 22087 I flutter : AGG search sid=2 src=非凡资源2(非凡资源2) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:17:44.659 22087 22087 I flutter : AGG request sid=2 src=风云 kw=batman budget_ms=20000
+11-18 08:17:44.902 22087 22087 I flutter : AGG search sid=2 src=风云(☁️风云┃多线) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=243ms status=empty n=0
+11-18 08:17:44.902 22087 22087 I flutter : AGG request sid=2 src=魔都资源 kw=batman budget_ms=20000
+11-18 08:17:44.907 22087 22087 I flutter : AGG search sid=2 src=魔都资源(魔都资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=PlatformException
+11-18 08:17:44.907 22087 22087 I flutter : AGG request sid=2 src=鸭鸭资源 kw=batman budget_ms=20000
+11-18 08:17:44.910 22087 22087 I flutter : AGG search sid=2 src=鸭鸭资源(鸭鸭资源) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:17:44.910 22087 22087 I flutter : AGG request sid=2 src=鸭鸭资源2 kw=batman budget_ms=20000
+11-18 08:17:44.915 22087 22087 I flutter : AGG search sid=2 src=鸭鸭资源2(鸭鸭资源2) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=PlatformException
+11-18 08:17:44.915 22087 22087 I flutter : AGG request sid=2 src=MDrive kw=batman budget_ms=20000
+11-18 08:17:44.922 22087 22087 I flutter : AGG search sid=2 src=MDrive(🗂我的云盘┃配置) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=7ms status=needsAuth n=0
+11-18 08:17:45.584 22087 22087 I flutter : AGG search sid=2 src=虎牙js(🐯虎牙┃直播) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1172ms status=empty n=0
+11-18 08:17:46.828 22087 22087 I flutter : AGG health sid=2 src=UC state=authRequired reason=needs_auth timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:17:46.828 22087 22087 I flutter : AGG search sid=2 src=UC(🌈优汐┃搜搜) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=6017ms status=needsAuth n=0
+11-18 08:17:48.465 22087 22087 I flutter : AGG health sid=2 src=抠搜 state=authRequired reason=needs_auth timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:17:48.465 22087 22087 I flutter : AGG search sid=2 src=抠搜(🌶️抠抠┃搜搜) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=6029ms status=needsAuth n=0
+11-18 08:17:52.446 22087 22087 I flutter : AGG search sid=2 src=文采(💮文采┃秒播) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=10007ms status=timeout n=0 err=SiteTimeout
+11-18 08:17:54.016 22087 22087 I flutter : AGG search sid=2 src=立播(🌟立播┃不卡) kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=10005ms status=timeout n=0 err=SiteTimeout
+11-18 08:17:54.016 22087 22087 I flutter : AGG summary sid=2 kw=batman ver=fp2:6b562e442eadb07b862920dfd40c3dcd src=134 planned=134 hit=5 empty=16 timeout=2 fail=108 busy=0 net=0 unknown=0 auth=3 isolated=0 unhealthy=0 notpart=0 budget=ok max_dur=10007ms kinds=spider-class-missing:30,spider-runtime-failed:78,timeout:2 inflight=0 n=34 ms=13372

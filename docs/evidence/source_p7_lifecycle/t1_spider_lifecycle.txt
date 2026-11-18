@@ -1,0 +1,617 @@
+﻿11-18 08:15:16.291 22087 23159 I M3CatVod: SPIDER life task=s1-360 key=360 state=queued prio=fg fg=1 bg=1 active=1 queued=2
+11-18 08:15:16.291 22087 23175 I M3CatVod: SPIDER life task=s1-360资源ZZ key=360资源ZZ state=queued prio=fg fg=1 bg=1 active=2 queued=2
+11-18 08:15:16.291 22087 23398 I M3CatVod: SPIDER life task=s1-360资源ZZ key=360资源ZZ state=running prio=fg wait=0ms active=3 queued=1 thread=spider-360资源ZZ-222
+11-18 08:15:16.292 22087 23175 I M3CatVod: SPIDER life task=s1-AcFuns key=AcFuns state=queued prio=fg fg=1 bg=1 active=3 queued=2
+11-18 08:15:16.292 22087 23397 I M3CatVod: SPIDER life task=s1-360 key=360 state=running prio=fg wait=1ms active=4 queued=1 thread=spider-360-221
+11-18 08:15:16.292 22087 23167 I M3CatVod: SPIDER life task=s1-360资源 key=360资源 state=queued prio=fg fg=1 bg=1 active=4 queued=2
+11-18 08:15:16.292 22087 23399 I M3CatVod: SPIDER life task=s1-AcFuns key=AcFuns state=running prio=fg wait=0ms active=5 queued=1 thread=spider-AcFuns-223
+11-18 08:15:16.292 22087 23190 I M3CatVod: SPIDER life task=s1-AiDj key=AiDj state=queued prio=fg fg=1 bg=1 active=4 queued=2
+11-18 08:15:16.292 22087 23400 I M3CatVod: SPIDER life task=s1-360资源 key=360资源 state=running prio=fg wait=0ms active=5 queued=1 thread=spider-360资源-224
+11-18 08:15:16.293 22087 23397 I M3CatVod: SPIDER life task=s1-360 key=360 state=failed prio=fg run=0ms slot=221 result=error:UnsupportedOperationException active=4 queued=1 abandoned=1
+11-18 08:15:16.293 22087 22151 I M3CatVod: SPIDER life task=s1-AppDramaPingguo key=AppDramaPingguo state=queued prio=fg fg=1 bg=1 active=4 queued=2
+11-18 08:15:16.293 22087 23401 I M3CatVod: SPIDER life task=s1-AiDj key=AiDj state=running prio=fg wait=1ms active=5 queued=1 thread=spider-AiDj-225
+11-18 08:15:16.293 22087 23399 I M3CatVod: SPIDER life task=s1-AcFuns key=AcFuns state=failed prio=fg run=0ms slot=223 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:16.293 22087 23398 I M3CatVod: SPIDER life task=s1-360资源ZZ key=360资源ZZ state=failed prio=fg run=1ms slot=222 result=error:UnsupportedOperationException active=4 queued=1 abandoned=1
+11-18 08:15:16.293 22087 23400 I M3CatVod: SPIDER life task=s1-360资源 key=360资源 state=failed prio=fg run=1ms slot=224 result=error:UnsupportedOperationException active=3 queued=1 abandoned=1
+11-18 08:15:16.293 22087 23402 I M3CatVod: SPIDER life task=s1-AppDramaPingguo key=AppDramaPingguo state=running prio=fg wait=0ms active=3 queued=1 thread=spider-AppDramaPingguo-226
+11-18 08:15:16.299 22087 23402 I M3CatVod: SPIDER life task=s1-AppDramaPingguo key=AppDramaPingguo state=failed prio=fg run=6ms slot=226 result=error:IllegalStateException active=2 queued=1 abandoned=1
+11-18 08:15:16.312 22087 23148 I M3CatVod: SPIDER life task=s1-AppRJ key=AppRJ state=queued prio=fg fg=1 bg=1 active=2 queued=2
+11-18 08:15:16.312 22087 23154 I M3CatVod: SPIDER life task=s1-AppTd key=AppTd state=queued prio=fg fg=1 bg=1 active=3 queued=2
+11-18 08:15:16.313 22087 23413 I M3CatVod: SPIDER life task=s1-AppRJ key=AppRJ state=running prio=fg wait=1ms active=4 queued=1 thread=spider-AppRJ-227
+11-18 08:15:16.313 22087 22733 I M3CatVod: SPIDER life task=s1-AppV7_Dsx key=AppV7_Dsx state=queued prio=fg fg=1 bg=1 active=4 queued=2
+11-18 08:15:16.313 22087 23414 I M3CatVod: SPIDER life task=s1-AppTd key=AppTd state=running prio=fg wait=1ms active=5 queued=1 thread=spider-AppTd-228
+11-18 08:15:16.313 22087 23175 I M3CatVod: SPIDER life task=s1-AppV7_Zjdr key=AppV7_Zjdr state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:16.313 22087 23159 I M3CatVod: SPIDER life task=s1-AppV7_Fz key=AppV7_Fz state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:16.314 22087 23415 I M3CatVod: SPIDER life task=s1-AppV7_Dsx key=AppV7_Dsx state=running prio=fg wait=1ms active=6 queued=2 thread=spider-AppV7_Dsx-229
+11-18 08:15:16.314 22087 23416 I M3CatVod: SPIDER life task=s1-AppV7_Zjdr key=AppV7_Zjdr state=running prio=fg wait=1ms active=6 queued=1 thread=spider-AppV7_Zjdr-230
+11-18 08:15:16.314 22087 23413 I M3CatVod: SPIDER life task=s1-AppRJ key=AppRJ state=failed prio=fg run=1ms slot=227 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:16.315 22087 23167 I M3CatVod: SPIDER life task=s1-AppXY key=AppXY state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:16.315 22087 23417 I M3CatVod: SPIDER life task=s1-AppV7_Fz key=AppV7_Fz state=running prio=fg wait=2ms active=6 queued=2 thread=spider-AppV7_Fz-231
+11-18 08:15:16.316 22087 23416 I M3CatVod: SPIDER life task=s1-AppV7_Zjdr key=AppV7_Zjdr state=failed prio=fg run=2ms slot=230 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:16.316 22087 22151 I M3CatVod: SPIDER life task=s1-Bili key=Bili state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:16.316 22087 23418 I M3CatVod: SPIDER life task=s1-AppXY key=AppXY state=running prio=fg wait=1ms active=6 queued=2 thread=spider-AppXY-232
+11-18 08:15:16.317 22087 23415 I M3CatVod: SPIDER life task=s1-AppV7_Dsx key=AppV7_Dsx state=failed prio=fg run=3ms slot=229 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:16.317 22087 23419 I M3CatVod: SPIDER life task=s1-Bili key=Bili state=running prio=fg wait=1ms active=6 queued=1 thread=spider-Bili-233
+11-18 08:15:16.317 22087 23414 I M3CatVod: SPIDER life task=s1-AppTd key=AppTd state=failed prio=fg run=4ms slot=228 result=error:IllegalStateException active=5 queued=1 abandoned=1
+11-18 08:15:16.319 22087 23148 I M3CatVod: SPIDER life task=s1-BpanSo key=BpanSo state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:16.319 22087 23420 I M3CatVod: SPIDER life task=s1-BpanSo key=BpanSo state=running prio=fg wait=0ms active=6 queued=1 thread=spider-BpanSo-234
+11-18 08:15:16.320 22087 23175 I M3CatVod: SPIDER life task=s1-Ciyuancheng key=Ciyuancheng state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:16.657 22087 23418 I M3CatVod: SPIDER life task=s1-AppXY key=AppXY state=failed prio=fg run=340ms slot=232 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:16.657 22087 23423 I M3CatVod: SPIDER life task=s1-Ciyuancheng key=Ciyuancheng state=running prio=fg wait=337ms active=6 queued=1 thread=spider-Ciyuancheng-235
+11-18 08:15:16.658 22087 23417 I M3CatVod: SPIDER life task=s1-AppV7_Fz key=AppV7_Fz state=failed prio=fg run=343ms slot=231 result=error:IllegalStateException active=5 queued=1 abandoned=1
+11-18 08:15:16.658 22087 22733 I M3CatVod: SPIDER life task=s1-Dm84 key=Dm84 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:16.660 22087 23175 I M3CatVod: SPIDER life task=s1-Gulu key=Gulu state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:16.661 22087 23424 I M3CatVod: SPIDER life task=s1-Dm84 key=Dm84 state=running prio=fg wait=3ms active=6 queued=1 thread=spider-Dm84-236
+11-18 08:15:16.663 22087 23423 I M3CatVod: SPIDER life task=s1-Ciyuancheng key=Ciyuancheng state=failed prio=fg run=3ms slot=235 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:16.666 22087 23426 I M3CatVod: SPIDER life task=s1-Gulu key=Gulu state=running prio=fg wait=5ms active=6 queued=1 thread=spider-Gulu-237
+11-18 08:15:16.667 22087 23175 I M3CatVod: SPIDER life task=s1-Gz360 key=Gz360 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:16.667 22087 23426 I M3CatVod: SPIDER life task=s1-Gulu key=Gulu state=failed prio=fg run=2ms slot=237 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:16.668 22087 23430 I M3CatVod: SPIDER life task=s1-Gz360 key=Gz360 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-Gz360-238
+11-18 08:15:16.668 22087 23430 I M3CatVod: SPIDER life task=s1-Gz360 key=Gz360 state=failed prio=fg run=0ms slot=238 result=error:IllegalStateException active=5 queued=1 abandoned=1
+11-18 08:15:16.673 22087 23159 I M3CatVod: SPIDER life task=s1-HJZhenCai key=HJZhenCai state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:16.673 22087 23154 I M3CatVod: SPIDER life task=s1-JPan key=JPan state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:16.673 22087 23436 I M3CatVod: SPIDER life task=s1-HJZhenCai key=HJZhenCai state=running prio=fg wait=0ms active=6 queued=2 thread=spider-HJZhenCai-239
+11-18 08:15:16.673 22087 23436 I M3CatVod: SPIDER life task=s1-HJZhenCai key=HJZhenCai state=failed prio=fg run=0ms slot=239 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:16.674 22087 23440 I M3CatVod: SPIDER life task=s1-JPan key=JPan state=running prio=fg wait=1ms active=6 queued=1 thread=spider-JPan-240
+11-18 08:15:16.674 22087 23175 I M3CatVod: SPIDER life task=s1-Jianpian key=Jianpian state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:16.781 22087 23419 I M3CatVod: SPIDER life task=s1-Bili key=Bili state=completed prio=fg run=464ms slot=233 result=ok active=6 queued=1 abandoned=1
+11-18 08:15:16.782 22087 23167 I M3CatVod: SPIDER life task=s1-JuXiaFan key=JuXiaFan state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:16.782 22087 23475 I M3CatVod: SPIDER life task=s1-Jianpian key=Jianpian state=running prio=fg wait=108ms active=6 queued=2 thread=spider-Jianpian-241
+11-18 08:15:16.783 22087 23475 I M3CatVod: SPIDER life task=s1-Jianpian key=Jianpian state=failed prio=fg run=1ms slot=241 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:16.783 22087 23479 I M3CatVod: SPIDER life task=s1-JuXiaFan key=JuXiaFan state=running prio=fg wait=1ms active=6 queued=1 thread=spider-JuXiaFan-242
+11-18 08:15:16.785 22087 23479 I M3CatVod: SPIDER life task=s1-JuXiaFan key=JuXiaFan state=failed prio=fg run=2ms slot=242 result=error:IllegalStateException active=5 queued=1 abandoned=1
+11-18 08:15:16.788 22087 23159 I M3CatVod: SPIDER life task=s1-KanJuMe key=KanJuMe state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:16.788 22087 23480 I M3CatVod: SPIDER life task=s1-KanJuMe key=KanJuMe state=running prio=fg wait=0ms active=6 queued=1 thread=spider-KanJuMe-243
+11-18 08:15:16.788 22087 22151 I M3CatVod: SPIDER life task=s1-MDrive key=MDrive state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:16.788 22087 23480 I M3CatVod: SPIDER life task=s1-KanJuMe key=KanJuMe state=failed prio=fg run=0ms slot=243 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:16.788 22087 23481 I M3CatVod: SPIDER life task=s1-MDrive key=MDrive state=running prio=fg wait=0ms active=6 queued=1 thread=spider-MDrive-244
+11-18 08:15:16.789 22087 23175 I M3CatVod: SPIDER life task=s1-OK资源 key=OK资源 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:16.790 22087 23481 I M3CatVod: SPIDER life task=s1-MDrive key=MDrive state=completed prio=fg run=2ms slot=244 result=ok active=6 queued=1 abandoned=1
+11-18 08:15:16.790 22087 23482 I M3CatVod: SPIDER life task=s1-OK资源 key=OK资源 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-OK资源-245
+11-18 08:15:16.790 22087 23482 I M3CatVod: SPIDER life task=s1-OK资源 key=OK资源 state=failed prio=fg run=0ms slot=245 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:16.791 22087 23167 I M3CatVod: SPIDER life task=s1-ShanJu key=ShanJu state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:16.791 22087 23159 I M3CatVod: SPIDER life task=s1-Shipu key=Shipu state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:16.791 22087 23483 I M3CatVod: SPIDER life task=s1-ShanJu key=ShanJu state=running prio=fg wait=0ms active=6 queued=2 thread=spider-ShanJu-246
+11-18 08:15:16.791 22087 23483 I M3CatVod: SPIDER life task=s1-ShanJu key=ShanJu state=failed prio=fg run=0ms slot=246 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:16.792 22087 22151 I M3CatVod: SPIDER life task=s1-UC key=UC state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:16.792 22087 23484 I M3CatVod: SPIDER life task=s1-Shipu key=Shipu state=running prio=fg wait=1ms active=6 queued=2 thread=spider-Shipu-247
+11-18 08:15:16.792 22087 23484 I M3CatVod: SPIDER life task=s1-Shipu key=Shipu state=failed prio=fg run=0ms slot=247 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:16.792 22087 23485 I M3CatVod: SPIDER life task=s1-UC key=UC state=running prio=fg wait=0ms active=6 queued=1 thread=spider-UC-248
+11-18 08:15:16.795 22087 23175 I M3CatVod: SPIDER life task=s1-U酷资源 key=U酷资源 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:16.888 22087 23420 I M3CatVod: SPIDER life task=s1-BpanSo key=BpanSo state=completed prio=fg run=569ms slot=234 result=ok active=6 queued=1 abandoned=1
+11-18 08:15:16.888 22087 23525 I M3CatVod: SPIDER life task=s1-U酷资源 key=U酷资源 state=running prio=fg wait=93ms active=6 queued=1 thread=spider-U酷资源-249
+11-18 08:15:16.888 22087 23525 I M3CatVod: SPIDER life task=s1-U酷资源 key=U酷资源 state=failed prio=fg run=0ms slot=249 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:16.889 22087 23167 I M3CatVod: SPIDER life task=s1-YpanSo key=YpanSo state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:16.889 22087 23159 I M3CatVod: SPIDER life task=s1-YunDuo key=YunDuo state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:16.889 22087 23526 I M3CatVod: SPIDER life task=s1-YpanSo key=YpanSo state=running prio=fg wait=0ms active=6 queued=2 thread=spider-YpanSo-250
+11-18 08:15:17.065 22087 23485 I M3CatVod: SPIDER life task=s1-UC key=UC state=completed prio=fg run=273ms slot=248 result=ok active=6 queued=1 abandoned=1
+11-18 08:15:17.065 22087 23560 I M3CatVod: SPIDER life task=s1-YunDuo key=YunDuo state=running prio=fg wait=176ms active=6 queued=1 thread=spider-YunDuo-251
+11-18 08:15:17.066 22087 23148 I M3CatVod: SPIDER life task=s1-ZPan key=ZPan state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.066 22087 23560 I M3CatVod: SPIDER life task=s1-YunDuo key=YunDuo state=failed prio=fg run=1ms slot=251 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:17.066 22087 23561 I M3CatVod: SPIDER life task=s1-ZPan key=ZPan state=running prio=fg wait=0ms active=6 queued=1 thread=spider-ZPan-252
+11-18 08:15:17.066 22087 23175 I M3CatVod: SPIDER life task=s1-bfzy key=bfzy state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.383 22087 23561 I M3CatVod: SPIDER life task=s1-ZPan key=ZPan state=failed prio=fg run=316ms slot=252 result=error:IndexOutOfBoundsException active=6 queued=1 abandoned=1
+11-18 08:15:17.383 22087 22151 I M3CatVod: SPIDER life task=s1-cc key=cc state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.383 22087 23577 I M3CatVod: SPIDER life task=s1-bfzy key=bfzy state=running prio=fg wait=317ms active=6 queued=2 thread=spider-bfzy-253
+11-18 08:15:17.384 22087 23577 I M3CatVod: SPIDER life task=s1-bfzy key=bfzy state=failed prio=fg run=0ms slot=253 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:17.384 22087 23578 I M3CatVod: SPIDER life task=s1-cc key=cc state=running prio=fg wait=1ms active=6 queued=1 thread=spider-cc-254
+11-18 08:15:17.391 22087 23159 I M3CatVod: SPIDER life task=s1-ckzy key=ckzy state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.391 22087 23578 I M3CatVod: SPIDER life task=s1-cc key=cc state=failed prio=fg run=7ms slot=254 result=error:NullPointerException active=6 queued=1 abandoned=1
+11-18 08:15:17.392 22087 23579 I M3CatVod: SPIDER life task=s1-ckzy key=ckzy state=running prio=fg wait=1ms active=6 queued=1 thread=spider-ckzy-255
+11-18 08:15:17.392 22087 23579 I M3CatVod: SPIDER life task=s1-ckzy key=ckzy state=failed prio=fg run=0ms slot=255 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:17.393 22087 23148 I M3CatVod: SPIDER life task=s1-dbzy key=dbzy state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.393 22087 23580 I M3CatVod: SPIDER life task=s1-dbzy key=dbzy state=running prio=fg wait=0ms active=6 queued=1 thread=spider-dbzy-256
+11-18 08:15:17.393 22087 23580 I M3CatVod: SPIDER life task=s1-dbzy key=dbzy state=failed prio=fg run=0ms slot=256 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:17.395 22087 23175 I M3CatVod: SPIDER life task=s1-dongpian key=dongpian state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.396 22087 23581 I M3CatVod: SPIDER life task=s1-dongpian key=dongpian state=running prio=fg wait=1ms active=6 queued=1 thread=spider-dongpian-257
+11-18 08:15:17.396 22087 23581 I M3CatVod: SPIDER life task=s1-dongpian key=dongpian state=failed prio=fg run=0ms slot=257 result=error:IllegalStateException active=5 queued=1 abandoned=1
+11-18 08:15:17.397 22087 22151 I M3CatVod: SPIDER life task=s1-dyttzy key=dyttzy state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.397 22087 23159 I M3CatVod: SPIDER life task=s1-dyx key=dyx state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.397 22087 23583 I M3CatVod: SPIDER life task=s1-dyttzy key=dyttzy state=running prio=fg wait=0ms active=6 queued=2 thread=spider-dyttzy-258
+11-18 08:15:17.397 22087 23583 I M3CatVod: SPIDER life task=s1-dyttzy key=dyttzy state=failed prio=fg run=0ms slot=258 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:17.398 22087 23584 I M3CatVod: SPIDER life task=s1-dyx key=dyx state=running prio=fg wait=1ms active=6 queued=1 thread=spider-dyx-259
+11-18 08:15:17.398 22087 23148 I M3CatVod: SPIDER life task=s1-ffzy key=ffzy state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.398 22087 23584 I M3CatVod: SPIDER life task=s1-dyx key=dyx state=failed prio=fg run=0ms slot=259 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:17.399 22087 23585 I M3CatVod: SPIDER life task=s1-ffzy key=ffzy state=running prio=fg wait=1ms active=6 queued=1 thread=spider-ffzy-260
+11-18 08:15:17.399 22087 23175 I M3CatVod: SPIDER life task=s1-heimuer key=heimuer state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.399 22087 23585 I M3CatVod: SPIDER life task=s1-ffzy key=ffzy state=failed prio=fg run=0ms slot=260 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:17.399 22087 23586 I M3CatVod: SPIDER life task=s1-heimuer key=heimuer state=running prio=fg wait=0ms active=6 queued=1 thread=spider-heimuer-261
+11-18 08:15:17.399 22087 23175 I M3CatVod: SPIDER life task=s1-jisu key=jisu state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.400 22087 23586 I M3CatVod: SPIDER life task=s1-heimuer key=heimuer state=failed prio=fg run=0ms slot=261 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:17.400 22087 23587 I M3CatVod: SPIDER life task=s1-jisu key=jisu state=running prio=fg wait=1ms active=6 queued=1 thread=spider-jisu-262
+11-18 08:15:17.400 22087 23587 I M3CatVod: SPIDER life task=s1-jisu key=jisu state=failed prio=fg run=0ms slot=262 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:17.401 22087 23159 I M3CatVod: SPIDER life task=s1-lf_js_lf_live key=lf_js_lf_live state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.401 22087 23588 I M3CatVod: SPIDER life task=s1-lf_js_lf_live key=lf_js_lf_live state=running prio=fg wait=0ms active=6 queued=1 thread=spider-lf_js_lf_live-263
+11-18 08:15:17.406 22087 23148 I M3CatVod: SPIDER life task=s1-lzi key=lzi state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.625 22087 23424 I M3CatVod: SPIDER life task=s1-Dm84 key=Dm84 state=completed prio=fg run=964ms slot=236 result=ok active=6 queued=1 abandoned=1
+11-18 08:15:17.626 22087 22151 I M3CatVod: SPIDER life task=s1-maotaizy key=maotaizy state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.626 22087 23592 I M3CatVod: SPIDER life task=s1-lzi key=lzi state=running prio=fg wait=221ms active=6 queued=2 thread=spider-lzi-264
+11-18 08:15:17.766 22087 23592 I M3CatVod: SPIDER life task=s1-lzi key=lzi state=failed prio=fg run=139ms slot=264 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:17.766 22087 23588 I M3CatVod: SPIDER life task=s1-lf_js_lf_live key=lf_js_lf_live state=completed prio=fg run=365ms slot=263 result=ok active=5 queued=1 abandoned=1
+11-18 08:15:17.766 22087 23593 I M3CatVod: SPIDER life task=s1-maotaizy key=maotaizy state=running prio=fg wait=140ms active=5 queued=1 thread=spider-maotaizy-265
+11-18 08:15:17.766 22087 23593 I M3CatVod: SPIDER life task=s1-maotaizy key=maotaizy state=failed prio=fg run=0ms slot=265 result=error:UnsupportedOperationException active=4 queued=1 abandoned=1
+11-18 08:15:17.767 22087 23175 I M3CatVod: SPIDER life task=s1-mdzy key=mdzy state=queued prio=fg fg=1 bg=1 active=4 queued=2
+11-18 08:15:17.767 22087 23594 I M3CatVod: SPIDER life task=s1-mdzy key=mdzy state=running prio=fg wait=0ms active=5 queued=1 thread=spider-mdzy-266
+11-18 08:15:17.767 22087 23594 I M3CatVod: SPIDER life task=s1-mdzy key=mdzy state=failed prio=fg run=0ms slot=266 result=error:UnsupportedOperationException active=4 queued=1 abandoned=1
+11-18 08:15:17.770 22087 22733 I M3CatVod: SPIDER life task=s1-mino key=mino state=queued prio=fg fg=1 bg=1 active=4 queued=2
+11-18 08:15:17.770 22087 23148 I M3CatVod: SPIDER life task=s1-mtq key=mtq state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.771 22087 23596 I M3CatVod: SPIDER life task=s1-mtq key=mtq state=running prio=fg wait=1ms active=6 queued=1 thread=spider-mtq-268
+11-18 08:15:17.771 22087 23596 I M3CatVod: SPIDER life task=s1-mtq key=mtq state=failed prio=fg run=0ms slot=268 result=error:IllegalStateException active=5 queued=1 abandoned=1
+11-18 08:15:17.773 22087 23595 I M3CatVod: SPIDER life task=s1-mino key=mino state=running prio=fg wait=3ms active=5 queued=1 thread=spider-mino-267
+11-18 08:15:17.774 22087 23159 I M3CatVod: SPIDER life task=s1-qishui key=qishui state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.774 22087 23597 I M3CatVod: SPIDER life task=s1-qishui key=qishui state=running prio=fg wait=0ms active=6 queued=1 thread=spider-qishui-269
+11-18 08:15:17.774 22087 23595 I M3CatVod: SPIDER life task=s1-mino key=mino state=failed prio=fg run=1ms slot=267 result=error:IllegalStateException active=5 queued=1 abandoned=1
+11-18 08:15:17.774 22087 22733 I M3CatVod: SPIDER life task=s1-ryzy key=ryzy state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.774 22087 23175 I M3CatVod: SPIDER life task=s1-seed key=seed state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.774 22087 23598 I M3CatVod: SPIDER life task=s1-ryzy key=ryzy state=running prio=fg wait=0ms active=6 queued=1 thread=spider-ryzy-270
+11-18 08:15:17.775 22087 23597 I M3CatVod: SPIDER life task=s1-qishui key=qishui state=failed prio=fg run=0ms slot=269 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:17.775 22087 23598 I M3CatVod: SPIDER life task=s1-ryzy key=ryzy state=failed prio=fg run=1ms slot=270 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:17.775 22087 23599 I M3CatVod: SPIDER life task=s1-seed key=seed state=running prio=fg wait=1ms active=5 queued=1 thread=spider-seed-271
+11-18 08:15:17.775 22087 23148 I M3CatVod: SPIDER life task=s1-site_mwek7dk983bmn key=site_mwek7dk983bmn state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.775 22087 22151 I M3CatVod: SPIDER life task=s1-site_mwek85v84fy7d key=site_mwek85v84fy7d state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.775 22087 23600 I M3CatVod: SPIDER life task=s1-site_mwek7dk983bmn key=site_mwek7dk983bmn state=running prio=fg wait=0ms active=6 queued=2 thread=spider-site_mwek7dk983bmn-272
+11-18 08:15:17.776 22087 23600 I M3CatVod: SPIDER life task=s1-site_mwek7dk983bmn key=site_mwek7dk983bmn state=failed prio=fg run=1ms slot=272 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:17.776 22087 23601 I M3CatVod: SPIDER life task=s1-site_mwek85v84fy7d key=site_mwek85v84fy7d state=running prio=fg wait=1ms active=6 queued=1 thread=spider-site_mwek85v84fy7d-273
+11-18 08:15:17.776 22087 23601 I M3CatVod: SPIDER life task=s1-site_mwek85v84fy7d key=site_mwek85v84fy7d state=failed prio=fg run=0ms slot=273 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:17.780 22087 23159 I M3CatVod: SPIDER life task=s1-site_mwek92qu36q2c key=site_mwek92qu36q2c state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.780 22087 22733 I M3CatVod: SPIDER life task=s1-site_mwek9i4l1p0tt key=site_mwek9i4l1p0tt state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.780 22087 23602 I M3CatVod: SPIDER life task=s1-site_mwek92qu36q2c key=site_mwek92qu36q2c state=running prio=fg wait=0ms active=6 queued=2 thread=spider-site_mwek92qu36q2c-274
+11-18 08:15:17.780 22087 23602 I M3CatVod: SPIDER life task=s1-site_mwek92qu36q2c key=site_mwek92qu36q2c state=failed prio=fg run=0ms slot=274 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:17.780 22087 23603 I M3CatVod: SPIDER life task=s1-site_mwek9i4l1p0tt key=site_mwek9i4l1p0tt state=running prio=fg wait=0ms active=6 queued=1 thread=spider-site_mwek9i4l1p0tt-275
+11-18 08:15:17.781 22087 23603 I M3CatVod: SPIDER life task=s1-site_mwek9i4l1p0tt key=site_mwek9i4l1p0tt state=failed prio=fg run=0ms slot=275 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:17.781 22087 22733 I M3CatVod: SPIDER life task=s1-site_mwekapidnvcvu key=site_mwekapidnvcvu state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.781 22087 23604 I M3CatVod: SPIDER life task=s1-site_mwekapidnvcvu key=site_mwekapidnvcvu state=running prio=fg wait=0ms active=6 queued=1 thread=spider-site_mwekapidnvcvu-276
+11-18 08:15:17.781 22087 23604 I M3CatVod: SPIDER life task=s1-site_mwekapidnvcvu key=site_mwekapidnvcvu state=failed prio=fg run=0ms slot=276 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:17.781 22087 22151 I M3CatVod: SPIDER life task=s1-site_mwekdvp9jrvf5 key=site_mwekdvp9jrvf5 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.781 22087 23159 I M3CatVod: SPIDER life task=s1-suonizy key=suonizy state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.782 22087 23605 I M3CatVod: SPIDER life task=s1-site_mwekdvp9jrvf5 key=site_mwekdvp9jrvf5 state=running prio=fg wait=0ms active=6 queued=2 thread=spider-site_mwekdvp9jrvf5-277
+11-18 08:15:17.782 22087 23605 I M3CatVod: SPIDER life task=s1-site_mwekdvp9jrvf5 key=site_mwekdvp9jrvf5 state=failed prio=fg run=1ms slot=277 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:17.782 22087 23606 I M3CatVod: SPIDER life task=s1-suonizy key=suonizy state=running prio=fg wait=1ms active=6 queued=1 thread=spider-suonizy-278
+11-18 08:15:17.782 22087 23606 I M3CatVod: SPIDER life task=s1-suonizy key=suonizy state=failed prio=fg run=0ms slot=278 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:17.782 22087 23148 I M3CatVod: SPIDER life task=s1-symx key=symx state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.782 22087 23607 I M3CatVod: SPIDER life task=s1-symx key=symx state=running prio=fg wait=0ms active=6 queued=1 thread=spider-symx-279
+11-18 08:15:17.782 22087 22733 I M3CatVod: SPIDER life task=s1-tingshijie key=tingshijie state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.783 22087 23607 I M3CatVod: SPIDER life task=s1-symx key=symx state=failed prio=fg run=1ms slot=279 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:17.783 22087 23608 I M3CatVod: SPIDER life task=s1-tingshijie key=tingshijie state=running prio=fg wait=1ms active=6 queued=1 thread=spider-tingshijie-280
+11-18 08:15:17.784 22087 23608 I M3CatVod: SPIDER life task=s1-tingshijie key=tingshijie state=failed prio=fg run=1ms slot=280 result=error:IllegalStateException active=5 queued=1 abandoned=1
+11-18 08:15:17.789 22087 22151 I M3CatVod: SPIDER life task=s1-tvb_yunbo key=tvb_yunbo state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.789 22087 23159 I M3CatVod: SPIDER life task=s1-tyyszy key=tyyszy state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.789 22087 23609 I M3CatVod: SPIDER life task=s1-tvb_yunbo key=tvb_yunbo state=running prio=fg wait=0ms active=6 queued=2 thread=spider-tvb_yunbo-281
+11-18 08:15:17.790 22087 23609 I M3CatVod: SPIDER life task=s1-tvb_yunbo key=tvb_yunbo state=failed prio=fg run=1ms slot=281 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:17.790 22087 23610 I M3CatVod: SPIDER life task=s1-tyyszy key=tyyszy state=running prio=fg wait=1ms active=6 queued=1 thread=spider-tyyszy-282
+11-18 08:15:17.790 22087 23610 I M3CatVod: SPIDER life task=s1-tyyszy key=tyyszy state=failed prio=fg run=0ms slot=282 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:17.793 22087 23148 I M3CatVod: SPIDER life task=s1-wujin key=wujin state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.793 22087 23611 I M3CatVod: SPIDER life task=s1-wujin key=wujin state=running prio=fg wait=0ms active=6 queued=1 thread=spider-wujin-283
+11-18 08:15:17.793 22087 23611 I M3CatVod: SPIDER life task=s1-wujin key=wujin state=failed prio=fg run=0ms slot=283 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:17.796 22087 22733 I M3CatVod: SPIDER life task=s1-xifan key=xifan state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.796 22087 23612 I M3CatVod: SPIDER life task=s1-xifan key=xifan state=running prio=fg wait=0ms active=6 queued=1 thread=spider-xifan-284
+11-18 08:15:17.797 22087 22151 I M3CatVod: SPIDER life task=s1-yinghua key=yinghua state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.797 22087 23612 I M3CatVod: SPIDER life task=s1-xifan key=xifan state=failed prio=fg run=1ms slot=284 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:17.797 22087 23613 I M3CatVod: SPIDER life task=s1-yinghua key=yinghua state=running prio=fg wait=0ms active=6 queued=1 thread=spider-yinghua-285
+11-18 08:15:17.797 22087 23613 I M3CatVod: SPIDER life task=s1-yinghua key=yinghua state=failed prio=fg run=0ms slot=285 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:17.798 22087 23159 I M3CatVod: SPIDER life task=s1-zuid key=zuid state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.798 22087 23148 I M3CatVod: SPIDER life task=s1-zy360 key=zy360 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.798 22087 23614 I M3CatVod: SPIDER life task=s1-zuid key=zuid state=running prio=fg wait=0ms active=6 queued=2 thread=spider-zuid-286
+11-18 08:15:17.798 22087 23614 I M3CatVod: SPIDER life task=s1-zuid key=zuid state=failed prio=fg run=0ms slot=286 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:17.798 22087 23615 I M3CatVod: SPIDER life task=s1-zy360 key=zy360 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-zy360-287
+11-18 08:15:17.799 22087 23615 I M3CatVod: SPIDER life task=s1-zy360 key=zy360 state=failed prio=fg run=1ms slot=287 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:17.799 22087 22733 I M3CatVod: SPIDER life task=s1-光影 key=光影 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.799 22087 23616 I M3CatVod: SPIDER life task=s1-光影 key=光影 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-光影-288
+11-18 08:15:17.800 22087 22151 I M3CatVod: SPIDER life task=s1-光速资源 key=光速资源 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.825 22087 23526 I M3CatVod: SPIDER life task=s1-YpanSo key=YpanSo state=completed prio=fg run=936ms slot=250 result=ok active=6 queued=1 abandoned=1
+11-18 08:15:17.825 22087 23622 I M3CatVod: SPIDER life task=s1-光速资源 key=光速资源 state=running prio=fg wait=25ms active=6 queued=1 thread=spider-光速资源-289
+11-18 08:15:17.825 22087 23622 I M3CatVod: SPIDER life task=s1-光速资源 key=光速资源 state=failed prio=fg run=0ms slot=289 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:17.826 22087 23159 I M3CatVod: SPIDER life task=s1-光速资源2 key=光速资源2 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.826 22087 23623 I M3CatVod: SPIDER life task=s1-光速资源2 key=光速资源2 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-光速资源2-290
+11-18 08:15:17.826 22087 23623 I M3CatVod: SPIDER life task=s1-光速资源2 key=光速资源2 state=failed prio=fg run=0ms slot=290 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:17.840 22087 23148 I M3CatVod: SPIDER life task=s1-共和国 key=共和国 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.840 22087 23624 I M3CatVod: SPIDER life task=s1-共和国 key=共和国 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-共和国-291
+11-18 08:15:17.841 22087 23624 I M3CatVod: SPIDER life task=s1-共和国 key=共和国 state=failed prio=fg run=1ms slot=291 result=error:IllegalStateException active=5 queued=1 abandoned=1
+11-18 08:15:17.841 22087 23167 I M3CatVod: SPIDER life task=s1-剧迷 key=剧迷 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:17.842 22087 23625 I M3CatVod: SPIDER life task=s1-剧迷 key=剧迷 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-剧迷-292
+11-18 08:15:17.844 22087 22151 I M3CatVod: SPIDER life task=s1-华数 key=华数 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.885 22087 23401 I M3CatVod: SPIDER life task=s1-AiDj key=AiDj state=completed prio=fg run=1592ms slot=225 result=ok active=6 queued=1 abandoned=1
+11-18 08:15:17.885 22087 23633 I M3CatVod: SPIDER life task=s1-华数 key=华数 state=running prio=fg wait=41ms active=6 queued=1 thread=spider-华数-293
+11-18 08:15:17.887 22087 23159 I M3CatVod: SPIDER life task=s1-厂长 key=厂长 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:17.893 22087 23633 I M3CatVod: SPIDER life task=s1-华数 key=华数 state=failed prio=fg run=7ms slot=293 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:17.893 22087 23634 I M3CatVod: SPIDER life task=s1-厂长 key=厂长 state=running prio=fg wait=6ms active=6 queued=1 thread=spider-厂长-294
+11-18 08:15:17.905 22087 23148 I M3CatVod: SPIDER life task=s1-咖啡·短剧 key=咖啡·短剧 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:18.656 22087 23440 I M3CatVod: SPIDER life task=s1-JPan key=JPan state=completed prio=fg run=1981ms slot=240 result=ok active=6 queued=1 abandoned=1
+11-18 08:15:18.656 22087 23687 I M3CatVod: SPIDER life task=s1-咖啡·短剧 key=咖啡·短剧 state=running prio=fg wait=751ms active=6 queued=1 thread=spider-咖啡·短剧-295
+11-18 08:15:18.657 22087 23190 I M3CatVod: SPIDER life task=s1-天涯API key=天涯API state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:18.658 22087 23687 I M3CatVod: SPIDER life task=s1-咖啡·短剧 key=咖啡·短剧 state=failed prio=fg run=1ms slot=295 result=error:IllegalStateException active=6 queued=1 abandoned=1
+11-18 08:15:18.658 22087 23688 I M3CatVod: SPIDER life task=s1-天涯API key=天涯API state=running prio=fg wait=1ms active=6 queued=1 thread=spider-天涯API-296
+11-18 08:15:18.658 22087 23688 I M3CatVod: SPIDER life task=s1-天涯API key=天涯API state=failed prio=fg run=0ms slot=296 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:18.659 22087 22151 I M3CatVod: SPIDER life task=s1-天涯资源 key=天涯资源 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:18.660 22087 23689 I M3CatVod: SPIDER life task=s1-天涯资源 key=天涯资源 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-天涯资源-297
+11-18 08:15:18.660 22087 23689 I M3CatVod: SPIDER life task=s1-天涯资源 key=天涯资源 state=failed prio=fg run=0ms slot=297 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:18.687 22087 23154 I M3CatVod: SPIDER life task=s1-奥特 key=奥特 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:18.688 22087 23690 I M3CatVod: SPIDER life task=s1-奥特 key=奥特 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-奥特-298
+11-18 08:15:18.689 22087 23148 I M3CatVod: SPIDER life task=s1-奶酪 key=奶酪 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:18.715 22087 23599 I M3CatVod: SPIDER life task=s1-seed key=seed state=completed prio=fg run=940ms slot=271 result=ok active=6 queued=1 abandoned=1
+11-18 08:15:18.715 22087 23744 I M3CatVod: SPIDER life task=s1-奶酪 key=奶酪 state=running prio=fg wait=26ms active=6 queued=1 thread=spider-奶酪-299
+11-18 08:15:18.716 22087 23190 I M3CatVod: SPIDER life task=s1-快车资源 key=快车资源 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:18.940 22087 23625 I M3CatVod: SPIDER life task=s1-剧迷 key=剧迷 state=completed prio=fg run=1098ms slot=292 result=ok active=6 queued=1 abandoned=1
+11-18 08:15:18.941 22087 23761 I M3CatVod: SPIDER life task=s1-快车资源 key=快车资源 state=running prio=fg wait=225ms active=6 queued=1 thread=spider-快车资源-300
+11-18 08:15:18.941 22087 23761 I M3CatVod: SPIDER life task=s1-快车资源 key=快车资源 state=failed prio=fg run=0ms slot=300 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:18.942 22087 22151 I M3CatVod: SPIDER life task=s1-抠搜 key=抠搜 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:18.942 22087 23175 I M3CatVod: SPIDER busy key=文采 prio=fg reason=abandoned-running since_abandon=12035ms
+11-18 08:15:18.942 22087 23762 I M3CatVod: SPIDER life task=s1-抠搜 key=抠搜 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-抠搜-301
+11-18 08:15:19.115 22087 23744 I M3CatVod: SPIDER life task=s1-奶酪 key=奶酪 state=completed prio=fg run=400ms slot=299 result=ok active=5 queued=1 abandoned=1
+11-18 08:15:19.116 22087 23167 I M3CatVod: SPIDER life task=s1-斗鱼js key=斗鱼js state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.116 22087 23837 I M3CatVod: SPIDER life task=s1-斗鱼js key=斗鱼js state=running prio=fg wait=0ms active=6 queued=1 thread=spider-斗鱼js-302
+11-18 08:15:19.279 22087 23837 I M3CatVod: SPIDER life task=s1-斗鱼js key=斗鱼js state=completed prio=fg run=163ms slot=302 result=ok active=5 queued=1 abandoned=1
+11-18 08:15:19.280 22087 23190 I M3CatVod: SPIDER life task=s1-新6V key=新6V state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.280 22087 23852 I M3CatVod: SPIDER life task=s1-新6V key=新6V state=running prio=fg wait=0ms active=6 queued=1 thread=spider-新6V-303
+11-18 08:15:19.445 22087 23690 I M3CatVod: SPIDER life task=s1-奥特 key=奥特 state=completed prio=fg run=757ms slot=298 result=ok active=5 queued=1 abandoned=1
+11-18 08:15:19.445 22087 23175 I M3CatVod: SPIDER life task=s1-新浪资源 key=新浪资源 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.446 22087 23882 I M3CatVod: SPIDER life task=s1-新浪资源 key=新浪资源 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-新浪资源-304
+11-18 08:15:19.446 22087 23882 I M3CatVod: SPIDER life task=s1-新浪资源 key=新浪资源 state=failed prio=fg run=0ms slot=304 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:19.447 22087 23148 I M3CatVod: SPIDER life task=s1-无尽CC key=无尽CC state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.447 22087 23883 I M3CatVod: SPIDER life task=s1-无尽CC key=无尽CC state=running prio=fg wait=0ms active=6 queued=1 thread=spider-无尽CC-305
+11-18 08:15:19.447 22087 23883 I M3CatVod: SPIDER life task=s1-无尽CC key=无尽CC state=failed prio=fg run=0ms slot=305 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:19.448 22087 23167 I M3CatVod: SPIDER life task=s1-无尽COM key=无尽COM state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.448 22087 23884 I M3CatVod: SPIDER life task=s1-无尽COM key=无尽COM state=running prio=fg wait=0ms active=6 queued=1 thread=spider-无尽COM-306
+11-18 08:15:19.448 22087 23884 I M3CatVod: SPIDER life task=s1-无尽COM key=无尽COM state=failed prio=fg run=0ms slot=306 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:19.449 22087 23154 I M3CatVod: SPIDER life task=s1-无尽ME key=无尽ME state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.449 22087 23885 I M3CatVod: SPIDER life task=s1-无尽ME key=无尽ME state=running prio=fg wait=0ms active=6 queued=1 thread=spider-无尽ME-307
+11-18 08:15:19.449 22087 23885 I M3CatVod: SPIDER life task=s1-无尽ME key=无尽ME state=failed prio=fg run=0ms slot=307 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:19.451 22087 23175 I M3CatVod: SPIDER life task=s1-无尽NET key=无尽NET state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.451 22087 23886 I M3CatVod: SPIDER life task=s1-无尽NET key=无尽NET state=running prio=fg wait=0ms active=6 queued=1 thread=spider-无尽NET-308
+11-18 08:15:19.451 22087 23886 I M3CatVod: SPIDER life task=s1-无尽NET key=无尽NET state=failed prio=fg run=0ms slot=308 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:19.458 22087 23148 I M3CatVod: SPIDER life task=s1-暴風 key=暴風 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.459 22087 23887 I M3CatVod: SPIDER life task=s1-暴風 key=暴風 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-暴風-309
+11-18 08:15:19.459 22087 23887 I M3CatVod: SPIDER life task=s1-暴風 key=暴風 state=failed prio=fg run=0ms slot=309 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:19.465 22087 23167 I M3CatVod: SPIDER life task=s1-暴风资源 key=暴风资源 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.465 22087 23888 I M3CatVod: SPIDER life task=s1-暴风资源 key=暴风资源 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-暴风资源-310
+11-18 08:15:19.465 22087 23888 I M3CatVod: SPIDER life task=s1-暴风资源 key=暴风资源 state=failed prio=fg run=0ms slot=310 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:19.466 22087 23154 I M3CatVod: SPIDER life task=s1-暴风资源2 key=暴风资源2 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.466 22087 23889 I M3CatVod: SPIDER life task=s1-暴风资源2 key=暴风资源2 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-暴风资源2-311
+11-18 08:15:19.466 22087 23889 I M3CatVod: SPIDER life task=s1-暴风资源2 key=暴风资源2 state=failed prio=fg run=0ms slot=311 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:19.467 22087 23175 I M3CatVod: SPIDER life task=s1-最大资源 key=最大资源 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.467 22087 23890 I M3CatVod: SPIDER life task=s1-最大资源 key=最大资源 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-最大资源-312
+11-18 08:15:19.467 22087 23890 I M3CatVod: SPIDER life task=s1-最大资源 key=最大资源 state=failed prio=fg run=0ms slot=312 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:19.474 22087 23148 I M3CatVod: SPIDER life task=s1-极速资源 key=极速资源 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.474 22087 23891 I M3CatVod: SPIDER life task=s1-极速资源 key=极速资源 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-极速资源-313
+11-18 08:15:19.474 22087 23891 I M3CatVod: SPIDER life task=s1-极速资源 key=极速资源 state=failed prio=fg run=0ms slot=313 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:19.475 22087 23167 I M3CatVod: SPIDER life task=s1-橘子 key=橘子 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.475 22087 23892 I M3CatVod: SPIDER life task=s1-橘子 key=橘子 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-橘子-314
+11-18 08:15:19.476 22087 23892 I M3CatVod: SPIDER life task=s1-橘子 key=橘子 state=failed prio=fg run=0ms slot=314 result=error:IllegalStateException active=5 queued=1 abandoned=1
+11-18 08:15:19.481 22087 23154 I M3CatVod: SPIDER life task=s1-比特 key=比特 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.481 22087 23893 I M3CatVod: SPIDER life task=s1-比特 key=比特 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-比特-315
+11-18 08:15:19.587 22087 23634 I M3CatVod: SPIDER life task=s1-厂长 key=厂长 state=completed prio=fg run=1694ms slot=294 result=ok active=5 queued=1 abandoned=1
+11-18 08:15:19.588 22087 23175 I M3CatVod: SPIDER life task=s1-海绵 key=海绵 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.589 22087 23895 I M3CatVod: SPIDER life task=s1-海绵 key=海绵 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-海绵-316
+11-18 08:15:19.687 22087 23893 I M3CatVod: SPIDER life task=s1-比特 key=比特 state=completed prio=fg run=206ms slot=315 result=ok active=5 queued=1 abandoned=1
+11-18 08:15:19.689 22087 23148 I M3CatVod: SPIDER life task=s1-海豚资源 key=海豚资源 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.690 22087 23902 I M3CatVod: SPIDER life task=s1-海豚资源 key=海豚资源 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-海豚资源-317
+11-18 08:15:19.925 22087 23902 I M3CatVod: SPIDER life task=s1-海豚资源 key=海豚资源 state=failed prio=fg run=235ms slot=317 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:19.927 22087 23167 I M3CatVod: SPIDER life task=s1-热播 key=热播 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.928 22087 23909 I M3CatVod: SPIDER life task=s1-热播 key=热播 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-热播-318
+11-18 08:15:19.940 22087 23909 I M3CatVod: SPIDER life task=s1-热播 key=热播 state=completed prio=fg run=12ms slot=318 result=ok active=5 queued=1 abandoned=1
+11-18 08:15:19.945 22087 23159 I M3CatVod: SPIDER life task=s1-爱奇艺资源 key=爱奇艺资源 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.946 22087 23912 I M3CatVod: SPIDER life task=s1-爱奇艺资源 key=爱奇艺资源 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-爱奇艺资源-319
+11-18 08:15:19.946 22087 23912 I M3CatVod: SPIDER life task=s1-爱奇艺资源 key=爱奇艺资源 state=failed prio=fg run=0ms slot=319 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:19.947 22087 23154 I M3CatVod: SPIDER life task=s1-爱蛋资源 key=爱蛋资源 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.947 22087 23914 I M3CatVod: SPIDER life task=s1-爱蛋资源 key=爱蛋资源 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-爱蛋资源-320
+11-18 08:15:19.947 22087 23914 I M3CatVod: SPIDER life task=s1-爱蛋资源 key=爱蛋资源 state=failed prio=fg run=0ms slot=320 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:19.948 22087 23148 I M3CatVod: SPIDER life task=s1-牛牛资源 key=牛牛资源 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.948 22087 23915 I M3CatVod: SPIDER life task=s1-牛牛资源 key=牛牛资源 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-牛牛资源-321
+11-18 08:15:19.948 22087 23915 I M3CatVod: SPIDER life task=s1-牛牛资源 key=牛牛资源 state=failed prio=fg run=0ms slot=321 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:19.948 22087 23167 I M3CatVod: SPIDER life task=s1-猫眼资源 key=猫眼资源 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.949 22087 23916 I M3CatVod: SPIDER life task=s1-猫眼资源 key=猫眼资源 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-猫眼资源-322
+11-18 08:15:19.949 22087 23916 I M3CatVod: SPIDER life task=s1-猫眼资源 key=猫眼资源 state=failed prio=fg run=0ms slot=322 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:19.950 22087 23159 I M3CatVod: SPIDER life task=s1-玩偶 key=玩偶 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:19.950 22087 23918 I M3CatVod: SPIDER life task=s1-玩偶 key=玩偶 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-玩偶-323
+11-18 08:15:20.315 22087 23895 I M3CatVod: SPIDER life task=s1-海绵 key=海绵 state=completed prio=fg run=726ms slot=316 result=ok active=5 queued=1 abandoned=1
+11-18 08:15:20.317 22087 23154 I M3CatVod: SPIDER life task=s1-瓜子 key=瓜子 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:20.317 22087 23935 I M3CatVod: SPIDER life task=s1-瓜子 key=瓜子 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-瓜子-324
+11-18 08:15:20.321 22087 23935 I M3CatVod: SPIDER life task=s1-瓜子 key=瓜子 state=completed prio=fg run=4ms slot=324 result=ok active=5 queued=1 abandoned=1
+11-18 08:15:20.336 22087 23148 I M3CatVod: SPIDER life task=s1-电影天堂 key=电影天堂 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:20.337 22087 23936 I M3CatVod: SPIDER life task=s1-电影天堂 key=电影天堂 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-电影天堂-325
+11-18 08:15:20.337 22087 23936 I M3CatVod: SPIDER life task=s1-电影天堂 key=电影天堂 state=failed prio=fg run=0ms slot=325 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:20.338 22087 23167 I M3CatVod: SPIDER life task=s1-百度资源 key=百度资源 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:20.339 22087 23937 I M3CatVod: SPIDER life task=s1-百度资源 key=百度资源 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-百度资源-326
+11-18 08:15:20.339 22087 23937 I M3CatVod: SPIDER life task=s1-百度资源 key=百度资源 state=failed prio=fg run=0ms slot=326 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:20.339 22087 23852 I M3CatVod: SPIDER life task=s1-新6V key=新6V state=failed prio=fg run=1059ms slot=303 result=error:ArrayIndexOutOfBoundsException active=4 queued=1 abandoned=1
+11-18 08:15:20.340 22087 23175 I M3CatVod: SPIDER life task=s1-立播 key=立播 state=queued prio=fg fg=1 bg=1 active=4 queued=2
+11-18 08:15:20.341 22087 23154 I M3CatVod: SPIDER life task=s1-粤迷 key=粤迷 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:20.341 22087 23938 I M3CatVod: SPIDER life task=s1-立播 key=立播 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-立播-327
+11-18 08:15:20.341 22087 23939 I M3CatVod: SPIDER life task=s1-粤迷 key=粤迷 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-粤迷-328
+11-18 08:15:20.444 22087 23148 I M3CatVod: SPIDER busy key=文采 prio=fg reason=abandoned-running since_abandon=13537ms
+11-18 08:15:20.445 22087 23167 I M3CatVod: SPIDER life task=s1-糯米 key=糯米 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:20.846 22087 23918 I M3CatVod: SPIDER life task=s1-玩偶 key=玩偶 state=completed prio=fg run=895ms slot=323 result=ok active=6 queued=1 abandoned=1
+11-18 08:15:20.846 22087 23962 I M3CatVod: SPIDER life task=s1-糯米 key=糯米 state=running prio=fg wait=401ms active=6 queued=1 thread=spider-糯米-329
+11-18 08:15:20.847 22087 23962 I M3CatVod: SPIDER life task=s1-糯米 key=糯米 state=failed prio=fg run=1ms slot=329 result=error:NoSuchMethodError active=5 queued=1 abandoned=1
+11-18 08:15:20.850 22087 23190 I M3CatVod: SPIDER life task=s1-索尼 key=索尼 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:20.850 22087 23148 I M3CatVod: SPIDER life task=s1-索尼-闪电 key=索尼-闪电 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:20.850 22087 23963 I M3CatVod: SPIDER life task=s1-索尼 key=索尼 state=running prio=fg wait=0ms active=6 queued=2 thread=spider-索尼-330
+11-18 08:15:20.850 22087 23963 I M3CatVod: SPIDER life task=s1-索尼 key=索尼 state=failed prio=fg run=0ms slot=330 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:20.850 22087 23964 I M3CatVod: SPIDER life task=s1-索尼-闪电 key=索尼-闪电 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-索尼-闪电-331
+11-18 08:15:20.851 22087 23964 I M3CatVod: SPIDER life task=s1-索尼-闪电 key=索尼-闪电 state=failed prio=fg run=0ms slot=331 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:20.863 22087 23159 I M3CatVod: SPIDER life task=s1-索尼资源 key=索尼资源 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:20.863 22087 23167 I M3CatVod: SPIDER life task=s1-茅台资源 key=茅台资源 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:20.863 22087 23965 I M3CatVod: SPIDER life task=s1-索尼资源 key=索尼资源 state=running prio=fg wait=0ms active=6 queued=2 thread=spider-索尼资源-332
+11-18 08:15:20.864 22087 23965 I M3CatVod: SPIDER life task=s1-索尼资源 key=索尼资源 state=failed prio=fg run=1ms slot=332 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:20.864 22087 23148 I M3CatVod: SPIDER life task=s1-荐片 key=荐片 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:20.864 22087 23966 I M3CatVod: SPIDER life task=s1-茅台资源 key=茅台资源 state=running prio=fg wait=1ms active=6 queued=2 thread=spider-茅台资源-333
+11-18 08:15:20.865 22087 23966 I M3CatVod: SPIDER life task=s1-茅台资源 key=茅台资源 state=failed prio=fg run=0ms slot=333 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:20.865 22087 23967 I M3CatVod: SPIDER life task=s1-荐片 key=荐片 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-荐片-334
+11-18 08:15:20.865 22087 23190 I M3CatVod: SPIDER life task=s1-虎牙js key=虎牙js state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:20.940 22087 23939 I M3CatVod: SPIDER life task=s1-粤迷 key=粤迷 state=completed prio=fg run=598ms slot=328 result=ok active=6 queued=1 abandoned=1
+11-18 08:15:20.940 22087 23159 I M3CatVod: SPIDER life task=s1-豆瓣资源 key=豆瓣资源 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:20.940 22087 23973 I M3CatVod: SPIDER life task=s1-虎牙js key=虎牙js state=running prio=fg wait=75ms active=6 queued=2 thread=spider-虎牙js-335
+11-18 08:15:20.996 22087 23967 I M3CatVod: SPIDER life task=s1-荐片 key=荐片 state=failed prio=fg run=131ms slot=334 result=error:JsonSyntaxException active=6 queued=1 abandoned=1
+11-18 08:15:20.997 22087 23984 I M3CatVod: SPIDER life task=s1-豆瓣资源 key=豆瓣资源 state=running prio=fg wait=56ms active=6 queued=1 thread=spider-豆瓣资源-336
+11-18 08:15:20.997 22087 23167 I M3CatVod: SPIDER life task=s1-豆瓣采集 key=豆瓣采集 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:21.072 22087 23154 I M3CatVod: SPIDER life task=s1-豆瓣采集2 key=豆瓣采集2 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:21.072 22087 23993 I M3CatVod: SPIDER life task=s1-豆瓣采集 key=豆瓣采集 state=running prio=fg wait=75ms active=6 queued=2 thread=spider-豆瓣采集-337
+11-18 08:15:21.073 22087 23984 I M3CatVod: SPIDER life task=s1-豆瓣资源 key=豆瓣资源 state=failed prio=fg run=75ms slot=336 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:21.073 22087 23993 I M3CatVod: SPIDER life task=s1-豆瓣采集 key=豆瓣采集 state=failed prio=fg run=1ms slot=337 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:21.073 22087 23999 I M3CatVod: SPIDER life task=s1-豆瓣采集2 key=豆瓣采集2 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-豆瓣采集2-338
+11-18 08:15:21.073 22087 23999 I M3CatVod: SPIDER life task=s1-豆瓣采集2 key=豆瓣采集2 state=failed prio=fg run=0ms slot=338 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:21.074 22087 23159 I M3CatVod: SPIDER life task=s1-追剧吧 key=追剧吧 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:21.074 22087 24003 I M3CatVod: SPIDER life task=s1-追剧吧 key=追剧吧 state=running prio=fg wait=0ms active=6 queued=2 thread=spider-追剧吧-339
+11-18 08:15:21.074 22087 23148 I M3CatVod: SPIDER life task=s1-豆瓣采集3 key=豆瓣采集3 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:21.074 22087 24003 I M3CatVod: SPIDER life task=s1-追剧吧 key=追剧吧 state=failed prio=fg run=0ms slot=339 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:21.074 22087 24004 I M3CatVod: SPIDER life task=s1-豆瓣采集3 key=豆瓣采集3 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-豆瓣采集3-340
+11-18 08:15:21.074 22087 24004 I M3CatVod: SPIDER life task=s1-豆瓣采集3 key=豆瓣采集3 state=failed prio=fg run=0ms slot=340 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:21.076 22087 23154 I M3CatVod: SPIDER life task=s1-速播资源 key=速播资源 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:21.076 22087 24005 I M3CatVod: SPIDER life task=s1-速播资源 key=速播资源 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-速播资源-341
+11-18 08:15:21.076 22087 24005 I M3CatVod: SPIDER life task=s1-速播资源 key=速播资源 state=failed prio=fg run=0ms slot=341 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:21.084 22087 23167 I M3CatVod: SPIDER life task=s1-量子 key=量子 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:21.084 22087 24006 I M3CatVod: SPIDER life task=s1-量子 key=量子 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-量子-342
+11-18 08:15:21.085 22087 24006 I M3CatVod: SPIDER life task=s1-量子 key=量子 state=failed prio=fg run=1ms slot=342 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:21.087 22087 23159 I M3CatVod: SPIDER life task=s1-量子资源 key=量子资源 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:21.087 22087 23148 I M3CatVod: SPIDER life task=s1-金鹰资源 key=金鹰资源 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:21.087 22087 24007 I M3CatVod: SPIDER life task=s1-量子资源 key=量子资源 state=running prio=fg wait=0ms active=6 queued=2 thread=spider-量子资源-343
+11-18 08:15:21.087 22087 24007 I M3CatVod: SPIDER life task=s1-量子资源 key=量子资源 state=failed prio=fg run=0ms slot=343 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:21.087 22087 24008 I M3CatVod: SPIDER life task=s1-金鹰资源 key=金鹰资源 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-金鹰资源-344
+11-18 08:15:21.087 22087 24008 I M3CatVod: SPIDER life task=s1-金鹰资源 key=金鹰资源 state=failed prio=fg run=0ms slot=344 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:21.088 22087 23154 I M3CatVod: SPIDER life task=s1-闪电API key=闪电API state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:21.088 22087 23167 I M3CatVod: SPIDER life task=s1-闪电资源 key=闪电资源 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:21.089 22087 24009 I M3CatVod: SPIDER life task=s1-闪电API key=闪电API state=running prio=fg wait=1ms active=6 queued=2 thread=spider-闪电API-345
+11-18 08:15:21.089 22087 24009 I M3CatVod: SPIDER life task=s1-闪电API key=闪电API state=failed prio=fg run=0ms slot=345 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:21.089 22087 24010 I M3CatVod: SPIDER life task=s1-闪电资源 key=闪电资源 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-闪电资源-346
+11-18 08:15:21.089 22087 24010 I M3CatVod: SPIDER life task=s1-闪电资源 key=闪电资源 state=failed prio=fg run=0ms slot=346 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:21.089 22087 23159 I M3CatVod: SPIDER life task=s1-非凡 key=非凡 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:21.089 22087 24011 I M3CatVod: SPIDER life task=s1-非凡 key=非凡 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-非凡-347
+11-18 08:15:21.089 22087 24011 I M3CatVod: SPIDER life task=s1-非凡 key=非凡 state=failed prio=fg run=0ms slot=347 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:21.090 22087 23148 I M3CatVod: SPIDER life task=s1-非凡资源 key=非凡资源 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:21.090 22087 23154 I M3CatVod: SPIDER life task=s1-非凡资源2 key=非凡资源2 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:21.090 22087 24012 I M3CatVod: SPIDER life task=s1-非凡资源 key=非凡资源 state=running prio=fg wait=0ms active=6 queued=2 thread=spider-非凡资源-348
+11-18 08:15:21.090 22087 24012 I M3CatVod: SPIDER life task=s1-非凡资源 key=非凡资源 state=failed prio=fg run=0ms slot=348 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:21.091 22087 24013 I M3CatVod: SPIDER life task=s1-非凡资源2 key=非凡资源2 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-非凡资源2-349
+11-18 08:15:21.091 22087 24013 I M3CatVod: SPIDER life task=s1-非凡资源2 key=非凡资源2 state=failed prio=fg run=0ms slot=349 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:21.091 22087 23167 I M3CatVod: SPIDER life task=s1-风云 key=风云 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:21.091 22087 23159 I M3CatVod: SPIDER life task=s1-魔都资源 key=魔都资源 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:21.091 22087 24014 I M3CatVod: SPIDER life task=s1-风云 key=风云 state=running prio=fg wait=0ms active=6 queued=2 thread=spider-风云-350
+11-18 08:15:21.942 22087 23973 I M3CatVod: SPIDER life task=s1-虎牙js key=虎牙js state=completed prio=fg run=1002ms slot=335 result=ok active=6 queued=1 abandoned=1
+11-18 08:15:21.943 22087 23148 I M3CatVod: SPIDER life task=s1-鸭鸭资源 key=鸭鸭资源 state=queued prio=fg fg=1 bg=1 active=6 queued=2
+11-18 08:15:21.944 22087 24035 I M3CatVod: SPIDER life task=s1-魔都资源 key=魔都资源 state=running prio=fg wait=853ms active=6 queued=2 thread=spider-魔都资源-351
+11-18 08:15:21.944 22087 24035 I M3CatVod: SPIDER life task=s1-魔都资源 key=魔都资源 state=failed prio=fg run=0ms slot=351 result=error:UnsupportedOperationException active=6 queued=1 abandoned=1
+11-18 08:15:21.944 22087 24036 I M3CatVod: SPIDER life task=s1-鸭鸭资源 key=鸭鸭资源 state=running prio=fg wait=1ms active=6 queued=1 thread=spider-鸭鸭资源-352
+11-18 08:15:21.945 22087 24036 I M3CatVod: SPIDER life task=s1-鸭鸭资源 key=鸭鸭资源 state=failed prio=fg run=1ms slot=352 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:21.946 22087 23154 I M3CatVod: SPIDER life task=s1-鸭鸭资源2 key=鸭鸭资源2 state=queued prio=fg fg=1 bg=1 active=5 queued=2
+11-18 08:15:21.946 22087 24037 I M3CatVod: SPIDER life task=s1-鸭鸭资源2 key=鸭鸭资源2 state=running prio=fg wait=0ms active=6 queued=1 thread=spider-鸭鸭资源2-353
+11-18 08:15:21.947 22087 24037 I M3CatVod: SPIDER life task=s1-鸭鸭资源2 key=鸭鸭资源2 state=failed prio=fg run=1ms slot=353 result=error:UnsupportedOperationException active=5 queued=1 abandoned=1
+11-18 08:15:23.603 22087 23616 I M3CatVod: SPIDER life task=s1-光影 key=光影 state=completed prio=fg run=5804ms slot=288 result=ok active=4 queued=1 abandoned=1
+11-18 08:15:24.992 22087 23762 I M3CatVod: SPIDER life task=s1-抠搜 key=抠搜 state=completed prio=fg run=6050ms slot=301 result=ok active=3 queued=1 abandoned=1
+11-18 08:15:25.644 22087 24014 I M3CatVod: SPIDER life task=s1-风云 key=风云 state=completed prio=fg run=4553ms slot=350 result=ok active=2 queued=1 abandoned=1
+11-18 08:15:29.216 22087 23259 I M3CatVod: SPIDER life task=auto-209 key=文采 state=failed prio=bg run=30309ms slot=210 result=error:JSONException orphan=1 active=2 queued=0 abandoned=0
+11-18 08:15:29.216 22087 23259 I M3CatVod: SPIDER life task=auto-209 key=文采 state=released after_abandon=1 run=30309ms
+11-18 08:15:29.217 22087 24101 I M3CatVod: SPIDER life task=auto-218 key=吃瓜 state=running prio=bg wait=14300ms active=2 queued=0 thread=spider-吃瓜-354
+11-18 08:15:29.853 22087 24101 I M3CatVod: SPIDER life task=auto-218 key=吃瓜 state=completed prio=bg run=636ms slot=354 result=ok active=1 queued=0 abandoned=0
+11-18 08:15:29.855 22087 23152 I M3CatVod: SPIDER life task=auto-355 key=吃瓜 state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:29.856 22087 24109 I M3CatVod: SPIDER life task=auto-355 key=吃瓜 state=running prio=bg wait=1ms active=2 queued=0 thread=spider-吃瓜-356
+11-18 08:15:30.182 22087 24109 I M3CatVod: SPIDER life task=auto-355 key=吃瓜 state=completed prio=bg run=326ms slot=356 result=ok active=1 queued=0 abandoned=0
+11-18 08:15:30.184 22087 23152 I M3CatVod: SPIDER life task=auto-357 key=吃瓜 state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:30.184 22087 24111 I M3CatVod: SPIDER life task=auto-357 key=吃瓜 state=running prio=bg wait=0ms active=2 queued=0 thread=spider-吃瓜-358
+11-18 08:15:30.184 22087 24111 I M3CatVod: SPIDER life task=auto-357 key=吃瓜 state=completed prio=bg run=0ms slot=358 result=ok active=1 queued=0 abandoned=0
+11-18 08:15:30.184 22087 23152 I M3CatVod: SPIDER life task=auto-359 key=吃瓜 state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:30.184 22087 24112 I M3CatVod: SPIDER life task=auto-359 key=吃瓜 state=running prio=bg wait=0ms active=2 queued=0 thread=spider-吃瓜-360
+11-18 08:15:30.185 22087 24112 I M3CatVod: SPIDER life task=auto-359 key=吃瓜 state=completed prio=bg run=0ms slot=360 result=ok active=1 queued=0 abandoned=0
+11-18 08:15:30.185 22087 23152 I M3CatVod: SPIDER life task=auto-361 key=吃瓜 state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:30.185 22087 24113 I M3CatVod: SPIDER life task=auto-361 key=吃瓜 state=running prio=bg wait=0ms active=2 queued=0 thread=spider-吃瓜-362
+11-18 08:15:30.185 22087 24113 I M3CatVod: SPIDER life task=auto-361 key=吃瓜 state=completed prio=bg run=0ms slot=362 result=ok active=1 queued=0 abandoned=0
+11-18 08:15:30.185 22087 23152 I M3CatVod: SPIDER life task=auto-363 key=吃瓜 state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:30.185 22087 24114 I M3CatVod: SPIDER life task=auto-363 key=吃瓜 state=running prio=bg wait=0ms active=2 queued=0 thread=spider-吃瓜-364
+11-18 08:15:30.300 22087 24114 I M3CatVod: SPIDER life task=auto-363 key=吃瓜 state=completed prio=bg run=115ms slot=364 result=ok active=1 queued=0 abandoned=0
+11-18 08:15:30.301 22087 23152 I M3CatVod: SPIDER life task=auto-365 key=吃瓜 state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:30.302 22087 24115 I M3CatVod: SPIDER life task=auto-365 key=吃瓜 state=running prio=bg wait=1ms active=2 queued=0 thread=spider-吃瓜-366
+11-18 08:15:30.302 22087 24115 I M3CatVod: SPIDER life task=auto-365 key=吃瓜 state=completed prio=bg run=0ms slot=366 result=ok active=1 queued=0 abandoned=0
+11-18 08:15:30.305 22087 23152 I M3CatVod: PROBE {"site_key":"dongpian","site_name":"📼懂片┃影视","site_type":3,"api":"csp_DongPianDi","stage":"instantiate","status":"FAIL","started_at":294910406,"duration_ms":2,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"java.lang.IllegalStateException","exception_message":"站点「📼懂片┃影视」的 spider 加载失败：Didn't find class \"com.github.catvod.spider.csp_DongPianDi\" on path: DexPathList[[zip file \"/data/user/0/com.m3catvod/files/catvod/fallback-spider.jar\"],nativeLibraryDirectories=[/system/lib64, /…","note":"","raw_preview":""}
+11-18 08:15:30.307 22087 23152 I M3CatVod: PROBE {"site_key":"Gulu","site_name":"🌀咕噜┃影视","site_type":3,"api":"csp_Gulu","stage":"instantiate","status":"FAIL","started_at":294910409,"duration_ms":1,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"java.lang.IllegalStateException","exception_message":"站点「🌀咕噜┃影视」的 spider 加载失败：Didn't find class \"com.github.catvod.spider.csp_Gulu\" on path: DexPathList[[zip file \"/data/user/0/com.m3catvod/files/catvod/fallback-spider.jar\"],nativeLibraryDirectories=[/system/lib64, /system…","note":"","raw_preview":""}
+11-18 08:15:30.308 22087 23152 I M3CatVod: SPIDER life task=auto-367 key=厂长 state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:30.308 22087 24116 I M3CatVod: SPIDER life task=auto-367 key=厂长 state=running prio=bg wait=0ms active=2 queued=0 thread=spider-厂长-368
+11-18 08:15:30.341 22087 23175 I M3CatVod: SPIDER life task=s1-立播 key=立播 state=abandoned prio=fg waited=10001ms budget=10s queued_dropped=0 active=2 queued=0 (调用方放弃等待，任务仍在跑)
+11-18 08:15:31.906 22087 24116 I M3CatVod: SPIDER life task=auto-367 key=厂长 state=completed prio=bg run=1598ms slot=368 result=ok active=1 queued=0 abandoned=1
+11-18 08:15:31.909 22087 23152 I M3CatVod: PROBE {"site_key":"直播","site_name":"📺电视┃直播","site_type":3,"api":"csp_MiGu","stage":"instantiate","status":"FAIL","started_at":294912010,"duration_ms":2,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"java.lang.IllegalStateException","exception_message":"站点「📺电视┃直播」的 spider 加载失败：Didn't find class \"com.github.catvod.spider.csp_MiGu\" on path: DexPathList[[zip file \"/data/user/0/com.m3catvod/files/catvod/fallback-spider.jar\"],nativeLibraryDirectories=[/system/lib64, /system…","note":"","raw_preview":""}
+11-18 08:15:32.083 22087 23152 I M3CatVod: SPIDER life task=auto-369 key=drpy_js_360影视 state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:32.083 22087 24131 I M3CatVod: SPIDER life task=auto-369 key=drpy_js_360影视 state=running prio=bg wait=0ms active=2 queued=0 thread=spider-drpy_js_360影视-370
+11-18 08:15:32.083 22087 24131 I M3CatVod: SPIDER life task=auto-369 key=drpy_js_360影视 state=completed prio=bg run=0ms slot=370 result=ok active=1 queued=0 abandoned=1
+11-18 08:15:32.084 22087 23152 I M3CatVod: SPIDER life task=auto-371 key=drpy_js_360影视 state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:32.084 22087 24132 I M3CatVod: SPIDER life task=auto-371 key=drpy_js_360影视 state=running prio=bg wait=0ms active=2 queued=0 thread=spider-drpy_js_360影视-372
+11-18 08:15:32.084 22087 24132 I M3CatVod: SPIDER life task=auto-371 key=drpy_js_360影视 state=completed prio=bg run=0ms slot=372 result=ok active=1 queued=0 abandoned=1
+11-18 08:15:32.085 22087 23152 I M3CatVod: SPIDER life task=auto-373 key=drpy_js_360影视 state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:32.085 22087 24133 I M3CatVod: SPIDER life task=auto-373 key=drpy_js_360影视 state=running prio=bg wait=0ms active=2 queued=0 thread=spider-drpy_js_360影视-374
+11-18 08:15:32.085 22087 24133 I M3CatVod: SPIDER life task=auto-373 key=drpy_js_360影视 state=completed prio=bg run=0ms slot=374 result=ok active=1 queued=0 abandoned=1
+11-18 08:15:32.086 22087 23152 I M3CatVod: SPIDER life task=auto-375 key=Bili state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:32.086 22087 24134 I M3CatVod: SPIDER life task=auto-375 key=Bili state=running prio=bg wait=0ms active=2 queued=0 thread=spider-Bili-376
+11-18 08:15:32.086 22087 24134 I M3CatVod: SPIDER life task=auto-375 key=Bili state=completed prio=bg run=0ms slot=376 result=ok active=1 queued=0 abandoned=1
+11-18 08:15:32.087 22087 23152 I M3CatVod: SPIDER life task=auto-377 key=Bili state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:32.087 22087 24135 I M3CatVod: SPIDER life task=auto-377 key=Bili state=running prio=bg wait=0ms active=2 queued=0 thread=spider-Bili-378
+11-18 08:15:32.087 22087 24135 I M3CatVod: SPIDER life task=auto-377 key=Bili state=completed prio=bg run=0ms slot=378 result=ok active=1 queued=0 abandoned=1
+11-18 08:15:32.088 22087 23152 I M3CatVod: SPIDER life task=auto-379 key=Bili state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:32.088 22087 24136 I M3CatVod: SPIDER life task=auto-379 key=Bili state=running prio=bg wait=0ms active=2 queued=0 thread=spider-Bili-380
+11-18 08:15:32.088 22087 24136 I M3CatVod: SPIDER life task=auto-379 key=Bili state=completed prio=bg run=0ms slot=380 result=ok active=1 queued=0 abandoned=1
+11-18 08:15:32.091 22087 23152 I M3CatVod: PROBE {"site_key":"Ciyuancheng","site_name":"🧚次元┃动漫","site_type":3,"api":"csp_Ciyuancheng","stage":"instantiate","status":"FAIL","started_at":294912192,"duration_ms":2,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"java.lang.IllegalStateException","exception_message":"站点「🧚次元┃动漫」的 spider 加载失败：Didn't find class \"com.github.catvod.spider.csp_Ciyuancheng\" on path: DexPathList[[zip file \"/data/user/0/com.m3catvod/files/catvod/fallback-spider.jar\"],nativeLibraryDirectories=[/system/lib64, …","note":"","raw_preview":""}
+11-18 08:15:32.261 22087 23152 I M3CatVod: SPIDER life task=auto-381 key=bb state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:32.261 22087 24139 I M3CatVod: SPIDER life task=auto-381 key=bb state=running prio=bg wait=0ms active=2 queued=0 thread=spider-bb-382
+11-18 08:15:32.262 22087 24139 I M3CatVod: SPIDER life task=auto-381 key=bb state=completed prio=bg run=1ms slot=382 result=ok active=1 queued=0 abandoned=1
+11-18 08:15:32.262 22087 23152 I M3CatVod: SPIDER life task=auto-383 key=bb state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:32.262 22087 24140 I M3CatVod: SPIDER life task=auto-383 key=bb state=running prio=bg wait=0ms active=2 queued=0 thread=spider-bb-384
+11-18 08:15:32.262 22087 24140 I M3CatVod: SPIDER life task=auto-383 key=bb state=completed prio=bg run=0ms slot=384 result=ok active=1 queued=0 abandoned=1
+11-18 08:15:32.262 22087 23152 I M3CatVod: SPIDER life task=auto-385 key=bb state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:32.263 22087 24143 I M3CatVod: SPIDER life task=auto-385 key=bb state=running prio=bg wait=1ms active=2 queued=0 thread=spider-bb-386
+11-18 08:15:32.263 22087 24143 I M3CatVod: SPIDER life task=auto-385 key=bb state=completed prio=bg run=0ms slot=386 result=ok active=1 queued=0 abandoned=1
+11-18 08:15:32.263 22087 23152 I M3CatVod: SPIDER life task=auto-387 key=光影 state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:32.264 22087 24145 I M3CatVod: SPIDER life task=auto-387 key=光影 state=running prio=bg wait=1ms active=2 queued=0 thread=spider-光影-388
+11-18 08:15:33.328 22087 24145 I M3CatVod: SPIDER life task=auto-387 key=光影 state=completed prio=bg run=1063ms slot=388 result=ok active=1 queued=0 abandoned=1
+11-18 08:15:33.334 22087 23152 I M3CatVod: SPIDER life task=auto-389 key=光影 state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:15:33.334 22087 24150 I M3CatVod: SPIDER life task=auto-389 key=光影 state=running prio=bg wait=0ms active=2 queued=0 thread=spider-光影-390
+11-18 08:15:35.632 22087 23938 I M3CatVod: SPIDER life task=s1-立播 key=立播 state=completed prio=fg run=15291ms slot=327 result=ok orphan=1 active=1 queued=0 abandoned=0
+11-18 08:15:35.632 22087 23938 I M3CatVod: SPIDER life task=s1-立播 key=立播 state=released after_abandon=1 run=15291ms
+11-18 08:15:35.821 22087 24150 I M3CatVod: SPIDER life task=auto-389 key=光影 state=completed prio=bg run=2487ms slot=390 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:35.822 22087 23152 I M3CatVod: SPIDER life task=auto-391 key=光影 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:35.823 22087 24156 I M3CatVod: SPIDER life task=auto-391 key=光影 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-光影-392
+11-18 08:15:37.540 22087 24156 I M3CatVod: SPIDER life task=auto-391 key=光影 state=completed prio=bg run=1717ms slot=392 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:37.548 22087 23152 I M3CatVod: SPIDER life task=auto-393 key=光影 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:37.548 22087 24158 I M3CatVod: SPIDER life task=auto-393 key=光影 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-光影-394
+11-18 08:15:37.874 22087 24158 I M3CatVod: SPIDER life task=auto-393 key=光影 state=completed prio=bg run=325ms slot=394 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:37.999 22087 23152 I M3CatVod: SPIDER life task=auto-395 key=dr_兔小贝 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:38.000 22087 24163 I M3CatVod: SPIDER life task=auto-395 key=dr_兔小贝 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-dr_兔小贝-396
+11-18 08:15:38.000 22087 24163 I M3CatVod: SPIDER life task=auto-395 key=dr_兔小贝 state=completed prio=bg run=0ms slot=396 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:38.001 22087 23152 I M3CatVod: SPIDER life task=auto-397 key=dr_兔小贝 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:38.001 22087 24164 I M3CatVod: SPIDER life task=auto-397 key=dr_兔小贝 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-dr_兔小贝-398
+11-18 08:15:38.001 22087 24164 I M3CatVod: SPIDER life task=auto-397 key=dr_兔小贝 state=completed prio=bg run=0ms slot=398 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:38.002 22087 23152 I M3CatVod: SPIDER life task=auto-399 key=dr_兔小贝 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:38.003 22087 24166 I M3CatVod: SPIDER life task=auto-399 key=dr_兔小贝 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-dr_兔小贝-400
+11-18 08:15:38.003 22087 24166 I M3CatVod: SPIDER life task=auto-399 key=dr_兔小贝 state=completed prio=bg run=0ms slot=400 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:38.003 22087 23152 I M3CatVod: SPIDER life task=auto-401 key=dr_兔小贝 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:38.004 22087 24167 I M3CatVod: SPIDER life task=auto-401 key=dr_兔小贝 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-dr_兔小贝-402
+11-18 08:15:38.004 22087 24167 I M3CatVod: SPIDER life task=auto-401 key=dr_兔小贝 state=completed prio=bg run=0ms slot=402 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:38.004 22087 23152 I M3CatVod: SPIDER life task=auto-403 key=dr_兔小贝 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:38.005 22087 24168 I M3CatVod: SPIDER life task=auto-403 key=dr_兔小贝 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-dr_兔小贝-404
+11-18 08:15:38.005 22087 24168 I M3CatVod: SPIDER life task=auto-403 key=dr_兔小贝 state=completed prio=bg run=0ms slot=404 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:38.005 22087 23152 I M3CatVod: SPIDER life task=auto-405 key=dr_兔小贝 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:38.006 22087 24169 I M3CatVod: SPIDER life task=auto-405 key=dr_兔小贝 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-dr_兔小贝-406
+11-18 08:15:38.006 22087 24169 I M3CatVod: SPIDER life task=auto-405 key=dr_兔小贝 state=completed prio=bg run=0ms slot=406 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:38.006 22087 23152 I M3CatVod: SPIDER life task=auto-407 key=dr_兔小贝 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:38.007 22087 24170 I M3CatVod: SPIDER life task=auto-407 key=dr_兔小贝 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-dr_兔小贝-408
+11-18 08:15:38.008 22087 24170 I M3CatVod: SPIDER life task=auto-407 key=dr_兔小贝 state=completed prio=bg run=1ms slot=408 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:38.008 22087 23152 I M3CatVod: SPIDER life task=auto-409 key=seed state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:38.008 22087 24171 I M3CatVod: SPIDER life task=auto-409 key=seed state=running prio=bg wait=0ms active=1 queued=0 thread=spider-seed-410
+11-18 08:15:39.150 22087 24171 I M3CatVod: SPIDER life task=auto-409 key=seed state=completed prio=bg run=1142ms slot=410 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:39.152 22087 23152 I M3CatVod: SPIDER life task=auto-411 key=seed state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:39.152 22087 24177 I M3CatVod: SPIDER life task=auto-411 key=seed state=running prio=bg wait=0ms active=1 queued=0 thread=spider-seed-412
+11-18 08:15:40.496 22087 24177 I M3CatVod: SPIDER life task=auto-411 key=seed state=completed prio=bg run=1344ms slot=412 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:40.497 22087 23152 I M3CatVod: SPIDER life task=auto-413 key=seed state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:40.498 22087 24179 I M3CatVod: SPIDER life task=auto-413 key=seed state=running prio=bg wait=1ms active=1 queued=0 thread=spider-seed-414
+11-18 08:15:40.498 22087 24179 I M3CatVod: SPIDER life task=auto-413 key=seed state=completed prio=bg run=0ms slot=414 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:40.498 22087 23152 I M3CatVod: SPIDER life task=auto-415 key=seed state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:40.498 22087 24180 I M3CatVod: SPIDER life task=auto-415 key=seed state=running prio=bg wait=0ms active=1 queued=0 thread=spider-seed-416
+11-18 08:15:40.498 22087 24180 I M3CatVod: SPIDER life task=auto-415 key=seed state=completed prio=bg run=0ms slot=416 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:40.499 22087 23152 I M3CatVod: SPIDER life task=auto-417 key=seed state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:40.499 22087 24181 I M3CatVod: SPIDER life task=auto-417 key=seed state=running prio=bg wait=0ms active=1 queued=0 thread=spider-seed-418
+11-18 08:15:40.499 22087 24181 I M3CatVod: SPIDER life task=auto-417 key=seed state=completed prio=bg run=0ms slot=418 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:40.499 22087 23152 I M3CatVod: SPIDER life task=auto-419 key=seed state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:40.499 22087 24182 I M3CatVod: SPIDER life task=auto-419 key=seed state=running prio=bg wait=0ms active=1 queued=0 thread=spider-seed-420
+11-18 08:15:40.500 22087 24182 I M3CatVod: SPIDER life task=auto-419 key=seed state=completed prio=bg run=0ms slot=420 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:40.500 22087 23152 I M3CatVod: SPIDER life task=auto-421 key=Dm84 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:40.500 22087 24183 I M3CatVod: SPIDER life task=auto-421 key=Dm84 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-Dm84-422
+11-18 08:15:44.193 22087 24183 I M3CatVod: SPIDER life task=auto-421 key=Dm84 state=completed prio=bg run=3693ms slot=422 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:44.198 22087 23152 I M3CatVod: SPIDER life task=auto-423 key=Dm84 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:44.198 22087 24193 I M3CatVod: SPIDER life task=auto-423 key=Dm84 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-Dm84-424
+11-18 08:15:44.591 22087 24193 I M3CatVod: SPIDER life task=auto-423 key=Dm84 state=completed prio=bg run=393ms slot=424 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:44.594 22087 23152 I M3CatVod: SPIDER life task=auto-425 key=Dm84 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:44.595 22087 24196 I M3CatVod: SPIDER life task=auto-425 key=Dm84 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-Dm84-426
+11-18 08:15:44.595 22087 24196 I M3CatVod: SPIDER life task=auto-425 key=Dm84 state=completed prio=bg run=0ms slot=426 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:44.595 22087 23152 I M3CatVod: SPIDER life task=auto-427 key=Dm84 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:44.595 22087 24197 I M3CatVod: SPIDER life task=auto-427 key=Dm84 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-Dm84-428
+11-18 08:15:44.595 22087 24197 I M3CatVod: SPIDER life task=auto-427 key=Dm84 state=completed prio=bg run=0ms slot=428 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:44.595 22087 23152 I M3CatVod: SPIDER life task=auto-429 key=Dm84 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:44.596 22087 24198 I M3CatVod: SPIDER life task=auto-429 key=Dm84 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-Dm84-430
+11-18 08:15:44.596 22087 24198 I M3CatVod: SPIDER life task=auto-429 key=Dm84 state=completed prio=bg run=0ms slot=430 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:44.596 22087 23152 I M3CatVod: SPIDER life task=auto-431 key=Dm84 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:44.596 22087 24200 I M3CatVod: SPIDER life task=auto-431 key=Dm84 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-Dm84-432
+11-18 08:15:44.975 22087 24200 I M3CatVod: SPIDER life task=auto-431 key=Dm84 state=completed prio=bg run=379ms slot=432 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:44.976 22087 23152 I M3CatVod: SPIDER life task=auto-433 key=Dm84 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:44.976 22087 24201 I M3CatVod: SPIDER life task=auto-433 key=Dm84 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-Dm84-434
+11-18 08:15:45.486 22087 24201 I M3CatVod: SPIDER life task=auto-433 key=Dm84 state=completed prio=bg run=510ms slot=434 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:45.660 22087 23152 I M3CatVod: SPIDER life task=auto-435 key=drpy_js_百忙无果 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:45.660 22087 24208 I M3CatVod: SPIDER life task=auto-435 key=drpy_js_百忙无果 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-drpy_js_百忙无果-436
+11-18 08:15:45.660 22087 24208 I M3CatVod: SPIDER life task=auto-435 key=drpy_js_百忙无果 state=completed prio=bg run=0ms slot=436 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:45.660 22087 23152 I M3CatVod: SPIDER life task=auto-437 key=drpy_js_百忙无果 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:45.661 22087 24209 I M3CatVod: SPIDER life task=auto-437 key=drpy_js_百忙无果 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-drpy_js_百忙无果-438
+11-18 08:15:45.661 22087 24209 I M3CatVod: SPIDER life task=auto-437 key=drpy_js_百忙无果 state=completed prio=bg run=0ms slot=438 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:45.661 22087 23152 I M3CatVod: SPIDER life task=auto-439 key=drpy_js_百忙无果 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:45.661 22087 24210 I M3CatVod: SPIDER life task=auto-439 key=drpy_js_百忙无果 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-drpy_js_百忙无果-440
+11-18 08:15:45.661 22087 24210 I M3CatVod: SPIDER life task=auto-439 key=drpy_js_百忙无果 state=completed prio=bg run=0ms slot=440 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:45.820 22087 23152 I M3CatVod: SPIDER life task=auto-441 key=drpy_js_腾云驾雾 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:45.820 22087 24213 I M3CatVod: SPIDER life task=auto-441 key=drpy_js_腾云驾雾 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-drpy_js_腾云驾雾-442
+11-18 08:15:45.820 22087 24213 I M3CatVod: SPIDER life task=auto-441 key=drpy_js_腾云驾雾 state=completed prio=bg run=0ms slot=442 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:45.821 22087 23152 I M3CatVod: SPIDER life task=auto-443 key=drpy_js_腾云驾雾 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:45.821 22087 24214 I M3CatVod: SPIDER life task=auto-443 key=drpy_js_腾云驾雾 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-drpy_js_腾云驾雾-444
+11-18 08:15:45.821 22087 24214 I M3CatVod: SPIDER life task=auto-443 key=drpy_js_腾云驾雾 state=completed prio=bg run=0ms slot=444 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:45.821 22087 23152 I M3CatVod: SPIDER life task=auto-445 key=drpy_js_腾云驾雾 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:45.822 22087 24215 I M3CatVod: SPIDER life task=auto-445 key=drpy_js_腾云驾雾 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-drpy_js_腾云驾雾-446
+11-18 08:15:45.822 22087 24215 I M3CatVod: SPIDER life task=auto-445 key=drpy_js_腾云驾雾 state=completed prio=bg run=1ms slot=446 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:45.822 22087 23152 I M3CatVod: SPIDER life task=auto-447 key=多多 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:45.823 22087 24216 I M3CatVod: SPIDER life task=auto-447 key=多多 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-多多-448
+11-18 08:15:47.374 22087 24216 I M3CatVod: SPIDER life task=auto-447 key=多多 state=completed prio=bg run=1552ms slot=448 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:47.376 22087 23152 I M3CatVod: SPIDER life task=auto-449 key=多多 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:47.376 22087 24222 I M3CatVod: SPIDER life task=auto-449 key=多多 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-多多-450
+11-18 08:15:47.382 22087 24222 I M3CatVod: SPIDER life task=auto-449 key=多多 state=completed prio=bg run=6ms slot=450 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:47.383 22087 23152 I M3CatVod: SPIDER life task=auto-451 key=多多 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:47.384 22087 24223 I M3CatVod: SPIDER life task=auto-451 key=多多 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-多多-452
+11-18 08:15:47.384 22087 24223 I M3CatVod: SPIDER life task=auto-451 key=多多 state=completed prio=bg run=0ms slot=452 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:47.384 22087 23152 I M3CatVod: SPIDER life task=auto-453 key=多多 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:47.384 22087 24224 I M3CatVod: SPIDER life task=auto-453 key=多多 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-多多-454
+11-18 08:15:47.384 22087 24224 I M3CatVod: SPIDER life task=auto-453 key=多多 state=completed prio=bg run=0ms slot=454 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:47.384 22087 23152 I M3CatVod: SPIDER life task=auto-455 key=多多 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:47.385 22087 24225 I M3CatVod: SPIDER life task=auto-455 key=多多 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-多多-456
+11-18 08:15:47.385 22087 24225 I M3CatVod: SPIDER life task=auto-455 key=多多 state=completed prio=bg run=0ms slot=456 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:47.385 22087 23152 I M3CatVod: SPIDER life task=auto-457 key=多多 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:47.385 22087 24227 I M3CatVod: SPIDER life task=auto-457 key=多多 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-多多-458
+11-18 08:15:47.744 22087 24227 I M3CatVod: SPIDER life task=auto-457 key=多多 state=completed prio=bg run=359ms slot=458 result=ok active=0 queued=0 abandoned=0
+11-18 08:15:47.745 22087 23152 I M3CatVod: SPIDER life task=auto-459 key=多多 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:47.746 22087 24230 I M3CatVod: SPIDER life task=auto-459 key=多多 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-多多-460
+11-18 08:15:48.114 22087 24230 I M3CatVod: SPIDER life task=auto-459 key=多多 state=failed prio=bg run=368ms slot=460 result=error:Exception active=0 queued=0 abandoned=0
+11-18 08:15:48.118 22087 23152 I M3CatVod: PROBE {"site_key":"豆瓣","site_name":"🔄请先点击👇【网盘配置 ● 享受4K画质】","site_type":3,"api":"csp_Douban","stage":"instantiate","status":"FAIL","started_at":294928219,"duration_ms":3,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"java.lang.IllegalStateException","exception_message":"站点「🔄请先点击👇【网盘配置 ● 享受4K画质】」的 spider 加载失败：Didn't find class \"com.github.catvod.spider.csp_Douban\" on path: DexPathList[[zip file \"/data/user/0/com.m3catvod/files/catvod/fallback-spider.jar\"],nativeLibraryDirectories=[/sys…","note":"","raw_preview":""}
+11-18 08:15:48.119 22087 23152 I M3CatVod: SPIDER life task=auto-461 key=立播 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:15:48.120 22087 24233 I M3CatVod: SPIDER life task=auto-461 key=立播 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-立播-462
+11-18 08:15:56.122 22087 23152 I M3CatVod: SPIDER life task=auto-461 key=立播 state=abandoned prio=bg waited=8003ms budget=8s queued_dropped=0 active=1 queued=0 (调用方放弃等待，任务仍在跑)
+11-18 08:15:56.122 22087 23152 I M3CatVod: SPIDER busy key=立播 prio=bg reason=abandoned-running since_abandon=1ms
+11-18 08:15:56.126 22087 23152 I M3CatVod: PROBE {"site_key":"xifan","site_name":"🥣稀饭┃动漫","site_type":3,"api":"csp_XiFanAcg","stage":"instantiate","status":"FAIL","started_at":294936227,"duration_ms":2,"return_length":0,"has_class":false,"class_count":0,"has_list":false,"list_count":0,"has_vod_id":false,"vod_id_count":0,"exception_type":"java.lang.IllegalStateException","exception_message":"站点「🥣稀饭┃动漫」的 spider 加载失败：Didn't find class \"com.github.catvod.spider.csp_XiFanAcg\" on path: DexPathList[[zip file \"/data/user/0/com.m3catvod/files/catvod/fallback-spider.jar\"],nativeLibraryDirectories=[/system/lib64, /sy…","note":"","raw_preview":""}
+11-18 08:15:56.451 22087 23152 I M3CatVod: SPIDER life task=auto-464 key=少儿教育 state=queued prio=bg fg=0 bg=1 active=1 queued=1
+11-18 08:16:03.171 22087 24233 I M3CatVod: SPIDER life task=auto-461 key=立播 state=completed prio=bg run=15050ms slot=462 result=ok orphan=1 active=1 queued=0 abandoned=0
+11-18 08:16:03.171 22087 24233 I M3CatVod: SPIDER life task=auto-461 key=立播 state=released after_abandon=1 run=15050ms
+11-18 08:16:03.172 22087 24280 I M3CatVod: SPIDER life task=auto-464 key=少儿教育 state=running prio=bg wait=6721ms active=1 queued=0 thread=spider-少儿教育-465
+11-18 08:16:03.173 22087 24280 I M3CatVod: SPIDER life task=auto-464 key=少儿教育 state=completed prio=bg run=1ms slot=465 result=ok active=0 queued=0 abandoned=0
+11-18 08:16:03.174 22087 23152 I M3CatVod: SPIDER life task=auto-466 key=少儿教育 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:16:03.175 22087 24281 I M3CatVod: SPIDER life task=auto-466 key=少儿教育 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-少儿教育-467
+11-18 08:16:03.175 22087 24281 I M3CatVod: SPIDER life task=auto-466 key=少儿教育 state=completed prio=bg run=0ms slot=467 result=ok active=0 queued=0 abandoned=0
+11-18 08:16:03.175 22087 23152 I M3CatVod: SPIDER life task=auto-468 key=少儿教育 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:16:03.176 22087 24283 I M3CatVod: SPIDER life task=auto-468 key=少儿教育 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-少儿教育-469
+11-18 08:16:03.176 22087 24283 I M3CatVod: SPIDER life task=auto-468 key=少儿教育 state=completed prio=bg run=0ms slot=469 result=ok active=0 queued=0 abandoned=0
+11-18 08:16:03.248 22087 23152 I M3CatVod: SPIDER life task=auto-470 key=Biliych state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:16:03.249 22087 24285 I M3CatVod: SPIDER life task=auto-470 key=Biliych state=running prio=bg wait=1ms active=1 queued=0 thread=spider-Biliych-471
+11-18 08:16:03.250 22087 24285 I M3CatVod: SPIDER life task=auto-470 key=Biliych state=completed prio=bg run=1ms slot=471 result=ok active=0 queued=0 abandoned=0
+11-18 08:16:03.251 22087 23152 I M3CatVod: SPIDER life task=auto-472 key=Biliych state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:16:03.251 22087 24287 I M3CatVod: SPIDER life task=auto-472 key=Biliych state=running prio=bg wait=0ms active=1 queued=0 thread=spider-Biliych-473
+11-18 08:16:03.252 22087 24287 I M3CatVod: SPIDER life task=auto-472 key=Biliych state=completed prio=bg run=0ms slot=473 result=ok active=0 queued=0 abandoned=0
+11-18 08:16:03.252 22087 23152 I M3CatVod: SPIDER life task=auto-474 key=Biliych state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:16:03.253 22087 24288 I M3CatVod: SPIDER life task=auto-474 key=Biliych state=running prio=bg wait=1ms active=1 queued=0 thread=spider-Biliych-475
+11-18 08:16:03.253 22087 24288 I M3CatVod: SPIDER life task=auto-474 key=Biliych state=completed prio=bg run=0ms slot=475 result=ok active=0 queued=0 abandoned=0
+11-18 08:16:03.254 22087 23152 I M3CatVod: SPIDER life task=auto-476 key=海绵 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:16:03.254 22087 24289 I M3CatVod: SPIDER life task=auto-476 key=海绵 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-海绵-477
+11-18 08:16:03.464 22087 24289 I M3CatVod: SPIDER life task=auto-476 key=海绵 state=completed prio=bg run=210ms slot=477 result=ok active=0 queued=0 abandoned=0
+11-18 08:16:03.467 22087 23152 I M3CatVod: SPIDER life task=auto-478 key=海绵 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:16:03.467 22087 24290 I M3CatVod: SPIDER life task=auto-478 key=海绵 state=running prio=bg wait=0ms active=1 queued=0 thread=spider-海绵-479
+11-18 08:16:03.693 22087 24290 I M3CatVod: SPIDER life task=auto-478 key=海绵 state=completed prio=bg run=226ms slot=479 result=ok active=0 queued=0 abandoned=0
+11-18 08:16:03.695 22087 23152 I M3CatVod: SPIDER life task=auto-480 key=海绵 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:16:03.696 22087 24295 I M3CatVod: SPIDER life task=auto-480 key=海绵 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-海绵-481
+11-18 08:16:03.696 22087 24295 I M3CatVod: SPIDER life task=auto-480 key=海绵 state=completed prio=bg run=0ms slot=481 result=ok active=0 queued=0 abandoned=0
+11-18 08:16:03.696 22087 23152 I M3CatVod: SPIDER life task=auto-482 key=海绵 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:16:03.697 22087 24296 I M3CatVod: SPIDER life task=auto-482 key=海绵 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-海绵-483
+11-18 08:16:03.697 22087 24296 I M3CatVod: SPIDER life task=auto-482 key=海绵 state=completed prio=bg run=0ms slot=483 result=ok active=0 queued=0 abandoned=0
+11-18 08:16:03.698 22087 23152 I M3CatVod: SPIDER life task=auto-484 key=海绵 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:16:03.699 22087 24298 I M3CatVod: SPIDER life task=auto-484 key=海绵 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-海绵-485
+11-18 08:16:03.699 22087 24298 I M3CatVod: SPIDER life task=auto-484 key=海绵 state=completed prio=bg run=0ms slot=485 result=ok active=0 queued=0 abandoned=0
+11-18 08:16:03.699 22087 23152 I M3CatVod: SPIDER life task=auto-486 key=海绵 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:16:03.700 22087 24299 I M3CatVod: SPIDER life task=auto-486 key=海绵 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-海绵-487
+11-18 08:16:03.915 22087 24299 I M3CatVod: SPIDER life task=auto-486 key=海绵 state=completed prio=bg run=215ms slot=487 result=ok active=0 queued=0 abandoned=0
+11-18 08:16:03.917 22087 23152 I M3CatVod: SPIDER life task=auto-488 key=海绵 state=queued prio=bg fg=0 bg=1 active=0 queued=1
+11-18 08:16:03.918 22087 24300 I M3CatVod: SPIDER life task=auto-488 key=海绵 state=running prio=bg wait=1ms active=1 queued=0 thread=spider-海绵-489
+11-18 08:16:03.921 22087 24300 I M3CatVod: SPIDER life task=auto-488 key=海绵 state=completed prio=bg run=3ms slot=489 result=ok active=0 queued=0 abandoned=0

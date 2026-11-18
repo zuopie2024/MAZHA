@@ -1,0 +1,316 @@
+﻿11-18 08:15:16.282 22087 22087 I flutter : AGG health rebind from=fp2:3a170d2fc72298291d89f2e7d0115614 to=fp2:6b562e442eadb07b862920dfd40c3dcd records=64 (degraded to candidate)
+11-18 08:15:16.283 22087 22087 I flutter : AGG plan sid=1 kw=走马上任 src=134 conc=6 per_src_ms=20000 overall_ms=45000 ver=fp2:6b562e442eadb07b862920dfd40c3dcd
+11-18 08:15:16.283 22087 22087 I flutter : AGG request sid=1 src=360 kw=走马上任 budget_ms=20000
+11-18 08:15:16.283 22087 22087 I flutter : AGG request sid=1 src=360资源 kw=走马上任 budget_ms=20000
+11-18 08:15:16.283 22087 22087 I flutter : AGG request sid=1 src=360资源ZZ kw=走马上任 budget_ms=20000
+11-18 08:15:16.283 22087 22087 I flutter : AGG request sid=1 src=AcFuns kw=走马上任 budget_ms=20000
+11-18 08:15:16.283 22087 22087 I flutter : AGG request sid=1 src=AiDj kw=走马上任 budget_ms=20000
+11-18 08:15:16.283 22087 22087 I flutter : AGG request sid=1 src=AppDramaPingguo kw=走马上任 budget_ms=20000
+11-18 08:15:16.307 22087 22087 I flutter : AGG search sid=1 src=360资源ZZ(360资源ZZ) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=24ms status=failed n=0 err=PlatformException
+11-18 08:15:16.307 22087 22087 I flutter : AGG request sid=1 src=AppRJ kw=走马上任 budget_ms=20000
+11-18 08:15:16.308 22087 22087 I flutter : AGG search sid=1 src=360(🦚360┃采集) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=25ms status=failed n=0 err=PlatformException
+11-18 08:15:16.308 22087 22087 I flutter : AGG request sid=1 src=AppTd kw=走马上任 budget_ms=20000
+11-18 08:15:16.308 22087 22087 I flutter : AGG search sid=1 src=AcFuns(AcFuns) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=25ms status=failed n=0 err=PlatformException
+11-18 08:15:16.308 22087 22087 I flutter : AGG request sid=1 src=AppV7_Dsx kw=走马上任 budget_ms=20000
+11-18 08:15:16.311 22087 22087 I flutter : AGG search sid=1 src=360资源(360资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=28ms status=failed n=0 err=PlatformException
+11-18 08:15:16.311 22087 22087 I flutter : AGG request sid=1 src=AppV7_Fz kw=走马上任 budget_ms=20000
+11-18 08:15:16.311 22087 22087 I flutter : AGG spider_failure sid=1 src=AppDramaPingguo kind=spider-class-missing class=com.github.catvod.spider.csp_AppDramaV5 packed=true
+11-18 08:15:16.312 22087 22087 I flutter : AGG search sid=1 src=AppDramaPingguo(🍏苹果┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=28ms status=failed n=0 err=spider-class-missing
+11-18 08:15:16.312 22087 22087 I flutter : AGG request sid=1 src=AppV7_Zjdr kw=走马上任 budget_ms=20000
+11-18 08:15:16.315 22087 22087 I flutter : AGG spider_failure sid=1 src=AppRJ kind=spider-class-missing class=com.github.catvod.spider.csp_AppRJ packed=true
+11-18 08:15:16.315 22087 22087 I flutter : AGG search sid=1 src=AppRJ(⚡秒播┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=7ms status=failed n=0 err=spider-class-missing
+11-18 08:15:16.315 22087 22087 I flutter : AGG request sid=1 src=AppXY kw=走马上任 budget_ms=20000
+11-18 08:15:16.316 22087 22087 I flutter : AGG spider_failure sid=1 src=AppV7_Zjdr kind=spider-class-missing class=com.github.catvod.spider.csp_AppV7 packed=true
+11-18 08:15:16.316 22087 22087 I flutter : AGG search sid=1 src=AppV7_Zjdr(📺追剧┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=spider-class-missing
+11-18 08:15:16.316 22087 22087 I flutter : AGG request sid=1 src=Bili kw=走马上任 budget_ms=20000
+11-18 08:15:16.317 22087 22087 I flutter : AGG spider_failure sid=1 src=AppV7_Dsx kind=spider-class-missing class=com.github.catvod.spider.csp_DaShiXiong packed=true
+11-18 08:15:16.317 22087 22087 I flutter : AGG search sid=1 src=AppV7_Dsx(📦师兄┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=9ms status=failed n=0 err=spider-class-missing
+11-18 08:15:16.317 22087 22087 I flutter : AGG request sid=1 src=BpanSo kw=走马上任 budget_ms=20000
+11-18 08:15:16.319 22087 22087 I flutter : AGG spider_failure sid=1 src=AppTd kind=spider-class-missing class=com.github.catvod.spider.csp_AppTd packed=true
+11-18 08:15:16.319 22087 22087 I flutter : AGG search sid=1 src=AppTd(💃糖豆┃舞蹈) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=11ms status=failed n=0 err=spider-class-missing
+11-18 08:15:16.319 22087 22087 I flutter : AGG request sid=1 src=Ciyuancheng kw=走马上任 budget_ms=20000
+11-18 08:15:16.657 22087 22087 I flutter : AGG spider_failure sid=1 src=AppXY kind=spider-class-missing class=com.github.catvod.spider.csp_AppXY packed=true
+11-18 08:15:16.657 22087 22087 I flutter : AGG search sid=1 src=AppXY(🌟星丫┃短剧) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=343ms status=failed n=0 err=spider-class-missing
+11-18 08:15:16.658 22087 22087 I flutter : AGG request sid=1 src=Dm84 kw=走马上任 budget_ms=20000
+11-18 08:15:16.659 22087 22087 I flutter : AGG spider_failure sid=1 src=AppV7_Fz kind=spider-class-missing class=com.github.catvod.spider.csp_AppV7 packed=true
+11-18 08:15:16.659 22087 22087 I flutter : AGG search sid=1 src=AppV7_Fz(🐷猪猪┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=348ms status=failed n=0 err=spider-class-missing
+11-18 08:15:16.659 22087 22087 I flutter : AGG request sid=1 src=Gulu kw=走马上任 budget_ms=20000
+11-18 08:15:16.665 22087 22087 I flutter : AGG spider_failure sid=1 src=Ciyuancheng kind=spider-class-missing class=com.github.catvod.spider.csp_Ciyuancheng packed=true
+11-18 08:15:16.665 22087 22087 I flutter : AGG search sid=1 src=Ciyuancheng(🧚次元┃动漫) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=346ms status=failed n=0 err=spider-class-missing
+11-18 08:15:16.665 22087 22087 I flutter : AGG request sid=1 src=Gz360 kw=走马上任 budget_ms=20000
+11-18 08:15:16.672 22087 22087 I flutter : AGG spider_failure sid=1 src=Gulu kind=spider-class-missing class=com.github.catvod.spider.csp_Gulu packed=true
+11-18 08:15:16.672 22087 22087 I flutter : AGG search sid=1 src=Gulu(🌀咕噜┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=12ms status=failed n=0 err=spider-class-missing
+11-18 08:15:16.672 22087 22087 I flutter : AGG request sid=1 src=HJZhenCai kw=走马上任 budget_ms=20000
+11-18 08:15:16.672 22087 22087 I flutter : AGG spider_failure sid=1 src=Gz360 kind=spider-class-missing class=com.github.catvod.spider.csp_Gz360 packed=true
+11-18 08:15:16.672 22087 22087 I flutter : AGG search sid=1 src=Gz360(🌻瓜子┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=7ms status=failed n=0 err=spider-class-missing
+11-18 08:15:16.672 22087 22087 I flutter : AGG request sid=1 src=JPan kw=走马上任 budget_ms=20000
+11-18 08:15:16.674 22087 22087 I flutter : AGG spider_failure sid=1 src=HJZhenCai kind=spider-class-missing class=com.github.catvod.spider.csp_HJZhenCai packed=true
+11-18 08:15:16.674 22087 22087 I flutter : AGG search sid=1 src=HJZhenCai(🍎花卷┃网盘不卡4K) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:15:16.674 22087 22087 I flutter : AGG request sid=1 src=Jianpian kw=走马上任 budget_ms=20000
+11-18 08:15:16.782 22087 22087 I flutter : AGG search sid=1 src=Bili(🅱哔哔合集┃弹幕) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=465ms status=empty n=0
+11-18 08:15:16.782 22087 22087 I flutter : AGG request sid=1 src=JuXiaFan kw=走马上任 budget_ms=20000
+11-18 08:15:16.787 22087 22087 I flutter : AGG spider_failure sid=1 src=Jianpian kind=spider-class-missing class=com.github.catvod.spider.csp_Jianpian packed=true
+11-18 08:15:16.787 22087 22087 I flutter : AGG search sid=1 src=Jianpian(🎯荐片┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=113ms status=failed n=0 err=spider-class-missing
+11-18 08:15:16.787 22087 22087 I flutter : AGG request sid=1 src=KanJuMe kw=走马上任 budget_ms=20000
+11-18 08:15:16.787 22087 22087 I flutter : AGG spider_failure sid=1 src=JuXiaFan kind=spider-class-missing class=com.github.catvod.spider.csp_JuXiaFan packed=true
+11-18 08:15:16.787 22087 22087 I flutter : AGG search sid=1 src=JuXiaFan(🍚下饭┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=6ms status=failed n=0 err=spider-class-missing
+11-18 08:15:16.787 22087 22087 I flutter : AGG request sid=1 src=MDrive kw=走马上任 budget_ms=20000
+11-18 08:15:16.788 22087 22087 I flutter : AGG spider_failure sid=1 src=KanJuMe kind=spider-class-missing class=com.github.catvod.spider.csp_KanJuMe packed=true
+11-18 08:15:16.789 22087 22087 I flutter : AGG search sid=1 src=KanJuMe(🌍世界┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:15:16.789 22087 22087 I flutter : AGG request sid=1 src=OK资源 kw=走马上任 budget_ms=20000
+11-18 08:15:16.790 22087 22087 I flutter : AGG health sid=1 src=MDrive state=authRequired reason=needs_auth timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:15:16.790 22087 22087 I flutter : AGG search sid=1 src=MDrive(🗂我的云盘┃配置) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=needsAuth n=0
+11-18 08:15:16.790 22087 22087 I flutter : AGG request sid=1 src=ShanJu kw=走马上任 budget_ms=20000
+11-18 08:15:16.790 22087 22087 I flutter : AGG search sid=1 src=OK资源(OK资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:15:16.790 22087 22087 I flutter : AGG request sid=1 src=Shipu kw=走马上任 budget_ms=20000
+11-18 08:15:16.792 22087 22087 I flutter : AGG spider_failure sid=1 src=ShanJu kind=spider-class-missing class=com.github.catvod.spider.csp_ShanJu packed=true
+11-18 08:15:16.792 22087 22087 I flutter : AGG search sid=1 src=ShanJu(⚡闪剧┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:15:16.792 22087 22087 I flutter : AGG request sid=1 src=UC kw=走马上任 budget_ms=20000
+11-18 08:15:16.794 22087 22087 I flutter : AGG spider_failure sid=1 src=Shipu kind=spider-class-missing class=com.github.catvod.spider.csp_Shipu packed=true
+11-18 08:15:16.794 22087 22087 I flutter : AGG search sid=1 src=Shipu(🥘AI漫剧┃漫剧) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=spider-class-missing
+11-18 08:15:16.795 22087 22087 I flutter : AGG request sid=1 src=U酷资源 kw=走马上任 budget_ms=20000
+11-18 08:15:16.888 22087 22087 I flutter : AGG health sid=1 src=BpanSo state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:15:16.888 22087 22087 I flutter : AGG search sid=1 src=BpanSo(🐞盘他┃嘟嘟) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=571ms status=hasResults n=1
+11-18 08:15:16.888 22087 22087 I flutter : AGG request sid=1 src=YpanSo kw=走马上任 budget_ms=20000
+11-18 08:15:16.889 22087 22087 I flutter : AGG search sid=1 src=U酷资源(U酷资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=95ms status=failed n=0 err=PlatformException
+11-18 08:15:16.889 22087 22087 I flutter : AGG request sid=1 src=YunDuo kw=走马上任 budget_ms=20000
+11-18 08:15:17.065 22087 22087 I flutter : AGG health sid=1 src=UC state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:15:17.065 22087 22087 I flutter : AGG search sid=1 src=UC(🌈优汐┃搜搜) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=274ms status=hasResults n=3
+11-18 08:15:17.065 22087 22087 I flutter : AGG request sid=1 src=ZPan kw=走马上任 budget_ms=20000
+11-18 08:15:17.066 22087 22087 I flutter : AGG spider_failure sid=1 src=YunDuo kind=spider-class-missing class=com.github.catvod.spider.csp_YunDuo packed=true
+11-18 08:15:17.066 22087 22087 I flutter : AGG search sid=1 src=YunDuo(🦢大鹅┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=177ms status=failed n=0 err=spider-class-missing
+11-18 08:15:17.066 22087 22087 I flutter : AGG request sid=1 src=bfzy kw=走马上任 budget_ms=20000
+11-18 08:15:17.383 22087 22087 I flutter : AGG search sid=1 src=ZPan(🎈盘搜┃四盘) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=318ms status=failed n=0 err=PlatformException
+11-18 08:15:17.383 22087 22087 I flutter : AGG request sid=1 src=cc kw=走马上任 budget_ms=20000
+11-18 08:15:17.389 22087 22087 I flutter : AGG search sid=1 src=bfzy(暴风资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=322ms status=failed n=0 err=PlatformException
+11-18 08:15:17.389 22087 22087 I flutter : AGG request sid=1 src=ckzy kw=走马上任 budget_ms=20000
+11-18 08:15:17.392 22087 22087 I flutter : AGG search sid=1 src=cc(请勿信视频中任何广告) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=9ms status=failed n=0 err=PlatformException
+11-18 08:15:17.392 22087 22087 I flutter : AGG request sid=1 src=dbzy kw=走马上任 budget_ms=20000
+11-18 08:15:17.393 22087 22087 I flutter : AGG search sid=1 src=ckzy(C K 资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:15:17.393 22087 22087 I flutter : AGG request sid=1 src=dongpian kw=走马上任 budget_ms=20000
+11-18 08:15:17.396 22087 22087 I flutter : AGG search sid=1 src=dbzy(豆瓣资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=PlatformException
+11-18 08:15:17.396 22087 22087 I flutter : AGG request sid=1 src=dyttzy kw=走马上任 budget_ms=20000
+11-18 08:15:17.397 22087 22087 I flutter : AGG spider_failure sid=1 src=dongpian kind=spider-class-missing class=com.github.catvod.spider.csp_DongPianDi packed=true
+11-18 08:15:17.397 22087 22087 I flutter : AGG search sid=1 src=dongpian(📼懂片┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=spider-class-missing
+11-18 08:15:17.397 22087 22087 I flutter : AGG request sid=1 src=dyx kw=走马上任 budget_ms=20000
+11-18 08:15:17.398 22087 22087 I flutter : AGG search sid=1 src=dyttzy(电影天堂) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:17.398 22087 22087 I flutter : AGG request sid=1 src=ffzy kw=走马上任 budget_ms=20000
+11-18 08:15:17.398 22087 22087 I flutter : AGG spider_failure sid=1 src=dyx kind=spider-class-missing class=com.github.catvod.spider.csp_DianYingXia packed=true
+11-18 08:15:17.398 22087 22087 I flutter : AGG search sid=1 src=dyx(🦸影侠┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=spider-class-missing
+11-18 08:15:17.399 22087 22087 I flutter : AGG request sid=1 src=heimuer kw=走马上任 budget_ms=20000
+11-18 08:15:17.399 22087 22087 I flutter : AGG search sid=1 src=ffzy(非凡影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:17.399 22087 22087 I flutter : AGG request sid=1 src=jisu kw=走马上任 budget_ms=20000
+11-18 08:15:17.400 22087 22087 I flutter : AGG search sid=1 src=heimuer(虎牙资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:17.400 22087 22087 I flutter : AGG request sid=1 src=lf_js_lf_live kw=走马上任 budget_ms=20000
+11-18 08:15:17.404 22087 22087 I flutter : AGG search sid=1 src=jisu(极速资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=PlatformException
+11-18 08:15:17.404 22087 22087 I flutter : AGG request sid=1 src=lzi kw=走马上任 budget_ms=20000
+11-18 08:15:17.625 22087 22087 I flutter : AGG search sid=1 src=Dm84(🚌巴士┃动漫) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=968ms status=empty n=0
+11-18 08:15:17.625 22087 22087 I flutter : AGG request sid=1 src=maotaizy kw=走马上任 budget_ms=20000
+11-18 08:15:17.766 22087 22087 I flutter : AGG search sid=1 src=lzi(量子资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=362ms status=failed n=0 err=PlatformException
+11-18 08:15:17.766 22087 22087 I flutter : AGG request sid=1 src=mdzy kw=走马上任 budget_ms=20000
+11-18 08:15:17.767 22087 22087 I flutter : AGG search sid=1 src=lf_js_lf_live(🥏电视┃直播) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=366ms status=empty n=0
+11-18 08:15:17.767 22087 22087 I flutter : AGG request sid=1 src=mino kw=走马上任 budget_ms=20000
+11-18 08:15:17.767 22087 22087 I flutter : AGG search sid=1 src=maotaizy(茅台资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=142ms status=failed n=0 err=PlatformException
+11-18 08:15:17.767 22087 22087 I flutter : AGG request sid=1 src=mtq kw=走马上任 budget_ms=20000
+11-18 08:15:17.771 22087 22087 I flutter : AGG search sid=1 src=mdzy(魔都资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=PlatformException
+11-18 08:15:17.771 22087 22087 I flutter : AGG request sid=1 src=qishui kw=走马上任 budget_ms=20000
+11-18 08:15:17.774 22087 22087 I flutter : AGG spider_failure sid=1 src=mtq kind=spider-class-missing class=com.github.catvod.spider.csp_Mtq packed=true
+11-18 08:15:17.774 22087 22087 I flutter : AGG search sid=1 src=mtq(🍊太奇┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=7ms status=failed n=0 err=spider-class-missing
+11-18 08:15:17.774 22087 22087 I flutter : AGG request sid=1 src=ryzy kw=走马上任 budget_ms=20000
+11-18 08:15:17.774 22087 22087 I flutter : AGG spider_failure sid=1 src=mino kind=spider-class-missing class=com.github.catvod.spider.csp_MiNO packed=true
+11-18 08:15:17.774 22087 22087 I flutter : AGG search sid=1 src=mino(📱MiNO┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=8ms status=failed n=0 err=spider-class-missing
+11-18 08:15:17.774 22087 22087 I flutter : AGG request sid=1 src=seed kw=走马上任 budget_ms=20000
+11-18 08:15:17.775 22087 22087 I flutter : AGG spider_failure sid=1 src=qishui kind=spider-class-missing class=com.github.catvod.spider.csp_QiShui packed=true
+11-18 08:15:17.775 22087 22087 I flutter : AGG search sid=1 src=qishui(🥤汽水┃音乐) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=spider-class-missing
+11-18 08:15:17.775 22087 22087 I flutter : AGG request sid=1 src=site_mwek7dk983bmn kw=走马上任 budget_ms=20000
+11-18 08:15:17.775 22087 22087 I flutter : AGG search sid=1 src=ryzy(牛牛资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:17.775 22087 22087 I flutter : AGG request sid=1 src=site_mwek85v84fy7d kw=走马上任 budget_ms=20000
+11-18 08:15:17.779 22087 22087 I flutter : AGG search sid=1 src=site_mwek7dk983bmn(火狐资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=PlatformException
+11-18 08:15:17.779 22087 22087 I flutter : AGG request sid=1 src=site_mwek92qu36q2c kw=走马上任 budget_ms=20000
+11-18 08:15:17.779 22087 22087 I flutter : AGG search sid=1 src=site_mwek85v84fy7d(速播资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=PlatformException
+11-18 08:15:17.779 22087 22087 I flutter : AGG request sid=1 src=site_mwek9i4l1p0tt kw=走马上任 budget_ms=20000
+11-18 08:15:17.780 22087 22087 I flutter : AGG search sid=1 src=site_mwek92qu36q2c(百度资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:17.780 22087 22087 I flutter : AGG request sid=1 src=site_mwekapidnvcvu kw=走马上任 budget_ms=20000
+11-18 08:15:17.781 22087 22087 I flutter : AGG search sid=1 src=site_mwek9i4l1p0tt(闪电资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:15:17.781 22087 22087 I flutter : AGG request sid=1 src=site_mwekdvp9jrvf5 kw=走马上任 budget_ms=20000
+11-18 08:15:17.781 22087 22087 I flutter : AGG search sid=1 src=site_mwekapidnvcvu(丫丫资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:17.781 22087 22087 I flutter : AGG request sid=1 src=suonizy kw=走马上任 budget_ms=20000
+11-18 08:15:17.782 22087 22087 I flutter : AGG search sid=1 src=site_mwekdvp9jrvf5(豪华资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:17.782 22087 22087 I flutter : AGG request sid=1 src=symx kw=走马上任 budget_ms=20000
+11-18 08:15:17.782 22087 22087 I flutter : AGG search sid=1 src=suonizy(索尼资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:17.782 22087 22087 I flutter : AGG request sid=1 src=tingshijie kw=走马上任 budget_ms=20000
+11-18 08:15:17.787 22087 22087 I flutter : AGG spider_failure sid=1 src=symx kind=spider-class-missing class=com.github.catvod.spider.csp_Symx packed=true
+11-18 08:15:17.787 22087 22087 I flutter : AGG search sid=1 src=symx(🌿木兮┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=spider-class-missing
+11-18 08:15:17.787 22087 22087 I flutter : AGG request sid=1 src=tvb_yunbo kw=走马上任 budget_ms=20000
+11-18 08:15:17.787 22087 22087 I flutter : AGG spider_failure sid=1 src=tingshijie kind=spider-class-missing class=com.github.catvod.spider.csp_TingShiJie packed=true
+11-18 08:15:17.787 22087 22087 I flutter : AGG search sid=1 src=tingshijie(🎧听书┃有声) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=spider-class-missing
+11-18 08:15:17.787 22087 22087 I flutter : AGG request sid=1 src=tyyszy kw=走马上任 budget_ms=20000
+11-18 08:15:17.791 22087 22087 I flutter : AGG spider_failure sid=1 src=tvb_yunbo kind=spider-class-missing class=com.github.catvod.spider.csp_HiApp packed=true
+11-18 08:15:17.791 22087 22087 I flutter : AGG search sid=1 src=tvb_yunbo(🌐云播┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=spider-class-missing
+11-18 08:15:17.791 22087 22087 I flutter : AGG request sid=1 src=wujin kw=走马上任 budget_ms=20000
+11-18 08:15:17.791 22087 22087 I flutter : AGG search sid=1 src=tyyszy(天涯资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=PlatformException
+11-18 08:15:17.791 22087 22087 I flutter : AGG request sid=1 src=xifan kw=走马上任 budget_ms=20000
+11-18 08:15:17.796 22087 22087 I flutter : AGG search sid=1 src=wujin(无尽资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5ms status=failed n=0 err=PlatformException
+11-18 08:15:17.796 22087 22087 I flutter : AGG request sid=1 src=yinghua kw=走马上任 budget_ms=20000
+11-18 08:15:17.797 22087 22087 I flutter : AGG spider_failure sid=1 src=xifan kind=spider-class-missing class=com.github.catvod.spider.csp_XiFanAcg packed=true
+11-18 08:15:17.797 22087 22087 I flutter : AGG search sid=1 src=xifan(🥣稀饭┃动漫) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=6ms status=failed n=0 err=spider-class-missing
+11-18 08:15:17.798 22087 22087 I flutter : AGG request sid=1 src=zuid kw=走马上任 budget_ms=20000
+11-18 08:15:17.798 22087 22087 I flutter : AGG search sid=1 src=yinghua(樱花资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:15:17.798 22087 22087 I flutter : AGG request sid=1 src=zy360 kw=走马上任 budget_ms=20000
+11-18 08:15:17.799 22087 22087 I flutter : AGG search sid=1 src=zuid(最大资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:17.799 22087 22087 I flutter : AGG request sid=1 src=光影 kw=走马上任 budget_ms=20000
+11-18 08:15:17.799 22087 22087 I flutter : AGG search sid=1 src=zy360(360资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:17.799 22087 22087 I flutter : AGG request sid=1 src=光速资源 kw=走马上任 budget_ms=20000
+11-18 08:15:17.825 22087 22087 I flutter : AGG health sid=1 src=YpanSo state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:15:17.825 22087 22087 I flutter : AGG search sid=1 src=YpanSo(🐌盘她┃夸父) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=937ms status=hasResults n=6
+11-18 08:15:17.825 22087 22087 I flutter : AGG request sid=1 src=光速资源2 kw=走马上任 budget_ms=20000
+11-18 08:15:17.825 22087 22087 I flutter : AGG search sid=1 src=光速资源(光速资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=26ms status=failed n=0 err=PlatformException
+11-18 08:15:17.826 22087 22087 I flutter : AGG request sid=1 src=共和国 kw=走马上任 budget_ms=20000
+11-18 08:15:17.840 22087 22087 I flutter : AGG search sid=1 src=光速资源2(光速资源2) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=15ms status=failed n=0 err=PlatformException
+11-18 08:15:17.840 22087 22087 I flutter : AGG request sid=1 src=剧迷 kw=走马上任 budget_ms=20000
+11-18 08:15:17.842 22087 22087 I flutter : AGG spider_failure sid=1 src=共和国 kind=spider-class-missing class=com.github.catvod.spider.csp_Dmghg packed=true
+11-18 08:15:17.842 22087 22087 I flutter : AGG search sid=1 src=共和国(🚩国国┃动漫) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=16ms status=failed n=0 err=spider-class-missing
+11-18 08:15:17.842 22087 22087 I flutter : AGG request sid=1 src=华数 kw=走马上任 budget_ms=20000
+11-18 08:15:17.887 22087 22087 I flutter : AGG health sid=1 src=AiDj state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:15:17.887 22087 22087 I flutter : AGG search sid=1 src=AiDj(❤️AI剧┃弹幕) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1603ms status=hasResults n=6
+11-18 08:15:17.887 22087 22087 I flutter : AGG request sid=1 src=厂长 kw=走马上任 budget_ms=20000
+11-18 08:15:17.901 22087 22087 I flutter : AGG spider_failure sid=1 src=华数 kind=spider-class-missing class=com.github.catvod.spider.csp_JingCai packed=true
+11-18 08:15:17.901 22087 22087 I flutter : AGG search sid=1 src=华数(🍒咖啡┃老剧) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=60ms status=failed n=0 err=spider-class-missing
+11-18 08:15:17.901 22087 22087 I flutter : AGG request sid=1 src=咖啡·短剧 kw=走马上任 budget_ms=20000
+11-18 08:15:18.656 22087 22087 I flutter : AGG health sid=1 src=JPan state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:15:18.656 22087 22087 I flutter : AGG search sid=1 src=JPan(🦋易搜┃四盘) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1984ms status=hasResults n=9
+11-18 08:15:18.657 22087 22087 I flutter : AGG request sid=1 src=天涯API kw=走马上任 budget_ms=20000
+11-18 08:15:18.658 22087 22087 I flutter : AGG spider_failure sid=1 src=咖啡·短剧 kind=spider-class-missing class=com.github.catvod.spider.csp_KaFeiDJ packed=true
+11-18 08:15:18.658 22087 22087 I flutter : AGG search sid=1 src=咖啡·短剧(☕️果果┃短剧) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=757ms status=failed n=0 err=spider-class-missing
+11-18 08:15:18.658 22087 22087 I flutter : AGG request sid=1 src=天涯资源 kw=走马上任 budget_ms=20000
+11-18 08:15:18.659 22087 22087 I flutter : AGG search sid=1 src=天涯API(天涯API) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:15:18.659 22087 22087 I flutter : AGG request sid=1 src=奥特 kw=走马上任 budget_ms=20000
+11-18 08:15:18.688 22087 22087 I flutter : AGG search sid=1 src=天涯资源(天涯资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=29ms status=failed n=0 err=PlatformException
+11-18 08:15:18.688 22087 22087 I flutter : AGG request sid=1 src=奶酪 kw=走马上任 budget_ms=20000
+11-18 08:15:18.715 22087 22087 I flutter : AGG health sid=1 src=seed state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:15:18.715 22087 22087 I flutter : AGG search sid=1 src=seed(💡聚剧┃四盘) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=941ms status=hasResults n=1
+11-18 08:15:18.715 22087 22087 I flutter : AGG request sid=1 src=快车资源 kw=走马上任 budget_ms=20000
+11-18 08:15:18.941 22087 22087 I flutter : AGG health sid=1 src=剧迷 state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:15:18.941 22087 22087 I flutter : AGG search sid=1 src=剧迷(🍊橘猫┃多线) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1101ms status=hasResults n=2
+11-18 08:15:18.941 22087 22087 I flutter : AGG request sid=1 src=抠搜 kw=走马上任 budget_ms=20000
+11-18 08:15:18.942 22087 22087 I flutter : AGG search sid=1 src=快车资源(快车资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=226ms status=failed n=0 err=PlatformException
+11-18 08:15:18.942 22087 22087 I flutter : AGG request sid=1 src=文采 kw=走马上任 budget_ms=20000
+11-18 08:15:18.942 22087 22087 I flutter : AGG busy_retry sid=1 src=文采 kw=走马上任 backoff_ms=1500 remaining_ms=40841
+11-18 08:15:19.115 22087 22087 I flutter : AGG health sid=1 src=奶酪 state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:15:19.116 22087 22087 I flutter : AGG search sid=1 src=奶酪(🧀奶酪┃秒播) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=428ms status=hasResults n=1
+11-18 08:15:19.116 22087 22087 I flutter : AGG request sid=1 src=斗鱼js kw=走马上任 budget_ms=20000
+11-18 08:15:19.279 22087 22087 I flutter : AGG search sid=1 src=斗鱼js(🐟斗鱼┃直播) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=164ms status=empty n=0
+11-18 08:15:19.279 22087 22087 I flutter : AGG request sid=1 src=新6V kw=走马上任 budget_ms=20000
+11-18 08:15:19.445 22087 22087 I flutter : AGG search sid=1 src=奥特(🏝奥特┃多线) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=786ms status=empty n=0
+11-18 08:15:19.445 22087 22087 I flutter : AGG request sid=1 src=新浪资源 kw=走马上任 budget_ms=20000
+11-18 08:15:19.447 22087 22087 I flutter : AGG search sid=1 src=新浪资源(新浪资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:19.447 22087 22087 I flutter : AGG request sid=1 src=无尽CC kw=走马上任 budget_ms=20000
+11-18 08:15:19.448 22087 22087 I flutter : AGG search sid=1 src=无尽CC(无尽CC) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:19.448 22087 22087 I flutter : AGG request sid=1 src=无尽COM kw=走马上任 budget_ms=20000
+11-18 08:15:19.449 22087 22087 I flutter : AGG search sid=1 src=无尽COM(无尽COM) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=0ms status=failed n=0 err=PlatformException
+11-18 08:15:19.449 22087 22087 I flutter : AGG request sid=1 src=无尽ME kw=走马上任 budget_ms=20000
+11-18 08:15:19.449 22087 22087 I flutter : AGG search sid=1 src=无尽ME(无尽ME) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=0ms status=failed n=0 err=PlatformException
+11-18 08:15:19.449 22087 22087 I flutter : AGG request sid=1 src=无尽NET kw=走马上任 budget_ms=20000
+11-18 08:15:19.456 22087 22087 I flutter : AGG search sid=1 src=无尽NET(无尽NET) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=7ms status=failed n=0 err=PlatformException
+11-18 08:15:19.456 22087 22087 I flutter : AGG request sid=1 src=暴風 kw=走马上任 budget_ms=20000
+11-18 08:15:19.463 22087 22087 I flutter : AGG search sid=1 src=暴風(🦔暴風┃采集) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=7ms status=failed n=0 err=PlatformException
+11-18 08:15:19.463 22087 22087 I flutter : AGG request sid=1 src=暴风资源 kw=走马上任 budget_ms=20000
+11-18 08:15:19.466 22087 22087 I flutter : AGG search sid=1 src=暴风资源(暴风资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:15:19.466 22087 22087 I flutter : AGG request sid=1 src=暴风资源2 kw=走马上任 budget_ms=20000
+11-18 08:15:19.466 22087 22087 I flutter : AGG search sid=1 src=暴风资源2(暴风资源2) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=0ms status=failed n=0 err=PlatformException
+11-18 08:15:19.466 22087 22087 I flutter : AGG request sid=1 src=最大资源 kw=走马上任 budget_ms=20000
+11-18 08:15:19.472 22087 22087 I flutter : AGG search sid=1 src=最大资源(最大资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=6ms status=failed n=0 err=PlatformException
+11-18 08:15:19.472 22087 22087 I flutter : AGG request sid=1 src=极速资源 kw=走马上任 budget_ms=20000
+11-18 08:15:19.475 22087 22087 I flutter : AGG search sid=1 src=极速资源(极速资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:15:19.475 22087 22087 I flutter : AGG request sid=1 src=橘子 kw=走马上任 budget_ms=20000
+11-18 08:15:19.479 22087 22087 I flutter : AGG spider_failure sid=1 src=橘子 kind=spider-class-missing class=com.github.catvod.spider.csp_AppDramaV5 packed=true
+11-18 08:15:19.479 22087 22087 I flutter : AGG search sid=1 src=橘子(🍊橘子┃影视) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=spider-class-missing
+11-18 08:15:19.479 22087 22087 I flutter : AGG request sid=1 src=比特 kw=走马上任 budget_ms=20000
+11-18 08:15:19.588 22087 22087 I flutter : AGG search sid=1 src=厂长(📔厂长┃不卡) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1700ms status=empty n=0
+11-18 08:15:19.588 22087 22087 I flutter : AGG request sid=1 src=海绵 kw=走马上任 budget_ms=20000
+11-18 08:15:19.688 22087 22087 I flutter : AGG search sid=1 src=比特(🍄比特┃不卡) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=209ms status=empty n=0
+11-18 08:15:19.688 22087 22087 I flutter : AGG request sid=1 src=海豚资源 kw=走马上任 budget_ms=20000
+11-18 08:15:19.927 22087 22087 I flutter : AGG search sid=1 src=海豚资源(海豚资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=239ms status=failed n=0 err=PlatformException
+11-18 08:15:19.927 22087 22087 I flutter : AGG request sid=1 src=热播 kw=走马上任 budget_ms=20000
+11-18 08:15:19.943 22087 22087 I flutter : AGG search sid=1 src=热播(📺热播┃多线) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=16ms status=empty n=0
+11-18 08:15:19.943 22087 22087 I flutter : AGG request sid=1 src=爱奇艺资源 kw=走马上任 budget_ms=20000
+11-18 08:15:19.947 22087 22087 I flutter : AGG search sid=1 src=爱奇艺资源(爱奇艺资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4ms status=failed n=0 err=PlatformException
+11-18 08:15:19.947 22087 22087 I flutter : AGG request sid=1 src=爱蛋资源 kw=走马上任 budget_ms=20000
+11-18 08:15:19.947 22087 22087 I flutter : AGG search sid=1 src=爱蛋资源(爱蛋资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=0ms status=failed n=0 err=PlatformException
+11-18 08:15:19.947 22087 22087 I flutter : AGG request sid=1 src=牛牛资源 kw=走马上任 budget_ms=20000
+11-18 08:15:19.948 22087 22087 I flutter : AGG search sid=1 src=牛牛资源(牛牛资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:19.948 22087 22087 I flutter : AGG request sid=1 src=猫眼资源 kw=走马上任 budget_ms=20000
+11-18 08:15:19.949 22087 22087 I flutter : AGG search sid=1 src=猫眼资源(猫眼资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:19.950 22087 22087 I flutter : AGG request sid=1 src=玩偶 kw=走马上任 budget_ms=20000
+11-18 08:15:20.316 22087 22087 I flutter : AGG health sid=1 src=海绵 state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:15:20.316 22087 22087 I flutter : AGG search sid=1 src=海绵(🐬海绵┃不卡) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=728ms status=hasResults n=1
+11-18 08:15:20.316 22087 22087 I flutter : AGG request sid=1 src=瓜子 kw=走马上任 budget_ms=20000
+11-18 08:15:20.336 22087 22087 I flutter : AGG search sid=1 src=瓜子(👀瓜子┃不卡) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=19ms status=empty n=0
+11-18 08:15:20.336 22087 22087 I flutter : AGG request sid=1 src=电影天堂 kw=走马上任 budget_ms=20000
+11-18 08:15:20.338 22087 22087 I flutter : AGG search sid=1 src=电影天堂(电影天堂) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:15:20.338 22087 22087 I flutter : AGG request sid=1 src=百度资源 kw=走马上任 budget_ms=20000
+11-18 08:15:20.340 22087 22087 I flutter : AGG search sid=1 src=百度资源(百度资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:20.340 22087 22087 I flutter : AGG request sid=1 src=立播 kw=走马上任 budget_ms=20000
+11-18 08:15:20.340 22087 22087 I flutter : AGG search sid=1 src=新6V(🧲新6V┃磁力) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1061ms status=failed n=0 err=PlatformException
+11-18 08:15:20.340 22087 22087 I flutter : AGG request sid=1 src=粤迷 kw=走马上任 budget_ms=20000
+11-18 08:15:20.445 22087 22087 I flutter : AGG search sid=1 src=文采(💮文采┃秒播) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1503ms status=busy n=0 err=SourceBusy
+11-18 08:15:20.445 22087 22087 I flutter : AGG request sid=1 src=糯米 kw=走马上任 budget_ms=20000
+11-18 08:15:20.849 22087 22087 I flutter : AGG health sid=1 src=玩偶 state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:15:20.849 22087 22087 I flutter : AGG search sid=1 src=玩偶(👽玩偶哥哥┃4K弹幕) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=899ms status=hasResults n=2
+11-18 08:15:20.849 22087 22087 I flutter : AGG request sid=1 src=索尼 kw=走马上任 budget_ms=20000
+11-18 08:15:20.849 22087 22087 I flutter : AGG search sid=1 src=糯米(🍓糯米┃秒播) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=404ms status=failed n=0 err=PlatformException
+11-18 08:15:20.849 22087 22087 I flutter : AGG request sid=1 src=索尼-闪电 kw=走马上任 budget_ms=20000
+11-18 08:15:20.862 22087 22087 I flutter : AGG search sid=1 src=索尼-闪电(索尼-闪电) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=13ms status=failed n=0 err=PlatformException
+11-18 08:15:20.862 22087 22087 I flutter : AGG request sid=1 src=索尼资源 kw=走马上任 budget_ms=20000
+11-18 08:15:20.863 22087 22087 I flutter : AGG search sid=1 src=索尼(🦜索尼┃采集) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=14ms status=failed n=0 err=PlatformException
+11-18 08:15:20.863 22087 22087 I flutter : AGG request sid=1 src=茅台资源 kw=走马上任 budget_ms=20000
+11-18 08:15:20.864 22087 22087 I flutter : AGG search sid=1 src=索尼资源(索尼资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:15:20.864 22087 22087 I flutter : AGG request sid=1 src=荐片 kw=走马上任 budget_ms=20000
+11-18 08:15:20.865 22087 22087 I flutter : AGG search sid=1 src=茅台资源(茅台资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:15:20.865 22087 22087 I flutter : AGG request sid=1 src=虎牙js kw=走马上任 budget_ms=20000
+11-18 08:15:20.940 22087 22087 I flutter : AGG search sid=1 src=粤迷(🦊粤迷┃港剧) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=600ms status=empty n=0
+11-18 08:15:20.940 22087 22087 I flutter : AGG request sid=1 src=豆瓣资源 kw=走马上任 budget_ms=20000
+11-18 08:15:20.997 22087 22087 I flutter : AGG search sid=1 src=荐片(🥝荐片┃多线) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=132ms status=failed n=0 err=PlatformException
+11-18 08:15:20.997 22087 22087 I flutter : AGG request sid=1 src=豆瓣采集 kw=走马上任 budget_ms=20000
+11-18 08:15:21.072 22087 22087 I flutter : AGG search sid=1 src=豆瓣资源(豆瓣资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=131ms status=failed n=0 err=PlatformException
+11-18 08:15:21.072 22087 22087 I flutter : AGG request sid=1 src=豆瓣采集2 kw=走马上任 budget_ms=20000
+11-18 08:15:21.073 22087 22087 I flutter : AGG search sid=1 src=豆瓣采集2(豆瓣采集2) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:21.073 22087 22087 I flutter : AGG request sid=1 src=豆瓣采集3 kw=走马上任 budget_ms=20000
+11-18 08:15:21.074 22087 22087 I flutter : AGG search sid=1 src=豆瓣采集(豆瓣采集) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=76ms status=failed n=0 err=PlatformException
+11-18 08:15:21.074 22087 22087 I flutter : AGG request sid=1 src=追剧吧 kw=走马上任 budget_ms=20000
+11-18 08:15:21.075 22087 22087 I flutter : AGG search sid=1 src=追剧吧(追剧吧) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:21.075 22087 22087 I flutter : AGG request sid=1 src=速播资源 kw=走马上任 budget_ms=20000
+11-18 08:15:21.075 22087 22087 I flutter : AGG search sid=1 src=豆瓣采集3(豆瓣采集3) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:15:21.076 22087 22087 I flutter : AGG request sid=1 src=量子 kw=走马上任 budget_ms=20000
+11-18 08:15:21.085 22087 22087 I flutter : AGG search sid=1 src=速播资源(速播资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=9ms status=failed n=0 err=PlatformException
+11-18 08:15:21.085 22087 22087 I flutter : AGG request sid=1 src=量子资源 kw=走马上任 budget_ms=20000
+11-18 08:15:21.087 22087 22087 I flutter : AGG search sid=1 src=量子(🦚量子┃采集) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=11ms status=failed n=0 err=PlatformException
+11-18 08:15:21.087 22087 22087 I flutter : AGG request sid=1 src=金鹰资源 kw=走马上任 budget_ms=20000
+11-18 08:15:21.087 22087 22087 I flutter : AGG search sid=1 src=量子资源(量子资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:15:21.088 22087 22087 I flutter : AGG request sid=1 src=闪电API kw=走马上任 budget_ms=20000
+11-18 08:15:21.088 22087 22087 I flutter : AGG search sid=1 src=金鹰资源(金鹰资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:15:21.088 22087 22087 I flutter : AGG request sid=1 src=闪电资源 kw=走马上任 budget_ms=20000
+11-18 08:15:21.089 22087 22087 I flutter : AGG search sid=1 src=闪电API(闪电API) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:15:21.089 22087 22087 I flutter : AGG request sid=1 src=非凡 kw=走马上任 budget_ms=20000
+11-18 08:15:21.090 22087 22087 I flutter : AGG search sid=1 src=闪电资源(闪电资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:21.090 22087 22087 I flutter : AGG request sid=1 src=非凡资源 kw=走马上任 budget_ms=20000
+11-18 08:15:21.090 22087 22087 I flutter : AGG search sid=1 src=非凡(🍭非凡┃采集) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:21.090 22087 22087 I flutter : AGG request sid=1 src=非凡资源2 kw=走马上任 budget_ms=20000
+11-18 08:15:21.091 22087 22087 I flutter : AGG search sid=1 src=非凡资源(非凡资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:21.091 22087 22087 I flutter : AGG request sid=1 src=风云 kw=走马上任 budget_ms=20000
+11-18 08:15:21.091 22087 22087 I flutter : AGG search sid=1 src=非凡资源2(非凡资源2) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1ms status=failed n=0 err=PlatformException
+11-18 08:15:21.091 22087 22087 I flutter : AGG request sid=1 src=魔都资源 kw=走马上任 budget_ms=20000
+11-18 08:15:21.943 22087 22087 I flutter : AGG search sid=1 src=虎牙js(🐯虎牙┃直播) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=1078ms status=empty n=0
+11-18 08:15:21.943 22087 22087 I flutter : AGG request sid=1 src=鸭鸭资源 kw=走马上任 budget_ms=20000
+11-18 08:15:21.945 22087 22087 I flutter : AGG search sid=1 src=魔都资源(魔都资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=854ms status=failed n=0 err=PlatformException
+11-18 08:15:21.945 22087 22087 I flutter : AGG request sid=1 src=鸭鸭资源2 kw=走马上任 budget_ms=20000
+11-18 08:15:21.946 22087 22087 I flutter : AGG search sid=1 src=鸭鸭资源(鸭鸭资源) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=3ms status=failed n=0 err=PlatformException
+11-18 08:15:21.947 22087 22087 I flutter : AGG search sid=1 src=鸭鸭资源2(鸭鸭资源2) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=2ms status=failed n=0 err=PlatformException
+11-18 08:15:23.606 22087 22087 I flutter : AGG health sid=1 src=光影 state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:15:23.606 22087 22087 I flutter : AGG search sid=1 src=光影(🌞光影┃不卡) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=5808ms status=hasResults n=1
+11-18 08:15:24.992 22087 22087 I flutter : AGG health sid=1 src=抠搜 state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:15:24.993 22087 22087 I flutter : AGG search sid=1 src=抠搜(🌶️抠抠┃搜搜) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=6051ms status=hasResults n=1
+11-18 08:15:25.645 22087 22087 I flutter : AGG health sid=1 src=风云 state=candidate reason=search_hits_incomplete(1) timeouts=0 fails=0 faults=0 search_ok=false detail_ok=false unknown=0 net=0
+11-18 08:15:25.645 22087 22087 I flutter : AGG search sid=1 src=风云(☁️风云┃多线) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=4554ms status=hasResults n=1
+11-18 08:15:30.343 22087 22087 I flutter : AGG search sid=1 src=立播(🌟立播┃不卡) kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd dur=10003ms status=timeout n=0 err=SiteTimeout
+11-18 08:15:30.344 22087 22087 I flutter : AGG summary sid=1 kw=走马上任 ver=fp2:6b562e442eadb07b862920dfd40c3dcd src=134 planned=134 hit=13 empty=11 timeout=1 fail=107 busy=1 net=0 unknown=0 auth=1 isolated=0 unhealthy=0 notpart=0 budget=ok max_dur=10003ms kinds=busy:1,spider-class-missing:30,spider-runtime-failed:77,timeout:1 inflight=0 n=35 ms=14061

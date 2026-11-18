@@ -1,0 +1,100 @@
+﻿11-18 08:21:05.900 22087 23148 I M3CatVod: SPIDER life task=s5-AiDj key=AiDj state=queued prio=fg fg=1 bg=0 active=0 queued=1
+11-18 08:21:05.900 22087 23190 I M3CatVod: SPIDER life task=s5-Bili key=Bili state=queued prio=fg fg=1 bg=0 active=1 queued=1
+11-18 08:21:05.900 22087 23167 I M3CatVod: SPIDER life task=s5-BpanSo key=BpanSo state=queued prio=fg fg=1 bg=0 active=2 queued=1
+11-18 08:21:05.900 22087 27350 I M3CatVod: SPIDER life task=s5-AiDj key=AiDj state=running prio=fg wait=0ms active=3 queued=0 thread=spider-AiDj-1160
+11-18 08:21:05.901 22087 23154 I M3CatVod: SPIDER life task=s5-Dm84 key=Dm84 state=queued prio=fg fg=1 bg=0 active=3 queued=1
+11-18 08:21:05.901 22087 22151 I M3CatVod: SPIDER life task=s5-lf_js_lf_live key=lf_js_lf_live state=queued prio=fg fg=1 bg=0 active=4 queued=1
+11-18 08:21:05.901 22087 27353 I M3CatVod: SPIDER life task=s5-Dm84 key=Dm84 state=running prio=fg wait=1ms active=5 queued=0 thread=spider-Dm84-1163
+11-18 08:21:05.902 22087 23159 I M3CatVod: SPIDER life task=s5-YpanSo key=YpanSo state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:05.902 22087 27351 I M3CatVod: SPIDER life task=s5-Bili key=Bili state=running prio=fg wait=2ms active=6 queued=0 thread=spider-Bili-1161
+11-18 08:21:05.902 22087 27354 I M3CatVod: SPIDER life task=s5-lf_js_lf_live key=lf_js_lf_live state=running prio=fg wait=1ms active=6 queued=0 thread=spider-lf_js_lf_live-1164
+11-18 08:21:05.902 22087 27355 I M3CatVod: SPIDER life task=s5-YpanSo key=YpanSo state=running prio=fg wait=0ms active=6 queued=0 thread=spider-YpanSo-1165
+11-18 08:21:05.903 22087 27354 I M3CatVod: SPIDER life task=s5-lf_js_lf_live key=lf_js_lf_live state=completed prio=fg run=1ms slot=1164 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:05.903 22087 27352 I M3CatVod: SPIDER life task=s5-BpanSo key=BpanSo state=running prio=fg wait=2ms active=5 queued=1 thread=spider-BpanSo-1162
+11-18 08:21:05.903 22087 22733 I M3CatVod: SPIDER life task=s5-seed key=seed state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:05.903 22087 27356 I M3CatVod: SPIDER life task=s5-seed key=seed state=running prio=fg wait=0ms active=6 queued=0 thread=spider-seed-1166
+11-18 08:21:05.998 22087 27351 I M3CatVod: SPIDER life task=s5-Bili key=Bili state=completed prio=fg run=96ms slot=1161 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:05.999 22087 23175 I M3CatVod: SPIDER life task=s5-光影 key=光影 state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:06.000 22087 27365 I M3CatVod: SPIDER life task=s5-光影 key=光影 state=running prio=fg wait=1ms active=6 queued=0 thread=spider-光影-1167
+11-18 08:21:06.333 22087 27353 I M3CatVod: SPIDER life task=s5-Dm84 key=Dm84 state=completed prio=fg run=432ms slot=1163 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:06.334 22087 22151 I M3CatVod: SPIDER life task=s5-剧迷 key=剧迷 state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:06.335 22087 27369 I M3CatVod: SPIDER life task=s5-剧迷 key=剧迷 state=running prio=fg wait=1ms active=6 queued=0 thread=spider-剧迷-1168
+11-18 08:21:06.456 22087 27369 I M3CatVod: SPIDER life task=s5-剧迷 key=剧迷 state=completed prio=fg run=121ms slot=1168 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:06.458 22087 23190 I M3CatVod: SPIDER life task=s5-厂长 key=厂长 state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:06.459 22087 27378 I M3CatVod: SPIDER life task=s5-厂长 key=厂长 state=running prio=fg wait=1ms active=6 queued=0 thread=spider-厂长-1169
+11-18 08:21:06.817 22087 27356 I M3CatVod: SPIDER life task=s5-seed key=seed state=completed prio=fg run=914ms slot=1166 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:06.819 22087 23154 I M3CatVod: SPIDER life task=s5-奥特 key=奥特 state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:06.820 22087 27380 I M3CatVod: SPIDER life task=s5-奥特 key=奥特 state=running prio=fg wait=1ms active=6 queued=0 thread=spider-奥特-1170
+11-18 08:21:06.882 22087 27352 I M3CatVod: SPIDER life task=s5-BpanSo key=BpanSo state=completed prio=fg run=980ms slot=1162 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:06.884 22087 22151 I M3CatVod: SPIDER life task=s5-奶酪 key=奶酪 state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:06.885 22087 27382 I M3CatVod: SPIDER life task=s5-奶酪 key=奶酪 state=running prio=fg wait=1ms active=6 queued=0 thread=spider-奶酪-1171
+11-18 08:21:06.908 22087 27355 I M3CatVod: SPIDER life task=s5-YpanSo key=YpanSo state=completed prio=fg run=1006ms slot=1165 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:06.912 22087 22733 I M3CatVod: SPIDER life task=s5-文采 key=文采 state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:06.912 22087 27383 I M3CatVod: SPIDER life task=s5-文采 key=文采 state=running prio=fg wait=0ms active=6 queued=0 thread=spider-文采-1172
+11-18 08:21:07.018 22087 27380 I M3CatVod: SPIDER life task=s5-奥特 key=奥特 state=completed prio=fg run=198ms slot=1170 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:07.020 22087 23167 I M3CatVod: SPIDER life task=s5-斗鱼js key=斗鱼js state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:07.020 22087 27390 I M3CatVod: SPIDER life task=s5-斗鱼js key=斗鱼js state=running prio=fg wait=0ms active=6 queued=0 thread=spider-斗鱼js-1173
+11-18 08:21:07.022 22087 27390 I M3CatVod: SPIDER life task=s5-斗鱼js key=斗鱼js state=completed prio=fg run=2ms slot=1173 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:07.023 22087 23159 I M3CatVod: SPIDER life task=s5-比特 key=比特 state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:07.024 22087 27392 I M3CatVod: SPIDER life task=s5-比特 key=比特 state=running prio=fg wait=1ms active=6 queued=0 thread=spider-比特-1174
+11-18 08:21:07.106 22087 27382 I M3CatVod: SPIDER life task=s5-奶酪 key=奶酪 state=completed prio=fg run=221ms slot=1171 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:07.108 22087 23154 I M3CatVod: SPIDER life task=s5-海绵 key=海绵 state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:07.110 22087 27394 I M3CatVod: SPIDER life task=s5-海绵 key=海绵 state=running prio=fg wait=1ms active=6 queued=0 thread=spider-海绵-1175
+11-18 08:21:07.242 22087 27392 I M3CatVod: SPIDER life task=s5-比特 key=比特 state=completed prio=fg run=217ms slot=1174 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:07.244 22087 23167 I M3CatVod: SPIDER life task=s5-热播 key=热播 state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:07.246 22087 27401 I M3CatVod: SPIDER life task=s5-热播 key=热播 state=running prio=fg wait=2ms active=6 queued=0 thread=spider-热播-1176
+11-18 08:21:07.248 22087 27401 I M3CatVod: SPIDER life task=s5-热播 key=热播 state=completed prio=fg run=2ms slot=1176 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:07.249 22087 22151 I M3CatVod: SPIDER life task=s5-玩偶 key=玩偶 state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:07.249 22087 27402 I M3CatVod: SPIDER life task=s5-玩偶 key=玩偶 state=running prio=fg wait=0ms active=6 queued=0 thread=spider-玩偶-1177
+11-18 08:21:07.592 22087 27365 I M3CatVod: SPIDER life task=s5-光影 key=光影 state=completed prio=fg run=1592ms slot=1167 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:07.593 22087 23159 I M3CatVod: SPIDER life task=s5-瓜子 key=瓜子 state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:07.594 22087 27350 I M3CatVod: SPIDER life task=s5-AiDj key=AiDj state=completed prio=fg run=1694ms slot=1160 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:07.594 22087 27404 I M3CatVod: SPIDER life task=s5-瓜子 key=瓜子 state=running prio=fg wait=1ms active=5 queued=0 thread=spider-瓜子-1178
+11-18 08:21:07.594 22087 23167 I M3CatVod: SPIDER life task=s5-粤迷 key=粤迷 state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:07.595 22087 27405 I M3CatVod: SPIDER life task=s5-粤迷 key=粤迷 state=running prio=fg wait=1ms active=6 queued=0 thread=spider-粤迷-1179
+11-18 08:21:07.595 22087 27404 I M3CatVod: SPIDER life task=s5-瓜子 key=瓜子 state=completed prio=fg run=1ms slot=1178 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:07.596 22087 23175 I M3CatVod: SPIDER life task=s5-虎牙js key=虎牙js state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:07.596 22087 27406 I M3CatVod: SPIDER life task=s5-虎牙js key=虎牙js state=running prio=fg wait=0ms active=6 queued=0 thread=spider-虎牙js-1180
+11-18 08:21:07.637 22087 27402 I M3CatVod: SPIDER life task=s5-玩偶 key=玩偶 state=completed prio=fg run=388ms slot=1177 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:07.638 22087 23148 I M3CatVod: SPIDER life task=s5-风云 key=风云 state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:07.638 22087 27455 I M3CatVod: SPIDER life task=s5-风云 key=风云 state=running prio=fg wait=0ms active=6 queued=0 thread=spider-风云-1181
+11-18 08:21:07.722 22087 27394 I M3CatVod: SPIDER life task=s5-海绵 key=海绵 state=completed prio=fg run=613ms slot=1175 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:07.723 22087 23159 I M3CatVod: SPIDER life task=s5-MDrive key=MDrive state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:07.724 22087 27459 I M3CatVod: SPIDER life task=s5-MDrive key=MDrive state=running prio=fg wait=1ms active=6 queued=0 thread=spider-MDrive-1182
+11-18 08:21:07.726 22087 27459 I M3CatVod: SPIDER life task=s5-MDrive key=MDrive state=completed prio=fg run=2ms slot=1182 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:07.733 22087 22151 I M3CatVod: SPIDER life task=s5-UC key=UC state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:07.734 22087 27460 I M3CatVod: SPIDER life task=s5-UC key=UC state=running prio=fg wait=1ms active=6 queued=0 thread=spider-UC-1183
+11-18 08:21:07.864 22087 27455 I M3CatVod: SPIDER life task=s5-风云 key=风云 state=completed prio=fg run=226ms slot=1181 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:07.865 22087 23154 I M3CatVod: SPIDER life task=s5-抠搜 key=抠搜 state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:07.865 22087 27477 I M3CatVod: SPIDER life task=s5-抠搜 key=抠搜 state=running prio=fg wait=0ms active=6 queued=0 thread=spider-抠搜-1184
+11-18 08:21:07.945 22087 27405 I M3CatVod: SPIDER life task=s5-粤迷 key=粤迷 state=completed prio=fg run=349ms slot=1179 result=ok active=5 queued=0 abandoned=0
+11-18 08:21:08.350 22087 27406 I M3CatVod: SPIDER life task=s5-虎牙js key=虎牙js state=completed prio=fg run=754ms slot=1180 result=ok active=4 queued=0 abandoned=0
+11-18 08:21:08.560 22087 23159 I M3CatVod: SPIDER life task=auto-1185 key=点我切源 state=queued prio=fg fg=1 bg=0 active=4 queued=1
+11-18 08:21:08.561 22087 22087 I M3CatVod: SPIDER life task=s5-厂长 key=厂长 state=cancel-requested reason=stream-cancelled pending=1 active=5 queued=0
+11-18 08:21:08.561 22087 27562 I M3CatVod: SPIDER life task=auto-1185 key=点我切源 state=running prio=fg wait=1ms active=5 queued=0 thread=spider-点我切源-1186
+11-18 08:21:08.561 22087 23190 I M3CatVod: SPIDER life task=auto-1190 key=点我切源 state=queued prio=fg fg=1 bg=0 active=5 queued=1
+11-18 08:21:08.561 22087 23148 I M3CatVod: SPIDER life task=auto-1187 key=点我切源 state=queued prio=fg fg=2 bg=0 active=5 queued=2
+11-18 08:21:08.561 22087 23175 I M3CatVod: SPIDER life task=auto-1189 key=点我切源 state=queued prio=fg fg=3 bg=0 active=5 queued=3
+11-18 08:21:08.561 22087 23167 I M3CatVod: SPIDER life task=auto-1188 key=点我切源 state=queued prio=fg fg=4 bg=0 active=5 queued=4
+11-18 08:21:08.561 22087 22087 I M3CatVod: SPIDER life task=s5-文采 key=文采 state=cancel-requested reason=stream-cancelled pending=1 active=5 queued=4
+11-18 08:21:08.562 22087 22087 I M3CatVod: SPIDER life task=s5-UC key=UC state=cancel-requested reason=stream-cancelled pending=1 active=5 queued=4
+11-18 08:21:08.562 22087 27383 I M3CatVod: SPIDER life task=s5-文采 key=文采 state=cancelled prio=fg run=1650ms slot=1172 result=error:InterruptedException cancel=stream-cancelled active=4 queued=4 abandoned=0
+11-18 08:21:08.562 22087 22087 I M3CatVod: SPIDER life task=s5-抠搜 key=抠搜 state=cancel-requested reason=stream-cancelled pending=1 active=4 queued=4
+11-18 08:21:08.562 22087 23154 I M3CatVod: SPIDER life task=auto-1191 key=点我切源 state=queued prio=fg fg=5 bg=0 active=4 queued=5
+11-18 08:21:08.562 22087 22733 I M3CatVod: SPIDER life task=auto-1192 key=点我切源 state=queued prio=fg fg=6 bg=0 active=4 queued=6
+11-18 08:21:08.756 22087 27562 I M3CatVod: SPIDER life task=auto-1185 key=点我切源 state=completed prio=fg run=194ms slot=1186 result=ok active=4 queued=5 abandoned=0
+11-18 08:21:08.756 22087 27564 I M3CatVod: SPIDER life task=auto-1190 key=点我切源 state=running prio=fg wait=195ms active=4 queued=5 thread=spider-点我切源-1193
+11-18 08:21:08.899 22087 27460 I M3CatVod: SPIDER life task=s5-UC key=UC state=cancelled prio=fg run=1165ms slot=1183 result=ok cancel=stream-cancelled active=3 queued=5 abandoned=0
+11-18 08:21:08.928 22087 27564 I M3CatVod: SPIDER life task=auto-1190 key=点我切源 state=completed prio=fg run=172ms slot=1193 result=ok active=3 queued=4 abandoned=0
+11-18 08:21:08.929 22087 27565 I M3CatVod: SPIDER life task=auto-1187 key=点我切源 state=running prio=fg wait=368ms active=3 queued=4 thread=spider-点我切源-1194
+11-18 08:21:09.039 22087 27477 I M3CatVod: SPIDER life task=s5-抠搜 key=抠搜 state=cancelled prio=fg run=1174ms slot=1184 result=ok cancel=stream-cancelled active=2 queued=4 abandoned=0
+11-18 08:21:09.296 22087 27565 I M3CatVod: SPIDER life task=auto-1187 key=点我切源 state=completed prio=fg run=367ms slot=1194 result=ok active=2 queued=3 abandoned=0
+11-18 08:21:09.297 22087 27566 I M3CatVod: SPIDER life task=auto-1189 key=点我切源 state=running prio=fg wait=736ms active=2 queued=3 thread=spider-点我切源-1195
+11-18 08:21:09.445 22087 27566 I M3CatVod: SPIDER life task=auto-1189 key=点我切源 state=completed prio=fg run=147ms slot=1195 result=ok active=2 queued=2 abandoned=0
+11-18 08:21:09.445 22087 27573 I M3CatVod: SPIDER life task=auto-1188 key=点我切源 state=running prio=fg wait=884ms active=2 queued=2 thread=spider-点我切源-1196
+11-18 08:21:09.636 22087 27378 I M3CatVod: SPIDER life task=s5-厂长 key=厂长 state=cancelled prio=fg run=3178ms slot=1169 result=ok cancel=stream-cancelled active=1 queued=2 abandoned=0
+11-18 08:21:09.847 22087 27573 I M3CatVod: SPIDER life task=auto-1188 key=点我切源 state=completed prio=fg run=401ms slot=1196 result=ok active=1 queued=1 abandoned=0
+11-18 08:21:09.847 22087 27574 I M3CatVod: SPIDER life task=auto-1191 key=点我切源 state=running prio=fg wait=1285ms active=1 queued=1 thread=spider-点我切源-1197
+11-18 08:21:10.064 22087 27574 I M3CatVod: SPIDER life task=auto-1191 key=点我切源 state=completed prio=fg run=216ms slot=1197 result=ok active=1 queued=0 abandoned=0
+11-18 08:21:10.064 22087 27576 I M3CatVod: SPIDER life task=auto-1192 key=点我切源 state=running prio=fg wait=1502ms active=1 queued=0 thread=spider-点我切源-1198
+11-18 08:21:10.292 22087 27576 I M3CatVod: SPIDER life task=auto-1192 key=点我切源 state=completed prio=fg run=228ms slot=1198 result=ok active=0 queued=0 abandoned=0
