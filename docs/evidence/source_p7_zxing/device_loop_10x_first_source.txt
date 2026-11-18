@@ -1,0 +1,24 @@
+﻿=== ZXing P0 device loop ===
+19:12:33 round=1 ALIVE_AFTER_START=7400 ALIVE_AFTER_TAP=7400 zxing_crash_lines=0
+19:13:08 round=2 ALIVE_AFTER_START=8059 ALIVE_AFTER_TAP=8059 zxing_crash_lines=0
+19:13:42 round=3 ALIVE_AFTER_START=8521 ALIVE_AFTER_TAP=8521 zxing_crash_lines=0
+19:14:17 round=4 ALIVE_AFTER_START=9010 ALIVE_AFTER_TAP=9010 zxing_crash_lines=0
+19:14:51 round=5 ALIVE_AFTER_START=9690 ALIVE_AFTER_TAP=9690 zxing_crash_lines=0
+19:14:51 --- 鍒囨簮寰€杩旓紙鎴戠殑 -> 璁㈤槄婧?-> 绗簩鏉?-> 鍥炴潵锛?--
+19:16:04 after_switch_roundtrip alive=9690
+19:16:38 round=6 ALIVE_AFTER_START=10951 ALIVE_AFTER_TAP=10951 zxing_crash_lines=0
+19:17:13 round=7 ALIVE_AFTER_START=11588 ALIVE_AFTER_TAP=11588 zxing_crash_lines=0
+19:17:47 round=8 ALIVE_AFTER_START=12115 ALIVE_AFTER_TAP=12115 zxing_crash_lines=0
+19:18:21 round=9 ALIVE_AFTER_START=12566 ALIVE_AFTER_TAP=12566 zxing_crash_lines=0
+19:18:55 round=10 ALIVE_AFTER_START=13045 ALIVE_AFTER_TAP=13045 zxing_crash_lines=0
+19:18:55 === RESULT survived=10 crashed=0 ===
+19:18:55 === crash buffer (zxing/fatal) ===
+19:18:56 
+19:18:56 main_logcat_zxing_lines=0
+19:18:56 === active source lines ===
+19:18:56 2026-11-18T19:15:15.574659 SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=1137ms total=1709ms
+2026-11-18T19:17:02.795850 SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=938ms total=1355ms
+2026-11-18T19:17:38.295006 SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=2179ms total=2574ms
+2026-11-18T19:18:11.630914 SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=1226ms total=1666ms
+2026-11-18T19:18:45.690993 SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=1151ms total=1535ms
+2026-11-18T19:19:19.596468 SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=852ms total=1241ms

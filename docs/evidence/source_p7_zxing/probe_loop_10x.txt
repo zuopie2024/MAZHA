@@ -1,0 +1,23 @@
+﻿=== 10 轮冷启动：ZXING_PROBE（2040 / versionCode=2040）===
+采集方式：每轮 am force-stop → monkey LAUNCHER → 等 12s → 记 pid；
+结束用 `adb logcat -d | grep ZXING_PROBE` 汇总（当轮 tail 截断过，改用全量）。
+
+10 轮全部 alive（pid 逐轮递增：23399/23740/24134/24440/24757/25219/25598/25991/26363/26696），
+无一次进程消失。
+
+全量 logcat 中 ZXING_PROBE 共 11 条（1 条首启前安装验证 + 10 轮冷启动），去重后分布：
+  1x ZXING_PROBE host=true dexloader=true qr=256x256 err=none ms=13
+  3x ZXING_PROBE host=true dexloader=true qr=256x256 err=none ms=9
+  1x ZXING_PROBE host=true dexloader=true qr=256x256 err=none ms=8
+  4x ZXING_PROBE host=true dexloader=true qr=256x256 err=none ms=10
+  1x ZXING_PROBE host=true dexloader=true qr=256x256 err=none ms=7
+  1x ZXING_PROBE host=true dexloader=true qr=256x256 err=none ms=15
+
+解读：
+- host=true     → App ClassLoader 能看到 com.google.zxing.EncodeHintType
+- dexloader=true→ 与 CatVodEngine/SiteLoader 同 parent 形状的 DexClassLoader 也看得到
+- qr=256x256    → 真的用 MultiFormatWriter 生成了二维码矩阵（不只是「类在」）
+- err=none      → 全程无异常
+
+crash buffer：`adb shell logcat -b crash -d | wc -l` = 0
+主 logcat 中 `grep -ci zxing` = 0（无任何 zxing 相关错误）

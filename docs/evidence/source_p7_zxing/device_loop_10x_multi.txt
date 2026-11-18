@@ -1,0 +1,16 @@
+﻿=== ZXing P0 device loop (multi source) ===
+19:23:56 round=1 pid_after_start=16186 pid_after_tap=16186 zxing_crash=0
+19:24:39 round=2 pid_after_start=16972 pid_after_tap=16972 zxing_crash=0
+19:25:21 round=3 pid_after_start=17578 pid_after_tap=17578 zxing_crash=0
+19:26:03 round=4 pid_after_start=18162 pid_after_tap=18162 zxing_crash=0
+19:26:46 round=5 pid_after_start=18635 pid_after_tap=18635 zxing_crash=0
+19:27:28 round=6 pid_after_start=19165 pid_after_tap=19165 zxing_crash=0
+19:28:10 round=7 pid_after_start=19698 pid_after_tap=19698 zxing_crash=0
+19:28:53 round=8 pid_after_start=20187 pid_after_tap=20187 zxing_crash=0
+19:29:35 round=9 pid_after_start=20661 pid_after_tap=20661 zxing_crash=0
+19:30:17 round=10 pid_after_start=21133 pid_after_tap=21133 zxing_crash=0
+19:30:18 === RESULT survived=10 crashed=0 ===
+19:30:18 === crash buffer ===
+19:30:18 <empty>
+19:30:18 main_logcat_zxing=0
+19:30:18 active_source=2026-11-18T19:30:03.414930 SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=1 parse=9910ms total=13341ms | 2026-11-18T19:30:45.243141 SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=1 parse=9821ms total=12816ms

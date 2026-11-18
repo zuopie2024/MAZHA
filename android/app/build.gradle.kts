@@ -89,6 +89,9 @@ dependencies {
 
     // CatVodSpider 内核运行期依赖（与上游 app/build.gradle 对齐）
     implementation("com.google.code.gson:gson:2.14.0")
+    // 订阅里的第三方 spider 会调用 ZXing 生成二维码（com.google.zxing.EncodeHintType）；
+    // 缺这个类时它们在主线程抛 NoClassDefFoundError，直接把进程带走（真机栈见 docs/evidence/source_p7_b2_isolation）。
+    implementation("com.google.zxing:core:3.5.3")
     implementation("com.google.guava:guava:33.7.2-android")
     implementation("org.jsoup:jsoup:1.23.2")
     implementation("com.squareup.okhttp3:okhttp:5.5.0")

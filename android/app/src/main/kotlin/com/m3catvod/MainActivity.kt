@@ -58,6 +58,8 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         com.m3catvod.AppHolder.install(application)
         super.onCreate(savedInstanceState)
+        // ZXing 运行时可见性取证（release 下 R8 会裁掉运行期按名字引用的库，见 docs/ZXING_*）
+        com.m3catvod.kernel.ZxingRuntimeProbe.run(this)
         // 全局沉浸：内容画到系统栏下面，状态栏与手势导航条全透明。
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT

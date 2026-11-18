@@ -37,3 +37,10 @@
 -keep class com.quickjs.** { *; }
 -keepclasseswithmembernames class * { native <methods>; }
 -dontwarn com.quickjs.**
+
+# 订阅下发的第三方 spider（如 com.github.catvod.spider.merge.*）会在运行时调用 ZXing
+# 生成二维码。这些调用在编译期不可见，R8 会把整个包裁掉，真机于是抛
+# NoClassDefFoundError: com.google.zxing.EncodeHintType（进程直接被杀）。
+# 运行期由 App ClassLoader 作为 parent 提供给 spider 的 DexClassLoader，保留即可见。
+-keep class com.google.zxing.** { *; }
+-dontwarn com.google.zxing.**
