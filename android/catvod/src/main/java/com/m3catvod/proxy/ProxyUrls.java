@@ -118,6 +118,18 @@ public final class ProxyUrls {
         return build(runtime, "segment", target, headers);
     }
 
+    /**
+     * 生成普通媒体流代理地址：{@code /proxy?do=segment&url=…&h=…}。
+     *
+     * <p>与 {@link #segmentUrl} 走同一条 {@code MediaStreamProxy} 通道（Range/206/
+     * Content-Range 都在那里校验），区别只在调用方语义：这里是「一个完整媒体文件
+     * 需要带请求头播放」，不是 HLS 分片。播放器只看 {@code 127.0.0.1}，请求头由
+     * 代理注入，避免把防盗链头部塞进 Media3 的数据源。
+     */
+    public static String mediaUrl(ProxyRuntime runtime, String target, Map<String, String> headers) {
+        return build(runtime, "segment", target, headers);
+    }
+
     private static String build(ProxyRuntime runtime, String doValue, String target,
                                Map<String, String> headers) {
         if (runtime == null || !runtime.isReady()) {

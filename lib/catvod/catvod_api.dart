@@ -93,7 +93,7 @@ class CatVodApi {
           'site': siteKey,
           'keyword': keyword,
           'quick': quick,
-          if (taskId != null) 'taskId': taskId,
+          'taskId': ?taskId,
         }) ??
         '{}';
   }
@@ -140,6 +140,78 @@ class CatVodApi {
   Future<void> dispose() async {
     await _channel.invokeMethod<void>('dispose');
   }
+
+  /// C1：本地代理状态。非 Android / 未注册通道时返回 null（调用方按直连处理）。
+  Future<ProxyStatus?> proxyStatus() async {
+    try {
+      final Map<String, Object?>? raw =
+          await _channel.invokeMapMethod<String, Object?>('proxyStatus');
+      if (raw == null) {
+        return null;
+      }
+      return ProxyStatus(
+        ready: raw['ready'] == true,
+        port: (raw['port'] as num?)?.toInt() ?? 0,
+        bind: (raw['bind'] as String?) ?? '127.0.0.1',
+        caps: ((raw['caps'] as String?) ?? '')
+            .split(',')
+            .where((String s) => s.isNotEmpty)
+            .toSet(),
+        streams: (raw['streams'] as num?)?.toInt() ?? 0,
+        connections: (raw['conns'] as num?)?.toInt() ?? 0,
+        reason: (raw['reason'] as String?) ?? '',
+      );
+    } on Object {
+      return null;
+    }
+  }
+
+  /// C1：把需要请求头的媒体地址换成 `127.0.0.1` 代理地址。
+  ///
+  /// 代理没起来 / 能力未注册 / 通道不可用时返回 null —— 调用方必须退回直连，
+  /// 不能因为代理不可用就让播放失败。
+  Future<String?> proxyMediaUrl(
+    String url, {
+    Map<String, String> headers = const <String, String>{},
+  }) async {
+    try {
+      return await _channel.invokeMethod<String>('proxyMediaUrl', {
+        'url': url,
+        'headers': headers,
+      });
+    } on Object {
+      return null;
+    }
+  }
+}
+
+/// 本地代理的可观测状态（C1）。
+class ProxyStatus {
+  const ProxyStatus({
+    required this.ready,
+    required this.port,
+    required this.bind,
+    required this.caps,
+    this.streams = 0,
+    this.connections = 0,
+    this.reason = '',
+  });
+
+  final bool ready;
+  final int port;
+  final String bind;
+  final Set<String> caps;
+  final int streams;
+  final int connections;
+  final String reason;
+
+  bool get hasSegment => caps.contains('segment_proxy');
+  bool get hasHls => caps.contains('hls_proxy');
+
+  String summary() =>
+      'ready=$ready port=$port caps=${caps.join('|')} '
+      'streams=$streams conns=$connections'
+      '${reason.isEmpty ? '' : ' reason=$reason'}';
 }
 
 /// 内核返回的 JSON 偶尔带 BOM 或前后空白，统一在这里清一遍。

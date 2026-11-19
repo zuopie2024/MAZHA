@@ -4,6 +4,8 @@ library;
 
 import 'dart:convert';
 
+import 'package:m3_catvod/catvod/media_plan.dart';
+
 /// 云盘类源（玩偶/夸父系）的线路名在 jar 里是内部代号，FongMi 显示的是别名。
 /// 这里只改**显示名**，传给 spider 的 flag 保持原样，否则 spider 认不出来。
 ///   轉存原畫#01 → 夸父原1（转存到自己盘播原画）
@@ -328,6 +330,7 @@ class PlayerContent {
     this.header = const {},
     this.playUrl = '',
     this.jx = '',
+    this.transport,
   });
 
   final int parse;
@@ -335,6 +338,11 @@ class PlayerContent {
   final Map<String, String> header;
   final String playUrl;
   final String jx;
+
+  /// C3：这条地址的传输计划（是否需要代理、Range、有效期、刷新来源）。
+  ///
+  /// 由 `CatVodRepository.player` 填；解析/嗅探都算不出计划时为 null（老路径不变）。
+  final MediaTransportPlan? transport;
 
   bool get isDirect => parse == 0;
 
@@ -345,6 +353,26 @@ class PlayerContent {
     header: header,
     playUrl: playUrl,
     jx: jx,
+    transport: transport,
+  );
+
+  /// C1：地址换成代理地址后更新计划与 url，其余字段原样。
+  PlayerContent withProxiedUrl(String proxied) => PlayerContent(
+    parse: parse,
+    url: proxied,
+    header: header,
+    playUrl: playUrl,
+    jx: jx,
+    transport: transport?.withUrl(proxied),
+  );
+
+  PlayerContent withTransport(MediaTransportPlan plan) => PlayerContent(
+    parse: parse,
+    url: url,
+    header: header,
+    playUrl: playUrl,
+    jx: jx,
+    transport: plan,
   );
 
   factory PlayerContent.fromJson(Map<String, dynamic> json) {

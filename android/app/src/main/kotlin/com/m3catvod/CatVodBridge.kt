@@ -115,6 +115,44 @@ class CatVodBridge(private val activity: Activity) : MethodChannel.MethodCallHan
                 }
             }
 
+            // C1：代理状态（只读）。Dart 侧据此决定「能不能走代理」，拿不到就直连。
+            "proxyStatus" -> {
+                val runtime = com.m3catvod.proxy.ProxyRuntime.get()
+                result.success(
+                    mapOf(
+                        "ready" to runtime.isReady(),
+                        "port" to runtime.port(),
+                        "bind" to runtime.bindAddress(),
+                        "caps" to runtime.capabilities().joinToString(","),
+                        "streams" to runtime.activeStreams(),
+                        "conns" to runtime.activeConnections(),
+                        "reason" to runtime.failureReason(),
+                    ),
+                )
+            }
+
+            // C1：把一个需要请求头的媒体地址换成 127.0.0.1 代理地址。
+            // 代理没起/能力没注册时返回 null，调用方退回直连并记录原因。
+            "proxyMediaUrl" -> {
+                val target = requireArg(call, "url")
+                val headers = call.argument<Map<String, String>>("headers") ?: emptyMap()
+                val runtime = com.m3catvod.proxy.ProxyRuntime.get()
+                val proxied = if (runtime.isReady()) {
+                    try {
+                        com.m3catvod.proxy.ProxyUrls.mediaUrl(runtime, target, headers)
+                    } catch (error: Throwable) {
+                        android.util.Log.w(
+                            "CatVodBridge",
+                            "PROXY media url failed: ${error.javaClass.simpleName}",
+                        )
+                        null
+                    }
+                } else {
+                    null
+                }
+                result.success(proxied)
+            }
+
             "dispose" -> runAsync(result) {
                 engine.destroyAll()
                 true

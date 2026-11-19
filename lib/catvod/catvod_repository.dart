@@ -19,6 +19,7 @@ import 'package:m3_catvod/catvod/quark_tv_api.dart';
 import 'package:m3_catvod/catvod/quark_web_api.dart';
 import 'package:m3_catvod/catvod/maccms.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
+import 'package:m3_catvod/catvod/media_plan.dart';
 import 'package:m3_catvod/config/subscription.dart';
 import 'package:m3_catvod/config/subscription_crawl.dart';
 import 'package:m3_catvod/config/subscription_envelope.dart';
@@ -908,6 +909,11 @@ class CatVodRepository {
     if (id.startsWith('quarkown://')) {
       return _playQuarkOwn(id.substring('quarkown://'.length));
     }
+    if (id.startsWith('http://') || id.startsWith('https://')) {
+      // C3：网盘（夸克自有盘 / 阿里云盘）取到的 CDN 直链本身就是媒体地址。
+      // 过去这里会把直链当成站点 id 再交给内核，内核里没有这个站点 → 必然失败。
+      return _directMediaContent(id);
+    }
     if (_looksLikeUnsupportedPan(id)) {
       // 第 7 项归位：这些网盘的扫码/解析只存在于第三方 jar 内部，MAZHA 未接入。
       // 一旦交给 jar 的 pan 代理，它会弹出原生「夸克/优汐/嘟嘟 三选一」对话框，
@@ -933,12 +939,10 @@ class CatVodRepository {
       'keys=${content.header.keys.join('|')}',
     );
     if (content.parse == 0 || url.isEmpty) {
-      await _probePlayable(url);
-      return content;
+      return _finalizePlayback(content, url, refresh: MediaRefreshSource.siteSource);
     }
     if (_looksLikeMedia(url)) {
-      await _probePlayable(url);
-      return content;
+      return _finalizePlayback(content, url, refresh: MediaRefreshSource.siteSource);
     }
     // parse=1：地址是播放页，用原生 WebView 嗅探真实媒体流
     final media = await _api.sniff(url, timeoutMs: 15000);
@@ -954,21 +958,82 @@ class CatVodRepository {
         '这条线路需要解析，但自动解析没有取到播放地址（${Uri.tryParse(url)?.host ?? '未知站点'}），先换一条线路试试。',
       );
     }
-    await _probePlayable(media);
-    return content.withResolvedUrl(media);
+    return _finalizePlayback(
+      content.withResolvedUrl(media),
+      media,
+      refresh: MediaRefreshSource.siteSource,
+    );
   });
 
-  /// 播放地址可播放性探测（P3）。
+  /// C3：直链地址（网盘 CDN / 自有盘文件）不需要经过站源内核，直接播放。
   ///
-  /// 只认**确定**的坏信号：HTTP ≥ 400，或返回 `text/html`（说明拿到的是网页而不是视频）。
-  /// 超时、Range 不支持、CORS 之类的不确定情况一律放行，避免误伤本来能播的源。
-  Future<void> _probePlayable(String url) async {
+  /// 阿里云盘「取直链后播」这条链路过去会把 CDN 地址当成站点 id 再丢给内核，
+  /// 内核里没有这个站点，等于必失败。这里按 scheme 拦下：http(s) 就是地址本身。
+  PlayerContent _directMediaContent(String url) {
+    final MediaTransportPlan plan = MediaPlanBuilder.build(
+      url: url,
+      refresh: MediaRefreshSource.panAuthorization,
+    );
+    sourceLog('SOURCE_03_C media.direct ${plan.summary()}');
+    return PlayerContent(parse: 0, url: url, transport: plan);
+  }
+
+  /// 收口：探测一次（只为分类与记录，不作为拦截依据）→ 生成传输计划 →
+  /// 需要代理时换成本地代理地址。
+  ///
+  /// 约定：**代理不可用不等于播放失败**。拿不到代理地址就退回直连，并把原因写进
+  /// 日志（`SOURCE_03_C proxy.fallback`），由 C2 的错误分类决定后续动作。
+  Future<PlayerContent> _finalizePlayback(
+    PlayerContent content,
+    String url, {
+    required MediaRefreshSource refresh,
+  }) async {
+    final _MediaProbe probe = await _probeMedia(url);
+    final MediaTransportPlan plan = MediaPlanBuilder.build(
+      url: url,
+      headers: content.header,
+      refresh: refresh,
+      contentLength: probe.contentLength,
+      mimeHint: probe.mime,
+    ).withProbe(
+      supportsRange: probe.supportsRange,
+      contentLength: probe.contentLength,
+    );
+    sourceLog('SOURCE_03_C media.plan ${plan.summary()}');
+    if (!plan.needsProxy) {
+      return content.withTransport(plan);
+    }
+    final String? proxied = await _api.proxyMediaUrl(
+      url,
+      headers: content.header,
+    );
+    if (proxied == null || proxied.isEmpty) {
+      sourceLog(
+        'SOURCE_03_C proxy.fallback why=${plan.proxyReason} '
+        'host=${Uri.tryParse(url)?.host ?? '-'}',
+      );
+      return content.withTransport(plan);
+    }
+    sourceLog(
+      'SOURCE_03_C proxy.on why=${plan.proxyReason} '
+      'host=${Uri.tryParse(url)?.host ?? '-'} '
+      'via=${Uri.tryParse(proxied)?.host ?? '-'}',
+    );
+    return content.withTransport(plan).withProxiedUrl(proxied);
+  }
+
+  /// 播放地址探测（P3 / C1）。
+  ///
+  /// 只认**确定**的坏信号：HTTP ≥ 400，或返回 `text/html`（拿到的是网页）。
+  /// 408/416 与超时、CORS 一律不拦（避免误伤本来能播的源），但会把
+  /// 「是否吃 Range」记下来给传输计划用：206 说明支持，200 说明忽略 Range。
+  Future<_MediaProbe> _probeMedia(String url) async {
     if (url.isEmpty) {
-      return;
+      return const _MediaProbe();
     }
     final uri = Uri.tryParse(url);
     if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
-      return;
+      return const _MediaProbe();
     }
     try {
       final response = await _dio.get<ResponseBody>(
@@ -986,17 +1051,73 @@ class CatVodRepository {
       final type =
           (response.headers.value(Headers.contentTypeHeader) ?? '')
               .toLowerCase();
-      debugPrint('PLAY probe ${uri.host} status=$status type=$type');
+      final String rangeHeader =
+          response.headers.value('content-range') ?? '';
+      final int? length = _lengthFromRange(rangeHeader) ??
+          _toInt(response.headers.value(Headers.contentLengthHeader));
+      // 206 = 服务端按区间返回；200 = 忽略了 Range（整段返回）。
+      final bool? supportsRange = status == 206
+          ? true
+          : (status == 200 ? false : null);
+      debugPrint(
+        'PLAY probe ${uri.host} status=$status type=$type '
+        'range=${supportsRange == null ? 'unknown' : (supportsRange ? '206' : '200')} '
+        'len=${length ?? -1}',
+      );
       unawaited(response.data?.stream.drain<void>().catchError((_) {}));
       if (status >= 400) {
         debugPrint('PLAY probe BLOCKED ${uri.host}: 源站返回 HTTP $status');
       } else if (type.startsWith('text/html')) {
         debugPrint('PLAY probe BLOCKED ${uri.host}: 返回网页而不是视频');
       }
+      return _MediaProbe(
+        statusCode: status,
+        mime: type,
+        contentLength: length,
+        supportsRange: supportsRange,
+        contentRange: rangeHeader,
+      );
     } on Object catch (error) {
       // 探测失败但不确定原因 → 交给播放器自己试，别在仓库层挡掉。
       debugPrint('PLAY probe skip ${uri.host}: $error');
+      return const _MediaProbe();
     }
+  }
+
+  /// `bytes 100-200/12345` → 12345；`bytes 100-200/*` → null。
+  static int? _lengthFromRange(String raw) {
+    final int slash = raw.lastIndexOf('/');
+    if (slash < 0) {
+      return null;
+    }
+    return _toInt(raw.substring(slash + 1).trim());
+  }
+
+  static int? _toInt(String? raw) {
+    if (raw == null) {
+      return null;
+    }
+    final String text = raw.trim();
+    if (text.isEmpty || text == '*') {
+      return null;
+    }
+    return int.tryParse(text);
+  }
+
+  /// 原生网盘通道在未登录时抛 `PlatformException(code: quark_error, message: not logged in)`。
+  ///
+  /// 这是「需要一次授权」而不是「地址坏了」：只有它才翻译成 [QuarkAuthRequired]，
+  /// 播放页据此弹原生扫码；其它 quark_error（容量不足、分享失效…）照原样上抛，
+  /// 不能被说成登录问题。
+  static bool _isPanAuthError(Object error) {
+    if (error is! PlatformException) {
+      return false;
+    }
+    final String text = (error.message ?? '').toLowerCase();
+    return text.contains('not logged in') ||
+        text.contains('login required') ||
+        text.contains('未登录') ||
+        text.contains('需要登录');
   }
 
   /// `quark://<pwdId>/<fid>`：转存到自己的盘 → 取直链 → 交给播放器。
@@ -1016,7 +1137,20 @@ class CatVodRepository {
     );
     try {
       // 1) 先用原生 TV token 直取播放地址（文件若已在本人网盘，这一步就够了）。
-      final Map<dynamic, dynamic>? direct = await quarkTvApi.playUrl(fid);      final String url0 = (direct?['url'] as String?) ?? '';
+      Map<dynamic, dynamic>? direct;
+      try {
+        direct = await quarkTvApi.playUrl(fid);
+      } on PlatformException catch (error) {
+        if (!_isPanAuthError(error)) {
+          rethrow;
+        }
+        sourceLog(
+          'SOURCE_03_B pan.auth.required step=tv-direct '
+          'pwdId.len=${pwdId.length} fid.len=${fid.length}',
+        );
+        throw QuarkAuthRequired(pwdId: pwdId, fid: fid, detail: '需要一次夸克网盘授权');
+      }
+      final String url0 = (direct?['url'] as String?) ?? '';
       debugPrint('QUARK play tv-direct src=${direct?['src']} ok=${direct?['ok']} '
           'url.len=${url0.length} msg=${direct?['message']}');
       // 网页会话是否具备取直链的前提（cookie 里有 __puus）。没有的话，转存也拿不到直链。
@@ -1035,8 +1169,19 @@ class CatVodRepository {
       // 1.5) 直取不到但网页会话可用：按分享内 fid 精确转存那一集，再取直链。
       //      站点给的 fid 就是真实 episodeId，比「关键字 + 序号」稳。
       final Stopwatch saveWatch = Stopwatch()..start();
-      final Map<dynamic, dynamic>? saved =
-          await quarkTvApi.saveSharePlayByFid(pwdId, fid);
+      Map<dynamic, dynamic>? saved;
+      try {
+        saved = await quarkTvApi.saveSharePlayByFid(pwdId, fid);
+      } on PlatformException catch (error) {
+        if (!_isPanAuthError(error)) {
+          rethrow;
+        }
+        sourceLog(
+          'SOURCE_03_B pan.auth.required step=share-save '
+          'pwdId.len=${pwdId.length} fid.len=${fid.length}',
+        );
+        throw QuarkAuthRequired(pwdId: pwdId, fid: fid, detail: '需要一次夸克网盘授权');
+      }
       saveWatch.stop();
       final String url1 = (saved?['url'] as String?) ?? '';
       sourceLog(
@@ -1245,4 +1390,25 @@ String kernelConfigJson(TvBoxConfig config) {
         },
     ],
   });
+}
+
+/// 播放地址探测结果（C1）：只描述观察到的事实，不做判定。
+class _MediaProbe {
+  const _MediaProbe({
+    this.statusCode = 0,
+    this.mime = '',
+    this.contentLength,
+    this.supportsRange,
+    this.contentRange = '',
+  });
+
+  final int statusCode;
+  final String mime;
+  final int? contentLength;
+
+  /// true = 服务端返回 206（认 Range）；false = 返回 200（忽略 Range）；null = 未知。
+  final bool? supportsRange;
+  final String contentRange;
+
+  bool get reached => statusCode > 0;
 }

@@ -30,6 +30,7 @@ class PlayerStage extends ConsumerStatefulWidget {
     required this.onRetry,
     required this.onReparse,
     required this.onRefreshSession,
+    this.onPlaybackError,
     this.episodeUrl,
     this.route,
     this.onFacadeReady,
@@ -75,6 +76,11 @@ class PlayerStage extends ConsumerStatefulWidget {
   final VoidCallback onRetry;
   final VoidCallback onReparse;
   final VoidCallback onRefreshSession;
+
+  /// C2：播放失败时的原始错误文本（页面据此分类并决定恢复动作）。
+  ///
+  /// 只在文本**变化**时回调一次，页面不需要自己去重。
+  final ValueChanged<String>? onPlaybackError;
   final ValueChanged<PlayerFacade>? onFacadeReady;
 
   @override
@@ -337,6 +343,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
     final PlayerPhase phase = PlayerStateMapper.phaseOf(s);
     final String errorText = s.errorDescription;
+    final String previousError = _errorText;
     if (phase != _phase || errorText != _errorText) {
       debugPrint('PLAYER phase ${_phase.name} -> ${phase.name} err=${errorText.isEmpty ? '-' : errorText}');
       if (phase == PlayerPhase.playing && _phase != PlayerPhase.playing) {
@@ -349,6 +356,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         _phase = phase;
         _errorText = errorText;
       });
+      if (errorText.isNotEmpty && errorText != previousError) {
+        widget.onPlaybackError?.call(errorText);
+      }
     }
 
     // Batch 2：结束只处理一次。`_endedHandled` 在离开 ended 后重新武装，

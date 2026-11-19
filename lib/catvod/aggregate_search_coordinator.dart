@@ -859,6 +859,22 @@ class AggregateSearchCoordinator {
       }
     }
     final int accounted = s.length;
+    // 会计恒等式：每个唯一源必须且只能落进一个桶，且会话收口时没有在途请求。
+    // 只比 accounted 与 eligibleCount 会把「健康度挡掉的源」误判成丢源。
+    int bucket(SourceSearchStatus st) => s.where((x) => x.status == st).length;
+    final int bucketSum = bucket(SourceSearchStatus.hasResults) +
+        bucket(SourceSearchStatus.empty) +
+        bucket(SourceSearchStatus.timeout) +
+        bucket(SourceSearchStatus.failed) +
+        bucket(SourceSearchStatus.busy) +
+        bucket(SourceSearchStatus.networkError) +
+        bucket(SourceSearchStatus.unknown) +
+        bucket(SourceSearchStatus.needsAuth) +
+        bucket(SourceSearchStatus.qualityIsolated) +
+        bucket(SourceSearchStatus.unhealthy) +
+        bucket(SourceSearchStatus.notParticipating);
+    final bool accountingOk =
+        bucketSum == accounted && ((_inflight[sessionId]?.length ?? 0) == 0);
     final int maxDur = s.fold<int>(
       0,
       (m, x) => x.durationMs > m ? x.durationMs : m,
@@ -881,7 +897,8 @@ class AggregateSearchCoordinator {
       'kinds=${_kindSummary(failureKinds)} '
       'inflight=${_inflight[sessionId]?.length ?? 0} '
       'n=${hits.length} ms=${watch.elapsedMilliseconds} '
-      'accounted=$accounted ok=${accounted == eligibleCount}',
+      'total=$accounted buckets=$bucketSum '
+      'accounted=$accounted ok=$accountingOk',
     );
       // B2：会话收口时打一行主 Isolate 度量（事件循环滞后 + 各段耗时）。
       PerfProbe.instance.flush('agg sid=$sessionId');

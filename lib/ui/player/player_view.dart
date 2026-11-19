@@ -4,8 +4,11 @@ import 'dart:ui' show DisplayFeature, FlutterView, Rect;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/catvod/catvod_api.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
+import 'package:m3_catvod/catvod/line_ranker.dart';
 import 'package:m3_catvod/catvod/pan_identity.dart';
+import 'package:m3_catvod/catvod/playback_recovery.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart' show QuarkAuthRequired;
 import 'package:m3_catvod/catvod/route_context.dart';
 import 'package:m3_catvod/common/haptics.dart';
@@ -145,6 +148,18 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   bool _reparsing = false;
   String _attemptKey = '';
 
+  /// C2：本轮播放的恢复预算（次数 + 窗口）。换地址/换线后归零。
+  final RecoveryBudget _recovery = RecoveryBudget();
+
+  /// C4：本轮会话内每条线路的失败次数。只用于排序与「别再自动回到它」。
+  final Map<String, int> _lineFailures = <String, int>{};
+
+  /// C1：播放页生命周期内复用的内核 API 引用（dispose 里不能再读 ref）。
+  CatVodApi? _api;
+
+  /// 用户手点过的线路。非空时自动恢复不得覆盖用户选择。
+  String? _manualFlag;
+
   /// 页面级错误（取数失败 / 地址为空）时没有 `PlayerStage`，
   /// 也就没人负责把方向从横屏恢复回来 —— 这里补一次，且只做一次。
   bool _orientationRestored = false;
@@ -197,6 +212,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     );
     // P2-08B1：一次播放操作 = 一个诊断会话。只写本地诊断文件，
     // 不带 URL 与参数值；sid 由 PlaybackDiag 生成，与业务无关。
+    _api = ref.read(catVodRepositoryProvider).api;
+    unawaited(_logProxyState('enter'));
     final PlaybackDiag diag = PlaybackDiag.instance;
     diag.startSession(site: widget.siteKey, flag: _flag);
     diag.emit(
@@ -221,15 +238,44 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     );
     // P2-08B1/P2-08B2-1：页面退出即结束会话（只记时长与原因）。
     // `endSession` 对同一 sid 幂等：重复 dispose / 重复退出不会重复记录。
+    unawaited(_logProxyState('exit'));
     final PlaybackDiag closer = PlaybackDiag.instance;
     closer.endSession('dispose');
     super.dispose();
   }
 
-  void _switchTo(String flag, Episode episode) {
+  /// C1：记录本地代理的真实状态（端口 / 在途流 / 连接数）。
+  ///
+  /// 进页面与出页面各记一条：退出后 `streams/conns` 应归零，端口不再监听。
+  Future<void> _logProxyState(String stage) async {
+    // dispose 时 widget 已卸载，`ref.read` 会抛 Bad state；
+    // 所以 api 在 initState 里就抓在字段上。
+    final CatVodApi? api = _api;
+    if (api == null) {
+      return;
+    }
+    try {
+      final ProxyStatus? status = await api.proxyStatus();
+      sourceLog(
+        'SOURCE_03_D proxy.state stage=$stage '
+        '${status == null ? 'unavailable' : status.summary()}',
+      );
+    } on Object catch (error) {
+      sourceLog('SOURCE_03_D proxy.state stage=$stage error=$error');
+    }
+  }
+
+  void _switchTo(String flag, Episode episode, {bool manual = false}) {
     Haptics.select();
     // P2-08B1：切集/换线是同一会话内的新 epoch，不新开会话。
     PlaybackDiag.instance.nextEpoch();
+    if (flag != _flag) {
+      // 换了线路 = 换了地址来源：恢复预算重新计。
+      _recovery.resetOnNewAddress();
+    }
+    if (manual) {
+      _manualFlag = flag;
+    }
     setState(() {
       _flag = flag;
       _episodeId = episode.url;
@@ -238,6 +284,10 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       _attempts = 0;
       _attemptKey = '';
     });
+    sourceLog(
+      'SOURCE_03_D line.select flag=$_flag manual=$manual '
+      'pinned=${_manualFlag ?? '-'}',
+    );
     final RouteContext? ctx = _context;
     if (ctx != null) {
       debugPrint('ROUTECTX stage=LINE_SWITCH ${ctx.tag}');
@@ -310,6 +360,98 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     setState(() => _sessionEpoch++);
   }
 
+  /// C4：把站源的线路列表翻成候选（只放**能观测到**的事实）。
+  List<LineCandidate> _lineCandidates() {
+    final List<EpisodeGroup> groups =
+        widget.vod?.episodeGroups ?? const <EpisodeGroup>[];
+    return <LineCandidate>[
+      for (final EpisodeGroup g in groups)
+        LineCandidate(
+          flag: g.flag,
+          name: g.label,
+          episodeCount: g.episodes.length,
+          hasMediaHint: g.episodes.isNotEmpty &&
+              g.episodes.first.url.startsWith('http'),
+          failureCount: _lineFailures[g.flag] ?? 0,
+          lastFailure: _lineFailures[g.flag] == null ? null : '本会话内失败',
+        ),
+    ];
+  }
+
+  /// 自动恢复时选下一条线路：跳过当前线路、跳过已到失败上限的线路。
+  RankedLine? _rankNextLine() => const LineRanker().pickNext(
+        _lineCandidates(),
+        currentFlag: _flag,
+        manualFlag: _manualFlag,
+      );
+
+  /// C4：换到指定线路，尽量保持当前集的序号（选集名匹配不上就取第 1 集）。
+  void _switchToRanked(RankedLine line) {
+    final List<EpisodeGroup> groups =
+        widget.vod?.episodeGroups ?? const <EpisodeGroup>[];
+    EpisodeGroup? target;
+    for (final EpisodeGroup g in groups) {
+      if (g.flag == line.flag) {
+        target = g;
+        break;
+      }
+    }
+    if (target == null || target.episodes.isEmpty) {
+      sourceLog('SOURCE_03_D line.switch.skip flag=${line.flag} reason=empty');
+      return;
+    }
+    final int idx =
+        target.episodes.indexWhere((Episode e) => e.name == _episodeName);
+    final Episode episode = target.episodes[idx >= 0 ? idx : 0];
+    sourceLog(
+      'SOURCE_03_D line.switch from=$_flag to=${line.flag} '
+      'reason=${line.explain}',
+    );
+    _switchTo(line.flag, episode);
+  }
+
+  /// C2：播放器报错 → 分类 → 决策 → 执行（不造新按钮，只走已有入口）。
+  ///
+  /// 硬约束：解码器/格式错误不刷地址；用户取消后不自动复活；手动选定的
+  /// 线路不被自动覆盖；只有「换线路」允许自动执行。
+  void _onPlaybackError(String message) {
+    final PlaybackFailure failure = classifyPlaybackFailure(raw: message);
+    final int count = (_lineFailures[_flag] ?? 0) + 1;
+    _lineFailures[_flag] = count;
+    final bool isPanSite =
+        widget.siteKey.startsWith('quark') || widget.siteKey == 'aliyun';
+    final RankedLine? next = _rankNextLine();
+    final RecoveryDecision decision = const RecoveryPlanner().plan(
+      failure: failure,
+      budget: _recovery,
+      hasAuthorizationEntry: isPanSite,
+      hasNextLine: next != null,
+      manualLinePinned: _manualFlag != null,
+    );
+    sourceLog(
+      'SOURCE_03_D recover kind=${failure.kind.name} '
+      'action=${decision.action.name} auto=${decision.allowAuto} '
+      'flag=$_flag fails=$count next=${next?.flag ?? '-'} '
+      'reason=${decision.reason}',
+    );
+    switch (decision.action) {
+      case RecoveryAction.stop:
+      case RecoveryAction.askUser:
+      case RecoveryAction.refreshAuthorization:
+        // 授权走已有的扫码入口（`QuarkAuthRequired` 分支），这里不动。
+        return;
+      case RecoveryAction.retrySame:
+        _retryPlayback();
+      case RecoveryAction.reResolveAddress:
+        unawaited(_reparse());
+      case RecoveryAction.switchLine:
+        if (!decision.allowAuto || next == null) {
+          return;
+        }
+        _switchToRanked(next);
+    }
+  }
+
   @override
   /// 唯一的选集入口：底部抽屉（线路 + 全部集数都在里面）。
   ///
@@ -327,7 +469,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
         groups: groups,
         currentFlag: flag,
         currentEpisodeId: _episodeId,
-        onSelect: _switchTo,
+        onSelect: (String flag, Episode ep) =>
+            _switchTo(flag, ep, manual: flag != _flag),
       ),
     );
   }
@@ -503,6 +646,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                 onRetry: _retryPlayback,
                 onReparse: () => unawaited(_reparse()),
                 onRefreshSession: _refreshSession,
+                onPlaybackError: _onPlaybackError,
                 onBack: () => Navigator.of(context).maybePop(),
               );
             },
