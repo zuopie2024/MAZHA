@@ -1,0 +1,13 @@
+# 保护面 diff（相对 367b1a9）
+
+## 禁止触碰的目录/文件
+$ 
+
+(空 = 零改动)
+
+## 本任务改动面
+ lib/data/subscription_ids.dart             | 372 +++++++++++++++++++++--------
+ lib/providers/catvod_providers.dart        |  28 +++
+ lib/providers/subscription_providers.dart  | 123 ++++++++++
+ lib/ui/subscription/subscription_view.dart |  93 ++++++++
+ 4 files changed, 515 insertions(+), 101 deletions(-)

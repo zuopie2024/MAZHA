@@ -1,0 +1,37 @@
+# D-REPAIR-3 校验记录
+
+## 全量测试
+$ flutter test
+00:32 +783 -16: Some tests failed.
+
+失败 16 条（与 092cebb 基线同源，逐条）：
+1. app_smoke_test.dart: app shell renders with kernel-backed data
+2. l10n_coverage_test.dart: 三页用到的 key 在七种语言下都齐全且非空
+3. player_tracks_test.dart（整文件）
+4. source_health_e2e_test.dart: 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+5. source_health_e2e_test.dart: 3) TIMEOUT 与 FAILED 交替累计 3 次 → unhealthy
+6. source_health_e2e_test.dart: 9) 未满 24 h 的成功不能解除隔离
+7. source_health_e2e_test.dart: 12) 半开再次失败 → 继续保持不健康并重置 24 h 计时
+8. source_health_persistence_test.dart: 3) 未满 24 h 重启：仍不放行
+9. source_health_persistence_test.dart: 6) 半开失败后重启：仍不健康，且 24 h 从失败时刻重算
+10. source_health_persistence_test.dart: 26) 冷启动指纹未知：采用磁盘指纹立刻恢复，真实指纹不同才降级
+11. source_health_test.dart: 连续 3 次真实超时 → unhealthy，前两次不降级
+12. source_health_test.dart: 未满 24 h 不放行半开，满 24 h 才允许参与一次试探
+13. source_health_test.dart: 未满 24 h 的一次成功不能解锁（防止"一次成功就放行"）
+14. source_health_test.dart: 半开失败 → 重新隔离并重置 24 h 计时
+15. vertical_dock_geometry_test.dart: at t=0.62
+16. vertical_dock_geometry_test.dart: press lift swells the blob past its resting box
+
+口径：本任务新增 31 条测试（身份 15 + QR 后端 16），全部 passed；无新增失败。
+
+## 静态检查
+$ flutter analyze lib --no-pub
+245 issues found. (ran in 11.3s)
+errors: 0（与阶段 D 基线 245 issues 同数，无新增）
+
+## 本任务新增测试单跑
+$ flutter test test/subscription_identity_stability_test.dart
+00:00 +15: All tests passed!
+
+$ flutter test test/native_quark_qr_backend_test.dart
+00:00 +16: All tests passed!

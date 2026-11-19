@@ -1,0 +1,21 @@
+# subscriptionId 前后对照（真实 SubscriptionIdStore + SharedPreferences 往返）
+
+## 改前（D-REPAIR-1 实现，进程内自增序号）
+```json
+{"id":"sub_mwn6c66g_1dyy","url":"http://a.example.com/tv","firstSeen":1795068666000,"siteKeys":["csp_a"]}
+```
+- 形状：sub_<毫秒36进制>_<进程内序号36进制>
+- 缺陷：seq 只在内存自增（static int _counter），进程重启后从 1 起；同毫秒 + 同进程序号相同 → 跨进程不可证唯一。
+
+## 改后（D-REPAIR-3，UUID v4）
+实跑（ensure → ensure → rebindChecked → detach → 新容器 load）：
+```
+IDS sub_c549d6ba-68bf-4fc9-8389-4ff161da1d62 sub_c549d6ba-68bf-4fc9-8389-4ff161da1d62 sub_c549d6ba-68bf-4fc9-8389-4ff161da1d62 conflict=false
+REC  {id: sub_c549d6ba-68bf-4fc9-8389-4ff161da1d62, url: http://b.example.com/tv, firstSeen: 1795075159133, siteKeys: [csp_a, csp_b], retired: true}
+AFTER_RESTART {id: sub_c549d6ba-68bf-4fc9-8389-4ff161da1d62, url: http://b.example.com/tv, firstSeen: 1795075159133, siteKeys: [csp_a, csp_b], retired: true}
+```
+可读出的四件事：
+1. 两次 ensure（siteKeys 分别为 csp_a、csp_b）返回同一个 id；
+2. rebindChecked 从 a.example.com 改到 b.example.com，id 不变、conflict=false；
+3. detach 后记录仍在（url 保留），只是 retired=true；
+4. 新建 ProviderContainer 只 load()（等价进程重启），记录与 id 完全一致。
