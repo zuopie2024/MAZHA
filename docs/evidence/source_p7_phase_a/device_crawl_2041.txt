@@ -1,0 +1,6 @@
+﻿2026-11-19T09:11:36.367744 SOURCE_03_C node depth=0 fmt=unknown ok=false sites=0 child=0 url=https://example.com/ err=内容既不是 TVBox 配置，也没有可用的配置链接
+2026-11-19T09:11:36.367802 SOURCE_03_C nodes=1 fetched=0 sites=0 deps=0 index=0 child=0 child_ok=0 child_fail=0 skipped=0
+2026-11-19T09:11:55.320252 SOURCE_03_C node depth=0 fmt=unknown ok=false sites=0 child=0 url=https://example.com/ err=内容既不是 TVBox 配置，也没有可用的配置链接
+2026-11-19T09:11:55.320318 SOURCE_03_C nodes=1 fetched=0 sites=0 deps=0 index=0 child=0 child_ok=0 child_fail=0 skipped=0
+2026-11-19T09:12:17.035324 SOURCE_03_C node depth=0 fmt=unknown ok=false sites=0 child=0 url=https://example.com/ err=内容既不是 TVBox 配置，也没有可用的配置链接
+2026-11-19T09:12:17.035380 SOURCE_03_C nodes=1 fetched=0 sites=0 deps=0 index=0 child=0 child_ok=0 child_fail=0 skipped=0

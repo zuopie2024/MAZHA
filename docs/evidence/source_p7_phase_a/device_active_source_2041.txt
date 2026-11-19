@@ -1,0 +1,8 @@
+﻿2026-11-18T19:40:23.201441 SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=3 parse=8819ms total=12109ms
+2026-11-18T19:49:04.598904 SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=4 parse=1435ms total=1823ms
+2026-11-19T09:09:13.011422 SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=1553ms total=1933ms
+2026-11-19T09:09:59.711347 SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=2 parse=696ms total=700ms
+2026-11-19T09:11:08.827801 SOURCE_02_ACTIVE failed key=src_e0fbd8b4 gen=3 err=FormatException
+2026-11-19T09:11:36.604001 SOURCE_02_ACTIVE failed key=src_e0fbd8b4 gen=4 err=FormatException
+2026-11-19T09:11:55.543821 SOURCE_02_ACTIVE failed key=src_e0fbd8b4 gen=5 err=FormatException
+2026-11-19T09:12:17.299706 SOURCE_02_ACTIVE failed key=src_e0fbd8b4 gen=6 err=FormatException
