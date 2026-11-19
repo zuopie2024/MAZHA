@@ -10,18 +10,30 @@ import 'package:m3_catvod/catvod/quark_pan.dart';
 /// * 不允许伪造 OAuth 流程、不允许冒用别人的 `client_id`、不允许把 Cookie 当
 ///   Bearer Token；
 /// * 不允许用网页截图/裁切伪造二维码 —— 没有原生二维码接口的网盘就如实声明
-///   [PanQrCapability.webView]，由既有网页登录容器承载；
+///   [PanQrCapability.webAssistedQr] / [PanQrEngine.webView]，码取自官方页；
 /// * 凭据只走 `SecureKeyValueStore`（Keystore），Provider 自己不落明文。
+/// 授权能力（产品语义）。
+///
+/// D-REPAIR-1 / P2 修正：这里只说「用户能怎么授权」，
+/// **不说实现技术**。之前把 `webView` 当能力值，把实现手段
+/// 写成产品能力；实际上阿里云盘也是「扫码」，只是码来自官方登录页。
 enum PanQrCapability {
-  /// 网盘提供原生二维码接口：Provider 能直接给出二维码内容。
+  /// 网盘有原生二维码接口：Provider 直接拿到码内容（奎克）。
   nativeQr,
 
-  /// 只能走网页登录：二维码由网页自己渲染，Provider 只负责打开/回收。
-  webView,
+  /// 二维码从官方登录页取得（页面渲染或页面下发的码串），
+  /// 仍然是用手机扫码完成授权（阿里云盘）。
+  webAssistedQr,
+
+  /// 只能跳网页/密码登录，没有可扫的码。
+  webLoginOnly,
 
   /// 公开接口不足，暂不可用（如实标记，不假装支持）。
   unsupported,
 }
+
+/// 实现引擎（技术层）—— 与授权能力分开报，不再混为一谈。
+enum PanQrEngine { native, webView, none }
 
 enum PanQrState { pending, scanned, authorized, expired, cancelled, failed }
 
@@ -76,6 +88,9 @@ abstract class PanQrProvider {
   String get id;
   String get label;
   PanQrCapability get capability;
+
+  /// 实现引擎（技术层）：原生接口还是嵌入式网页。
+  PanQrEngine get engine;
 
   /// 取一次挑战（原生二维码内容，或网页登录地址）。
   Future<PanQrChallenge> request();
@@ -140,6 +155,9 @@ class QuarkQrProvider implements PanQrProvider {
 
   @override
   PanQrCapability get capability => PanQrCapability.nativeQr;
+
+  @override
+  PanQrEngine get engine => PanQrEngine.native;
 
   @override
   Future<PanQrChallenge> request() async {
@@ -226,7 +244,10 @@ class AliyunQrProvider implements PanQrProvider {
   String get label => '阿里云盘';
 
   @override
-  PanQrCapability get capability => PanQrCapability.webView;
+  PanQrCapability get capability => PanQrCapability.webAssistedQr;
+
+  @override
+  PanQrEngine get engine => PanQrEngine.webView;
 
   @override
   Future<PanQrChallenge> request() async {
@@ -290,7 +311,11 @@ class PanQrRegistry {
 
   /// 只列「真的能用」的 Provider：`unsupported` 不进列表，避免界面上出现假入口。
   List<PanQrProvider> get usable => all
-      .where((PanQrProvider p) => p.capability != PanQrCapability.unsupported)
+      .where(
+        (PanQrProvider p) =>
+            p.capability != PanQrCapability.unsupported &&
+            p.capability != PanQrCapability.webLoginOnly,
+      )
       .toList(growable: false);
 
   void register(PanQrProvider provider) => _providers[provider.id] = provider;

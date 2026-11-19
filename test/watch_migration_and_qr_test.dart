@@ -200,6 +200,7 @@ void main() {
       final QuarkQrProvider provider = QuarkQrProvider(backend: backend);
       final PanQrChallenge challenge = await provider.request();
       expect(provider.capability, PanQrCapability.nativeQr);
+      expect(provider.engine, PanQrEngine.native);
       expect(challenge.hasNativePayload, isTrue);
       expect((await provider.poll(challenge)).state, PanQrState.pending);
       backend.state = QuarkScanState.scanned;
@@ -244,11 +245,12 @@ void main() {
       expect((await provider.poll(challenge)).state, PanQrState.expired);
     });
 
-    test('阿里：声明为 webView，绝不伪造原生二维码', () async {
+    test('阿里：能力是「官方页辅助扫码」，实现引擎 webView，不伪造码', () async {
       final AliyunQrProvider provider = AliyunQrProvider(
         readCredential: () async => null,
       );
-      expect(provider.capability, PanQrCapability.webView);
+      expect(provider.capability, PanQrCapability.webAssistedQr);
+      expect(provider.engine, PanQrEngine.webView);
       final PanQrChallenge challenge = await provider.request();
       expect(challenge.hasNativePayload, isFalse);
       expect(challenge.webLoginUri, isNotEmpty);
