@@ -1,0 +1,25 @@
+﻿===== RedirectHeaderSelfTest =====
+PASS T10a 206 passed through
+PASS T10b upstream saw client Range
+PASS T10c upstream saw identity
+redirect-header selftest: passed=27 failed=0
+===== ProxyDiagSelfTest =====
+RESULT=PASS passed=30 failed=0
+===== ProxyRuntimeSelfTest =====
+PROXY release label=app port=64613
+PROXY stopped label=app port=-1
+----
+all 89 assertions passed
+===== MediaStreamSelfTest =====
+T02 heap delta = 596 KiB
+----
+all 87 assertions passed
+===== UpstreamTransportSelfTest =====
+  PASS  http example.com reachable
+
+assertions: passed=108 failed=0 skipped=0
+RESULT: PASS
+===== HlsManifestSelfTest =====
+
+assertions: passed=99 failed=0 ms=262
+RESULT: PASS

@@ -1,0 +1,28 @@
+﻿2026-11-19T12:06:14.785906 SOURCE_03_D proxy.state stage=enter ready=true port=9978 caps=direct|hls_proxy|segment_proxy streams=0 conns=0
+2026-11-19T12:07:01.478067 SOURCE_03_D proxy.state stage=exit error=Bad state: Using "ref" when a widget is about to or has been unmounted is unsafe.
+2026-11-19T12:21:47.005751 SOURCE_03_D proxy.state stage=enter ready=true port=9978 caps=direct|hls_proxy|segment_proxy streams=0 conns=0
+2026-11-19T12:21:47.009290 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:21:47.215808 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:21:47.621499 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:21:48.427302 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:21:50.034607 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:21:53.240806 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:21:59.647225 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:22:06.053051 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:22:12.460457 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:22:18.866688 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:22:25.274685 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:22:47.542207 SOURCE_03_D proxy.state stage=exit error=Bad state: Using "ref" when a widget is about to or has been unmounted is unsafe.
+2026-11-19T12:25:06.599449 SOURCE_03_D proxy.state stage=enter ready=true port=9978 caps=direct|hls_proxy|segment_proxy streams=0 conns=0
+2026-11-19T12:25:17.085241 SOURCE_03_C media.plan kind=hls host=vip.dytt-cinema.com len=407 hdr=0 proxy=on range=unknown exp=none refresh=siteSource why=hls-rewrite
+2026-11-19T12:25:17.086367 SOURCE_03_C proxy.on why=hls-rewrite host=vip.dytt-cinema.com via=127.0.0.1
+2026-11-19T12:28:33.926202 SOURCE_03_D proxy.state stage=enter ready=true port=9978 caps=direct|hls_proxy|segment_proxy streams=0 conns=0
+2026-11-19T12:28:44.576174 SOURCE_03_D proxy.state stage=exit error=Bad state: Using "ref" when a widget is about to or has been unmounted is unsafe.
+2026-11-19T12:35:45.992109 SOURCE_03_D proxy.state stage=enter ready=true port=9978 caps=direct|hls_proxy|segment_proxy streams=0 conns=0
+2026-11-19T12:35:45.996488 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:35:46.206924 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:35:46.612160 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:35:47.418103 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:35:49.024219 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:35:52.228792 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-11-19T12:35:54.584070 SOURCE_03_D proxy.state stage=exit ready=true port=9978 caps=direct|hls_proxy|segment_proxy streams=0 conns=0
