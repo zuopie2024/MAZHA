@@ -168,6 +168,19 @@ class TvBoxSite {
     playerType: playerType,
   );
 
+  /// 替换 ext（drpy 这类 JS 源要靠 ext 指到规则文件，相对路径要解析成绝对地址）。
+  TvBoxSite withExt(String? value) => TvBoxSite(
+    key: key,
+    name: name,
+    type: type,
+    api: api,
+    ext: value,
+    searchable: searchable,
+    quickSearch: quickSearch,
+    filterable: filterable,
+    playerType: playerType,
+  );
+
   /// 是否由 CatVodSpider 内核自己的类/脚本实现。
   ///
   /// 除了 `csp_*`（Java 类）与 `js_*`（内核 JS 线程）之外，生态里还有一类

@@ -397,6 +397,11 @@ class AggregateSearchCoordinator {
   /// sessionId → (siteKey → taskId)：用于 cancel()/新会话/预算到点时下传取消。
   final Map<int, Map<String, String>> _inflight = <int, Map<String, String>>{};
 
+  /// B-1：同源历史成功率（进程内）。只用于**解释与排序**，不改变并发上限，
+  /// 也不静默跳过任何源——低期望的源照样会被请求，只是日志里标出来。
+  final Map<String, int> _attempts = <String, int>{};
+  final Map<String, int> _hits = <String, int>{};
+
   /// 会话级取消信号：一旦 complete，worker 立刻停止等待底层 Future
   /// （否则它还会傻等到自己的 perSourceTimeout 才收口，等于取消没生效）。
   final Map<int, Completer<void>> _sessionCancel = <int, Completer<void>>{};
@@ -514,8 +519,20 @@ class AggregateSearchCoordinator {
       }
     }
 
+    // 配置里同一个 site.key 可能重复出现（多仓合并、单文件覆盖、订阅里重复条目）。
+    // 按 key 去重：不去重时 planned 与 states 的数量永远对不上，看日志像是
+    // 「150 个源只跑了 147 个、丢了 3 个」，实际是 3 个重复键被 map 合并掉了。
+    final Set<String> seenKeys = <String>{};
+    final List<SourceDescriptor> uniqueSources = <SourceDescriptor>[];
+    for (final SourceDescriptor d in sources) {
+      if (seenKeys.add(d.key)) {
+        uniqueSources.add(d);
+      }
+    }
+    final int duplicateCount = sources.length - uniqueSources.length;
+
     final states = <String, SourceSearchState>{
-      for (final d in sources)
+      for (final d in uniqueSources)
         d.key: SourceSearchState(
           sourceKey: d.key,
           sourceName: d.name,
@@ -555,13 +572,34 @@ class AggregateSearchCoordinator {
 
     // 计划行：把「这次到底向多少个源发请求」写清楚，便于核对覆盖率
     // （P3-1 要求报告实际发起搜索的站源数量，不能只看 UI 结果数）。
+    // 动态单源预算：只按「这一轮要打多少个源」收缩单源等待上限，并发仍是 6，
+    // 覆盖的源一个都不少（数量多时先让快的源回来，整体预算不变）。
+    final int basePerSourceMs = perSourceTimeout.inMilliseconds;
+    final int dynCapMs = uniqueSources.length >= 120
+        ? 12000
+        : uniqueSources.length >= 60
+            ? 15000
+            : basePerSourceMs;
+    final int perSourceMs =
+        dynCapMs < basePerSourceMs ? dynCapMs : basePerSourceMs;
+    final Map<String, int> runtimeHistogram = _runtimeHistogram(uniqueSources);
+    final int lowExpectation = uniqueSources
+        .where((d) => (_attempts[d.key] ?? 0) >= 3 && (_hits[d.key] ?? 0) == 0)
+        .length;
     _log(
-      'AGG plan sid=$sessionId kw=${_clip(keyword)} src=${sources.length} '
-      'conc=$concurrency per_src_ms=${perSourceTimeout.inMilliseconds} '
-      'overall_ms=${overallBudget.inMilliseconds} ver=$configVersion',
+      'AGG plan sid=$sessionId kw=${_clip(keyword)} '
+      'src=${uniqueSources.length} dups=$duplicateCount '
+      'conc=$concurrency per_src_ms=$perSourceMs '
+      'overall_ms=${overallBudget.inMilliseconds} ver=$configVersion '
+      'dyn=${perSourceMs == perSourceTimeout.inMilliseconds ? 'off' : 'on'} '
+      'by_runtime=${_histogramText(runtimeHistogram)} '
+      'expect=known:${_attempts.length},low:$lowExpectation',
     );
 
     var budgetExpired = false;
+    // 真正发出过请求的源 key：预算到点时只有这些源算「超时」，
+    // 还在队列里没轮到的源必须记成「未参与」，不能被算成站点超时。
+    final Set<String> dispatched = <String>{};
     final budgetTimer = Timer(overallBudget, () {
       budgetExpired = true;
       if (!alive()) {
@@ -570,8 +608,11 @@ class AggregateSearchCoordinator {
       // 预算到点：把还在跑的源标超时，先把已完成的结果交给 UI，再收尾。
       for (final entry in states.entries.toList()) {
         if (entry.value.status == SourceSearchStatus.searching) {
+          final bool ran = dispatched.contains(entry.key);
           states[entry.key] = entry.value.copyWith(
-            status: SourceSearchStatus.timeout,
+            status: ran
+                ? SourceSearchStatus.timeout
+                : SourceSearchStatus.notParticipating,
             errorType: 'BudgetExceeded',
             durationMs: watch.elapsedMilliseconds,
           );
@@ -590,7 +631,7 @@ class AggregateSearchCoordinator {
       unawaited(controller.close());
     });
 
-    var eligible = sources
+    var eligible = uniqueSources
         .where((d) => !d.isolated && !blockedByHealth.containsKey(d.key))
         .toList(growable: false);
     if (health != null) {
@@ -610,6 +651,7 @@ class AggregateSearchCoordinator {
           return;
         }
         final d = queue.removeFirst();
+        dispatched.add(d.key);
         final t0 = watch.elapsedMilliseconds;
         _log(
           'AGG request sid=$sessionId src=${d.key} kw=${_clip(keyword)} '
@@ -624,7 +666,7 @@ class AggregateSearchCoordinator {
                 d.key,
                 keyword,
                 taskId,
-              ).timeout(perSourceTimeout),
+              ).timeout(Duration(milliseconds: perSourceMs)),
               (_sessionCancel[sessionId]?.future ?? Completer<void>().future)
                   .then<List<Vod>>((_) => throw const _SessionAbandoned()),
             ]),
@@ -679,8 +721,11 @@ class AggregateSearchCoordinator {
           final waited = watch.elapsedMilliseconds - t0;
           _log(
             'AGG fg_wait sid=$sessionId src=${d.key} waited=${waited}ms '
-            'budget_ms=${perSourceTimeout.inMilliseconds} result=timeout',
+            'budget_ms=$perSourceMs result=timeout',
           );
+          // kinds 要覆盖**每一个**非成功终态：Dart 侧预算到点也算 timeout，
+          // 否则 `kinds=` 的计数和会小于 fail+timeout+busy+net，结论没法对账。
+          failureKinds['timeout'] = (failureKinds['timeout'] ?? 0) + 1;
           // P3-2 / N2：这条超时是**我们自己**的前台预算到点，不是站源的回答。
           // 6 并发的调度器里，一个源可能整段时间都在排队（Java 侧还要 quick
           // 失败后再试一次），把排队时长算成「源站连续超时」会让健康度在几轮
@@ -778,23 +823,49 @@ class AggregateSearchCoordinator {
       for (final entry in states.entries.toList()) {
         if (entry.value.status == SourceSearchStatus.searching) {
           states[entry.key] = entry.value.copyWith(
-            status: SourceSearchStatus.timeout,
+            status: dispatched.contains(entry.key)
+                ? SourceSearchStatus.timeout
+                : SourceSearchStatus.notParticipating,
             errorType: 'BudgetExceeded',
           );
         }
       }
     }
 
+    // 收尾兜底：任何还停在 searching 的源（预算定时器没来得及跑、worker 提前
+    // return）都必须落到明确终态。**没发出过请求的源记 notParticipating**，
+    // 不能拿「站点超时」冒充——否则 hit+empty+timeout+fail+busy+auth+
+    // isolated+notpart 永远小于 planned，「100 站只跑了 74 站、剩下 26 站
+    // 去哪了」就说不清（B-1 的可解释性要求）。
+    for (final entry in states.entries.toList()) {
+      if (entry.value.status != SourceSearchStatus.searching) {
+        continue;
+      }
+      states[entry.key] = entry.value.copyWith(
+        status: dispatched.contains(entry.key)
+            ? SourceSearchStatus.timeout
+            : SourceSearchStatus.notParticipating,
+        errorType: 'NotSettled',
+      );
+    }
+
     // 汇总行必须**无条件**打：预算到点后 `alive()` 已为 false，旧写法会把
     // 「这一轮到底跑了多少源、多少超时」的唯一汇总吞掉，只剩零散行。
     final s = states.values;
+    for (final SourceSearchState st in s) {
+      _attempts[st.sourceKey] = (_attempts[st.sourceKey] ?? 0) + 1;
+      if (st.status == SourceSearchStatus.hasResults) {
+        _hits[st.sourceKey] = (_hits[st.sourceKey] ?? 0) + 1;
+      }
+    }
+    final int accounted = s.length;
     final int maxDur = s.fold<int>(
       0,
       (m, x) => x.durationMs > m ? x.durationMs : m,
     );
     _log(
       'AGG summary sid=$sessionId kw=${_clip(keyword)} ver=$configVersion '
-      'src=${s.length} planned=$eligibleCount '
+      'src=${s.length} planned=$eligibleCount dups=$duplicateCount '
       'hit=${s.where((x) => x.status == SourceSearchStatus.hasResults).length} '
       'empty=${s.where((x) => x.status == SourceSearchStatus.empty).length} '
       'timeout=${s.where((x) => x.status == SourceSearchStatus.timeout).length} '
@@ -809,7 +880,8 @@ class AggregateSearchCoordinator {
       'budget=${budgetExpired ? 'expired' : 'ok'} max_dur=${maxDur}ms '
       'kinds=${_kindSummary(failureKinds)} '
       'inflight=${_inflight[sessionId]?.length ?? 0} '
-      'n=${hits.length} ms=${watch.elapsedMilliseconds}',
+      'n=${hits.length} ms=${watch.elapsedMilliseconds} '
+      'accounted=$accounted ok=${accounted == eligibleCount}',
     );
       // B2：会话收口时打一行主 Isolate 度量（事件循环滞后 + 各段耗时）。
       PerfProbe.instance.flush('agg sid=$sessionId');
@@ -938,7 +1010,15 @@ class AggregateSearchCoordinator {
     }
   }
 
-  static bool _isBusyError(Object error) => error.toString().contains('源站忙');
+  static bool _isBusyError(Object error) {
+    final String text = error.toString();
+    // ① 内核自定义文案「源站忙」；② 平台通道上的 BusyException；
+    // ③ PlatformException(code: 'busy', …) 的 toString 形状。
+    return text.contains('源站忙') ||
+        text.contains('BusyException') ||
+        text.contains('code: busy') ||
+        text.contains("code: 'busy'");
+  }
 
   /// 是否为**站源自己**的超时（Java 侧前台预算跑完抛出的异常）。
   ///
@@ -979,6 +1059,33 @@ class AggregateSearchCoordinator {
 }
 
 /// `kind=a:162,b:3` 形式的一行归因，按键名排序，空表给 `none`。
+  /// 按 api 形态分组的直方图（只用于日志解释，不做能力判定）。
+  Map<String, int> _runtimeHistogram(List<SourceDescriptor> list) {
+    final Map<String, int> out = <String, int>{};
+    for (final SourceDescriptor d in list) {
+      final String api = (d.site.api ?? '').toLowerCase();
+      final String kind = api.startsWith('csp_')
+          ? 'java'
+          : (api.startsWith('js_') || api.endsWith('.js'))
+              ? 'js'
+              : api.endsWith('.py')
+                  ? 'py'
+                  : api.startsWith('http')
+                      ? 'cms'
+                      : 'other';
+      out[kind] = (out[kind] ?? 0) + 1;
+    }
+    return out;
+  }
+
+  String _histogramText(Map<String, int> histogram) {
+    if (histogram.isEmpty) {
+      return 'none';
+    }
+    final List<String> keys = histogram.keys.toList()..sort();
+    return keys.map((k) => '$k:${histogram[k]}').join(',');
+  }
+
 String _kindSummary(Map<String, int> kinds) {
   if (kinds.isEmpty) {
     return 'none';

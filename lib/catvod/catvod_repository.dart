@@ -22,6 +22,7 @@ import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/config/subscription.dart';
 import 'package:m3_catvod/config/subscription_crawl.dart';
 import 'package:m3_catvod/config/subscription_envelope.dart';
+import 'package:m3_catvod/catvod/runtime_capability.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 
 /// 一次订阅解析的结果（配置 + 耗时 + 实际使用的地址），供「订阅源」页展示。
@@ -217,6 +218,10 @@ class CatVodRepository {
     if (!config.isValid) {
       throw const FormatException('配置里没有 sites（不是 TVBox 订阅）');
     }
+    // 运行时能力矩阵：解析完成即算一次，日志里能直接看出「这个源有多少站点
+    // 现在真的跑得起来、跑不起来是缺什么」。
+    final RuntimeMatrix matrix = runtimeMatrixOf(config);
+    sourceLog('SOURCE_03_D RUNTIME_MATRIX ${matrix.summaryLine()}');
     return ParsedConfig(
       config: config,
       sourceUrl: sourceUrl,
@@ -542,8 +547,14 @@ class CatVodRepository {
             final path = raw.split(';').first;
             if (!path.startsWith('http')) {
               final resolved = Uri.parse(baseUrl).resolve(path).toString();
+              // drpy 这类 JS 源是 `api`（引擎）+ `ext`（规则）成对出现的，
+              // 只解析 api 会把 `ext` 留成 `./libs/js/007.js`，内核按 URL 抓
+              // 规则时必然失败 —— 这是「站源看着加载成功、实际跑不起来」的
+              // 典型来源。这里把相对 ext 一并按订阅地址解析。
               sites.add(
-                site.withApi(prefixed ? 'js:$resolved' : resolved),
+                site
+                    .withApi(prefixed ? 'js:$resolved' : resolved)
+                    .withExt(resolveExt(site.ext, baseUrl)),
               );
               continue;
             }
@@ -637,6 +648,30 @@ class CatVodRepository {
     }
     return score;
   }
+
+  /// 相对 `ext`（`./libs/js/007.js`、`libs/js/007.js`、`/x/y.json`）按订阅地址
+  /// 解析成绝对地址；内联 JSON（`{…}`）与已带 scheme 的保持原样。
+  ///
+  /// 只认「像路径」的形状，避免把 `ext` 里塞的规整 JSON 误当 URL 处理。
+  String? resolveExt(String? ext, String baseUrl) {
+  final String value = (ext ?? '').trim();
+  if (value.isEmpty || value.startsWith('{') || value.startsWith('[')) {
+    return ext;
+  }
+  final Uri? uri = Uri.tryParse(value);
+  if (uri != null && uri.hasScheme) {
+    return ext;
+  }
+  final String head = value.split(';').first;
+  final bool looksLikePath = head.startsWith('./') ||
+      head.startsWith('/') ||
+      head.endsWith('.js') ||
+      head.endsWith('.json');
+  if (!looksLikePath) {
+    return ext;
+  }
+  return Uri.parse(baseUrl).resolve(head).toString();
+}
 
   /// `spider` 字段可能是 `url`、`url;md5;hash`、`a.jar|b.jar`，也可能是相对路径。
   ///
