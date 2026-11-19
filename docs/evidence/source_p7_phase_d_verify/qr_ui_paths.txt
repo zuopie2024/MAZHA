@@ -1,0 +1,6 @@
+﻿lib/data/pan_qr_provider.dart:7:/// 抽成接口，让现有 `PanQrLoginShell` 那套容器可以直接吃不同网盘的实现。
+lib/ui/pan/aliyun_qr_login_view.dart:18:  return showPanQrLoginDrawer(
+lib/ui/pan/pan_qr_login_drawer.dart:12:Future<bool?> showPanQrLoginDrawer(
+lib/ui/pan/pan_qr_login_shell.dart:15:class PanQrLoginShell extends StatelessWidget {
+lib/ui/pan/pan_qr_login_shell.dart:16:  const PanQrLoginShell({
+lib/ui/pan/quark_tv_login_view.dart:203:    return PanQrLoginShell(

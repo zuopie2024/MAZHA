@@ -1,0 +1,3 @@
+﻿a4970cd docs(phase-d): data identity spec and phase D report (honest PASS/PARTIAL/BLOCKED)
+6f804e2 feat(phase-d): data identity, favorites, backup package, tombstones, webdav sync, qr provider
+e3cf397 docs(phase-c): freeze registry, read-only admission checks, phase D readiness

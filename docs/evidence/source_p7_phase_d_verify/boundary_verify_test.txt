@@ -1,0 +1,56 @@
+﻿Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 110.0.0 (111.0.0 available)
+  analyzer 14.6.0 (14.7.0 available)
+  built_collection 5.1.2 (6.0.0 available)
+  cached_network_image 3.4.1 (4.0.7 available)
+  cached_network_image_platform_interface 4.1.1 (5.0.4 available)
+  cached_network_image_web 1.3.1 (2.0.5 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cupertino_ui 1.1.4 (1.1.6 available)
+  flutter_cache_manager 3.4.5 (3.5.0 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  hooks 2.0.2 (2.2.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.8.0 (1.11.0 available)
+  meta 1.18.3 (1.19.0 available)
+  objective_c 9.5.0 (9.6.4 available)
+  octo_image 2.1.2 (2.1.5 available)
+! path_provider_android 2.2.23 (overridden) (2.3.1 available)
+  qr 4.0.0 (4.0.1 available)
+  record_use 0.6.0 (1.1.1 available)
+  riverpod 3.4.3 (3.5.0 available)
+  riverpod_annotation 4.0.7 (4.0.8 available)
+! shared_preferences_android 2.4.28 (overridden) (2.5.5 available)
+  shared_preferences_foundation 2.5.7 (2.6.2 available)
+  sqflite 2.4.5 (2.4.6 available)
+  sqflite_android 2.4.5 (2.4.6 available)
+  sqflite_common 2.5.14 (2.5.17 available)
+  sqflite_darwin 2.4.4+1 (2.4.6 available)
+  sqflite_platform_interface 2.4.3 (2.4.4 available)
+  synchronized 3.5.0 (3.6.1+1 available)
+  test_api 0.7.12 (0.7.15 available)
+  vector_math 2.4.0 (2.4.4 available)
+  video_player_android 2.12.2 (2.12.4 available)
+  video_player_avfoundation 2.12.3 (2.12.4 available)
+Got dependencies!
+33 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/phase_d_boundary_verify_test.dart
+00:00 +0: ① 订阅身份：归一化后才是身份 大小写 / 尾斜杠 / fragment 不同的同一个 URL = 同一个身份
+00:00 +1: ① 订阅身份：归一化后才是身份 不同 URL = 不同订阅身份（换地址就是新条目）
+00:00 +2: ① 订阅身份：归一化后才是身份 内容身份与订阅身份无关：换 URL 不影响 siteKey:vodId
+00:00 +3: ② 内容身份撞车（已知边界，如实断言） 两条订阅提供同一 siteKey 时，收藏身份完全相同 —— 结构上无法区分来源
+00:00 +4: ② 内容身份撞车（已知边界，如实断言） 不同 siteKey（即使片名相同）= 不同身份，不会被合并
+00:00 +5: ③ A4-MIGRATION 边界 相同 siteKey、不同内容：按 siteKey 迁移，不看片名
+00:00 +6: ③ A4-MIGRATION 边界 同一 siteKey 出现在两条订阅 = ambiguous，一条都不写
+00:00 +7: ③ A4-MIGRATION 边界 无 origin 的旧记录 + 唯一命中 = fill
+00:00 +8: ③ A4-MIGRATION 边界 无 siteKey 的记录不会被片名兜底
+00:00 +9: ③ A4-MIGRATION 边界 迁移前后对照表：数量 / key / 片名 / origin / originPrev / rev
+idx | key | vodName | status | origin(before -> after) | originPrev | rev(before -> after)
+0 | k1 | 甲 | ambiguous |  ->  | - | 1 -> 1
+1 | k2 | 乙 | rebind | http://old.example.com/tv -> http://b.example.com/tv | http://old.example.com/tv | 3 -> 4
+2 | k3 | 丙 | ambiguous |  ->  | - | 1 -> 1
+
+00:00 +10: ③ A4-MIGRATION 边界 重复执行幂等：第二次不再改动
+00:00 +11: All tests passed!

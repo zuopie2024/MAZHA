@@ -1,0 +1,16 @@
+﻿lib/data/pan_qr_provider.dart:75:abstract class PanQrProvider {
+lib/data/pan_qr_provider.dart:120:class QuarkQrProvider implements PanQrProvider {
+lib/data/pan_qr_provider.dart:121:  QuarkQrProvider({
+lib/data/pan_qr_provider.dart:207:class AliyunQrProvider implements PanQrProvider {
+lib/data/pan_qr_provider.dart:208:  AliyunQrProvider({
+lib/data/pan_qr_provider.dart:277:class PanQrRegistry {
+lib/data/pan_qr_provider.dart:278:  PanQrRegistry([List<PanQrProvider>? providers])
+lib/data/pan_qr_provider.dart:279:    : _providers = <String, PanQrProvider>{
+lib/data/pan_qr_provider.dart:280:        for (final PanQrProvider p in providers ??
+lib/data/pan_qr_provider.dart:281:            <PanQrProvider>[QuarkQrProvider(), AliyunQrProvider()])
+lib/data/pan_qr_provider.dart:285:  final Map<String, PanQrProvider> _providers;
+lib/data/pan_qr_provider.dart:287:  List<PanQrProvider> get all => _providers.values.toList(growable: false);
+lib/data/pan_qr_provider.dart:289:  PanQrProvider? byId(String id) => _providers[id];
+lib/data/pan_qr_provider.dart:292:  List<PanQrProvider> get usable => all
+lib/data/pan_qr_provider.dart:293:      .where((PanQrProvider p) => p.capability != PanQrCapability.unsupported)
+lib/data/pan_qr_provider.dart:296:  void register(PanQrProvider provider) => _providers[provider.id] = provider;
