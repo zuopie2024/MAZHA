@@ -1,0 +1,492 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:m3_catvod/data/backup_package.dart';
+import 'package:m3_catvod/data/backup_service.dart';
+import 'package:m3_catvod/data/favorites.dart';
+import 'package:m3_catvod/data/sync_engine.dart';
+import 'package:m3_catvod/data/watch_migration.dart';
+import 'package:m3_catvod/data/webdav_client.dart';
+import 'package:m3_catvod/providers/catvod_providers.dart';
+import 'package:m3_catvod/providers/single_file_sources.dart';
+import 'package:m3_catvod/ui/icons/app_glyphs.dart';
+import 'package:m3_catvod/ui/icons/glyph_icon.dart';
+import 'package:m3_catvod/ui/shape.dart';
+import 'package:m3_catvod/ui/typography.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// 「数据与同步」页（阶段 D 的 UI 出口）。
+///
+/// 只做四件真实的事：收藏、整包导出/导入、观看记录来源迁移、WebDAV 同步。
+/// 视觉沿用 M3 Expressive：圆角容器 + [AppTextStyle] + [GlyphIcon]，
+/// 不重做首页/详情/播放器/导航。
+class DataHubView extends ConsumerStatefulWidget {
+  const DataHubView({super.key});
+
+  @override
+  ConsumerState<DataHubView> createState() => _DataHubViewState();
+}
+
+class _DataHubViewState extends ConsumerState<DataHubView> {
+  final BackupService _backup = BackupService();
+  final WebdavCredentialStore _credential = WebdavCredentialStore();
+
+  final TextEditingController _url = TextEditingController();
+  final TextEditingController _user = TextEditingController();
+  final TextEditingController _password = TextEditingController();
+  final TextEditingController _dir = TextEditingController(text: 'mazha');
+
+  bool _busy = false;
+  String _status = '';
+  MigrationPlan? _plan;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadWebdav();
+  }
+
+  @override
+  void dispose() {
+    _url.dispose();
+    _user.dispose();
+    _password.dispose();
+    _dir.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadWebdav() async {
+    final WebdavConfig config = await _credential.loadConfig();
+    final String? password = await _credential.readPassword();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _url.text = config.baseUrl;
+      _user.text = config.username;
+      _dir.text = config.directory.isEmpty ? 'mazha' : config.directory;
+      _password.text = password ?? '';
+    });
+  }
+
+  WebdavConfig get _config => WebdavConfig(
+    baseUrl: _url.text.trim(),
+    username: _user.text.trim(),
+    directory: _dir.text.trim(),
+  );
+
+  Future<void> _run(String label, Future<String> Function() body) async {
+    if (_busy) {
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _status = '$label…';
+    });
+    try {
+      final String message = await body();
+      if (!mounted) {
+        return;
+      }
+      setState(() => _status = message);
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _status = '$label失败：$error');
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _export() async {
+    await _run('导出', () async {
+      final String text = await _backup.exportText();
+      final Directory dir = await getApplicationDocumentsDirectory();
+      final File file = File(
+        '${dir.path}/mazha-backup-${DateTime.now().millisecondsSinceEpoch}.json',
+      );
+      await file.writeAsString(text, flush: true);
+      final Map<String, dynamic> json =
+          jsonDecode(text) as Map<String, dynamic>;
+      final int bytes = text.length;
+      return '已导出 $bytes 字符到 ${file.path}（格式 ${json['format']} v${json['version']}）';
+    });
+  }
+
+  Future<void> _import() async {
+    final TextEditingController controller = TextEditingController();
+    final String? text = await showDialog<String>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: const Text('导入整包'),
+        content: SizedBox(
+          width: 520,
+          child: TextField(
+            controller: controller,
+            maxLines: 8,
+            decoration: const InputDecoration(
+              hintText: '把导出的 JSON 整段粘贴进来',
+            ),
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text),
+            child: const Text('预览'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (text == null || text.trim().isEmpty) {
+      return;
+    }
+    await _run('导入', () async {
+      final (BackupPreview? preview, ImportIssue issue, BackupPackage? _) =
+          await _backup.preview(text);
+      if (preview == null) {
+        return '导入被拒绝：${issue.name}';
+      }
+      final ImportReport report = await _backup.importPackage(text);
+      return '${preview.summary}｜结果 ${report.outcome.name}';
+    });
+  }
+
+  Future<void> _planMigration() async {
+    await _run('迁移预览', () async {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final List<Map<String, Object?>> records = _readRecords(prefs);
+      final List<SubscriptionShape> shapes = _subscriptionShapes();
+      final MigrationPlan plan = WatchMigration.plan(
+        records: records,
+        subscriptions: shapes,
+        currentRev: _revOf(prefs),
+      );
+      if (mounted) {
+        setState(() => _plan = plan);
+      }
+      return plan.summary;
+    });
+  }
+
+  Future<void> _applyMigration() async {
+    final MigrationPlan? plan = _plan;
+    if (plan == null) {
+      return;
+    }
+    await _run('迁移落地', () async {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final String raw = prefs.getString('watch_history') ?? '[]';
+      final List<Map<String, Object?>> records = _readRecords(prefs);
+      final (List<Map<String, Object?>> out, bool changed) =
+          WatchMigration.apply(records, plan);
+      if (!changed) {
+        return '没有需要改动的记录（幂等）';
+      }
+      // 先留一份原始备份，再写新值：迁移失败可回滚。
+      await prefs.setString('watch_history.migration_backup.v1', raw);
+      await prefs.setString('watch_history', jsonEncode(out));
+      await prefs.setString(
+        'data_migration.v1',
+        jsonEncode(<String, Object?>{
+          'originMigrationRev': plan.rev + 1,
+          'appliedAt': DateTime.now().toIso8601String(),
+          'rows': plan.toReviewJson(),
+        }),
+      );
+      return '已迁移 ${plan.count(MigrationStatus.fill) + plan.count(MigrationStatus.rebind)} 条，备份已留在 watch_history.migration_backup.v1';
+    });
+  }
+
+  List<Map<String, Object?>> _readRecords(SharedPreferences prefs) {
+    final String raw = prefs.getString('watch_history') ?? '[]';
+    final Object? decoded = jsonDecode(raw);
+    if (decoded is! List) {
+      return <Map<String, Object?>>[];
+    }
+    return decoded.whereType<Map<String, Object?>>().toList(growable: false);
+  }
+
+  int _revOf(SharedPreferences prefs) {
+    final String? raw = prefs.getString('data_migration.v1');
+    if (raw == null) {
+      return 0;
+    }
+    final Object? decoded = jsonDecode(raw);
+    if (decoded is Map && decoded['originMigrationRev'] is int) {
+      return decoded['originMigrationRev'] as int;
+    }
+    return 0;
+  }
+
+  /// 只把「当前已知站点集合」的订阅喂给迁移：未解析过的订阅不猜。
+  List<SubscriptionShape> _subscriptionShapes() {
+    final String activeUrl = ref.read(activeSourceProvider).value?.url ?? '';
+    final List<String> siteKeys =
+        ref.read(parsedConfigProvider).value?.config.sites
+            .map((s) => s.key)
+            .toList(growable: false) ??
+        const <String>[];
+    final List<SubscriptionShape> shapes = <SubscriptionShape>[];
+    if (activeUrl.isNotEmpty && siteKeys.isNotEmpty) {
+      shapes.add(SubscriptionShape(url: activeUrl, siteKeys: siteKeys.toSet()));
+    }
+    for (final SingleFileSource file in ref.read(singleFileSourcesProvider)) {
+      shapes.add(
+        SubscriptionShape(url: file.url, siteKeys: <String>{file.site.key}),
+      );
+    }
+    return shapes;
+  }
+
+  Future<void> _saveWebdav() async {
+    await _run('保存 WebDAV', () async {
+      await _credential.saveConfig(_config);
+      await _credential.writePassword(_password.text);
+      return '已保存到安全存储（密码不进导出包、不进日志）';
+    });
+  }
+
+  Future<void> _testWebdav() async {
+    await _run('连接测试', () async {
+      final WebdavClient client = WebdavClient(
+        config: _config,
+        password: _password.text,
+      );
+      await client.testConnection();
+      return '连接成功：${_config.resolve('')}';
+    });
+  }
+
+  Future<void> _syncNow() async {
+    await _run('云同步', () async {
+      final SyncEngine engine = SyncEngine(
+        service: _backup,
+        client: WebdavClient(config: _config, password: _password.text),
+      );
+      final SyncResult result = await engine.run();
+      return '${result.status.name}：${result.message}';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final List<Favorite> favorites = ref.watch(favoritesProvider);
+    final MigrationPlan? plan = _plan;
+    return Scaffold(
+      appBar: AppBar(title: const Text('数据与同步')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+        children: <Widget>[
+          _section(context, '收藏', '${favorites.length} 条'),
+          if (favorites.isEmpty)
+            _box(
+              context,
+              child: Text(
+                '还没有收藏。收藏会带上来源，换机器也能追溯是哪条订阅。',
+                style: AppTextStyle.footnote.of(context),
+              ),
+            )
+          else
+            ...favorites.map(
+              (Favorite f) => _box(
+                context,
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(f.vodName, style: AppTextStyle.callout.of(context)),
+                          const SizedBox(height: 2),
+                          Text(
+                            '来源 ${f.origin.isEmpty ? '未知（旧记录）' : f.origin}'
+                            ' · ${f.siteKey}',
+                            style: AppTextStyle.caption1.of(
+                              context,
+                            ).copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: '取消收藏',
+                      onPressed: () async {
+                        await ref
+                            .read(favoritesProvider.notifier)
+                            .remove(f.identity);
+                      },
+                      icon: const Icon(Icons.delete_outline_rounded),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 18),
+          _section(context, '整包备份', '不含 Cookie / Token / 密码'),
+          _box(
+            context,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '订阅、单文件站源、收藏、观看记录、墓碑、设置与迁移元数据；'
+                  '夸克 Cookie、阿里 Token、WebDAV 密码、Keystore 材料不导出。',
+                  style: AppTextStyle.footnote.of(context),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: <Widget>[
+                    FilledButton.tonal(
+                      onPressed: _busy ? null : _export,
+                      child: const Text('导出到文件'),
+                    ),
+                    const SizedBox(width: 10),
+                    FilledButton.tonal(
+                      onPressed: _busy ? null : _import,
+                      child: const Text('导入…'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          _section(context, '观看记录来源迁移', plan?.summary ?? '未预览'),
+          _box(
+            context,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '只给「缺 origin」或「订阅换过地址」的记录补来源；'
+                  '歧义不自动合并，原始记录先备份再写入。',
+                  style: AppTextStyle.footnote.of(context),
+                ),
+                if (plan != null) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Text(
+                    '已就绪 ${plan.count(MigrationStatus.alreadyOk)} · '
+                    '补来源 ${plan.count(MigrationStatus.fill)} · '
+                    '换地址 ${plan.count(MigrationStatus.rebind)} · '
+                    '歧义 ${plan.count(MigrationStatus.ambiguous)} · '
+                    '未匹配 ${plan.count(MigrationStatus.unmatched)}',
+                    style: AppTextStyle.caption1.of(context),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Row(
+                  children: <Widget>[
+                    FilledButton.tonal(
+                      onPressed: _busy ? null : _planMigration,
+                      child: const Text('预览'),
+                    ),
+                    const SizedBox(width: 10),
+                    FilledButton(
+                      onPressed: _busy || plan == null ? null : _applyMigration,
+                      child: const Text('应用'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          _section(context, 'WebDAV 同步', _status.isEmpty ? '未连接' : _status),
+          _box(
+            context,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                _field(_url, '服务器地址', 'https://dav.example.com/remote.php/dav'),
+                _field(_user, '用户名', ''),
+                _field(_password, '密码（安全存储）', '', obscure: true),
+                _field(_dir, '目录', 'mazha'),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 10,
+                  children: <Widget>[
+                    FilledButton.tonal(
+                      onPressed: _busy ? null : _saveWebdav,
+                      child: const Text('保存'),
+                    ),
+                    FilledButton.tonal(
+                      onPressed: _busy ? null : _testWebdav,
+                      child: const Text('测试连接'),
+                    ),
+                    FilledButton(
+                      onPressed: _busy ? null : _syncNow,
+                      child: const Text('立即同步'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label,
+    String hint, {
+    bool obscure = false,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: TextField(
+      controller: controller,
+      obscureText: obscure,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint.isEmpty ? null : hint,
+        border: const OutlineInputBorder(),
+      ),
+    ),
+  );
+
+  Widget _section(BuildContext context, String title, String trailing) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(
+      children: <Widget>[
+        const GlyphIcon(AppGlyphs.dashboard, size: 18),
+        const SizedBox(width: 8),
+        Text(title, style: AppTextStyle.headline.of(context)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            trailing,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyle.caption1.of(
+              context,
+            ).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _box(BuildContext context, {required Widget child}) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppCorner.lg),
+      ),
+      child: Padding(padding: const EdgeInsets.all(14), child: child),
+    ),
+  );
+}
