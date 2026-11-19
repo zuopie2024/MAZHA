@@ -42,11 +42,20 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
   final TextEditingController _password = TextEditingController();
   final TextEditingController _dir = TextEditingController(text: 'mazha');
 
-  bool _busy = false;
-  String _status = '';
+  /// U2：四个操作各自有运行态与状态文案。
+  ///
+  /// 以前八处回调共用 `_busy` + `_status`，结果「导出成功」「导入被拒」
+  /// 「迁移幂等」全被渲染到 WebDAV 区块标题旁 —— 状态归属是错的。
+  /// 现在按区块分桶：谁在跑、跑出什么，只写在谁的卡片里。
+  final Set<_HubSection> _running = <_HubSection>{};
+  final Map<_HubSection, String> _statusOf = <_HubSection, String>{};
+
+  bool _isRunning(_HubSection section) => _running.contains(section);
+
+  String _statusText(_HubSection section) => _statusOf[section] ?? '';
+
   MigrationPlan? _plan;
   FavoriteMigrationPlan? _favoritePlan;
-  String _favoriteMessage = '';
 
   @override
   void initState() {
@@ -83,34 +92,39 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
     directory: _dir.text.trim(),
   );
 
-  Future<void> _run(String label, Future<String> Function() body) async {
-    if (_busy) {
+  Future<void> _run(
+    _HubSection section,
+    String label,
+    Future<String> Function() body,
+  ) async {
+    if (_running.contains(section)) {
       return;
     }
     setState(() {
-      _busy = true;
-      _status = '$label…';
+      _running.add(section);
+      _statusOf[section] = '$label…';
     });
     try {
       final String message = await body();
       if (!mounted) {
         return;
       }
-      setState(() => _status = message);
+      setState(() => _statusOf[section] = message);
     } on Object catch (error) {
       if (!mounted) {
         return;
       }
-      setState(() => _status = '$label失败：$error');
+      // 保留真实错误原因：不把 401、校验和、版本不兼容统一成「失败」。
+      setState(() => _statusOf[section] = '$label失败：$error');
     } finally {
       if (mounted) {
-        setState(() => _busy = false);
+        setState(() => _running.remove(section));
       }
     }
   }
 
   Future<void> _export() async {
-    await _run('导出', () async {
+    await _run(_HubSection.backup, '导出', () async {
       final String text = await _backup.exportText();
       final Directory dir = await getApplicationDocumentsDirectory();
       final File file = File(
@@ -156,7 +170,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
     if (text == null || text.trim().isEmpty) {
       return;
     }
-    await _run('导入', () async {
+    await _run(_HubSection.backup, '导入', () async {
       final (BackupPreview? preview, ImportIssue issue, BackupPackage? _) =
           await _backup.preview(text);
       if (preview == null) {
@@ -168,7 +182,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
   }
 
   Future<void> _planMigration() async {
-    await _run('迁移预览', () async {
+    await _run(_HubSection.migration, '迁移预览', () async {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       final List<Map<String, Object?>> records = _readRecords(prefs);
       final List<SubscriptionShape> shapes = _subscriptionShapes();
@@ -189,7 +203,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
     if (plan == null) {
       return;
     }
-    await _run('迁移落地', () async {
+    await _run(_HubSection.migration, '迁移落地', () async {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       final String raw = prefs.getString('watch_history') ?? '[]';
       final List<Map<String, Object?>> records = _readRecords(prefs);
@@ -265,7 +279,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
     }
     setState(() {
       _favoritePlan = plan;
-      _favoriteMessage = plan.hasWork
+      _statusOf[_HubSection.favorite] = plan.hasWork
           ? '可迁移 ${plan.count(FavoriteMigrationStatus.migrate)} 条'
           : '没有可自动迁移的记录（歧义与未匹配都保留旧身份）';
     });
@@ -276,7 +290,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
     if (plan == null || !plan.hasWork) {
       return;
     }
-    setState(() => _busy = true);
+    setState(() => _running.add(_HubSection.favorite));
     try {
       final List<Favorite> current = ref.read(favoritesProvider);
       final Set<String> tombstoned = ref
@@ -290,7 +304,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
       );
       if (!result.changed) {
         if (mounted) {
-          setState(() => _favoriteMessage = '没有需要改动的记录（幂等）');
+          setState(() => _statusOf[_HubSection.favorite] = '没有需要改动的记录（幂等）');
         }
         return;
       }
@@ -307,23 +321,23 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
       if (mounted) {
         setState(() {
           _favoritePlan = after;
-          _favoriteMessage =
+          _statusOf[_HubSection.favorite] =
               '已迁移 ${plan.count(FavoriteMigrationStatus.migrate)} 条'
               '，墓碑同步重绑 ${result.tombstoneRekeys.length} 条';
         });
       }
     } on Object catch (error) {
       if (mounted) {
-        setState(() => _favoriteMessage = '迁移失败：$error');
+        setState(() => _statusOf[_HubSection.favorite] = '迁移失败：$error');
       }
     } finally {
       if (mounted) {
-        setState(() => _busy = false);
+        setState(() => _running.remove(_HubSection.favorite));
       }
     }
   }
 
-  Future<void> _saveWebdav() async {    await _run('保存 WebDAV', () async {
+  Future<void> _saveWebdav() async {    await _run(_HubSection.webdav, '保存 WebDAV', () async {
       await _credential.saveConfig(_config);
       await _credential.writePassword(_password.text);
       return '已保存到安全存储（密码不进导出包、不进日志）';
@@ -331,7 +345,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
   }
 
   Future<void> _testWebdav() async {
-    await _run('连接测试', () async {
+    await _run(_HubSection.webdav, '连接测试', () async {
       final WebdavClient client = WebdavClient(
         config: _config,
         password: _password.text,
@@ -342,7 +356,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
   }
 
   Future<void> _syncNow() async {
-    await _run('云同步', () async {
+    await _run(_HubSection.webdav, '云同步', () async {
       final SyncEngine engine = SyncEngine(
         service: _backup,
         client: WebdavClient(config: _config, password: _password.text),
@@ -419,10 +433,10 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
                   '墓碑会跟着换身份，删掉的条目不会被旧数据复活。',
                   style: AppTextStyle.footnote.of(context),
                 ),
-                if (_favoriteMessage.isNotEmpty) ...<Widget>[
+                if (_statusText(_HubSection.favorite).isNotEmpty) ...<Widget>[
                   const SizedBox(height: 6),
                   Text(
-                    _favoriteMessage,
+                    _statusText(_HubSection.favorite),
                     style: AppTextStyle.caption1.of(context).copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -432,12 +446,16 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
                 Row(
                   children: <Widget>[
                     FilledButton.tonal(
-                      onPressed: _busy ? null : _planFavoriteMigration,
+                      onPressed: _isRunning(_HubSection.favorite)
+                          ? null
+                          : _planFavoriteMigration,
                       child: const Text('预览'),
                     ),
                     const SizedBox(width: 10),
                     FilledButton(
-                      onPressed: (_busy || _favoritePlan == null || !_favoritePlan!.hasWork)
+                      onPressed: (_isRunning(_HubSection.favorite) ||
+                              _favoritePlan == null ||
+                              !_favoritePlan!.hasWork)
                           ? null
                           : _applyFavoriteMigration,
                       child: const Text('应用'),
@@ -459,16 +477,17 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
                   '夸克 Cookie、阿里 Token、WebDAV 密码、Keystore 材料不导出。',
                   style: AppTextStyle.footnote.of(context),
                 ),
+                _statusLine(_HubSection.backup),
                 const SizedBox(height: 10),
                 Row(
                   children: <Widget>[
                     FilledButton.tonal(
-                      onPressed: _busy ? null : _export,
+                      onPressed: _isRunning(_HubSection.backup) ? null : _export,
                       child: const Text('导出到文件'),
                     ),
                     const SizedBox(width: 10),
                     FilledButton.tonal(
-                      onPressed: _busy ? null : _import,
+                      onPressed: _isRunning(_HubSection.backup) ? null : _import,
                       child: const Text('导入…'),
                     ),
                   ],
@@ -502,13 +521,19 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
                 const SizedBox(height: 10),
                 Row(
                   children: <Widget>[
+                    _statusLine(_HubSection.migration),
                     FilledButton.tonal(
-                      onPressed: _busy ? null : _planMigration,
+                      onPressed: _isRunning(_HubSection.migration)
+                          ? null
+                          : _planMigration,
                       child: const Text('预览'),
                     ),
                     const SizedBox(width: 10),
                     FilledButton(
-                      onPressed: _busy || plan == null ? null : _applyMigration,
+                      onPressed:
+                          (_isRunning(_HubSection.migration) || plan == null)
+                          ? null
+                          : _applyMigration,
                       child: const Text('应用'),
                     ),
                   ],
@@ -517,7 +542,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
             ),
           ),
           const SizedBox(height: 18),
-          _section(context, 'WebDAV 同步', _status.isEmpty ? '未连接' : _status),
+          _section(context, 'WebDAV 同步', _statusText(_HubSection.webdav).isEmpty ? '未连接' : _statusText(_HubSection.webdav)),
           _box(
             context,
             child: Column(
@@ -527,20 +552,21 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
                 _field(_user, '用户名', ''),
                 _field(_password, '密码（安全存储）', '', obscure: true),
                 _field(_dir, '目录', 'mazha'),
+                _statusLine(_HubSection.webdav),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 10,
                   children: <Widget>[
                     FilledButton.tonal(
-                      onPressed: _busy ? null : _saveWebdav,
+                      onPressed: _isRunning(_HubSection.webdav) ? null : _saveWebdav,
                       child: const Text('保存'),
                     ),
                     FilledButton.tonal(
-                      onPressed: _busy ? null : _testWebdav,
+                      onPressed: _isRunning(_HubSection.webdav) ? null : _testWebdav,
                       child: const Text('测试连接'),
                     ),
                     FilledButton(
-                      onPressed: _busy ? null : _syncNow,
+                      onPressed: _isRunning(_HubSection.webdav) ? null : _syncNow,
                       child: const Text('立即同步'),
                     ),
                   ],
@@ -549,6 +575,24 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// U2：状态文案只贴在所属卡片里 —— 导出成功不会跑到 WebDAV 区块去。
+  Widget _statusLine(_HubSection section) {
+    final String text = _statusText(section);
+    if (text.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        text,
+        style: AppTextStyle.caption1.of(context).copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
       ),
     );
   }
@@ -604,3 +648,6 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
     ),
   );
 }
+
+/// U2：状态归属的四个桶 —— 导出/导入、记录迁移、收藏身份迁移、WebDAV 各自一份。
+enum _HubSection { backup, migration, favorite, webdav }
