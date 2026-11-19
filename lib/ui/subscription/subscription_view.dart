@@ -109,6 +109,28 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
     }
   }
 
+  /// 改绑订阅地址（A2）：身份不变、当前源跟着走。
+  Future<void> _editUrl(String url) async {
+    await Haptics.tap();
+    if (!mounted) {
+      return;
+    }
+    final String? next = await showDialog<String>(
+      context: context,
+      builder: (BuildContext context) => _EditUrlDialog(initial: url),
+    );
+    if (next == null || !mounted) {
+      return;
+    }
+    final SubscriptionReplaceResult result = await ref
+        .read(activeSourceProvider.notifier)
+        .rebindSource(url, next);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _message = result.message);
+  }
+
   /// 单文件站源导入（A5）：地址 + 正文二选一，校验交给纯函数。
   Future<void> _importSingleFile() async {
     Haptics.tap();
@@ -285,6 +307,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
                 active: url == state.activeUrl,
                 health: state.health[url],
                 onUse: () => _useUrl(url),
+                onEdit: () => _editUrl(url),
                 onDelete: () => _removeUrl(url),
               ),
           const SizedBox(height: 18),
@@ -491,6 +514,7 @@ class _SubscriptionTile extends StatelessWidget {
     required this.active,
     required this.onUse,
     required this.onDelete,
+    required this.onEdit,
     this.health,
   });
 
@@ -498,6 +522,7 @@ class _SubscriptionTile extends StatelessWidget {
   final bool active;
   final VoidCallback onUse;
   final VoidCallback onDelete;
+  final VoidCallback onEdit;
   final SubscriptionHealth? health;
 
   @override
@@ -563,6 +588,11 @@ class _SubscriptionTile extends StatelessWidget {
                   ),
                 ),
                 IconButton(
+                  tooltip: '修改地址',
+                  onPressed: onEdit,
+                  icon: const GlyphIcon(AppGlyphs.edit, size: 18),
+                ),
+                IconButton(
                   tooltip: '删除',
                   onPressed: onDelete,
                   icon: const GlyphIcon(AppGlyphs.delete, size: 18),
@@ -572,6 +602,69 @@ class _SubscriptionTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+
+/// 改绑订阅地址（A2）：只改地址，不碰订阅身份与收藏。
+class _EditUrlDialog extends StatefulWidget {
+  const _EditUrlDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_EditUrlDialog> createState() => _EditUrlDialogState();
+}
+
+class _EditUrlDialogState extends State<_EditUrlDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('修改订阅地址'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _controller,
+            minLines: 1,
+            maxLines: 3,
+            decoration: const InputDecoration(labelText: '新的订阅地址'),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '改完仍是同一条订阅：收藏、观看记录与墓碑都不会断开。',
+            style: AppTextStyle.caption2.of(context),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final String value = _controller.text.trim();
+            if (value.isEmpty) {
+              return;
+            }
+            Navigator.of(context).pop(value);
+          },
+          child: const Text('改绑'),
+        ),
+      ],
     );
   }
 }
