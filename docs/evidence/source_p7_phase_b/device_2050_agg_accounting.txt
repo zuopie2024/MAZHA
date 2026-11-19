@@ -1,0 +1,2 @@
+﻿AGG plan sid=1 kw=solo src=147 dups=3 conc=6 per_src_ms=12000 overall_ms=45000 ver=fp2:ae01c8dc0e35ddd2a479b58c195a2651 dyn=on by_runtime=cms:13,java:112,js:22 expect=known:0,low:0
+AGG summary sid=1 kw=solo ver=fp2:ae01c8dc0e35ddd2a479b58c195a2651 src=147 planned=147 dups=3 hit=4 empty=40 timeout=7 fail=91 busy=0 net=0 unknown=1 auth=4 isolated=0 unhealthy=0 notpart=0 budget=ok max_dur=10008ms kinds=spider-class-missing:70,spider-runtime-failed:21,timeout:7 inflight=0 n=45 ms=28921 accounted=147 ok=true

@@ -1,0 +1,107 @@
+﻿SOURCE_03_B site.initialize sites=48 lives=5 parses=0
+SOURCE_03_B site.initialize sites=103 lives=7 parses=4
+SOURCE_03_B site.initialize sites=104 lives=8 parses=4
+SOURCE_03_B site.initialize sites=63 lives=2 parses=4
+SOURCE_03_B site.initialize sites=49 lives=6 parses=0
+SOURCE_03_B site.initialize sites=143 lives=7 parses=4
+SOURCE_03_B site.initialize sites=49 lives=5 parses=0
+SOURCE_03_B site.initialize sites=100 lives=2 parses=4
+SOURCE_03_B site.initialize sites=347 lives=11 parses=49
+SOURCE_03_B site.initialize sites=484 lives=31 parses=60
+SOURCE_03_B site.initialize sites=190 lives=10 parses=14
+SOURCE_03_C nodes=1 fetched=1 sites=49 deps=15 index=0 child=0 child_ok=0 child_fail=0 skipped=0
+SOURCE_03_C nodes=1 fetched=1 sites=100 deps=13 index=0 child=0 child_ok=0 child_fail=0 skipped=0
+SOURCE_03_C nodes=5 fetched=4 sites=364 deps=203 index=1 child=92 child_ok=3 child_fail=1 skipped=88
+SOURCE_03_C nodes=2 fetched=1 sites=0 deps=0 index=1 child=92 child_ok=0 child_fail=1 skipped=91
+SOURCE_03_C nodes=4 fetched=3 sites=214 deps=117 index=1 child=92 child_ok=2 child_fail=1 skipped=89
+SOURCE_03_B site.initialize sites=456 lives=26 parses=60
+SOURCE_03_C nodes=5 fetched=3 sites=214 deps=117 index=1 child=92 child_ok=2 child_fail=2 skipped=88
+SOURCE_03_C nodes=4 fetched=2 sites=0 deps=0 index=2 child=97 child_ok=1 child_fail=2 skipped=94
+SOURCE_03_C nodes=5 fetched=2 sites=56 deps=41 index=1 child=92 child_ok=1 child_fail=3 skipped=88
+SOURCE_03_B site.initialize sites=199 lives=8 parses=20
+SOURCE_03_C nodes=4 fetched=2 sites=56 deps=41 index=1 child=92 child_ok=1 child_fail=2 skipped=89
+SOURCE_03_C nodes=1 fetched=0 sites=0 deps=0 index=0 child=0 child_ok=0 child_fail=0 skipped=0
+SOURCE_03_C nodes=8 fetched=6 sites=140 deps=45 index=2 child=97 child_ok=5 child_fail=2 skipped=90
+SOURCE_03_B site.initialize sites=184 lives=18 parses=24
+SOURCE_03_C nodes=2 fetched=1 sites=0 deps=0 index=1 child=91 child_ok=0 child_fail=1 skipped=90
+SOURCE_03_B site.initialize sites=96 lives=8 parses=10
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=673ms total=1529ms
+SOURCE_03_B site.initialize sites=140 lives=13 parses=24
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=140 gen=2 parse=8121ms total=9616ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=3 parse=611ms total=1113ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=140 gen=4 parse=5374ms total=5916ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=140 gen=1 parse=16387ms total=17503ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=140 gen=1 parse=5733ms total=6323ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=140 gen=1 parse=8509ms total=9086ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=140 gen=1 parse=4655ms total=5356ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=140 gen=1 parse=4604ms total=5100ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=140 gen=1 parse=16710ms total=17466ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=140 gen=1 parse=8368ms total=8780ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=140 gen=1 parse=4929ms total=5475ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=140 gen=1 parse=5929ms total=6467ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=140 gen=1 parse=5565ms total=6227ms
+SOURCE_02_ACTIVE failed key=src_0f92a1bd gen=7 err=DioException
+SOURCE_02_ACTIVE failed key=src_0f92a1bd gen=8 err=DioException
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=9 parse=656ms total=1242ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=1044ms total=1557ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=2048ms total=2455ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=787ms total=1112ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=776ms total=1176ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=889ms total=1256ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=1137ms total=1709ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=938ms total=1355ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=2179ms total=2574ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=1226ms total=1666ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=1151ms total=1535ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=852ms total=1241ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=974ms total=1438ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=2 parse=1752ms total=1755ms
+SOURCE_03_C nodes=8 fetched=7 sites=280 deps=117 index=2 child=97 child_ok=6 child_fail=1 skipped=90
+SOURCE_03_B site.initialize sites=280 lives=16 parses=53
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=3 parse=16530ms total=22065ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=1 parse=14607ms total=23213ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=1 parse=10774ms total=14683ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=1 parse=17568ms total=21360ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=1 parse=15041ms total=22081ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=1 parse=16743ms total=19918ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=1 parse=8633ms total=14011ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=1 parse=14968ms total=17949ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=1 parse=10584ms total=14456ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=1 parse=9910ms total=13341ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=1 parse=9821ms total=12816ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=1 parse=10529ms total=17575ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=1 parse=13072ms total=15888ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=2 parse=1158ms total=1545ms
+SOURCE_02_ACTIVE ready key=src_b7430506 sites=280 gen=3 parse=8819ms total=12109ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=4 parse=1435ms total=1823ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=1553ms total=1933ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=2 parse=696ms total=700ms
+SOURCE_02_ACTIVE failed key=src_e0fbd8b4 gen=3 err=FormatException
+SOURCE_02_ACTIVE failed key=src_e0fbd8b4 gen=4 err=FormatException
+SOURCE_02_ACTIVE failed key=src_e0fbd8b4 gen=5 err=FormatException
+SOURCE_02_ACTIVE failed key=src_e0fbd8b4 gen=6 err=FormatException
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=1191ms total=1575ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=1012ms total=1436ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=2 parse=703ms total=707ms
+SOURCE_02_ACTIVE failed key=src_8f80af4d gen=3 err=FormatException
+SOURCE_02_ACTIVE failed key=src_8f80af4d gen=4 err=FormatException
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=802ms total=1377ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=2 parse=764ms total=767ms
+SOURCE_02_ACTIVE failed key=src_18594b06 gen=3 err=FormatException
+SOURCE_02_ACTIVE failed key=src_18594b06 gen=4 err=FormatException
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=1060ms total=1478ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=2 parse=812ms total=817ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=837ms total=1525ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=2 parse=848ms total=851ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=4 parse=741ms total=743ms
+SOURCE_03_B site.initialize sites=50 lives=5 parses=0
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=832ms total=1527ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=786ms total=1196ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=50 gen=1 parse=979ms total=2581ms
+SOURCE_03_D RUNTIME_MATRIX total=49 java=46 js=3 py=0 cms=0 live=0 unknown=0 runnable=49 blocked=0 jar=yes
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=50 gen=1 parse=931ms total=1367ms
+SOURCE_02_ACTIVE ready key=src_c60b454b sites=50 gen=2 parse=718ms total=722ms
+SOURCE_03_C nodes=1 fetched=1 sites=234 deps=113 index=0 child=0 child_ok=0 child_fail=0 skipped=0
+SOURCE_03_D RUNTIME_MATRIX total=234 java=165 js=51 py=3 cms=15 live=0 unknown=0 runnable=231 blocked=3 jar=yes why=no-python-runtime:3
+SOURCE_03_B site.initialize sites=235 lives=3 parses=27
+SOURCE_02_ACTIVE ready key=src_e828cad2 sites=229 gen=3 parse=1031ms total=2129ms
