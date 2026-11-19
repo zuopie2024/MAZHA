@@ -228,6 +228,34 @@ class ActiveSourceController extends AsyncNotifier<ActiveSource> {
     await switchTo(remaining.first);
   }
 
+  /// 改绑一条订阅的地址并处理「改的正好是当前源」（D-REPAIR-3 / A2）。
+  ///
+  /// 与 [forgetSource] 一样，这里有两条必须成立的性质：
+  /// ①`subscriptionId` 不变（改的是地址，不是订阅）；
+  /// ②正在显示这条订阅时，改完要真的按新地址重解析，而不是停在旧内容上。
+  Future<SubscriptionReplaceResult> rebindSource(
+    String oldUrl,
+    String newUrl,
+  ) async {
+    final ActiveSource current = state.value ?? const ActiveSource();
+    final SubscriptionReplaceResult result = await ref
+        .read(subscriptionListProvider.notifier)
+        .replaceUrl(oldUrl, newUrl);
+    sourceLog(
+      'SOURCE_02_ACTIVE rebind old=$oldUrl new=$newUrl status=${result.status.name} '
+      'id=${result.subscriptionId} shown=${current.url}',
+    );
+    if (!result.ok) {
+      return result;
+    }
+    final String target = result.url ?? newUrl.trim();
+    // notifier 已经写过 prefs，但内存态是它自己更新的；这里只需决定要不要重解析。
+    if (current.url.trim() == oldUrl.trim()) {
+      await switchTo(target);
+    }
+    return result;
+  }
+
   /// 单文件站源变化后把合并结果重新下发给内核（站点要在原生侧可见）。
   Future<void> reapplyKernel() async {
     final TvBoxConfig? config = ref.read(activeConfigProvider);

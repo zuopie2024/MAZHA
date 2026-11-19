@@ -1,7 +1,46 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/data/subscription_ids.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// 改地址的结果（A2）。界面据此给一句人话，不吞错。
+enum SubscriptionReplaceStatus {
+  replaced,
+  emptyUrl,
+  duplicateUrl,
+  identityConflict,
+  unchanged,
+  notLoaded,
+}
+
+class SubscriptionReplaceResult {
+  const SubscriptionReplaceResult({
+    required this.status,
+    this.subscriptionId,
+    this.url,
+  });
+
+  final SubscriptionReplaceStatus status;
+
+  /// 改绑后仍然有效的订阅身份（冲突时是**原**订阅的 id）。
+  final String? subscriptionId;
+
+  /// 改绑成功后的地址。
+  final String? url;
+
+  bool get ok => status == SubscriptionReplaceStatus.replaced;
+
+  String get message => switch (status) {
+    SubscriptionReplaceStatus.replaced => '已改绑到 $url（订阅身份不变）',
+    SubscriptionReplaceStatus.emptyUrl => '新地址不能为空',
+    SubscriptionReplaceStatus.duplicateUrl => '这个地址已经在列表里了，没有合并',
+    SubscriptionReplaceStatus.identityConflict =>
+      '这个地址已经属于另一条订阅，没有合并（两条各自保留）',
+    SubscriptionReplaceStatus.unchanged => '地址没有变化',
+    SubscriptionReplaceStatus.notLoaded => '订阅还没有加载完成，稍后再试',
+  };
+}
 
 /// 用户自己填的订阅源（有序、可增删、可指定当前使用的那一个）。
 ///
@@ -132,6 +171,30 @@ class SubscriptionStore {
     await forgetHealth(url);
   }
 
+  /// 改一条订阅的地址（D-REPAIR-3 / A2）。
+  ///
+  /// 只换地址，**不动顺序、不动其它条目**；原来是当前源的，改完仍是当前源。
+  /// 新地址已经在列表里时不合并（返回 false，由调用方提示），因为「两个不同
+  /// 订阅指向同一地址」在界面上无法区分，静默合并会让订阅少一条。
+  Future<bool> replaceUrl(String oldUrl, String newUrl) async {
+    final list = [...urls];
+    final int index = list.indexOf(oldUrl);
+    if (index < 0 || oldUrl == newUrl || list.contains(newUrl)) {
+      return false;
+    }
+    list[index] = newUrl;
+    await _prefs.setStringList(_urlsKey, list);
+    if (_prefs.getString(_activeKey) == oldUrl) {
+      await _prefs.setString(_activeKey, newUrl);
+    }
+    final SubscriptionHealth? old = health[oldUrl];
+    if (old != null) {
+      await forgetHealth(oldUrl);
+      await markHealth(newUrl, error: old.ok ? null : old.error);
+    }
+    return true;
+  }
+
   Future<void> setActive(String url) async {
     await _prefs.setString(_activeKey, url);
   }
@@ -224,11 +287,71 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
       return;
     }
     await _store!.remove(url);
+    // A3：删除订阅只退役身份（保留 id / url / siteKeys），
+    // 收藏、观看记录、墓碑一律不动；同 URL 重新导入能拿回同一个 id。
+    await ref.read(subscriptionIdsProvider.notifier).detach(url);
     state = SubscriptionState(
       urls: _store!.urls,
       activeUrl: _store!.activeUrl,
       health: _store!.health,
       disabledSites: _store!.disabledSites,
+    );
+  }
+
+  /// 改一条订阅的地址（A2）：先判定身份是否可搬，再改落盘的 URL 列表。
+  ///
+  /// 顺序很重要 —— 身份搬不过去（新地址已属于另一条订阅）时**必须先拒绝**，
+  /// 否则会出现「URL 改了、身份没改」的断裂状态。
+  Future<SubscriptionReplaceResult> replaceUrl(
+    String oldUrl,
+    String newUrl,
+  ) async {
+    final String target = newUrl.trim();
+    if (_store == null) {
+      return const SubscriptionReplaceResult(
+        status: SubscriptionReplaceStatus.notLoaded,
+      );
+    }
+    if (target.isEmpty) {
+      return const SubscriptionReplaceResult(
+        status: SubscriptionReplaceStatus.emptyUrl,
+      );
+    }
+    if (target == oldUrl) {
+      return const SubscriptionReplaceResult(
+        status: SubscriptionReplaceStatus.unchanged,
+      );
+    }
+    if (state.urls.contains(target)) {
+      return const SubscriptionReplaceResult(
+        status: SubscriptionReplaceStatus.duplicateUrl,
+      );
+    }
+    final RebindResult rebind = await ref
+        .read(subscriptionIdsProvider.notifier)
+        .rebindChecked(oldUrl, target);
+    if (rebind.conflict) {
+      return SubscriptionReplaceResult(
+        status: SubscriptionReplaceStatus.identityConflict,
+        subscriptionId: rebind.id,
+      );
+    }
+    final bool ok = await _store!.replaceUrl(oldUrl, target);
+    if (!ok) {
+      return const SubscriptionReplaceResult(
+        status: SubscriptionReplaceStatus.duplicateUrl,
+      );
+    }
+    state = SubscriptionState(
+      urls: _store!.urls,
+      activeUrl: _store!.activeUrl,
+      health: _store!.health,
+      disabledSites: _store!.disabledSites,
+    );
+    return SubscriptionReplaceResult(
+      status: SubscriptionReplaceStatus.replaced,
+      subscriptionId: rebind.id,
+      url: target,
     );
   }
 
