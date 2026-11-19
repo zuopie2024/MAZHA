@@ -31,9 +31,9 @@
 | A1 | 图片马按**字节**识别（不是按 UTF-8 字符串） | **代码+单测 PASS / 真机 BLOCKED (sample missing)** | `lib/config/subscription_envelope.dart` `_imageEnvelopeStart`；`test/subscription_envelope_test.dart` 两组用例（识别成功、标记前非 8 位字母数字 → 不误判） |
 | A2 | `2423` AES-CBC 解密（`$#key#$` + 密文 + 13 字符 IV） | **代码+单测 PASS / 真机 BLOCKED (sample missing)** | `lib/config/aes_cbc.dart`（纯 Dart，无新依赖）、`_decrypt2423`；NIST SP 800-38A 向量 + 往返 + 非法填充三组用例 |
 | A3 | HTML 错误页与「没有 sites」分型 | **PASS（真机已验证）** | 解析层抛「服务器返回的是网页，不是 TVBox 配置（订阅可能已失效或被劫持）」；W25 实机见 §5 |
-| A4-MODEL | `WatchRecord.origin` 落模型 | **PARTIAL（模型与写入闭环，展示/迁移未做）** | `lib/providers/history_providers.dart` 增 `origin` 字段与 JSON 读写；`lib/ui/player/player_view.dart` 写入当前源地址；`key` 未变（canonical 仍全局唯一）→ 既有记录零影响 |
-| A5 | 单文件站源（`.js` 可导入可搜索、`.py` 明确运行时未接入） | **PARTIAL（模型/内核下发完成，UI 入口未做）** | `TvBoxSite.singleFile()` / `singleFileRuntimeOf()`；`test/single_file_source_test.dart` 4 例 |
-| A0-1 | 删除「当前使用」源后 `activeUrl` 悬空 | **PASS（已修，重启自愈已真机验证；删源瞬间的改绑路径 NOT_TESTED）** | 见 §5.2 / §5.3 |
+| A4-MODEL | `WatchRecord.origin` 落模型 + 展示层 | **PARTIAL（模型/写入/展示已闭环；新记录真机显示 NOT_TESTED；迁移留阶段 D）** | `lib/providers/history_providers.dart` 增 `origin` 字段与 JSON 读写；`lib/ui/player/player_view.dart` 写入当前源地址；`key` 未变（canonical 仍全局唯一）→ 既有记录零影响 |
+| A5 | 单文件站源（`.js` 可导入可搜索、`.py` 明确运行时未接入） | **PARTIAL（导入/持久化/进内核/重启保持已真机验证；真实站源脚本运行 NOT_TESTED）** | `TvBoxSite.singleFile()` / `singleFileRuntimeOf()`；`test/single_file_source_test.dart` 4 例 |
+| A0-1 | 删当前源即时改绑 + 删空回 idle | **PASS（2048 真机验证：active=true → switch → ready 49 站，gen 递增）** | 见 §7.1 |
 
 ---
 
@@ -129,3 +129,70 @@
 - 工作区：提交后 `git status --short` 应为空
 
 > 阶段 A 未全部通过，整体结论 **PARTIAL**（A1/A2 真机 BLOCKED-on-sample，A4/A5 只到模型层）。按要求停止，等待审阅，不进入阶段 B。
+
+## 七、A 阶段补齐（A0-1 / A4-MODEL / A5）
+
+本节记录 2026-11-19 补齐批次的实现、真机证据与判定。前置提交：`e5e68f0`（B2 代码）、`2cf9d21`（B2 文档）、`da4248c`（A 代码）、`60d8cd8`（A 文档）。
+
+### 7.1 A0-1 删当前源的即时改绑
+
+实现（`lib/providers/catvod_providers.dart`）：
+
+- `forgetSource(url)` 判定「当前源」用**两个来源**：①prefs 的 `activeUrl`（只有解析成功才写回）；②provider 里正在显示的 `current.url`（可能刚切过去、解析失败还没写回）。只认 ① 会漏掉「删掉正在显示但解析失败的源」。
+- `remove()` 只写 prefs，内存 `urls` 仍是旧值 → 紧接 `load()` 重新读盘，避免把「刚被删掉的地址」当 `remaining.first`。
+- 删光 → `clear()` 回 `idle`；删的不是当前源且正在显示的仍在列表 → `reloadCurrent()`；其余 → `switchTo(remaining.first)`。
+- `build()` 加 `ref.keepAlive()`：全局唯一 active 状态不能因为页面切走被回收（否则切源/删源这类「页面之外」的切换会踩到已释放的 notifier，界面停在 0 站点）。
+
+真机（2048，W25）：`forget url=https://example.net/ active=true rest=3 shown=https://example.net/` → `switch target=http://www.xn--sss604efuw.cc/tv cur=https://example.net/ gen=4 mounted=true` → `ready key=src_c60b454b sites=49 gen=4 parse=741ms total=743ms`；「我的」页 hero 恢复「运行中 / 49 个站点 / 743 ms / 3 条 / 已就绪」（`docs/evidence/source_p7_phase_a/a0_1_hero_ready_49.png`、`a0_1_after_delete_list.png`）。
+
+说明：2043 上同一操作曾出现 hero「0 站点 / 未加载」，2045 加诊断日志后定位为上述「只认 prefs activeUrl」+ `reloadCurrent` 重解析已删地址，2046 修复后被 2047/2048 复测通过。
+
+单测（`test/active_source_isolation_test.dart`，12 例）：删当前源改绑、旧源迟到结果不写入新源、删最后一个源回 idle、删非当前源不影响、空态新增源回 ready、**删掉正在显示但解析失败的源**。
+
+判定：**PASS**（代码 + 单测 + 真机）。
+
+### 7.2 A4-MODEL 展示层
+
+实现（`lib/ui/history/history_card.dart`）：记录行在「来源标记 · 集名」下方渲染 `来源 <host>`，仅当 `record.origin` 非空；`_originLabel()` 取 `Uri.host`，解析不出则回落原串。`WatchRecord.origin` 已在 `da4248c` 落地（`toJson/fromJson/copyWith` 透传），`key` 结构不变。
+
+真机：记录页两条旧记录（无 `origin`）正常渲染、无「来源」行、无异常（`a4_history_legacy_records.png`）。不同来源同名内容不合并由既有 key 结构保证（`sourceKey|siteKey|vodId|flag|episodeUrl`）。
+
+未做（按要求留给阶段 D 的 A4-MIGRATION）：换源地址后的历史迁移、批量重写、隐式迁移。
+
+判定：**PARTIAL** —— 展示层与旧记录兼容 PASS；**新记录二维码来源行的真机显示 NOT_TESTED**（需要真实播放产生新记录，本轮未做）。
+
+### 7.3 A5 单文件站源
+
+数据层（`lib/providers/single_file_sources.dart`）：`SingleFileSource`、`SingleFileImportStatus`（ok/emptyUrl/pythonUnsupported/notJavaScript/tooLarge/duplicate）、`validateSingleFileImport()`、`SingleFileSourcesNotifier`（SharedPreferences `single_file_sources.v1`）、`singleFileSourcesProvider`/`singleFileSitesProvider`。
+
+接线：`parsedConfigProvider` 把单文件站点并入当前源配置（同 key 以导入项为准）；`_activate` 在 `applyConfig` **之前**再并一次，保证内核里也有（重启场景）；`main.dart` 在首轮解析前 `load()`；界面在「已保存的源」下方新增「单文件站源（N）」+「导入 JS」入口与导入对话框（地址 / 显示名称 / 脚本内容），Python 就地提示不支持。
+
+真机（2048）证据：
+
+- 导入 `https://cdn.jsdelivr.net/npm/axios@1.7.7/dist/axios.min.js` → 「已导入单文件站源」，「单文件站源（1）」，`site.initialize sites=50`（49+1）（`a5_js_imported.png`）。
+- 导入 `https://example.com/spider.py` → 就地红色提示「不支持 Python 站源运行（当前内核没有 Python 运行时）」，列表仍为 1（`a5_python_rejected.png`）。
+- 强制结束重启 → `SOURCE_02_ACTIVE ready key=src_c60b454b sites=50`、`site.initialize sites=50`（落盘 + 启动并入内核）。
+
+未做 / 限制：单文件 JS 的**真实可运行链路（详情/搜索/选集/播放）NOT_TESTED** —— 本轮导入的是通用 npm 脚本（不是 drpy 站源脚本），只能证明「导入 → 持久化 → 进内核站点表」；真跑通需要一份与内核 JS 通道兼容的站源脚本。`local://` 仅占位（无内嵌文件选择器）。
+
+判定：**PARTIAL**。
+
+### 7.4 测试数量对账
+
+- 基线 `092cebb`（worktree `C:\PT\p7\base_wt`）：`flutter test --reporter json` → **571 个测试 / 16 failed / 555 passed**（`test_fails_baseline_092cebb.txt`）。
+- 本批（2048 代码树 + 补齐后的最终树）：**614 个测试 / 16 failed / 598 passed**（`test_fails_now.txt` 为 613 那版快照，最终版多一条「删掉正在显示但解析失败的源」用例），净增 **43** 个测试。
+- 新增分布：`test/subscription_envelope_test.dart` 11、`test/single_file_source_test.dart` 4、`test/single_file_sources_test.dart` 14、`test/active_source_isolation_test.dart` 12（原 6 + 本批 6）、`test/zxing_keep_rules_test.dart` 3。
+- 16 条失败**逐条比对**：集合完全一致，**唯一差异是伪测试名 `loading <abs path>/test/player_tracks_test.dart` 的绝对路径不同**（base_wt vs 工作树），不代表内容变化。无「失败数相同但失败内容变化」。
+- `flutter analyze lib --no-pub`：**0 error**（248 issues，均为既有 info/warning）。
+
+### 7.5 本批 APK
+
+| versionCode | 大小 | SHA256 | 说明 |
+| --- | --- | --- | --- |
+| 2043 | 18,688,944 B | `D1CA015E03E87110B95382BE32621FEC3B82AC1E46EE93EE83C1D71D038D50CA` | 首版（A0-1 未修） |
+| 2045 | 18,689,660 B | `A8F35CBD2C25E016A8D0D9E9A96C924DE83FFE6623CEC86804A6E292C89C331F` | 加诊断日志定位 |
+| 2046 | 18,690,068 B | `24FEC1C9EDAD77122AD2079C10CC14EA26D7B838575BE2F72D34A8D6EEA162E4` | A0-1 修复 |
+| 2048 | 18,689,728 B | `A72D6AB2BE52A9BB5E132EAFD8AB3D18249A82BD13779141E588B33B5DE0CA22` | 单文件站源启动并入 + 交付版 |
+
+2048 装机时间：`2026-11-19 10:30:04`。
+

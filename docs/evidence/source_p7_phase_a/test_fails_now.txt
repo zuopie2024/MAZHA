@@ -1,0 +1,16 @@
+app shell renders with kernel-backed data
+loading D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/player_tracks_test.dart
+vertical dock geometry at t=0.62
+vertical lens rect press lift swells the blob past its resting box
+三页用到的 key 在七种语言下都齐全且非空
+冷启动后 coordinator 的实际准入 26) 冷启动指纹未知：采用磁盘指纹立刻恢复，真实指纹不同才降级
+恢复：24 h 半开 + 逐级 半开失败 → 重新隔离并重置 24 h 计时
+恢复：24 h 半开 + 逐级 未满 24 h 不放行半开，满 24 h 才允许参与一次试探
+恢复：24 h 半开 + 逐级 未满 24 h 的一次成功不能解锁（防止"一次成功就放行"）
+自动健康度跨重启恢复 3) 未满 24 h 重启：仍不放行
+自动健康度跨重启恢复 6) 半开失败后重启：仍不健康，且 24 h 从失败时刻重算
+降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+降级与恢复（端到端） 12) 半开再次失败 → 继续保持不健康并重置 24 h 计时
+降级与恢复（端到端） 3) TIMEOUT 与 FAILED 交替累计 3 次 → unhealthy
+降级与恢复（端到端） 9) 未满 24 h 的成功不能解除隔离
+降级：只有真实故障才计数 连续 3 次真实超时 → unhealthy，前两次不降级

@@ -1,0 +1,20 @@
+﻿2026-11-19T10:10:37.113181 SOURCE_02_ACTIVE failed key=src_8f80af4d gen=3 err=FormatException
+2026-11-19T10:10:49.833134 SOURCE_02_ACTIVE forget url=https://example.org/ active=false rest=3
+2026-11-19T10:10:51.019775 SOURCE_02_ACTIVE failed key=src_8f80af4d gen=4 err=FormatException
+2026-11-19T10:16:12.185148 SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=837ms total=1525ms
+2026-11-19T10:16:34.555756 SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=2 parse=848ms total=851ms
+2026-11-19T10:16:55.232471 SOURCE_02_ACTIVE switch target=https://example.net/ cur=http://www.xn--sss604efuw.cc/tv gen=3 mounted=true
+2026-11-19T10:16:56.541796 SOURCE_02_ACTIVE failed key=src_18594b06 gen=3 err=FormatException
+2026-11-19T10:17:08.914961 SOURCE_02_ACTIVE forget url=https://example.net/ active=true rest=3 shown=https://example.net/
+2026-11-19T10:17:08.914973 SOURCE_02_ACTIVE switch target=http://www.xn--sss604efuw.cc/tv cur=https://example.net/ gen=4 mounted=true
+2026-11-19T10:17:09.667731 SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=4 parse=741ms total=743ms
+2026-11-19T10:18:35.065078 SOURCE_02_ACTIVE reapply singlefile sites=50
+2026-11-19T10:19:49.234289 SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=832ms total=1527ms
+2026-11-19T10:25:15.001976 SOURCE_02_ACTIVE ready key=src_c60b454b sites=49 gen=1 parse=786ms total=1196ms
+2026-11-19T10:30:09.410082 SOURCE_02_ACTIVE ready key=src_c60b454b sites=50 gen=1 parse=979ms total=2581ms
+2026-11-19T10:16:34.537613 SOURCE_03_B site.initialize sites=49 lives=5 parses=0
+2026-11-19T10:17:09.656154 SOURCE_03_B site.initialize sites=49 lives=5 parses=0
+2026-11-19T10:18:35.059463 SOURCE_03_B site.initialize sites=50 lives=5 parses=0
+2026-11-19T10:19:48.535313 SOURCE_03_B site.initialize sites=49 lives=5 parses=0
+2026-11-19T10:25:14.575044 SOURCE_03_B site.initialize sites=49 lives=5 parses=0
+2026-11-19T10:30:07.779234 SOURCE_03_B site.initialize sites=50 lives=5 parses=0
