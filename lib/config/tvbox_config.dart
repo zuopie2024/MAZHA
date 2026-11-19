@@ -186,8 +186,44 @@ class TvBoxSite {
     return path.endsWith('.js');
   }
 
-  factory TvBoxSite.fromJson(Map<String, dynamic> json) {
+  /// A5：单文件站源——把一个脚本文件直接当成一个站。
+  ///
+  /// 生态里 drpy2/drpy3 经常只下发一个脚本，没有 `sites` 外壳。这里用文件名
+  /// 生成 key/name，`api` 放脚本绝对地址：`.js` 能进内核 JS 通道
+  /// （见 [isSpiderSite]），`.py` 目前**没有运行时**，调用方必须显式提示，
+  /// 不能当作导入成功。
+  factory TvBoxSite.singleFile(String url, {String? name}) {
+    final uri = Uri.tryParse(url);
+    final file = (uri?.pathSegments.isNotEmpty ?? false) ? uri!.pathSegments.last : url;
+    final base = file.contains('.') ? file.substring(0, file.lastIndexOf('.')) : file;
+    final slug = base.replaceAll(RegExp(r'[^A-Za-z0-9_\-]'), '_');
     return TvBoxSite(
+      key: 'file_${slug.isEmpty ? 'source' : slug}',
+      name: (name == null || name.trim().isEmpty) ? (base.isEmpty ? '单文件源' : base) : name.trim(),
+      type: 4,
+      api: url,
+      searchable: 1,
+      quickSearch: 1,
+      filterable: 0,
+    );
+  }
+
+  /// A5：单文件站源的运行时归属。
+  ///
+  /// 返回 `js` 表示内核 JS 通道可以加载；`python-unavailable` 表示格式认识、
+  /// 但 MAZHA 没有 Python 运行时不作承诺；`unsupported` 表示不是可识别的脚本。
+  static String singleFileRuntimeOf(String url) {
+    final path = Uri.tryParse(url)?.path.toLowerCase() ?? '';
+    if (path.endsWith('.js')) {
+      return 'js';
+    }
+    if (path.endsWith('.py')) {
+      return 'python-unavailable';
+    }
+    return 'unsupported';
+  }
+
+  factory TvBoxSite.fromJson(Map<String, dynamic> json) {    return TvBoxSite(
       key: (json['key'] ?? '').toString(),
       name: (json['name'] ?? '').toString(),
       type: _asInt(json['type']),

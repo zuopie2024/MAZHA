@@ -1,4 +1,4 @@
-﻿import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
@@ -100,8 +100,22 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
 
   Future<void> _removeUrl(String url) async {
     Haptics.tap();
+    final bool wasActive = ref.read(subscriptionListProvider).activeUrl == url;
     await ref.read(subscriptionListProvider.notifier).remove(url);
-    await ref.read(activeSourceProvider.notifier).reloadCurrent();
+    final notifier = ref.read(activeSourceProvider.notifier);
+    if (wasActive) {
+      // 删掉的正是当前使用源：activeUrl 已经指向一个不存在的地址，
+      // 再 reload 只会停在失败态。这里显式改绑到剩余的第一条源；
+      // 一条都不剩则清空当前源（回到「未选择」而不是「加载失败」）。
+      final remaining = ref.read(subscriptionListProvider).urls;
+      if (remaining.isEmpty) {
+        await notifier.clear();
+      } else {
+        await notifier.switchTo(remaining.first);
+      }
+    } else {
+      await notifier.reloadCurrent();
+    }
     if (mounted) {
       setState(() => _message = '已删除 $url');
     }

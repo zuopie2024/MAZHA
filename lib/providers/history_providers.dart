@@ -22,6 +22,7 @@ class WatchRecord {
     this.routeTrack = '',
     this.routeFingerprint = '',
     this.sourceKey = '',
+    this.origin = '',
   });
 
   final String siteKey;
@@ -46,6 +47,12 @@ class WatchRecord {
   /// 旧记录没有这个字段，读出来是空串：**不清空、不重写**，展示时按
   /// 「siteKey 是否属于当前源」兼容归属（见 `visibleWatchHistoryProvider`）。
   final String sourceKey;
+
+  /// A4：这条记录来自哪个订阅地址（原始 URL，未经 hash）。
+  ///
+  /// [sourceKey] 只是给「键」和过滤用的短标识；源地址本身才是「订阅换了地址以后，
+  /// 这条记录属于谁」的依据。旧记录读出来是空串：不清空、不重写。
+  final String origin;
 
   /// 同一部剧的同一集才算同一条。
   ///
@@ -86,6 +93,7 @@ class WatchRecord {
     if (routeTrack.isNotEmpty) 'routeTrack': routeTrack,
     if (routeFingerprint.isNotEmpty) 'routeFingerprint': routeFingerprint,
     if (sourceKey.isNotEmpty) 'sourceKey': sourceKey,
+    if (origin.isNotEmpty) 'origin': origin,
   };
 
   factory WatchRecord.fromJson(Map<String, Object?> json) => WatchRecord(
@@ -102,6 +110,7 @@ class WatchRecord {
     routeTrack: json['routeTrack'] as String? ?? '',
     routeFingerprint: json['routeFingerprint'] as String? ?? '',
     sourceKey: json['sourceKey'] as String? ?? '',
+    origin: json['origin'] as String? ?? '',
   );
 
   WatchRecord copyWith({int? positionMs, int? durationMs, int? updatedAt}) =>
@@ -119,6 +128,7 @@ class WatchRecord {
         routeTrack: routeTrack,
         routeFingerprint: routeFingerprint,
         sourceKey: sourceKey,
+        origin: origin,
       );
 }
 

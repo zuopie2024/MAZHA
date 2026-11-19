@@ -1,0 +1,275 @@
+import 'dart:typed_data';
+
+/// 纯 Dart 的 AES-128-CBC 解密（只做解密 + PKCS7 去填充）。
+///
+/// 只为 TVBox `2423` 加密订阅服务：MATV 系配置把 JSON 用 `$#key#$` + 密文 + 13 字符 IV
+/// 拼成 hex 串下发，客户端必须以 AES-128-CBC + PKCS7 解回明文。
+/// 项目依赖里没有 AES 实现（`crypto` 只提供哈希），此处按 FIPS-197 / SP 800-38A 自行实现，
+/// 不引入第三方库，也不承担加密用途。
+class AesCbc {
+  AesCbc._();
+
+  /// 解密 [ciphertext]（长度必须是 16 的整数倍）。
+  ///
+  /// [unpad] 为 true 时按 PKCS7 去掉尾部填充；填充非法抛 [FormatException]。
+  static Uint8List decrypt({
+    required List<int> key,
+    required List<int> iv,
+    required List<int> ciphertext,
+    bool unpad = true,
+  }) {
+    if (key.length != 16) {
+      throw FormatException('AES-128 需要 16 字节密钥，实际 ${key.length}');
+    }
+    if (iv.length != 16) {
+      throw FormatException('AES-CBC 需要 16 字节 IV，实际 ${iv.length}');
+    }
+    if (ciphertext.isEmpty || ciphertext.length % 16 != 0) {
+      throw FormatException('密文长度必须是 16 的整数倍，实际 ${ciphertext.length}');
+    }
+    final schedule = _expand(key);
+    final out = Uint8List(ciphertext.length);
+    final previous = Uint8List.fromList(iv);
+    final block = Uint8List(16);
+    for (var offset = 0; offset < ciphertext.length; offset += 16) {
+      for (var i = 0; i < 16; i++) {
+        block[i] = ciphertext[offset + i];
+      }
+      final plain = _decryptBlock(block, schedule);
+      for (var i = 0; i < 16; i++) {
+        out[offset + i] = plain[i] ^ previous[i];
+      }
+      previous.setAll(0, block);
+    }
+    if (!unpad) {
+      return out;
+    }
+    final pad = out[out.length - 1];
+    if (pad < 1 || pad > 16 || pad > out.length) {
+      throw const FormatException('PKCS7 填充长度非法');
+    }
+    for (var i = out.length - pad; i < out.length; i++) {
+      if (out[i] != pad) {
+        throw const FormatException('PKCS7 填充内容非法');
+      }
+    }
+    return Uint8List.sublistView(out, 0, out.length - pad);
+  }
+
+  // ---- 轮密钥扩展（AES-128：Nk=4, Nr=10） ----
+
+  static List<Uint8List> _expand(List<int> key) {
+    const rounds = 10;
+    const rcon = <int>[0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36];
+    final words = List<int>.filled(4 * (rounds + 1) * 4, 0);
+    for (var i = 0; i < 16; i++) {
+      words[i] = key[i];
+    }
+    var produced = 4;
+    var temp = List<int>.filled(4, 0);
+    while (produced < 4 * (rounds + 1)) {
+      for (var i = 0; i < 4; i++) {
+        temp[i] = words[(produced - 1) * 4 + i];
+      }
+      if (produced % 4 == 0) {
+        // RotWord + SubWord + Rcon
+        final t0 = temp[0];
+        temp[0] = _sbox[temp[1]];
+        temp[1] = _sbox[temp[2]];
+        temp[2] = _sbox[temp[3]];
+        temp[3] = _sbox[t0];
+        temp[0] ^= rcon[produced ~/ 4 - 1];
+      }
+      for (var i = 0; i < 4; i++) {
+        words[produced * 4 + i] = words[(produced - 4) * 4 + i] ^ temp[i];
+      }
+      produced++;
+    }
+    return List<Uint8List>.generate(
+      rounds + 1,
+      (r) => Uint8List.fromList(words.sublist(r * 16, r * 16 + 16)),
+    );
+  }
+
+  // ---- 单块解密 ----
+
+  static Uint8List _decryptBlock(Uint8List input, List<Uint8List> schedule) {
+    final state = Uint8List.fromList(input);
+    _addRoundKey(state, schedule[10]);
+    for (var round = 9; round >= 1; round--) {
+      _invShiftRows(state);
+      _invSubBytes(state);
+      _addRoundKey(state, schedule[round]);
+      _invMixColumns(state);
+    }
+    _invShiftRows(state);
+    _invSubBytes(state);
+    _addRoundKey(state, schedule[0]);
+    return state;
+  }
+
+  static void _addRoundKey(Uint8List state, Uint8List roundKey) {
+    for (var i = 0; i < 16; i++) {
+      state[i] ^= roundKey[i];
+    }
+  }
+
+  static void _invSubBytes(Uint8List state) {
+    for (var i = 0; i < 16; i++) {
+      state[i] = _invSbox[state[i]];
+    }
+  }
+
+  /// 状态按列主序存放：`state[col * 4 + row]`，第 r 行循环右移 r 位。
+  static void _invShiftRows(Uint8List state) {
+    final copy = Uint8List.fromList(state);
+    for (var row = 0; row < 4; row++) {
+      for (var col = 0; col < 4; col++) {
+        state[col * 4 + row] = copy[((col - row) & 3) * 4 + row];
+      }
+    }
+  }
+
+  static void _invMixColumns(Uint8List state) {
+    for (var col = 0; col < 4; col++) {
+      final i = col * 4;
+      final a0 = state[i], a1 = state[i + 1], a2 = state[i + 2], a3 = state[i + 3];
+      state[i] = _mul(a0, 14) ^ _mul(a1, 11) ^ _mul(a2, 13) ^ _mul(a3, 9);
+      state[i + 1] = _mul(a0, 9) ^ _mul(a1, 14) ^ _mul(a2, 11) ^ _mul(a3, 13);
+      state[i + 2] = _mul(a0, 13) ^ _mul(a1, 9) ^ _mul(a2, 14) ^ _mul(a3, 11);
+      state[i + 3] = _mul(a0, 11) ^ _mul(a1, 13) ^ _mul(a2, 9) ^ _mul(a3, 14);
+    }
+  }
+
+  // ---- 加密（仅用于生成测试样本与自检，产品路径只用解密） ----
+
+  /// AES-128-CBC 加密，[unpad] 为 true 时按 PKCS7 追加填充。
+  static Uint8List encrypt({
+    required List<int> key,
+    required List<int> iv,
+    required List<int> plaintext,
+    bool unpad = true,
+  }) {
+    if (key.length != 16 || iv.length != 16) {
+      throw const FormatException('AES-128-CBC 需要 16 字节 key 与 iv');
+    }
+    var data = Uint8List.fromList(plaintext);
+    if (unpad) {
+      final pad = 16 - (data.length % 16);
+      data = Uint8List.fromList([...data, ...List<int>.filled(pad, pad)]);
+    } else if (data.isEmpty || data.length % 16 != 0) {
+      throw const FormatException('密文长度必须是 16 的整数倍');
+    }
+    final schedule = _expand(key);
+    final out = Uint8List(data.length);
+    final chain = Uint8List.fromList(iv);
+    final block = Uint8List(16);
+    for (var offset = 0; offset < data.length; offset += 16) {
+      for (var i = 0; i < 16; i++) {
+        block[i] = data[offset + i] ^ chain[i];
+      }
+      final cipher = _encryptBlock(block, schedule);
+      out.setAll(offset, cipher);
+      chain.setAll(0, cipher);
+    }
+    return out;
+  }
+
+  static Uint8List _encryptBlock(Uint8List input, List<Uint8List> schedule) {
+    final state = Uint8List.fromList(input);
+    _addRoundKey(state, schedule[0]);
+    for (var round = 1; round <= 9; round++) {
+      _subBytes(state);
+      _shiftRows(state);
+      _mixColumns(state);
+      _addRoundKey(state, schedule[round]);
+    }
+    _subBytes(state);
+    _shiftRows(state);
+    _addRoundKey(state, schedule[10]);
+    return state;
+  }
+
+  static void _subBytes(Uint8List state) {
+    for (var i = 0; i < 16; i++) {
+      state[i] = _sbox[state[i]];
+    }
+  }
+
+  static void _shiftRows(Uint8List state) {
+    final copy = Uint8List.fromList(state);
+    for (var row = 0; row < 4; row++) {
+      for (var col = 0; col < 4; col++) {
+        state[col * 4 + row] = copy[((col + row) & 3) * 4 + row];
+      }
+    }
+  }
+
+  static void _mixColumns(Uint8List state) {
+    for (var col = 0; col < 4; col++) {
+      final i = col * 4;
+      final a0 = state[i], a1 = state[i + 1], a2 = state[i + 2], a3 = state[i + 3];
+      state[i] = _mul(a0, 2) ^ _mul(a1, 3) ^ a2 ^ a3;
+      state[i + 1] = a0 ^ _mul(a1, 2) ^ _mul(a2, 3) ^ a3;
+      state[i + 2] = a0 ^ a1 ^ _mul(a2, 2) ^ _mul(a3, 3);
+      state[i + 3] = _mul(a0, 3) ^ a1 ^ a2 ^ _mul(a3, 2);
+    }
+  }
+
+  /// GF(2^8) 乘法（模 x^8+x^4+x^3+x+1）。
+  static int _mul(int a, int b) {
+    var x = a & 0xff;
+    var y = b & 0xff;
+    var result = 0;
+    while (y != 0) {
+      if (y & 1 != 0) {
+        result ^= x;
+      }
+      final high = x & 0x80;
+      x = (x << 1) & 0xff;
+      if (high != 0) {
+        x ^= 0x1b;
+      }
+      y >>= 1;
+    }
+    return result;
+  }
+
+  static const List<int> _sbox = <int>[
+    0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5, 0x30, 0x01, 0x67, 0x2b, 0xfe, 0xd7, 0xab, 0x76,
+    0xca, 0x82, 0xc9, 0x7d, 0xfa, 0x59, 0x47, 0xf0, 0xad, 0xd4, 0xa2, 0xaf, 0x9c, 0xa4, 0x72, 0xc0,
+    0xb7, 0xfd, 0x93, 0x26, 0x36, 0x3f, 0xf7, 0xcc, 0x34, 0xa5, 0xe5, 0xf1, 0x71, 0xd8, 0x31, 0x15,
+    0x04, 0xc7, 0x23, 0xc3, 0x18, 0x96, 0x05, 0x9a, 0x07, 0x12, 0x80, 0xe2, 0xeb, 0x27, 0xb2, 0x75,
+    0x09, 0x83, 0x2c, 0x1a, 0x1b, 0x6e, 0x5a, 0xa0, 0x52, 0x3b, 0xd6, 0xb3, 0x29, 0xe3, 0x2f, 0x84,
+    0x53, 0xd1, 0x00, 0xed, 0x20, 0xfc, 0xb1, 0x5b, 0x6a, 0xcb, 0xbe, 0x39, 0x4a, 0x4c, 0x58, 0xcf,
+    0xd0, 0xef, 0xaa, 0xfb, 0x43, 0x4d, 0x33, 0x85, 0x45, 0xf9, 0x02, 0x7f, 0x50, 0x3c, 0x9f, 0xa8,
+    0x51, 0xa3, 0x40, 0x8f, 0x92, 0x9d, 0x38, 0xf5, 0xbc, 0xb6, 0xda, 0x21, 0x10, 0xff, 0xf3, 0xd2,
+    0xcd, 0x0c, 0x13, 0xec, 0x5f, 0x97, 0x44, 0x17, 0xc4, 0xa7, 0x7e, 0x3d, 0x64, 0x5d, 0x19, 0x73,
+    0x60, 0x81, 0x4f, 0xdc, 0x22, 0x2a, 0x90, 0x88, 0x46, 0xee, 0xb8, 0x14, 0xde, 0x5e, 0x0b, 0xdb,
+    0xe0, 0x32, 0x3a, 0x0a, 0x49, 0x06, 0x24, 0x5c, 0xc2, 0xd3, 0xac, 0x62, 0x91, 0x95, 0xe4, 0x79,
+    0xe7, 0xc8, 0x37, 0x6d, 0x8d, 0xd5, 0x4e, 0xa9, 0x6c, 0x56, 0xf4, 0xea, 0x65, 0x7a, 0xae, 0x08,
+    0xba, 0x78, 0x25, 0x2e, 0x1c, 0xa6, 0xb4, 0xc6, 0xe8, 0xdd, 0x74, 0x1f, 0x4b, 0xbd, 0x8b, 0x8a,
+    0x70, 0x3e, 0xb5, 0x66, 0x48, 0x03, 0xf6, 0x0e, 0x61, 0x35, 0x57, 0xb9, 0x86, 0xc1, 0x1d, 0x9e,
+    0xe1, 0xf8, 0x98, 0x11, 0x69, 0xd9, 0x8e, 0x94, 0x9b, 0x1e, 0x87, 0xe9, 0xce, 0x55, 0x28, 0xdf,
+    0x8c, 0xa1, 0x89, 0x0d, 0xbf, 0xe6, 0x42, 0x68, 0x41, 0x99, 0x2d, 0x0f, 0xb0, 0x54, 0xbb, 0x16,
+  ];
+
+  static const List<int> _invSbox = <int>[
+    0x52, 0x09, 0x6a, 0xd5, 0x30, 0x36, 0xa5, 0x38, 0xbf, 0x40, 0xa3, 0x9e, 0x81, 0xf3, 0xd7, 0xfb,
+    0x7c, 0xe3, 0x39, 0x82, 0x9b, 0x2f, 0xff, 0x87, 0x34, 0x8e, 0x43, 0x44, 0xc4, 0xde, 0xe9, 0xcb,
+    0x54, 0x7b, 0x94, 0x32, 0xa6, 0xc2, 0x23, 0x3d, 0xee, 0x4c, 0x95, 0x0b, 0x42, 0xfa, 0xc3, 0x4e,
+    0x08, 0x2e, 0xa1, 0x66, 0x28, 0xd9, 0x24, 0xb2, 0x76, 0x5b, 0xa2, 0x49, 0x6d, 0x8b, 0xd1, 0x25,
+    0x72, 0xf8, 0xf6, 0x64, 0x86, 0x68, 0x98, 0x16, 0xd4, 0xa4, 0x5c, 0xcc, 0x5d, 0x65, 0xb6, 0x92,
+    0x6c, 0x70, 0x48, 0x50, 0xfd, 0xed, 0xb9, 0xda, 0x5e, 0x15, 0x46, 0x57, 0xa7, 0x8d, 0x9d, 0x84,
+    0x90, 0xd8, 0xab, 0x00, 0x8c, 0xbc, 0xd3, 0x0a, 0xf7, 0xe4, 0x58, 0x05, 0xb8, 0xb3, 0x45, 0x06,
+    0xd0, 0x2c, 0x1e, 0x8f, 0xca, 0x3f, 0x0f, 0x02, 0xc1, 0xaf, 0xbd, 0x03, 0x01, 0x13, 0x8a, 0x6b,
+    0x3a, 0x91, 0x11, 0x41, 0x4f, 0x67, 0xdc, 0xea, 0x97, 0xf2, 0xcf, 0xce, 0xf0, 0xb4, 0xe6, 0x73,
+    0x96, 0xac, 0x74, 0x22, 0xe7, 0xad, 0x35, 0x85, 0xe2, 0xf9, 0x37, 0xe8, 0x1c, 0x75, 0xdf, 0x6e,
+    0x47, 0xf1, 0x1a, 0x71, 0x1d, 0x29, 0xc5, 0x89, 0x6f, 0xb7, 0x62, 0x0e, 0xaa, 0x18, 0xbe, 0x1b,
+    0xfc, 0x56, 0x3e, 0x4b, 0xc6, 0xd2, 0x79, 0x20, 0x9a, 0xdb, 0xc0, 0xfe, 0x78, 0xcd, 0x5a, 0xf4,
+    0x1f, 0xdd, 0xa8, 0x33, 0x88, 0x07, 0xc7, 0x31, 0xb1, 0x12, 0x10, 0x59, 0x27, 0x80, 0xec, 0x5f,
+    0x60, 0x51, 0x7f, 0xa9, 0x19, 0xb5, 0x4a, 0x0d, 0x2d, 0xe5, 0x7a, 0x9f, 0x93, 0xc9, 0x9c, 0xef,
+    0xa0, 0xe0, 0x3b, 0x4d, 0xae, 0x2a, 0xf5, 0xb0, 0xc8, 0xeb, 0xbb, 0x3c, 0x83, 0x53, 0x99, 0x61,
+    0x17, 0x2b, 0x04, 0x7e, 0xba, 0x77, 0xd6, 0x26, 0xe1, 0x69, 0x14, 0x63, 0x55, 0x21, 0x0c, 0x7d,
+  ];
+}

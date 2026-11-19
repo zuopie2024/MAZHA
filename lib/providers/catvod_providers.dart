@@ -181,6 +181,12 @@ class ActiveSourceController extends AsyncNotifier<ActiveSource> {
     state = AsyncData(next);
   }
 
+  /// 清空当前源（订阅被删空时用）：回到 idle，而不是停在「悬空地址的失败」。
+  Future<void> clear() async {
+    _generation++; // 让还在跑的解析结果作废
+    state = const AsyncData(ActiveSource(phase: ActiveSourcePhase.idle));
+  }
+
   Future<ActiveSource> _activate(
     String url, {
     required int generation,

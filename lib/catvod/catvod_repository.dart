@@ -21,6 +21,7 @@ import 'package:m3_catvod/catvod/maccms.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/config/subscription.dart';
 import 'package:m3_catvod/config/subscription_crawl.dart';
+import 'package:m3_catvod/config/subscription_envelope.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 
 /// 一次订阅解析的结果（配置 + 耗时 + 实际使用的地址），供「订阅源」页展示。
@@ -198,6 +199,11 @@ class CatVodRepository {
       } on Object {
         // 换下一个链接
       }
+    }
+    // 「服务器返回网页」和「配置里没有 sites」是两种完全不同的故障：
+    // 前者是站点挂了/被劫持，后者是拿到了配置但结构不对，提示必须分开。
+    if (looksLikeHtmlPayload(body)) {
+      throw const FormatException('服务器返回的是网页，不是 TVBox 配置（订阅可能已失效或被劫持）');
     }
     throw FormatException(
       links.isEmpty
@@ -425,10 +431,12 @@ class CatVodRepository {
 
   Future<String> _getText(String url) async {
     Future<String> once() async {
-      final response = await _dio.get<String>(
+      // 按字节取回：图片马的信封是「图片二进制 + 标记 + ** + base64」，
+      // 先按 UTF-8 解码会把图片那段的非法字节替换掉，base64 段也可能跟着坏。
+      final response = await _dio.get<List<int>>(
         url,
         options: Options(
-          responseType: ResponseType.plain,
+          responseType: ResponseType.bytes,
           headers: const {
             // 饭太硬这类站会看 UA：浏览器 UA 会被 301 到导航页，
             // 播放器 UA 才拿到真正的配置（配置还常被塞进图片末尾）。
@@ -437,7 +445,18 @@ class CatVodRepository {
           },
         ),
       );
-      return response.data ?? '';
+      final bytes = response.data ?? const <int>[];
+      try {
+        return decodeSubscriptionBytes(bytes);
+      } on SubscriptionEnvelopeException catch (error) {
+        // HTML 错误页与空正文交回上层：发现层还要从网页里抽配置链接，
+        // 这里直接抛会把「导航页」这条路堵死。其余两种（信封损坏、2423 解不开）
+        // 属于确定性失败，带错误码上抛，节点日志里能看清是哪一类。
+        if (error.code == 'htmlPayload' || error.code == 'emptyPayload') {
+          return utf8.decode(bytes, allowMalformed: true);
+        }
+        rethrow;
+      }
     }
 
     try {
