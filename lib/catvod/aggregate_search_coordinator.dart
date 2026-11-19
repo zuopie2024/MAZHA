@@ -7,6 +7,8 @@ import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/catvod/aggregate_models.dart';
 import 'package:m3_catvod/catvod/source_health.dart';
 import 'package:m3_catvod/catvod/spider_failure.dart';
+import 'package:m3_catvod/diag/diag_log.dart';
+import 'package:m3_catvod/diag/perf_probe.dart';
 
 /// 一个站源在一次搜索里的状态。
 ///
@@ -809,6 +811,8 @@ class AggregateSearchCoordinator {
       'inflight=${_inflight[sessionId]?.length ?? 0} '
       'n=${hits.length} ms=${watch.elapsedMilliseconds}',
     );
+      // B2：会话收口时打一行主 Isolate 度量（事件循环滞后 + 各段耗时）。
+      PerfProbe.instance.flush('agg sid=$sessionId');
 
     _inflight.remove(sessionId);
     _sessionCancel.remove(sessionId);

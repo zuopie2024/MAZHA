@@ -482,7 +482,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                       .read(watchHistoryProvider.notifier)
                       .upsert(
                         WatchRecord(
-                          siteKey: widget.siteKey,
+                          sourceKey: ref.read(activeSourceProvider).value?.sourceKey ?? '',
+                        siteKey: widget.siteKey,
                           vodId: saveVodId,
                           vodName: saveVodName,
                           vodPic: vod?.vodPic ?? '',

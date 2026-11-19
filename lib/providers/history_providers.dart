@@ -21,6 +21,7 @@ class WatchRecord {
     required this.updatedAt,
     this.routeTrack = '',
     this.routeFingerprint = '',
+    this.sourceKey = '',
   });
 
   final String siteKey;
@@ -40,6 +41,12 @@ class WatchRecord {
   final String routeTrack;
   final String routeFingerprint;
 
+  /// B2：这条记录属于哪个订阅源（[sourceKeyOf] 的值）。
+  ///
+  /// 旧记录没有这个字段，读出来是空串：**不清空、不重写**，展示时按
+  /// 「siteKey 是否属于当前源」兼容归属（见 `visibleWatchHistoryProvider`）。
+  final String sourceKey;
+
   /// 同一部剧的同一集才算同一条。
   ///
   /// 夸克网盘资源例外：同一个文件有两个播放入口（分享 `quark://<pwdId>/<fid>`
@@ -50,8 +57,14 @@ class WatchRecord {
   /// 记录里仍保留原始 siteKey / vodId / flag 等展示信息，只有「键」被归一。
   String get key {
     final String? canonical = panCanonicalId(episodeUrl);
+    // 网盘规范身份仍然优先：同一个文件在不同源下也是同一条记录。
     if (canonical != null) {
+      // 网盘文件是全局身份：同一个 fid 不因订阅源不同而分成两条。
       return canonical;
+    }
+    // 有 sourceKey 时把订阅源也算进键：两个源里同名同 key 的站点不会互相覆盖。
+    if (sourceKey.isNotEmpty) {
+      return '$sourceKey|$siteKey|$vodId|$flag|$episodeUrl';
     }
     return '$siteKey|$vodId|$flag|$episodeUrl';
   }
@@ -72,6 +85,7 @@ class WatchRecord {
     'updatedAt': updatedAt,
     if (routeTrack.isNotEmpty) 'routeTrack': routeTrack,
     if (routeFingerprint.isNotEmpty) 'routeFingerprint': routeFingerprint,
+    if (sourceKey.isNotEmpty) 'sourceKey': sourceKey,
   };
 
   factory WatchRecord.fromJson(Map<String, Object?> json) => WatchRecord(
@@ -87,6 +101,7 @@ class WatchRecord {
     updatedAt: (json['updatedAt'] as num?)?.toInt() ?? 0,
     routeTrack: json['routeTrack'] as String? ?? '',
     routeFingerprint: json['routeFingerprint'] as String? ?? '',
+    sourceKey: json['sourceKey'] as String? ?? '',
   );
 
   WatchRecord copyWith({int? positionMs, int? durationMs, int? updatedAt}) =>
@@ -103,6 +118,7 @@ class WatchRecord {
         updatedAt: updatedAt ?? this.updatedAt,
         routeTrack: routeTrack,
         routeFingerprint: routeFingerprint,
+        sourceKey: sourceKey,
       );
 }
 
@@ -151,33 +167,52 @@ class WatchHistoryNotifier extends Notifier<List<WatchRecord>> {
   /// 与 `findEpisode` 同口径——只读现有 `state`，不触发写入、不改存储结构。
   List<WatchRecord> get records => state;
 
-  /// 只读：按历史自己的 key 口径找某一集。
+  /// 只读：找某一集。
   ///
-  /// 不新增存储、不改写入路径；找不到就是 null。
+  /// B2：改成**按字段比较**，不再依赖 key 的字符串形态——因为记录可能带
+  /// `sourceKey`、也可能是没有 `sourceKey` 的旧记录，两者 key 拼法不同，
+  /// 但「同一源 + 同一站点 + 同一 vodId + 同一线路 + 同一集」就是同一集。
+  /// 传 `sourceKey` 时优先匹配同源记录，找不到再退回旧记录（sourceKey 为空）。
   WatchRecord? findEpisode({
+    String sourceKey = '',
     required String siteKey,
     required String vodId,
     required String flag,
     required String episodeUrl,
   }) {
-    final String wanted = WatchRecord(
-      siteKey: siteKey,
-      vodId: vodId,
-      vodName: '',
-      vodPic: '',
-      flag: flag,
-      episodeName: '',
-      episodeUrl: episodeUrl,
-      positionMs: 0,
-      durationMs: 0,
-      updatedAt: 0,
-    ).key;
+    // 1) 网盘规范身份优先：同一个文件有两个入口（quark:// 与 quarkown://），
+    //    url 不同但就是同一条记录——这正是旧实现用 key 表达的东西。
+    final String? canonical = panCanonicalId(episodeUrl);
+    if (canonical != null) {
+      for (final item in state) {
+        if (panCanonicalId(item.episodeUrl) != canonical) {
+          continue;
+        }
+        if (sourceKey.isEmpty ||
+            item.sourceKey.isEmpty ||
+            item.sourceKey == sourceKey) {
+          return item;
+        }
+      }
+    }
+    // 2) 普通记录：按字段比较，兼容「带 sourceKey / 不带 sourceKey」两种键形态。
+    WatchRecord? legacy;
     for (final item in state) {
-      if (item.key == wanted) {
+      if (item.siteKey != siteKey ||
+          item.vodId != vodId ||
+          item.flag != flag ||
+          item.episodeUrl != episodeUrl) {
+        continue;
+      }
+      if (sourceKey.isEmpty || item.sourceKey.isEmpty) {
+        legacy ??= item;
+        continue;
+      }
+      if (item.sourceKey == sourceKey) {
         return item;
       }
     }
-    return null;
+    return legacy;
   }
 
   Future<void> _persist(List<WatchRecord> list) async {
@@ -231,6 +266,9 @@ class WatchHistoryNotifier extends Notifier<List<WatchRecord>> {
           routeFingerprint: record.routeFingerprint.isNotEmpty
               ? record.routeFingerprint
               : prev.routeFingerprint,
+          sourceKey: record.sourceKey.isNotEmpty
+              ? record.sourceKey
+              : prev.sourceKey,
         );
       }
       list.removeAt(index);

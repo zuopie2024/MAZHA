@@ -57,8 +57,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
     try {
       // 先落盘再让 provider 解析：解析逻辑只有一份，避免两套代码走岔。
       await ref.read(subscriptionListProvider.notifier).add(input);
-      ref.invalidate(parsedConfigProvider);
-      ref.invalidate(activeSubscriptionConfigProvider);
+      await ref.read(activeSourceProvider.notifier).reloadCurrent();
       final parsed = await ref.read(parsedConfigProvider.future);
       if (!mounted) {
         return;
@@ -93,9 +92,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
 
   Future<void> _useUrl(String url) async {
     Haptics.select();
-    await ref.read(subscriptionListProvider.notifier).setActive(url);
-    ref.invalidate(parsedConfigProvider);
-    ref.invalidate(activeSubscriptionConfigProvider);
+    await ref.read(activeSourceProvider.notifier).switchTo(url);
     if (mounted) {
       setState(() => _message = '已切换到 $url');
     }
@@ -104,8 +101,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
   Future<void> _removeUrl(String url) async {
     Haptics.tap();
     await ref.read(subscriptionListProvider.notifier).remove(url);
-    ref.invalidate(parsedConfigProvider);
-    ref.invalidate(activeSubscriptionConfigProvider);
+    await ref.read(activeSourceProvider.notifier).reloadCurrent();
     if (mounted) {
       setState(() => _message = '已删除 $url');
     }
@@ -230,8 +226,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
               if (state.urls.isNotEmpty)
                 TextButton.icon(
                   onPressed: () {
-                    ref.invalidate(parsedConfigProvider);
-                    ref.invalidate(activeSubscriptionConfigProvider);
+                    ref.read(activeSourceProvider.notifier).reloadCurrent();
                   },
                   icon: const GlyphIcon(AppGlyphs.refresh, size: 16),
                   label: const Text('重新解析'),

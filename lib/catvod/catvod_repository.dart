@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:m3_catvod/common/idna.dart';
 import 'package:m3_catvod/diag/diag_event.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
+import 'package:m3_catvod/diag/perf_probe.dart';
 import 'package:m3_catvod/diag/playback_diag.dart';
 
 import 'package:dio/dio.dart';
@@ -813,22 +815,32 @@ class CatVodRepository {
     bool quick = false,
     String? taskId,
   }) => _dispatch(siteKey, 'SEARCH', () async {
-    final json = decodeKernelJson(
-      await _api.search(
-        siteKey: siteKey,
-        keyword: keyword,
-        quick: quick,
-        taskId: taskId,
-      ),
+    final String raw = await _api.search(
+      siteKey: siteKey,
+      keyword: keyword,
+      quick: quick,
+      taskId: taskId,
     );
+    // B2：搜索结果动辄上百 KB，`jsonDecode` 是纯 CPU 且原先跑在主 Isolate 上，
+    // 一轮 130+ 源会把事件循环压住几十秒（真机实测点击延迟 ~52 s）。
+    // 大载荷改到后台 isolate 解码；小载荷保持内联，避免 isolate 启动开销。
+    final Map<String, dynamic> json = raw.length > 64 * 1024
+        ? await PerfProbe.instance.measure(
+            'search.decode.isolate',
+            () => Isolate.run(() => decodeKernelJson(raw)),
+          )
+        : PerfProbe.instance.measureSync(
+            'search.decode.inline',
+            () => decodeKernelJson(raw),
+          );
     final list = json['list'];
     if (list is! List) {
       return const <Vod>[];
     }
-    return <Vod>[
+    return PerfProbe.instance.measureSync('search.vodFromJson', () => <Vod>[
       for (final item in list)
         if (item is Map) Vod.fromJson(item.cast<String, dynamic>()),
-    ];
+    ]);
   });
 
   Future<PlayerContent> player({

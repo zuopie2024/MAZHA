@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
+import 'package:m3_catvod/providers/history_scope.dart';
 import 'package:m3_catvod/ui/history/history_card.dart';
 import 'package:m3_catvod/ui/null_status.dart';
 import 'package:m3_catvod/ui/player/player_view.dart';
@@ -22,7 +23,7 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
 
   @override
   Widget build(BuildContext context) {
-    final List<WatchRecord> records = ref.watch(watchHistoryProvider);
+    final List<WatchRecord> records = ref.watch(visibleWatchHistoryProvider);
     final WatchHistoryNotifier notifier = ref.read(
       watchHistoryProvider.notifier,
     );

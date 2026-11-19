@@ -16,6 +16,7 @@ import 'package:m3_catvod/diag/proxy_diag_channel.dart';
 import 'package:m3_catvod/diag/diag_export.dart';
 import 'package:m3_catvod/diag/diag_settings.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
+import 'package:m3_catvod/diag/perf_probe.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/playback_providers.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
@@ -28,6 +29,8 @@ void main(List<String> args) {
   runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+  // B2：主 Isolate 响应度量（事件循环滞后看门狗），只在新进程启动一次。
+  PerfProbe.instance.startWatchdog();
 
       // 全局沉浸：内容画到状态栏/手势条底下，两个条都透明。
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);

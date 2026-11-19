@@ -13,6 +13,8 @@ import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/config/config_fingerprint.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/diag/diag_event.dart';
+import 'package:m3_catvod/diag/diag_log.dart';
+import 'package:m3_catvod/diag/perf_probe.dart';
 import 'package:m3_catvod/diag/playback_diag.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
 
@@ -43,119 +45,266 @@ final siteRouteOfProvider = Provider.family<SiteRouteInfo?, String>((ref, key) {
   return repository.routeOf(key);
 });
 
-/// 当前选中订阅源的解析结果。没填源时是 null（界面走“去添加订阅”引导）。
+/// 当前订阅源的唯一状态（B2 全局隔离）。
 ///
-/// 多订阅：**全部已保存的订阅都参与解析并合并**（当前使用的那条优先，`key` 冲突先到者胜），
-/// 单条失败只记日志、不影响其它订阅；只有全部失败才抛错。
-/// 「秒解析」的关键没变：合并后的 JSON 直接给内核，站点数立刻出来，
-/// spider jar 的下载/加载在内核里异步进行。
-final parsedConfigProvider = FutureProvider<ParsedConfig?>((ref) async {
-  // 只盯「有哪些订阅 + 当前用哪条」，健康状态变化不该触发重新解析（会死循环）。
-  final (urls, activeUrl) = ref.watch(
-    subscriptionListProvider.select(
-      (state) => (state.urls, state.activeUrl),
-    ),
-  );
-  final active = activeUrl?.trim();
-  final ordered = <String>[
-    if (active != null && active.isNotEmpty) active,
-    ...urls
-        .map((url) => url.trim())
-        .where((url) => url.isNotEmpty && url != active),
-  ].take(8).toList(growable: false);
-  if (ordered.isEmpty) {
-    return null;
-  }
-  final repository = ref.watch(catVodRepositoryProvider);
-  final watch = Stopwatch()..start();
+/// 为什么需要它：MAZHA 只围绕「当前选中的那一条订阅」加载数据。启动时只恢复上次
+/// 使用的源，切换时原子替换；**任何页面都不再读「全体订阅合并」的配置**。
+/// 其它订阅源照旧保存在用户配置里，只是不参与当前数据上下文。
+///
+/// [generation] 是切换版本号：每次切换 +1。异步解析回来时若版本已变，结果**丢弃**，
+/// 从而保证 A→B→C 快速连切时，A/B 的迟到响应不可能覆盖 C。
+enum ActiveSourcePhase { idle, switching, loading, ready, failed }
 
-  final failures = <String, String>{};
-  TvBoxConfig? merged;
-  String? firstSource;
-  try {
-    for (final url in ordered) {
-      try {
-        final parsed = await repository
-            .parse(url)
-            .timeout(const Duration(seconds: 45));
-        if (parsed.siteCount == 0) {
-          failures[url] = '解析出 0 个站点';
-          continue;
-        }
-        merged = merged == null ? parsed.config : merged.merge(parsed.config);
-        firstSource ??= url;
-      } on Object catch (error) {
-        failures[url] = '$error';
-        debugPrint('SUB merge skip $url -> $error');
-      }
+/// 订阅源的稳定短标识（FNV-1a 32 位）。只用于日志/归属标记，不替代 url。
+String sourceKeyOf(String url) {
+  final String text = url.trim();
+  if (text.isEmpty) {
+    return '';
+  }
+  int hash = 0x811c9dc5;
+  for (final int unit in text.codeUnits) {
+    hash ^= unit;
+    hash = (hash * 0x01000193) & 0xFFFFFFFF;
+  }
+  return 'src_${hash.toRadixString(16).padLeft(8, '0')}';
+}
+
+@immutable
+class ActiveSource {
+  const ActiveSource({
+    this.url = '',
+    this.sourceKey = '',
+    this.generation = 0,
+    this.phase = ActiveSourcePhase.idle,
+    this.config,
+    this.siteCount = 0,
+    this.elapsedMs = 0,
+    this.error,
+  });
+
+  final String url;
+  final String sourceKey;
+  final int generation;
+  final ActiveSourcePhase phase;
+  final TvBoxConfig? config;
+  final int siteCount;
+  final int elapsedMs;
+  final String? error;
+
+  bool get hasSource => url.isNotEmpty;
+  bool get ready => phase == ActiveSourcePhase.ready && config != null;
+  bool get loading =>
+      phase == ActiveSourcePhase.switching || phase == ActiveSourcePhase.loading;
+
+  ActiveSource copyWith({
+    String? url,
+    String? sourceKey,
+    int? generation,
+    ActiveSourcePhase? phase,
+    TvBoxConfig? config,
+    int? siteCount,
+    int? elapsedMs,
+    String? error,
+    bool clearConfig = false,
+    bool clearError = false,
+  }) => ActiveSource(
+    url: url ?? this.url,
+    sourceKey: sourceKey ?? this.sourceKey,
+    generation: generation ?? this.generation,
+    phase: phase ?? this.phase,
+    config: clearConfig ? null : (config ?? this.config),
+    siteCount: siteCount ?? this.siteCount,
+    elapsedMs: elapsedMs ?? this.elapsedMs,
+    error: clearError ? null : (error ?? this.error),
+  );
+}
+
+/// 当前源控制器：唯一写入点。
+///
+/// 切换流程（原子）：记目标 → 让旧结果失效（generation+1）→ 取消旧搜索 →
+/// 解析目标 → applyConfig → 写回 activeUrl → 置 ready。任何一步失败停在 failed，
+/// **不回退到合并配置**。
+class ActiveSourceController extends AsyncNotifier<ActiveSource> {
+  int _generation = 0;
+
+  /// 订阅列表变更（增删/重新解析）时递增，用来判断 build 是否需要重跑。
+  @override
+  Future<ActiveSource> build() async {
+    // 只 read 不 watch：避免 setActive 自己触发一次重解析（双解析、闪一下）。
+    final SubscriptionState list = ref.read(subscriptionListProvider);
+    final String url = list.activeUrl?.trim() ?? '';
+    return _activate(url, generation: ++_generation, switching: false);
+  }
+
+  /// 切换到目标订阅源。
+  Future<void> switchTo(String url) async {
+    final String target = url.trim();
+    final int generation = ++_generation;
+    final ActiveSource current = state.value ?? const ActiveSource();
+    if (current.url == target && current.ready) {
+      return;
     }
-    if (merged == null) {
-      throw FormatException(
-        '所有订阅源都解析失败：${failures.entries.map((e) => '${e.key} → ${e.value}').join('；')}',
-      );
-    }
-    if (failures.isNotEmpty) {
-      debugPrint(
-        'SUB merge partial ${ordered.length - failures.length}/${ordered.length} '
-        '失败=${failures.keys.join(',')}',
-      );
-    }
-    // 健康状态写回：列表里每条订阅据此标成功/失败（失败项不显示「当前使用」）。
-    final subscriptions = ref.read(subscriptionListProvider.notifier);
-    for (final url in ordered) {
-      await subscriptions.markHealth(url, error: failures[url]);
-    }
-    // 当前使用的那条挂了、别的能解析 → 把 active 挪到可用的那条，避免首页一直空。
-    if (active != null &&
-        active.isNotEmpty &&
-        failures.containsKey(active) &&
-        firstSource != null &&
-        firstSource != active) {
-      await subscriptions.setActive(firstSource);
-    }
-    final result = ParsedConfig(
-      config: merged,
-      sourceUrl: firstSource ?? ordered.first,
-      elapsedMs: watch.elapsedMilliseconds,
+    // switching：先清 config，界面据此显示「切换中」，绝不混用两个源的站点。
+    state = AsyncData(
+      current.copyWith(
+        url: target,
+        sourceKey: sourceKeyOf(target),
+        generation: generation,
+        phase: ActiveSourcePhase.switching,
+        clearConfig: true,
+        clearError: true,
+      ),
     );
-    final count = await repository.applyConfig(result.config);
-    watch.stop();
-    ref.read(lastParseProvider.notifier).set(ParseTiming(
-      millis: watch.elapsedMilliseconds,
-      siteCount: count,
-    ));
-    return result;
-  } on Object catch (error) {
-    watch.stop();
-    ref.read(lastParseProvider.notifier).set(ParseTiming(
-      millis: watch.elapsedMilliseconds,
-      error: '$error',
-    ));
-    rethrow;
+    final ActiveSource next = await _activate(
+      target,
+      generation: generation,
+      switching: true,
+    );
+    if (generation != _generation) {
+      return; // 已被更新的切换取代，结果作废。
+    }
+    state = AsyncData(next);
   }
+
+  /// 重新解析当前源（失败重试、订阅内容更新）。
+  Future<void> reloadCurrent() async {
+    final int generation = ++_generation;
+    final ActiveSource current = state.value ?? const ActiveSource();
+    final ActiveSource next = await _activate(
+      current.url,
+      generation: generation,
+      switching: false,
+    );
+    if (generation != _generation) {
+      return;
+    }
+    state = AsyncData(next);
+  }
+
+  Future<ActiveSource> _activate(
+    String url, {
+    required int generation,
+    required bool switching,
+  }) async {
+    if (url.isEmpty) {
+      return const ActiveSource(phase: ActiveSourcePhase.idle);
+    }
+    final String key = sourceKeyOf(url);
+    if (switching) {
+      state = AsyncData(
+        (state.value ?? const ActiveSource()).copyWith(
+          url: url,
+          sourceKey: key,
+          generation: generation,
+          phase: ActiveSourcePhase.loading,
+          clearConfig: true,
+          clearError: true,
+        ),
+      );
+    }
+    final repository = ref.read(catVodRepositoryProvider);
+    final Stopwatch watch = Stopwatch()..start();
+    try {
+      final ParsedConfig parsed = await PerfProbe.instance.measure(
+        'parse.config',
+        () => repository.parse(url).timeout(const Duration(seconds: 45)),
+      );
+      if (generation != _generation) {
+        return (state.value ?? const ActiveSource()).copyWith(
+          generation: generation,
+        );
+      }
+      final int count = await PerfProbe.instance.measure(
+        'kernel.applyConfig',
+        () => repository.applyConfig(parsed.config),
+      );
+      watch.stop();
+      final subscriptions = ref.read(subscriptionListProvider.notifier);
+      await subscriptions.markHealth(url);
+      // 只有真正就绪才写回 activeUrl：失败源不会被悄悄设成「当前使用」。
+      if (generation != _generation) {
+        return (state.value ?? const ActiveSource()).copyWith(
+          generation: generation,
+        );
+      }
+      if (ref.read(subscriptionListProvider).activeUrl != url) {
+        await subscriptions.setActive(url);
+      }
+      ref.read(lastParseProvider.notifier).set(
+        ParseTiming(
+          millis: watch.elapsedMilliseconds,
+          siteCount: count,
+        ),
+      );
+      sourceLog(
+        'SOURCE_02_ACTIVE ready key=$key sites=$count '
+        'gen=$generation parse=${parsed.elapsedMs}ms total=${watch.elapsedMilliseconds}ms',
+      );
+      return ActiveSource(
+        url: url,
+        sourceKey: key,
+        generation: generation,
+        phase: ActiveSourcePhase.ready,
+        config: parsed.config,
+        siteCount: count,
+        elapsedMs: watch.elapsedMilliseconds,
+      );
+    } on Object catch (error) {
+      watch.stop();
+      if (generation != _generation) {
+        return (state.value ?? const ActiveSource()).copyWith(
+          generation: generation,
+        );
+      }
+      ref.read(lastParseProvider.notifier).set(
+        ParseTiming(millis: watch.elapsedMilliseconds, error: '$error'),
+      );
+      await ref
+          .read(subscriptionListProvider.notifier)
+          .markHealth(url, error: '$error');
+      sourceLog(
+        'SOURCE_02_ACTIVE failed key=$key gen=$generation err=${error.runtimeType}',
+      );
+      return ActiveSource(
+        url: url,
+        sourceKey: key,
+        generation: generation,
+        phase: ActiveSourcePhase.failed,
+        elapsedMs: watch.elapsedMilliseconds,
+        error: '$error',
+      );
+    }
+  }
+}
+
+final activeSourceProvider =
+    AsyncNotifierProvider<ActiveSourceController, ActiveSource>(
+      ActiveSourceController.new,
+    );
+
+/// 当前源配置：站点、分类、搜索范围、详情、播放全部从这里派生。
+final activeConfigProvider = Provider<TvBoxConfig?>((ref) {
+  return ref.watch(activeSourceProvider).value?.config;
 });
 
-/// 当前选中订阅源**自己**的解析结果（不合并其它订阅源）。
+/// 当前源的配置快照（兼容旧调用点）。
 ///
-/// 站点列表、换源面板按它取数：选中谁就只显示谁的站点。它和
-/// [parsedConfigProvider]（全体合并，供首页/搜索）并存——合并结果照旧
-/// 保留在后台，这里只决定「展示范围」。
-///
-/// 解析失败/未完成时由调用方按 AsyncValue 的 loading/error 呈现，
-/// **不允许回退到其它订阅源的站点**。
-final activeSubscriptionConfigProvider = FutureProvider<ParsedConfig?>((
-  ref,
-) async {
-  final active = ref.watch(
-    subscriptionListProvider.select((state) => state.activeUrl),
-  );
-  final url = active?.trim() ?? '';
-  if (url.isEmpty) {
+/// B2 起**不再合并其它订阅**：`sourceUrl` 永远是当前源。
+final parsedConfigProvider = FutureProvider<ParsedConfig?>((ref) async {
+  final ActiveSource active = await ref.watch(activeSourceProvider.future);
+  final TvBoxConfig? config = active.config;
+  if (config == null) {
     return null;
   }
-  final repository = ref.watch(catVodRepositoryProvider);
-  return repository.parse(url).timeout(const Duration(seconds: 45));
+  return ParsedConfig(
+    config: config,
+    sourceUrl: active.url,
+    elapsedMs: active.elapsedMs,
+  );
 });
+
+/// 组件层用的同义入口：语义与 [parsedConfigProvider] 完全一致（只含当前源）。
+final activeSubscriptionConfigProvider = parsedConfigProvider;
 
 /// 兼容旧调用点：只取配置本身。停用的站点在这里被摘掉——列表、搜索、首页
 /// 都从这份配置派生，所以只过滤一次就够，不用每个调用点各判一遍。
@@ -471,7 +620,7 @@ final sourceHealthProvider = Provider<SourceHealthStore>((ref) {
 final aggregateCoordinatorProvider = Provider<AggregateSearchCoordinator>((ref) {
   final repo = ref.watch(catVodRepositoryProvider);
   final api = CatVodApi.instance;
-  return AggregateSearchCoordinator(
+  final coordinator = AggregateSearchCoordinator(
     search: (siteKey, keyword) =>
         repo.search(siteKey: siteKey, keyword: keyword),
     // 带 taskId 的版本：让内核知道这条搜索是谁，超时/换词时才能精确取消。
@@ -484,6 +633,16 @@ final aggregateCoordinatorProvider = Provider<AggregateSearchCoordinator>((ref) 
         api.cancelSearch(taskId: taskId, reason: reason),
     health: ref.watch(sourceHealthProvider),
   );
+  // 切换订阅源 = 旧源的搜索结果一律作废：取消在途任务，避免旧源结果写回新源。
+  ref.listen<int>(
+    activeSourceProvider.select((state) => state.value?.generation ?? 0),
+    (previous, next) {
+      if (previous != null && next != previous) {
+        coordinator.cancel();
+      }
+    },
+  );
+  return coordinator;
 });
 
 /// 搜索页用的增量会话流：新关键词 → 新 provider 实例 → 旧会话作废。
