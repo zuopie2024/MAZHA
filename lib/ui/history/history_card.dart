@@ -248,6 +248,25 @@ class _HistoryCardState extends State<HistoryCard> {
                                           color: colorScheme.onSurfaceVariant,
                                         ),
                                   ),
+                                  // A4 展示层：记录带来源身份时把它显出来。
+                                  // 旧记录没有 origin（空串）就整行不渲染，既不改
+                                  // 记录 key 也不影响继续播放。
+                                  if (_originLabel(widget.record.origin) != null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 2),
+                                      child: Text(
+                                        '来源 ${_originLabel(widget.record.origin)}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTextStyle.caption2
+                                            .of(context)
+                                            .copyWith(
+                                              color: colorScheme
+                                                  .onSurfaceVariant
+                                                  .withValues(alpha: 0.8),
+                                            ),
+                                      ),
+                                    ),
                                   const SizedBox(height: 10),
                                   Text(
                                     '看到 ${formatWatchPosition(widget.record.positionMs)}'
@@ -326,4 +345,15 @@ String formatWatchPosition(int milliseconds) {
     '0',
   );
   return '${duration.inHours > 0 ? '${duration.inHours}:' : ''}$minutes:$seconds';
+}
+
+/// 来源身份 → 一行可读标签。空来源（旧记录）返回 null，界面据此整行不画。
+String? _originLabel(String origin) {
+  final String trimmed = origin.trim();
+  if (trimmed.isEmpty) {
+    return null;
+  }
+  final Uri? uri = Uri.tryParse(trimmed);
+  final String host = uri?.host ?? '';
+  return host.isEmpty ? trimmed : host;
 }

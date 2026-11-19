@@ -16,6 +16,7 @@ import 'package:m3_catvod/diag/diag_event.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/diag/perf_probe.dart';
 import 'package:m3_catvod/diag/playback_diag.dart';
+import 'package:m3_catvod/providers/single_file_sources.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
 
 /// 聚合结果的来源身份模型在这里定义，供搜索页 / 详情页共用。
@@ -130,6 +131,10 @@ class ActiveSourceController extends AsyncNotifier<ActiveSource> {
   /// 订阅列表变更（增删/重新解析）时递增，用来判断 build 是否需要重跑。
   @override
   Future<ActiveSource> build() async {
+    // 全局唯一 active 状态：页面切走 / 暂时没有监听者时也不该被回收，
+    // 否则删源改绑这类「在页面之外发生的切换」会踩到已释放的 notifier，
+    // 结果是站点归零、停在 idle（真机 2043 复现过）。
+    ref.keepAlive();
     // 只 read 不 watch：避免 setActive 自己触发一次重解析（双解析、闪一下）。
     final SubscriptionState list = ref.read(subscriptionListProvider);
     final String url = list.activeUrl?.trim() ?? '';
@@ -141,6 +146,7 @@ class ActiveSourceController extends AsyncNotifier<ActiveSource> {
     final String target = url.trim();
     final int generation = ++_generation;
     final ActiveSource current = state.value ?? const ActiveSource();
+    sourceLog('SOURCE_02_ACTIVE switch target=$target cur=${current.url} gen=$generation mounted=${ref.mounted}');
     if (current.url == target && current.ready) {
       return;
     }
@@ -187,6 +193,55 @@ class ActiveSourceController extends AsyncNotifier<ActiveSource> {
     state = const AsyncData(ActiveSource(phase: ActiveSourcePhase.idle));
   }
 
+  /// 删掉一条订阅并处理「删的正好是当前源」这件事（A0-1）。
+  ///
+  /// 单独抽出来而不是留在界面里，是因为它有三条必须成立的性质，单测要能直接
+  /// 打得到：①立刻改绑到剩余第一条；②`generation` 自增，旧源在途解析/搜索的
+  /// 迟到结果作废；③全部删光时回到 `idle`，而不是停在失败的悬空地址上。
+  Future<void> forgetSource(String url) async {
+    // 「当前源」有两个来源：①prefs 里的 activeUrl（只有解析成功才写回）；
+    // ②provider 里正在显示的那一条（可能刚切过去、解析失败还没写回）。
+    // 只认 ① 会漏掉「删掉正在显示但解析失败的源」，删完 provider 还指着
+    // 一个已经不存在的地址，界面就停在 0 站点（真机 2045 复现）。
+    final ActiveSource current = state.value ?? const ActiveSource();
+    final bool wasActive =
+        ref.read(subscriptionListProvider).activeUrl == url ||
+            current.url.trim() == url.trim();
+    await ref.read(subscriptionListProvider.notifier).remove(url);
+    // remove() 只写 prefs，内存里的 urls/activeUrl 还是旧值；不 reload 就会
+    // 拿「刚被删掉的地址」当 remaining.first 再切一次。
+    await ref.read(subscriptionListProvider.notifier).load();
+    final List<String> remaining = ref.read(subscriptionListProvider).urls;
+    sourceLog(
+      'SOURCE_02_ACTIVE forget url=$url active=$wasActive rest=${remaining.length} shown=${current.url}',
+    );
+    if (remaining.isEmpty) {
+      await clear();
+      return;
+    }
+    // 删的不是当前源、且正在显示的那条还在列表里：只是刷新状态。
+    if (!wasActive && remaining.contains(current.url)) {
+      await reloadCurrent();
+      return;
+    }
+    await switchTo(remaining.first);
+  }
+
+  /// 单文件站源变化后把合并结果重新下发给内核（站点要在原生侧可见）。
+  Future<void> reapplyKernel() async {
+    final TvBoxConfig? config = ref.read(activeConfigProvider);
+    if (config == null) {
+      return;
+    }
+    await PerfProbe.instance.measure(
+      'kernel.applyConfig.singlefile',
+      () => ref.read(catVodRepositoryProvider).applyConfig(config),
+    );
+    sourceLog(
+      'SOURCE_02_ACTIVE reapply singlefile sites=${config.sites.length}',
+    );
+  }
+
   Future<ActiveSource> _activate(
     String url, {
     required int generation,
@@ -215,19 +270,33 @@ class ActiveSourceController extends AsyncNotifier<ActiveSource> {
         'parse.config',
         () => repository.parse(url).timeout(const Duration(seconds: 45)),
       );
+      if (!ref.mounted) {
+        sourceLog('SOURCE_02_ACTIVE guard-after-parse url=$url mounted=false gen=$generation');
+        return const ActiveSource();
+      }
       if (generation != _generation) {
         return (state.value ?? const ActiveSource()).copyWith(
           generation: generation,
         );
       }
+      // 单文件站源必须在下发内核前并进去：否则重启后内核里没有它，
+      // 界面上有、站源列表里却调不起来（真机 2046 复现：sites=49）。
+      final List<TvBoxSite> extras = ref.read(singleFileSitesProvider);
+      final TvBoxConfig kernelConfig = extras.isEmpty
+          ? parsed.config
+          : _withSingleFileSites(parsed.config, extras);
       final int count = await PerfProbe.instance.measure(
         'kernel.applyConfig',
-        () => repository.applyConfig(parsed.config),
+        () => repository.applyConfig(kernelConfig),
       );
       watch.stop();
       final subscriptions = ref.read(subscriptionListProvider.notifier);
       await subscriptions.markHealth(url);
       // 只有真正就绪才写回 activeUrl：失败源不会被悄悄设成「当前使用」。
+      if (!ref.mounted) {
+        sourceLog('SOURCE_02_ACTIVE guard-after-apply url=$url mounted=false gen=$generation');
+        return const ActiveSource();
+      }
       if (generation != _generation) {
         return (state.value ?? const ActiveSource()).copyWith(
           generation: generation,
@@ -257,7 +326,12 @@ class ActiveSourceController extends AsyncNotifier<ActiveSource> {
       );
     } on Object catch (error) {
       watch.stop();
+      if (!ref.mounted) {
+        return const ActiveSource();
+      }
       if (generation != _generation) {
+        // provider 已经被换掉（删源/切源/测试里 invalidate）：迟到失败只作废，
+        // 不去写健康状态和解析计时，避免踩到已释放的 Ref。
         return (state.value ?? const ActiveSource()).copyWith(
           generation: generation,
         );
@@ -289,8 +363,11 @@ final activeSourceProvider =
     );
 
 /// 当前源配置：站点、分类、搜索范围、详情、播放全部从这里派生。
+///
+/// A5 起这里拿到的是「当前源 + 单文件站源」的合并结果，所以页面、搜索、
+/// 详情、播放都自动带上用户导入的 js 站点，不需要各自再拼一次。
 final activeConfigProvider = Provider<TvBoxConfig?>((ref) {
-  return ref.watch(activeSourceProvider).value?.config;
+  return ref.watch(parsedConfigProvider).value?.config;
 });
 
 /// 当前源的配置快照（兼容旧调用点）。
@@ -302,12 +379,30 @@ final parsedConfigProvider = FutureProvider<ParsedConfig?>((ref) async {
   if (config == null) {
     return null;
   }
+  // 单文件站源挂在「当前源」下：只影响当前源的站点集合，不引入别的订阅，
+  // 也不改变「启动只加载上次使用源」这条规则。
+  final List<TvBoxSite> extras = ref.watch(singleFileSitesProvider);
+  final TvBoxConfig merged = extras.isEmpty
+      ? config
+      : _withSingleFileSites(config, extras);
   return ParsedConfig(
-    config: config,
+    config: merged,
     sourceUrl: active.url,
     elapsedMs: active.elapsedMs,
   );
 });
+
+/// 把单文件站源并进配置：同 key 时以用户导入的为准（显式导入优先），
+/// 其余站点顺序不变，避免影响首页顺序。
+TvBoxConfig _withSingleFileSites(TvBoxConfig config, List<TvBoxSite> extras) {
+  final Set<String> extraKeys = extras
+      .map((TvBoxSite site) => site.key)
+      .toSet();
+  return config.withSites(<TvBoxSite>[
+    ...config.sites.where((TvBoxSite site) => !extraKeys.contains(site.key)),
+    ...extras,
+  ]);
+}
 
 /// 组件层用的同义入口：语义与 [parsedConfigProvider] 完全一致（只含当前源）。
 final activeSubscriptionConfigProvider = parsedConfigProvider;

@@ -20,6 +20,7 @@ import 'package:m3_catvod/diag/perf_probe.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/playback_providers.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
+import 'package:m3_catvod/providers/single_file_sources.dart';
 
 /// 进程入口。
 ///
@@ -62,6 +63,9 @@ void main(List<String> args) {
       await container.read(appearanceProvider.notifier).load();
       await container.read(playbackSettingsProvider.notifier).load();
       await container.read(watchHistoryProvider.notifier).load();
+    // 单文件站源要在首轮解析前就绪，否则启动那次 applyConfig 里没有它们，
+    // 界面上有、内核里没有（真机 2047 复现：sites=49 而不是 50）。
+    await container.read(singleFileSourcesProvider.notifier).load();
 
       // 站源健康度（SOURCE-P2-06-2.2）：必须在首批搜索之前恢复，
       // 否则上次运行判定为 unhealthy 的源会在冷启动第一轮又被放进来。

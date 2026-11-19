@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
+import 'package:m3_catvod/providers/single_file_sources.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
@@ -100,24 +101,44 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
 
   Future<void> _removeUrl(String url) async {
     Haptics.tap();
-    final bool wasActive = ref.read(subscriptionListProvider).activeUrl == url;
-    await ref.read(subscriptionListProvider.notifier).remove(url);
-    final notifier = ref.read(activeSourceProvider.notifier);
-    if (wasActive) {
-      // 删掉的正是当前使用源：activeUrl 已经指向一个不存在的地址，
-      // 再 reload 只会停在失败态。这里显式改绑到剩余的第一条源；
-      // 一条都不剩则清空当前源（回到「未选择」而不是「加载失败」）。
-      final remaining = ref.read(subscriptionListProvider).urls;
-      if (remaining.isEmpty) {
-        await notifier.clear();
-      } else {
-        await notifier.switchTo(remaining.first);
-      }
-    } else {
-      await notifier.reloadCurrent();
-    }
+    // 删除与「删的正好是当前源」的处理都收在 notifier 里（A0-1）：
+    // 改绑剩余第一条 / 全部删光回 idle / generation 自增让迟到结果作废。
+    await ref.read(activeSourceProvider.notifier).forgetSource(url);
     if (mounted) {
       setState(() => _message = '已删除 $url');
+    }
+  }
+
+  /// 单文件站源导入（A5）：地址 + 正文二选一，校验交给纯函数。
+  Future<void> _importSingleFile() async {
+    Haptics.tap();
+    final SingleFileImportResult? result = await showDialog<SingleFileImportResult>(
+      context: context,
+      builder: (BuildContext context) => const _SingleFileImportDialog(),
+    );
+    if (result == null || !mounted) {
+      return;
+    }
+    if (!result.accepted && result.status != SingleFileImportStatus.duplicate) {
+      setState(() => _message = result.message);
+      return;
+    }
+    await ref.read(activeSourceProvider.notifier).reapplyKernel();
+    if (mounted) {
+      setState(
+        () => _message = result.status == SingleFileImportStatus.duplicate
+            ? '已覆盖同名单文件站源'
+            : '已导入单文件站源',
+      );
+    }
+  }
+
+  Future<void> _removeSingleFile(String url) async {
+    Haptics.tap();
+    await ref.read(singleFileSourcesProvider.notifier).remove(url);
+    await ref.read(activeSourceProvider.notifier).reapplyKernel();
+    if (mounted) {
+      setState(() => _message = '已移除单文件站源');
     }
   }
 
@@ -125,6 +146,10 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
   Widget build(BuildContext context) {
     final state = ref.watch(subscriptionListProvider);
     final parsed = ref.watch(parsedConfigProvider);
+    final List<SingleFileSource> singleFiles = ref.watch(
+      singleFileSourcesProvider,
+    );
+    final int fileCount = singleFiles.length;
     final colorScheme = context.colorScheme;
     return Scaffold(
       body: SafeArea(
@@ -262,10 +287,198 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
                 onUse: () => _useUrl(url),
                 onDelete: () => _removeUrl(url),
               ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '单文件站源（$fileCount）',
+                  style: AppTextStyle.headline.of(context, emphasized: true),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _importSingleFile,
+                icon: const GlyphIcon(AppGlyphs.add, size: 16),
+                label: const Text('导入 JS'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (singleFiles.isEmpty)
+            const NullStatus(
+              label: '还没有单文件站源',
+              description: '导入一个 .js 站源，它会挂在当前订阅源下参与搜索与播放',
+            )
+          else
+            for (final source in singleFiles)
+              _SingleFileTile(
+                source: source,
+                onDelete: () => _removeSingleFile(source.url),
+              ),
                 ],
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A5 导入对话框：地址、名称、正文三格。校验交给纯函数，界面只负责传值。
+class _SingleFileImportDialog extends ConsumerStatefulWidget {
+  const _SingleFileImportDialog();
+
+  @override
+  ConsumerState<_SingleFileImportDialog> createState() =>
+      _SingleFileImportDialogState();
+}
+
+class _SingleFileImportDialogState
+    extends ConsumerState<_SingleFileImportDialog> {
+  final TextEditingController _url = TextEditingController();
+  final TextEditingController _name = TextEditingController();
+  final TextEditingController _content = TextEditingController();
+  String _error = '';
+
+  @override
+  void dispose() {
+    _url.dispose();
+    _name.dispose();
+    _content.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final result = await ref
+        .read(singleFileSourcesProvider.notifier)
+        .import(
+          url: _url.text,
+          name: _name.text,
+          content: _content.text,
+        );
+    if (!mounted) {
+      return;
+    }
+    if (result.status == SingleFileImportStatus.pythonUnsupported ||
+        result.status == SingleFileImportStatus.notJavaScript ||
+        result.status == SingleFileImportStatus.tooLarge ||
+        result.status == SingleFileImportStatus.emptyUrl) {
+      setState(() => _error = result.message);
+      return;
+    }
+    Navigator.of(context).pop(result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('导入单文件站源'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _url,
+            decoration: const InputDecoration(
+              labelText: 'js 地址或 local://名字',
+              hintText: 'https://…/spider.js',
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _name,
+            decoration: const InputDecoration(labelText: '显示名称（可选）'),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _content,
+            minLines: 3,
+            maxLines: 8,
+            decoration: const InputDecoration(
+              labelText: '脚本内容（可选，留空则按地址抓取）',
+            ),
+          ),
+          if (_error.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              _error,
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        FilledButton(onPressed: _submit, child: const Text('导入')),
+      ],
+    );
+  }
+}
+
+class _SingleFileTile extends StatelessWidget {
+  const _SingleFileTile({required this.source, required this.onDelete});
+
+  final SingleFileSource source;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final bool runnable = source.runnable;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: SurfaceLevel.card.colorOf(colorScheme),
+        borderRadius: AppRadius.all(14),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+          child: Row(
+            children: [
+              GlyphIcon(
+                runnable ? AppGlyphs.link : AppGlyphs.error,
+                size: 18,
+                color: runnable
+                    ? colorScheme.onSurfaceVariant
+                    : colorScheme.error,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      source.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyle.body.of(context, emphasized: true),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      runnable ? source.url : '不支持 Python 站源运行',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyle.caption1.of(context).copyWith(
+                        color: runnable
+                            ? colorScheme.onSurfaceVariant
+                            : colorScheme.error,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                onPressed: onDelete,
+                icon: const GlyphIcon(AppGlyphs.delete, size: 18),
+                tooltip: '移除',
+              ),
+            ],
+          ),
         ),
       ),
     );
