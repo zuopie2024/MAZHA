@@ -300,6 +300,10 @@ class BackupMerge {
       'flag',
       'positionMs',
       'durationMs',
+      // 跨订阅同名的两条记录必须能被识别成「内容不同」：来源与订阅 id 也算内容，
+      // 否则一条会静默盖掉另一条（D-REPAIR-1 / P0）。
+      'origin',
+      'subscriptionId',
     ]) {
       if (a[key] != b[key]) {
         return true;

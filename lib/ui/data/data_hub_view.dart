@@ -5,8 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/data/backup_package.dart';
 import 'package:m3_catvod/data/backup_service.dart';
+import 'package:m3_catvod/data/favorite_migration.dart';
 import 'package:m3_catvod/data/favorites.dart';
+import 'package:m3_catvod/data/subscription_ids.dart';
 import 'package:m3_catvod/data/sync_engine.dart';
+import 'package:m3_catvod/data/tombstones.dart';
 import 'package:m3_catvod/data/watch_migration.dart';
 import 'package:m3_catvod/data/webdav_client.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
@@ -42,6 +45,8 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
   bool _busy = false;
   String _status = '';
   MigrationPlan? _plan;
+  FavoriteMigrationPlan? _favoritePlan;
+  String _favoriteMessage = '';
 
   @override
   void initState() {
@@ -249,8 +254,76 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
     return shapes;
   }
 
-  Future<void> _saveWebdav() async {
-    await _run('保存 WebDAV', () async {
+  /// 旧收藏身份 → 订阅作用域身份（D-REPAIR-1 / P0）。
+  Future<void> _planFavoriteMigration() async {
+    final FavoriteMigrationPlan plan = FavoriteMigration.plan(
+      favorites: ref.read(favoritesProvider),
+      subscriptions: ref.read(subscriptionIdsProvider),
+    );
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _favoritePlan = plan;
+      _favoriteMessage = plan.hasWork
+          ? '可迁移 ${plan.count(FavoriteMigrationStatus.migrate)} 条'
+          : '没有可自动迁移的记录（歧义与未匹配都保留旧身份）';
+    });
+  }
+
+  Future<void> _applyFavoriteMigration() async {
+    final FavoriteMigrationPlan? plan = _favoritePlan;
+    if (plan == null || !plan.hasWork) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final List<Favorite> current = ref.read(favoritesProvider);
+      final Set<String> tombstoned = ref
+          .read(tombstonesProvider)
+          .map((Tombstone t) => t.identity)
+          .toSet();
+      final FavoriteMigrationResult result = FavoriteMigration.apply(
+        favorites: current,
+        plan: plan,
+        tombstoned: tombstoned,
+      );
+      if (!result.changed) {
+        if (mounted) {
+          setState(() => _favoriteMessage = '没有需要改动的记录（幂等）');
+        }
+        return;
+      }
+      await ref
+          .read(favoritesProvider.notifier)
+          .applyIdentityMigration(
+            next: result.favorites,
+            tombstoneRekeys: result.tombstoneRekeys,
+          );
+      final FavoriteMigrationPlan after = FavoriteMigration.plan(
+        favorites: ref.read(favoritesProvider),
+        subscriptions: ref.read(subscriptionIdsProvider),
+      );
+      if (mounted) {
+        setState(() {
+          _favoritePlan = after;
+          _favoriteMessage =
+              '已迁移 ${plan.count(FavoriteMigrationStatus.migrate)} 条'
+              '，墓碑同步重绑 ${result.tombstoneRekeys.length} 条';
+        });
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() => _favoriteMessage = '迁移失败：$error');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _saveWebdav() async {    await _run('保存 WebDAV', () async {
       await _credential.saveConfig(_config);
       await _credential.writePassword(_password.text);
       return '已保存到安全存储（密码不进导出包、不进日志）';
@@ -333,6 +406,47 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
                 ),
               ),
             ),
+          const SizedBox(height: 18),
+          _section(context, '收藏身份迁移', _favoritePlan == null ? '未预览' : _favoritePlan!.summary),
+          _box(
+            context,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '旧身份是「站点 + 影片」，两个订阅提供同一站点时会撞车。'
+                  '这里把它换成「订阅 id + 站点 + 影片」；同一站点命中多个订阅时不迁移，'
+                  '墓碑会跟着换身份，删掉的条目不会被旧数据复活。',
+                  style: AppTextStyle.footnote.of(context),
+                ),
+                if (_favoriteMessage.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 6),
+                  Text(
+                    _favoriteMessage,
+                    style: AppTextStyle.caption1.of(context).copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Row(
+                  children: <Widget>[
+                    FilledButton.tonal(
+                      onPressed: _busy ? null : _planFavoriteMigration,
+                      child: const Text('预览'),
+                    ),
+                    const SizedBox(width: 10),
+                    FilledButton(
+                      onPressed: (_busy || _favoritePlan == null || !_favoritePlan!.hasWork)
+                          ? null
+                          : _applyFavoriteMigration,
+                      child: const Text('应用'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 18),
           _section(context, '整包备份', '不含 Cookie / Token / 密码'),
           _box(

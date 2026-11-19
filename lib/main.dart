@@ -22,6 +22,7 @@ import 'package:m3_catvod/providers/playback_providers.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
 import 'package:m3_catvod/providers/single_file_sources.dart';
 import 'package:m3_catvod/data/favorites.dart';
+import 'package:m3_catvod/data/subscription_ids.dart';
 import 'package:m3_catvod/data/tombstones.dart';
 
 /// 进程入口。
@@ -73,6 +74,7 @@ void main(List<String> args) {
       // 会在下一次同步里被远端旧数据复活（C3 的硬要求）。
       await container.read(tombstonesProvider.notifier).load();
       await container.read(favoritesProvider.notifier).load();
+      await container.read(subscriptionIdsProvider.notifier).load();
 
       // 站源健康度（SOURCE-P2-06-2.2）：必须在首批搜索之前恢复，
       // 否则上次运行判定为 unhealthy 的源会在冷启动第一轮又被放进来。

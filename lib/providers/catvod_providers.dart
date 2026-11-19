@@ -15,6 +15,7 @@ import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/diag/diag_event.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/diag/perf_probe.dart';
+import 'package:m3_catvod/data/subscription_ids.dart';
 import 'package:m3_catvod/diag/playback_diag.dart';
 import 'package:m3_catvod/providers/single_file_sources.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
@@ -288,6 +289,16 @@ class ActiveSourceController extends AsyncNotifier<ActiveSource> {
       final int count = await PerfProbe.instance.measure(
         'kernel.applyConfig',
         () => repository.applyConfig(kernelConfig),
+      );
+      // 记下这条订阅的站点集合：旧收藏身份迁移要靠它判定归属（D-REPAIR-1 / P0）。
+      // 只记录，不参与解析结果，也不改变「启动只加载当前源」。
+      unawaited(
+        ref
+            .read(subscriptionIdsProvider.notifier)
+            .rememberSiteKeys(
+              url,
+              kernelConfig.sites.map((TvBoxSite s) => s.key).toSet(),
+            ),
       );
       watch.stop();
       final subscriptions = ref.read(subscriptionListProvider.notifier);

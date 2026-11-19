@@ -92,7 +92,11 @@ class DataIdentity {
         local: _clean(vodId, fallback: 'unknown-vod'),
       );
 
-  /// 收藏身份：与看剧记录同一套内容身份，方便互跳。
+  /// 收藏身份（**旧格式**，仅用于读取历史数据与兼容测试）。
+  ///
+  /// `favorite:<siteKey>:<vodId>` —— 问题在于两个订阅提供同一个 `siteKey` 时
+  /// 字符串完全相同，同步会被误并（D-REPAIR-1 / P0）。新数据一律走
+  /// [favoriteScoped]，本方法保留只为「旧记录的识别与迁移」。
   static DataIdentity favorite({
     required String siteKey,
     required String vodId,
@@ -101,6 +105,49 @@ class DataIdentity {
     scope: _clean(siteKey, fallback: 'unknown-site'),
     local: _clean(vodId, fallback: 'unknown-vod'),
   );
+
+  /// 收藏身份（**新格式**，订阅作用域内唯一）。
+  ///
+  /// `favorite:<subscriptionId>:<siteKey>:<vodId>`：
+  /// * `subscriptionId` 是订阅首次建立时生成的稳定 id（见 `subscription_ids.dart`），
+  ///   URL 变化不换 id；
+  /// * `siteKey` / `vodId` 只在订阅作用域内解释，因此两个订阅即使站点与影片
+  ///   完全相同，也不会产生同一个收藏身份；
+  /// * `origin` 只作溯源与冲突核对，**不进身份**。
+  static DataIdentity favoriteScoped({
+    required String subscriptionId,
+    required String siteKey,
+    required String vodId,
+  }) => DataIdentity(
+    kind: DataKind.favorite,
+    scope: _clean(subscriptionId, fallback: 'unknown-sub'),
+    local:
+        '${_clean(siteKey, fallback: 'unknown-site')}:'
+        '${_clean(vodId, fallback: 'unknown-vod')}',
+  );
+
+  /// 是否为订阅作用域内的收藏身份（`local` 里带 `siteKey:vodId` 两段）。
+  bool get isScopedFavorite {
+    if (kind != DataKind.favorite || scope == 'unknown-sub') {
+      return false;
+    }
+    return local.split(':').length >= 2;
+  }
+
+  /// 拆出作用域收藏的三段；非作用域格式返回 null。
+  static ScopedFavoriteParts? parseScopedFavorite(String raw) {
+    final DataIdentity? parsed = tryParse(raw);
+    if (parsed == null || !parsed.isScopedFavorite) {
+      return null;
+    }
+    final List<String> parts = parsed.local.split(':');
+    final String vodId = parts.sublist(1).join(':');
+    return ScopedFavoriteParts(
+      subscriptionId: parsed.scope,
+      siteKey: parts.first,
+      vodId: vodId,
+    );
+  }
 
   /// 网盘文件身份：provider（quark/aliyun/…）+ `fid`。
   ///
@@ -140,6 +187,20 @@ class DataIdentity {
     final String trimmed = raw.trim();
     return trimmed.isEmpty ? fallback : trimmed;
   }
+}
+
+/// 订阅作用域收藏身份的三段。
+@immutable
+class ScopedFavoriteParts {
+  const ScopedFavoriteParts({
+    required this.subscriptionId,
+    required this.siteKey,
+    required this.vodId,
+  });
+
+  final String subscriptionId;
+  final String siteKey;
+  final String vodId;
 }
 
 /// 归一化订阅地址：小写 scheme/host、去掉 fragment、去掉末尾 `/`。

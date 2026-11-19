@@ -229,6 +229,15 @@ class TombstoneStore extends Notifier<List<Tombstone>> {
     );
   }
 
+  /// 身份迁移时整体替换墓碑集合（旧身份 → 新身份重绑）。
+  ///
+  /// 只由 `favorite_migration.dart` 调用：迁移必须把墓碑一起搬，
+  /// 否则旧身份墓碑对新身份无效，同步时旧数据会把删掉的条目复活。
+  Future<void> replaceAll(List<Tombstone> next) async {
+    state = List<Tombstone>.unmodifiable(next);
+    await _persist();
+  }
+
   /// 标记墓碑已同步（上传成功）。
   Future<void> markSynced(Iterable<String> identities) async {
     final Set<String> ids = identities.toSet();
