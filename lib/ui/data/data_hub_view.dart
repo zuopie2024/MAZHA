@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/data/backup_package.dart';
+import 'package:m3_catvod/data/backup_files.dart';
+import 'package:m3_catvod/data/device_registry.dart';
 import 'package:m3_catvod/data/backup_service.dart';
 import 'package:m3_catvod/data/favorite_migration.dart';
 import 'package:m3_catvod/data/favorites.dart';
@@ -18,7 +20,6 @@ import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/typography.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 「数据与同步」页（阶段 D 的 UI 出口）。
@@ -35,6 +36,7 @@ class DataHubView extends ConsumerStatefulWidget {
 
 class _DataHubViewState extends ConsumerState<DataHubView> {
   final BackupService _backup = BackupService();
+  final BackupFileStore _files = BackupFileStore();
   final WebdavCredentialStore _credential = WebdavCredentialStore();
 
   final TextEditingController _url = TextEditingController();
@@ -61,6 +63,8 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
   void initState() {
     super.initState();
     _loadWebdav();
+    // 同步要用设备清单判断「是否所有设备都确认过墓碑」，冷启动必须先读回来。
+    unawaited(ref.read(deviceRegistryProvider.notifier).load());
   }
 
   @override
@@ -126,15 +130,63 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
   Future<void> _export() async {
     await _run(_HubSection.backup, '导出', () async {
       final String text = await _backup.exportText();
-      final Directory dir = await getApplicationDocumentsDirectory();
-      final File file = File(
-        '${dir.path}/mazha-backup-${DateTime.now().millisecondsSinceEpoch}.json',
-      );
-      await file.writeAsString(text, flush: true);
+      final BackupFile file = await _files.write(text);
       final Map<String, dynamic> json =
           jsonDecode(text) as Map<String, dynamic>;
-      final int bytes = text.length;
-      return '已导出 $bytes 字符到 ${file.path}（格式 ${json['format']} v${json['version']}）';
+      return '已导出 ${file.sizeLabel} → ${file.path}'
+          '（格式 ${json['format']} v${json['version']}，可 adb pull 取走）';
+    });
+  }
+
+  /// 从本机已有的整包备份恢复（导出产物能真正再导入回来）。
+  Future<void> _restoreFromFile() async {
+    final List<BackupFile> files = await _files.list();
+    if (!mounted) {
+      return;
+    }
+    if (files.isEmpty) {
+      setState(() => _statusOf[_HubSection.backup] = '本机还没有整包备份文件');
+      return;
+    }
+    final BackupFile? picked = await showDialog<BackupFile>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: const Text('从文件恢复'),
+        content: SizedBox(
+          width: 520,
+          height: 320,
+          child: ListView.builder(
+            itemCount: files.length,
+            itemBuilder: (BuildContext context, int i) {
+              final BackupFile f = files[i];
+              return ListTile(
+                title: Text(f.name),
+                subtitle: Text('${f.sizeLabel}｜${f.timeLabel}'),
+                onTap: () => Navigator.of(context).pop(f),
+              );
+            },
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('取消'),
+          ),
+        ],
+      ),
+    );
+    if (picked == null) {
+      return;
+    }
+    final String text = await _files.read(picked);
+    await _run(_HubSection.backup, '恢复', () async {
+      final (BackupPreview? preview, ImportIssue issue, BackupPackage? _) =
+          await _backup.preview(text);
+      if (preview == null) {
+        return '恢复被拒绝：${issue.name}';
+      }
+      final ImportReport report = await _backup.importPackage(text);
+      return '${preview.summary}｜结果 ${report.outcome.name}';
     });
   }
 
@@ -350,8 +402,10 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
         config: _config,
         password: _password.text,
       );
-      await client.testConnection();
-      return '连接成功：${_config.resolve('')}';
+      final WebdavProbe probe = await client.probe();
+      return probe.directoryExists
+          ? '${probe.detail}：${_config.resolve('')}'
+          : probe.detail;
     });
   }
 
@@ -360,8 +414,38 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
       final SyncEngine engine = SyncEngine(
         service: _backup,
         client: WebdavClient(config: _config, password: _password.text),
+        // 墓碑传播：谁参与过同步、它带了哪些墓碑，都要落库；
+        // 只有「所有活跃设备都确认」才允许清理（purgeConfirmed 内部还要求 >1 台）。
+        onPeerSeen: (String deviceId, Set<String> remoteTombstones) async {
+          if (deviceId.isEmpty) {
+            return;
+          }
+          final DeviceRegistry peers = ref.read(
+            deviceRegistryProvider.notifier,
+          );
+          await peers.remember(deviceId, label: '同步对端');
+          final TombstoneStore stones = ref.read(tombstonesProvider.notifier);
+          for (final String identity in remoteTombstones) {
+            await stones.confirm(identity, deviceId);
+          }
+          await stones.markSynced(remoteTombstones);
+          final Set<String> active = peers.activeIds();
+          active.add(await stones.deviceId());
+          if (active.length > 1) {
+            final List<String> purged = await stones.purgeConfirmed(active);
+            debugPrint(
+              'SOURCE_03_A tombstone.propagate peer=$deviceId '
+              'stones=${remoteTombstones.length} active=${active.length} '
+              'purged=${purged.length}',
+            );
+          }
+        },
       );
-      final SyncResult result = await engine.run();
+      final SyncResult result = await engine.run(
+        tombstoneIdentities: <String>{
+          for (final Tombstone t in ref.read(tombstonesProvider)) t.identity,
+        },
+      );
       return '${result.status.name}：${result.message}';
     });
   }
@@ -489,6 +573,13 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
                     FilledButton.tonal(
                       onPressed: _isRunning(_HubSection.backup) ? null : _import,
                       child: const Text('导入…'),
+                    ),
+                    const SizedBox(width: 10),
+                    FilledButton.tonal(
+                      onPressed: _isRunning(_HubSection.backup)
+                          ? null
+                          : _restoreFromFile,
+                      child: const Text('从文件恢复'),
                     ),
                   ],
                 ),

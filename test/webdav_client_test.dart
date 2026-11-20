@@ -154,4 +154,34 @@ void main() {
       );
     });
   });
+
+  group('WebdavClient probe（目录不存在 != 连不上）', () {
+    test('目录 404 但服务器根 207 → ok 且 directoryExists=false', () async {
+      final _FakeAdapter adapter = _FakeAdapter((RequestOptions options) {
+        if (options.path.endsWith('/mazha/') || options.path.endsWith('/mazha')) {
+          return _text(404, '');
+        }
+        return _text(207, '');
+      });
+      final WebdavProbe probe = await _client(adapter).probe();
+      expect(probe.ok, isTrue);
+      expect(probe.directoryExists, isFalse);
+      expect(probe.detail, contains('目录待创建'));
+      expect(adapter.calls.length, 2);
+    });
+
+    test('目录 404 且服务器根也 404 → notFound 异常', () async {
+      final WebdavClient client = _client(_FakeAdapter((_) => _text(404, '')));
+      await expectLater(
+        client.probe(),
+        throwsA(
+          isA<WebdavFailure>().having(
+            (WebdavFailure f) => f.kind,
+            'kind',
+            WebdavFailureKind.notFound,
+          ),
+        ),
+      );
+    });
+  });
 }

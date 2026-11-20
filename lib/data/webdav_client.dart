@@ -112,10 +112,26 @@ class WebdavFailure implements Exception {
   String toString() => 'WebdavFailure(${kind.name}, status=$status)';
 }
 
+/// 「连接测试」的结论：可达性、认证、目录是否存在是**三件事**。
+///
+/// 目录不存在（404）不代表连不上——同步时 `ensureDirectory()` 会建；
+/// 把它报成失败会让人以为密码或地址填错了。
+@immutable
+class WebdavProbe {
+  const WebdavProbe({
+    required this.ok,
+    required this.directoryExists,
+    required this.detail,
+  });
+
+  final bool ok;
+  final bool directoryExists;
+  final String detail;
+}
+
 @immutable
 class WebdavEntry {
   const WebdavEntry({required this.etag, required this.length});
-
   final String etag;
   final int length;
 }
@@ -161,6 +177,15 @@ class WebdavClient {
     return uri;
   }
 
+  /// 探测服务器根（不含目录）时用绝对地址，避免再拼一层目录。
+  Future<Response<String>> _propfindRaw(String url, {required String depth}) {
+    final Uri? uri = Uri.tryParse(url.trim());
+    if (uri == null) {
+      throw const WebdavFailure(WebdavFailureKind.invalid, 0, 'baseUrl 无效');
+    }
+    return _propfind(uri, depth: depth);
+  }
+
   WebdavFailure _classify(Object error) {
     if (error is WebdavFailure) {
       return error;
@@ -199,18 +224,41 @@ class WebdavClient {
   ///
   /// 注意：`_dio` 的 `validateStatus` 只把 5xx 当异常，所以 401 不会自己抛，
   /// 必须在这里显式看状态码，否则「密码错了」会被误判成连接成功。
-  Future<bool> testConnection() async {
+  Future<bool> testConnection() async => (await probe()).ok;
+
+  /// 细化版连接测试：区分「目录已在」与「服务器可达但目录待创建」。
+  Future<WebdavProbe> probe() async {
     try {
       final Response<String> res = await _propfind(_require(''), depth: '0');
       final int status = res.statusCode ?? 0;
       if (status == 207 || status == 200) {
-        return true;
+        return const WebdavProbe(
+          ok: true,
+          directoryExists: true,
+          detail: '连接成功：目录已存在',
+        );
       }
       if (status == 401 || status == 403) {
         throw WebdavFailure(WebdavFailureKind.auth, status, '认证失败');
       }
       if (status == 404) {
-        throw WebdavFailure(WebdavFailureKind.notFound, status, '路径不存在');
+        // 目录还没有：再看服务器根是否可达（认证已过，404 不是认证问题）。
+        final Response<String> root = await _propfindRaw(
+          config.baseUrl.trim(),
+          depth: '0',
+        );
+        final int rootStatus = root.statusCode ?? 0;
+        if (rootStatus == 207 || rootStatus == 200) {
+          return const WebdavProbe(
+            ok: true,
+            directoryExists: false,
+            detail: '连接成功：服务器可达，目录待创建（同步时自动建）',
+          );
+        }
+        if (rootStatus == 401 || rootStatus == 403) {
+          throw WebdavFailure(WebdavFailureKind.auth, rootStatus, '认证失败');
+        }
+        throw WebdavFailure(WebdavFailureKind.notFound, rootStatus, '路径不存在');
       }
       throw WebdavFailure(WebdavFailureKind.invalid, status, '服务器返回 $status');
     } on Object catch (error) {
