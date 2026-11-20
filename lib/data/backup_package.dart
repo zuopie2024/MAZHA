@@ -318,9 +318,11 @@ class BackupMerge {
     List<Map<String, Object?>> remote,
     Set<String> tombstoned,
   ) {
+    // 本地旧数据同样受墓碑约束：否则「A 删了、B 还留着旧副本」导入后会复活。
     final Map<String, Map<String, Object?>> merged = <String, Map<String, Object?>>{
       for (final Map<String, Object?> item in local)
-        (item['identity'] as String? ?? ''): item,
+        if (!tombstoned.contains(item['identity'] as String? ?? ''))
+          (item['identity'] as String? ?? ''): item,
     };
     for (final Map<String, Object?> item in remote) {
       final String id = item['identity'] as String? ?? '';

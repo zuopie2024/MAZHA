@@ -198,6 +198,7 @@ class SyncEngine {
     required this.service,
     required this.client,
     this.retrier = const SyncRetrier(),
+    this.onPeerSeen,
   });
 
   static const String remoteFileName = 'mazha-data.json';
@@ -205,6 +206,13 @@ class SyncEngine {
   final BackupService service;
   final WebdavClient client;
   final SyncRetrier retrier;
+
+  /// 读到远端整包时回调（远端设备 id + 它带的墓碑身份）。
+  ///
+  /// 墓碑传播靠这一条：调用方据此登记设备、把对端已经带着的墓碑标记为
+  /// 「该设备已确认」，并在设备全部确认后清理本地墓碑。
+  final Future<void> Function(String remoteDeviceId, Set<String> remoteTombstones)?
+  onPeerSeen;
 
   Future<SyncResult> run({Set<String> tombstoneIdentities = const <String>{}}) async {
     try {
@@ -238,6 +246,11 @@ class SyncEngine {
         }
         remoteChecksum = BackupPackage.checksumOf(pkg.snapshot.toDataJson());
         remoteRev = _revOf(jsonDecode(remoteText) as Map<String, Object?>);
+        // 墓碑传播：先登记对端设备与它已携带的墓碑，再走合并。
+        await onPeerSeen?.call(pkg.deviceId, <String>{
+          for (final Map<String, Object?> stone in pkg.snapshot.tombstones)
+            if (stone['identity'] case final String identity) identity,
+        });
       }
 
       final SyncPlan plan = SyncPlanner.decide(
