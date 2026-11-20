@@ -15,6 +15,7 @@ import 'package:m3_catvod/data/tombstones.dart';
 import 'package:m3_catvod/data/watch_migration.dart';
 import 'package:m3_catvod/data/webdav_client.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
+import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/single_file_sources.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
@@ -139,6 +140,16 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
   }
 
   /// 从本机已有的整包备份恢复（导出产物能真正再导入回来）。
+  /// 导入/恢复/同步之后，把内存里的 store 与磁盘对齐。
+  ///
+  /// 没有这一步，`importPackage` 只写 prefs，界面读的仍是导入前加载的旧状态 ——
+  /// 用户会看到「导入成功」但收藏/墓碑/历史没变，直到重启。
+  Future<void> _reloadAfterImport() async {
+    await ref.read(favoritesProvider.notifier).load();
+    await ref.read(tombstonesProvider.notifier).load();
+    await ref.read(watchHistoryProvider.notifier).load();
+  }
+
   Future<void> _restoreFromFile() async {
     final List<BackupFile> files = await _files.list();
     if (!mounted) {
@@ -186,6 +197,9 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
         return '恢复被拒绝：${issue.name}';
       }
       final ImportReport report = await _backup.importPackage(text);
+      if (report.outcome == ImportOutcome.ok) {
+        await _reloadAfterImport();
+      }
       return '${preview.summary}｜结果 ${report.outcome.name}';
     });
   }
@@ -229,6 +243,9 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
         return '导入被拒绝：${issue.name}';
       }
       final ImportReport report = await _backup.importPackage(text);
+      if (report.outcome == ImportOutcome.ok) {
+        await _reloadAfterImport();
+      }
       return '${preview.summary}｜结果 ${report.outcome.name}';
     });
   }
@@ -446,6 +463,11 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
           for (final Tombstone t in ref.read(tombstonesProvider)) t.identity,
         },
       );
+      // 下载分支会调用 importPackage 直接写 prefs：内存 store 要跟着对齐，
+      // 否则界面继续显示同步前的收藏/墓碑。
+      if (result.downloaded) {
+        await _reloadAfterImport();
+      }
       return '${result.status.name}：${result.message}';
     });
   }
