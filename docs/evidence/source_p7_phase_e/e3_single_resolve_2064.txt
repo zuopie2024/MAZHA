@@ -1,0 +1,4 @@
+﻿11-20 14:17:05.378 I/flutter ( 2418): PLAYER page create site=玩偶 flag=轉存原畫#01 vod.len=2 ep.len=34 id.len=53
+11-20 14:17:05.378 I/flutter ( 2418): QUARK play begin pwdId=5581ca8266e0 fid=9b87177056ab4e4cbe47a2dd527dbc7b tv=false
+11-20 14:17:05.416 I/flutter ( 2418): QUARK play failed: 需要登录夸克网盘：需要一次夸克网盘授权
+11-20 14:17:05.416 I/flutter ( 2418): QUARK play at #0      CatVodRepository._playQuark (package:m3_catvod/catvod/catvod_repository.dart:1151) | <asynchronous suspension> | #1      Future.timeout.<anonymous closure> (dart:async/future_impl.dart:1061)
