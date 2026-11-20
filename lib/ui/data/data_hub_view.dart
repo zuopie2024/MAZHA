@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/data/backup_package.dart';
 import 'package:m3_catvod/data/backup_files.dart';
 import 'package:m3_catvod/data/device_registry.dart';
+import 'package:m3_catvod/data/document_export.dart';
 import 'package:m3_catvod/data/backup_service.dart';
 import 'package:m3_catvod/data/favorite_migration.dart';
 import 'package:m3_catvod/data/favorites.dart';
@@ -148,6 +149,53 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
     await ref.read(favoritesProvider.notifier).load();
     await ref.read(tombstonesProvider.notifier).load();
     await ref.read(watchHistoryProvider.notifier).load();
+  }
+
+  /// P3：导出到**用户自选位置**（系统文件选择器）。
+  ///
+  /// 与 `_export()` 的区别只在落点：这里写进 SAF 返回的 `content://`，
+  /// 用户能在「下载/文档/网盘」里直接看到并转给别人。
+  Future<void> _exportViaSaf() async {
+    await _run(_HubSection.backup, '另存到', () async {
+      final String text = await _backup.exportText();
+      final String name =
+          'mazha-backup-${DateTime.now().millisecondsSinceEpoch}.json';
+      final String? uri = await ref
+          .read(documentExporterProvider)
+          .exportText(content: text, fileName: name);
+      if (uri == null) {
+        return '已取消：没有选择保存位置（原数据未变）';
+      }
+      return '已保存到 ${_shortUri(uri)}（${text.length} 字符，格式 mazha.backup v1）';
+    });
+  }
+
+  /// P3：用系统文件选择器选文件恢复（含坏文件/坏版本拒绝）。
+  Future<void> _importViaSaf() async {
+    await _run(_HubSection.backup, '从系统文件恢复', () async {
+      final String? text = await ref.read(documentExporterProvider).pickText();
+      if (text == null) {
+        return '已取消：没有选择文件（原数据未变）';
+      }
+      final (BackupPreview? preview, ImportIssue issue, BackupPackage? _) =
+          await _backup.preview(text);
+      if (preview == null) {
+        return '恢复被拒绝：${issue.name}（原数据未变）';
+      }
+      final ImportReport report = await _backup.importPackage(text);
+      if (report.outcome == ImportOutcome.ok) {
+        await _reloadAfterImport();
+      }
+      return '${preview.summary}｜结果 ${report.outcome.name}';
+    });
+  }
+
+  static String _shortUri(String uri) {
+    final String decoded = Uri.decodeComponent(uri);
+    final int slash = decoded.lastIndexOf('/');
+    return slash >= 0 && slash + 1 < decoded.length
+        ? decoded.substring(slash + 1)
+        : decoded;
   }
 
   Future<void> _restoreFromFile() async {
@@ -602,6 +650,22 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
                           ? null
                           : _restoreFromFile,
                       child: const Text('从文件恢复'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: <Widget>[
+                    FilledButton(
+                      onPressed:
+                          _isRunning(_HubSection.backup) ? null : _exportViaSaf,
+                      child: const Text('另存到…（系统选择器）'),
+                    ),
+                    const SizedBox(width: 10),
+                    FilledButton.tonal(
+                      onPressed:
+                          _isRunning(_HubSection.backup) ? null : _importViaSaf,
+                      child: const Text('从系统文件恢复'),
                     ),
                   ],
                 ),

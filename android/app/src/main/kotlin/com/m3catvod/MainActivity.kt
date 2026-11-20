@@ -1,5 +1,6 @@
 package com.m3catvod
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
@@ -11,6 +12,9 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity() {
+
+    /** D P3：SAF 备份交付（系统选择器导出/选取）。 */
+    private val documents: DocumentBridge by lazy { DocumentBridge(this) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -43,6 +47,8 @@ class MainActivity : FlutterActivity() {
         GripEngine.attach(flutterEngine.dartExecutor.binaryMessenger, this, applicationContext)
         // UI-2C-4 补充：折叠屏物理观测（只读 WindowInfoTracker，正式包不触发）
         FoldProbeBridge(this).attach(flutterEngine.dartExecutor.binaryMessenger)
+        // D P3：备份交付走系统文件选择器（用户自选位置，可再次选取恢复）
+        documents.attach(flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun onResume() {
@@ -53,6 +59,14 @@ class MainActivity : FlutterActivity() {
     override fun onPause() {
         GripEngine.onPause()
         super.onPause()
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (documents.onActivityResult(requestCode, resultCode, data)) {
+            return
+        }
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
