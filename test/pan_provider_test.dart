@@ -1,4 +1,4 @@
-﻿// E-W1：玩偶三条网盘线路的识别与分派。
+// E-W1：玩偶三条网盘线路的识别与分派。
 //
 // 这些用例走的是**真实模型 + 真实业务入口**：
 //  * `Vod.episodeGroups` 用真实 `vod_play_from` / `vod_play_url` 字符串解析；
@@ -126,7 +126,7 @@ void main() {
     });
   });
 
-  group('Vod.episodeGroups：线路三轴不再伪造名字', () {
+  group('Vod.episodeGroups：显示名恢复，flag/provider/mode/quality 各归各位', () {
     Vod build() => const Vod(
       vodId: '130955',
       vodName: '四渡',
@@ -137,30 +137,117 @@ void main() {
           '\$\$\$第1集\$https://drive.uc.cn/s/UcShare01',
     );
 
-    test('三条线路各自保留原名、取址方式与网盘', () {
+    test('1) 原始 flag 原样保留（含槽位，一个字都没改）', () {
       final List<EpisodeGroup> groups = build().episodeGroups;
-      expect(groups.length, 3);
-
-      expect(groups[0].flag, '轉存原畫#01', reason: '传给 spider 的 flag 一个字都不改');
-      expect(groups[0].label, '轉存原畫 1');
-      expect(groups[0].mode, EpisodeLineMode.transfer);
-      expect(groups[0].pan.provider, PanProvider.quark);
-
-      expect(groups[1].lineName, '分享原畫');
-      expect(groups[1].label, '分享原畫 2');
-      expect(groups[1].mode, EpisodeLineMode.share);
-      expect(groups[1].pan.provider, PanProvider.baidu);
-
-      expect(groups[2].lineName, '代理普畫');
-      expect(groups[2].mode, EpisodeLineMode.proxy);
-      expect(groups[2].pan.provider, PanProvider.uc);
+      expect(
+        groups.map((EpisodeGroup g) => g.flag).toList(),
+        <String>['轉存原畫#01', '分享原畫#02', '代理普畫#03'],
+        reason: 'spider 依赖原始 flag，显示名再好看也不能动它',
+      );
     });
 
-    test('不再出现「夸父原 / 夸父智 / 嘟嘟无限」这类伪造别名', () {
-      final List<String> labels =
-          build().episodeGroups.map((EpisodeGroup g) => g.label).toList();
-      expect(labels.any((String l) => l.contains('夸父')), isFalse);
-      expect(labels.any((String l) => l.contains('嘟嘟无限')), isFalse);
+    test('2) 三条线路显示名恢复为用户确认的夸父原 / 夸父智 / 嘟嘟无限', () {
+      final List<EpisodeGroup> groups = build().episodeGroups;
+      expect(groups[0].lineName, '夸父原');
+      expect(groups[0].label, '夸父原 1');
+      expect(groups[1].lineName, '夸父智');
+      expect(groups[1].label, '夸父智 2');
+      expect(groups[2].lineName, '嘟嘟无限');
+      expect(groups[2].label, '嘟嘟无限 3');
+    });
+
+    test('3) 显示名与 flag 互不覆盖（flag 里没有夸父/嘟嘟无限，显示名里没有槽位）', () {
+      final List<EpisodeGroup> groups = build().episodeGroups;
+      for (final EpisodeGroup g in groups) {
+        expect(g.flag.contains('夸父') || g.flag.contains('嘟嘟无限'), isFalse);
+        expect(g.lineName.contains('#'), isFalse);
+        expect(g.sourceName.contains('#'), isFalse);
+        expect(g.sourceName.contains('夸父') || g.sourceName.contains('嘟嘟无限'), isFalse,
+            reason: 'sourceName 是站源原始名，供 provider 弱证据与日志用');
+      }
+    });
+
+    test('4) Spider 仍收到原始 flag：withEpisodes 回写后 from 不变', () {
+      final Vod vod = build();
+      final Vod rebuilt = vod.withEpisodes(vod.episodeGroups);
+      expect(
+        rebuilt.vodPlayFrom,
+        '轉存原畫#01\$\$\$分享原畫#02\$\$\$代理普畫#03',
+      );
+    });
+
+    test('5) Provider 仍按真实分享信息识别', () {
+      final List<EpisodeGroup> groups = build().episodeGroups;
+      expect(groups[0].pan.provider, PanProvider.quark);
+      expect(groups[0].pan.evidence, PanEvidence.scheme);
+      expect(groups[1].pan.provider, PanProvider.baidu);
+      expect(groups[1].pan.evidence, PanEvidence.shareUrl);
+      expect(groups[2].pan.provider, PanProvider.uc);
+      expect(groups[2].pan.evidence, PanEvidence.shareUrl);
+    });
+
+    test('6) 显示名不参与 provider 判定（夸父原/嘟嘟无限 都不推断出网盘）', () {
+      for (final String display in <String>['夸父原', '夸父智', '嘟嘟无限']) {
+        final PanDetection d = detectPanProvider(id: '9001', lineName: display);
+        expect(d.provider, PanProvider.unknown, reason: '$display 是显示名，不是网盘');
+        expect(d.evidence, PanEvidence.none);
+        expect(d.labelProviders, isEmpty);
+        expect(d.labelConflict, isFalse);
+      }
+      // 即便和真 URL 一起出现，也绝不因显示名产生冲突标记
+      final PanDetection withUrl = detectPanProvider(
+        id: 'https://pan.baidu.com/s/1AbCdEf',
+        lineName: '夸父原',
+      );
+      expect(withUrl.provider, PanProvider.baidu);
+      expect(withUrl.labelConflict, isFalse);
+    });
+
+    test('7) 解析方式与画质是独立字段', () {
+      final List<EpisodeGroup> groups = build().episodeGroups;
+      expect(groups[0].mode, EpisodeLineMode.transfer);
+      expect(groups[0].quality, EpisodeQuality.original);
+      expect(groups[1].mode, EpisodeLineMode.share);
+      expect(groups[1].quality, EpisodeQuality.original);
+      expect(groups[2].mode, EpisodeLineMode.proxy);
+      expect(groups[2].quality, EpisodeQuality.standard);
+    });
+
+    test('8) 未映射的线路显示站源原始名，不臆造', () {
+      const Vod other = Vod(
+        vodId: '9',
+        vodName: '某片',
+        vodPlayFrom: 'HD\$\$\$轉存原畫#01',
+        vodPlayUrl: '第1集\$https://cdn.example.com/a.m3u8\$\$\$第1集\$quark://p/f',
+      );
+      final List<EpisodeGroup> groups = other.episodeGroups;
+      expect(groups[0].lineName, 'HD');
+      expect(groups[0].label, 'HD', reason: '站源没给槽位就不补数字');
+      expect(groups[0].quality, EpisodeQuality.unknown);
+      expect(groups[1].lineName, '夸父原');
+    });
+
+    test('9) 线路顺序与选集关联不受显示名影响', () {
+      final List<EpisodeGroup> groups = build().episodeGroups;
+      expect(groups.length, 3);
+      expect(groups[0].episodes.length, 2);
+      expect(groups[0].episodes.first.name, '第1集');
+      expect(groups[0].episodes.first.url, 'quark://pwd123/fid456');
+      expect(groups[1].episodes.single.url, 'https://pan.baidu.com/s/1AbCdEf');
+      expect(groups[2].episodes.single.name, '第1集');
+    });
+
+    test('10) 未给槽位时不补数字，显示名也不带尾巴', () {
+      const Vod plain = Vod(
+        vodId: '10',
+        vodName: '某片',
+        vodPlayFrom: '代理普畫',
+        vodPlayUrl: '正片\$https://drive.uc.cn/s/x',
+      );
+      final EpisodeGroup g = plain.episodeGroups.single;
+      expect(g.label, '嘟嘟无限');
+      expect(g.slot, '');
+      expect(g.flag, '代理普畫');
     });
   });
 

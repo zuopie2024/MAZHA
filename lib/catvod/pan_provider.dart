@@ -1,4 +1,4 @@
-﻿/// 网盘提供商识别（E-W1）。
+/// 网盘提供商识别（E-W1）。
 ///
 /// 设计与 MarcoMovie `WoggSource` 对齐（`_shareProvider` / `_labelProviders` /
 /// `_providerLabel`），但只在 MAZHA 自己的数据模型上落地，不复制它的业务代码：
@@ -188,17 +188,22 @@ PanProvider panProviderFromShareUrl(String url) {
   return _shareHosts[uri.host.toLowerCase()] ?? PanProvider.unknown;
 }
 
-/// 线路名 → 声称的 provider 集合（大小写/别名都要认）。
+/// 站源原始线路名 → 声称的 provider 集合（大小写/网盘真名都要认）。
+///
+/// **只接受站源原始线路名，不接受 UI 显示名。** 玩偶的「夸父原 / 夸父智 / 嘟嘟无限」
+/// 是用户确认的**线路显示名称**（见 `catvod_models.dart` 的 `_lineDisplayName`），
+/// 它们既不等于网盘品牌、也不与 provider 一一对应，因此这里刻意不认 `夸父`、`嘟嘟`：
+/// 那条线路到底走夸克/百度/UC，只能由 scheme 或分享 URL 决定（强证据优先）。
 Set<PanProvider> panProvidersFromLabel(String label) {
   final String text = label.toLowerCase();
   final Set<PanProvider> out = <PanProvider>{};
   if (RegExp(r'(^|[^a-z])uc([^a-z]|$)').hasMatch(text) || text.contains('优汐')) {
     out.add(PanProvider.uc);
   }
-  if (text.contains('夸克') || text.contains('quark') || text.contains('夸父')) {
+  if (text.contains('夸克') || text.contains('quark')) {
     out.add(PanProvider.quark);
   }
-  if (text.contains('百度') || text.contains('baidu') || text.contains('嘟嘟')) {
+  if (text.contains('百度') || text.contains('baidu')) {
     out.add(PanProvider.baidu);
   }
   if (text.contains('阿里') ||
@@ -212,7 +217,8 @@ Set<PanProvider> panProvidersFromLabel(String label) {
 /// 识别一条播放目标属于哪个网盘。
 ///
 /// [id] 是站源给播放器的目标（可能是 `quark://…` 也可能是分享链接），
-/// [lineName] 是线路显示名（拿掉槽位后缀），[shareUrl] 是已知的分享地址（可选）。
+/// [lineName] 是**站源原始线路名**（拿掉槽位后缀，如 `代理普畫`；不要传 UI 显示名
+/// `夸父原/夸父智/嘟嘟无限`），[shareUrl] 是已知的分享地址（可选）。
 PanDetection detectPanProvider({
   required String id,
   String lineName = '',

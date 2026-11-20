@@ -840,7 +840,16 @@ class CatVodRepository {
           ];
           return vod.withEpisodes(<EpisodeGroup>[
             for (final EpisodeGroup g in groups)
-              EpisodeGroup(flag: g.flag, label: g.label, episodes: eps),
+              EpisodeGroup(
+                flag: g.flag,
+                label: g.label,
+                sourceName: g.sourceName,
+                lineName: g.lineName,
+                slot: g.slot,
+                mode: g.mode,
+                quality: g.quality,
+                episodes: eps,
+              ),
           ]);
         }
       }
@@ -857,7 +866,16 @@ class CatVodRepository {
       ];
       return vod.withEpisodes(<EpisodeGroup>[
         for (final EpisodeGroup g in groups)
-          EpisodeGroup(flag: g.flag, label: g.label, episodes: eps),
+          EpisodeGroup(
+            flag: g.flag,
+            label: g.label,
+            sourceName: g.sourceName,
+            lineName: g.lineName,
+            slot: g.slot,
+            mode: g.mode,
+            quality: g.quality,
+            episodes: eps,
+          ),
       ]);
     } catch (e) {
       debugPrint('QUARK share expand failed: $e');

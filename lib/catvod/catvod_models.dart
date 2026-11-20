@@ -7,13 +7,12 @@ import 'dart:convert';
 import 'package:m3_catvod/catvod/media_plan.dart';
 import 'package:m3_catvod/catvod/pan_provider.dart';
 
-/// 线路的取址方式（E-W1：三轴分离 —— 取址方式 / 网盘提供商 / 槽位）。
+/// 线路的取址方式（三轴分离 —— 取址方式 / 网盘提供商 / 画质）。
 ///
 /// 站源给的线路名同时混了三件事：**怎么取址**（转存/分享/代理/直链）、
-/// **哪个网盘**（见 `PanProvider`）、**第几个槽位**（`#01`）。
-/// 过去把三者压成一个显示名（`轉存原畫` → `夸父原`、`代理普畫` → `嘟嘟无限`），
-/// 结果同一条线在详情页与播放页显示不同名字，还把代理线路伪装成百度网盘。
-/// 现在只解析、不改名。
+/// **哪个网盘**（见 `PanProvider`）、**什么画质**（原画/普画），另外还带槽位（`#01`）。
+/// 显示名（`夸父原` / `夸父智` / `嘟嘟无限`）是用户确认的**展示用名称**，
+/// 与这三件事互不代替：显示名不参与 provider 判定，原始 flag 也绝不因显示名而改写。
 enum EpisodeLineMode {
   /// 转存到自己盘再播。
   transfer,
@@ -30,6 +29,51 @@ enum EpisodeLineMode {
   /// 认不出来的名字。
   unknown,
 }
+
+/// 从线路名里解析「画质」（原画 / 普画），与取址方式、网盘无关。
+enum EpisodeQuality {
+  /// 原画。
+  original,
+
+  /// 普画。
+  standard,
+
+  /// 站源没写画质。
+  unknown,
+}
+
+EpisodeQuality episodeQualityOf(String name) {
+  final String text = name.toLowerCase();
+  if (text.contains('原畫') || text.contains('原画') || text.contains('4k')) {
+    return EpisodeQuality.original;
+  }
+  if (text.contains('普畫') || text.contains('普画') || text.contains('1080') ||
+      text.contains('720')) {
+    return EpisodeQuality.standard;
+  }
+  return EpisodeQuality.unknown;
+}
+
+/// 玩偶（夸父系）线路的**显示名**。
+///
+/// 用户确认：`夸父原` / `夸父智` / `嘟嘟无限` 是这三个站源线路的正确显示名称，
+/// 既不是历史脏数据，也不是可以随手改掉的临时别名，**不得删除、不得替换**。
+/// 它们只负责「给人看」，与「怎么取址」（[EpisodeLineMode]）、「哪个网盘」
+/// （`PanProvider`）、「什么画质」（[EpisodeQuality]）三件事互不代替：
+/// provider 只能由 scheme / 分享 URL 判定，绝不从这些显示名反推。
+/// 未在上表里的线路显示站源原始名，不臆造。
+const Map<String, String> _lineDisplayNames = <String, String>{
+  '轉存原畫': '夸父原',
+  '转存原画': '夸父原',
+  '分享原畫': '夸父智',
+  '分享原画': '夸父智',
+  '代理普畫': '嘟嘟无限',
+  '代理普画': '嘟嘟无限',
+};
+
+/// 站源原始线路名（去槽位）→ 显示名；没有映射就原样返回。
+String lineDisplayNameOf(String sourceName) =>
+    _lineDisplayNames[sourceName] ?? sourceName;
 
 /// 从线路名里解析「怎么取址」。
 EpisodeLineMode episodeLineModeOf(String name) {
@@ -111,8 +155,12 @@ class Vod {
       // 线路名只留主名，槽位并进选集名。
       final rawSlot = RegExp(r'#(\d+)$').firstMatch(rawFlag)?.group(1) ?? '';
       final slot = rawSlot.isEmpty ? '' : (int.tryParse(rawSlot) ?? 0).toString();
-      // E-W1：线路名保持站源原样（只剥槽位后缀），不再映射成 FongMi 别名。
-      final flag = rawFlag.replaceAll(RegExp(r'#\d+$'), '').trim();
+      // 站源原始名（只剥槽位后缀）→ 显示名；三者职责分开：
+      //   rawName  站源原始名（如 `轉存原畫`，provider/日志的唯一依据）
+      //   display  用户确认的显示名（如 `夸父原`；没映射就原样显示）
+      //   rawFlag  完整原始 flag（如 `轉存原畫#01`，原样交给 spider，一个字都不改）
+      final rawName = rawFlag.replaceAll(RegExp(r'#\d+$'), '').trim();
+      final display = lineDisplayNameOf(rawName);
       final episodes = <Episode>[];
       for (final raw in urls[i].split('#')) {
         if (raw.trim().isEmpty) {
@@ -122,7 +170,7 @@ class Vod {
         if (at == -1) {
           episodes.add(
             Episode(
-              name: slot.isEmpty ? raw.trim() : '$flag $slot',
+              name: slot.isEmpty ? raw.trim() : '$display $slot',
               url: raw.trim(),
             ),
           );
@@ -139,11 +187,13 @@ class Vod {
       if (episodes.isNotEmpty) {
         groups.add(EpisodeGroup(
           flag: rawFlag,
-          label: slot.isEmpty ? flag : '$flag $slot',
+          label: slot.isEmpty ? display : '$display $slot',
           episodes: episodes,
-          lineName: flag,
+          sourceName: rawName,
+          lineName: display,
           slot: slot,
-          mode: episodeLineModeOf(flag),
+          mode: episodeLineModeOf(rawName),
+          quality: episodeQualityOf(rawName),
           sampleUrl: episodes.first.url,
         ));
       }
@@ -188,22 +238,26 @@ class EpisodeGroup {
     required this.episodes,
     String? label,
     String? lineName,
+    String? sourceName,
     this.slot = '',
     this.mode = EpisodeLineMode.unknown,
+    this.quality = EpisodeQuality.unknown,
     this.sampleUrl = '',
   })  : label = label ?? flag,
-        lineName = lineName ?? flag;
+        lineName = lineName ?? flag,
+        sourceName = sourceName ?? flag;
 
-  /// 传给 spider 的原始 flag（例：`轉存原畫#01`），不能改。
+  /// 传给 spider 的原始 flag（例：`轉存原畫#01`），**一个字都不改**。
   final String flag;
 
-  /// 只用于 UI 显示（例：`轉存原畫 1`）。
-  ///
-  /// E-W1 起不再是伪造的网盘别名，与 [flag] 去槽位后一致，详情页/播放页同源。
+  /// 只用于 UI 显示的完整线路名（例：`夸父原 1`）。
   final String label;
 
-  /// 去掉槽位后缀的线路主名（例：`轉存原畫`），provider 识别与日志用。
+  /// 线路显示名（例：`夸父原`）。用户确认的名称，不参与 provider 判定。
   final String lineName;
+
+  /// 站源原始线路主名（例：`轉存原畫`），provider 弱证据与日志用它。
+  final String sourceName;
 
   /// 槽位（`#01` → `1`），空串表示站源没给槽位。
   final String slot;
@@ -211,12 +265,17 @@ class EpisodeGroup {
   /// 取址方式（转存/分享/代理/直链）。
   final EpisodeLineMode mode;
 
+  /// 画质（原画/普画/未知），与取址方式、网盘三者独立。
+  final EpisodeQuality quality;
+
   /// 首集的取址目标，用于 provider 识别（可能是 `quark://…` 或分享链接）。
   final String sampleUrl;
 
   /// 这条线路的网盘提供商识别结果。
+  ///
+  /// 只用站源原始名做弱证据，**绝不用显示名**（`夸父原`/`嘟嘟无限` 不是网盘品牌）。
   PanDetection get pan =>
-      detectPanProvider(id: sampleUrl, lineName: lineName);
+      detectPanProvider(id: sampleUrl, lineName: sourceName);
 
   final List<Episode> episodes;
 }
