@@ -117,18 +117,51 @@ class PlaybackNotifier extends Notifier<PlaybackSettings> {
   void setLoopCurrent(bool value) => _save(state.copyWith(loopCurrent: value));
 
   /// 播放进度（按 源+线路+剧集 记），rememberPosition 关闭时不落盘。
-  int positionOf(String key) {
+  int positionOf(String key, {int? durationMs}) {
     if (!state.rememberPosition) {
       return 0;
     }
-    return _prefs?.getInt('$_positionPrefix$key') ?? 0;
+    final int raw = _prefs?.getInt('$_positionPrefix$key') ?? 0;
+    return PlaybackPosition.clamp(raw, durationMs: durationMs);
   }
 
-  Future<void> savePosition(String key, int milliseconds) async {
+  Future<void> savePosition(
+    String key,
+    int milliseconds, {
+    int? durationMs,
+  }) async {
     if (!state.rememberPosition || _prefs == null) {
       return;
     }
-    await _prefs!.setInt('$_positionPrefix$key', milliseconds);
+    final int value = PlaybackPosition.clamp(
+      milliseconds,
+      durationMs: durationMs,
+    );
+    if (value <= 0) {
+      await _prefs!.remove('$_positionPrefix$key');
+      return;
+    }
+    await _prefs!.setInt('$_positionPrefix$key', value);
+  }
+}
+
+/// 播放进度的取值范围校验（2.12-1 的缺陷修复）。
+///
+/// 旧实现把任意整数原样落盘：负数、超过片子时长的值（比如换集后残留的
+/// 3 小时进度）都会被当成有效续播点，起播直接 seek 到片尾。
+/// 这里给出唯一口径：**负值归零、超过已知时长按时长截断、未知时长按 12 小时封顶**。
+abstract final class PlaybackPosition {
+  /// 未知时长时的上限（12 小时，够覆盖任何单集）。
+  static const int maxUnknownDurationMs = 12 * 60 * 60 * 1000;
+
+  static int clamp(int milliseconds, {int? durationMs}) {
+    if (milliseconds <= 0) {
+      return 0;
+    }
+    final int cap = (durationMs != null && durationMs > 0)
+        ? durationMs
+        : maxUnknownDurationMs;
+    return milliseconds > cap ? cap : milliseconds;
   }
 }
 

@@ -616,9 +616,15 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                   episodeUrl: saveEpisodeId,
                 ),
                 onPositionChanged: (position, duration) {
+                  // 2.12-1：写进度时把当前时长一起交给范围校验，
+                  // 换集残留的超长进度会被按时长截断，不会再起播即片尾。
                   ref
                       .read(playbackSettingsProvider.notifier)
-                      .savePosition(savePositionKey, position);
+                      .savePosition(
+                        savePositionKey,
+                        position,
+                        durationMs: duration,
+                      );
                   // 观看记录：同一集更新进度，不同集插到最前面
                   final vod = widget.vod;
                   ref
