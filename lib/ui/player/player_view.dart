@@ -8,6 +8,7 @@ import 'package:m3_catvod/catvod/catvod_api.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/line_ranker.dart';
 import 'package:m3_catvod/catvod/pan_identity.dart';
+import 'package:m3_catvod/catvod/pending_playback.dart';
 import 'package:m3_catvod/catvod/playback_recovery.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart' show QuarkAuthRequired;
 import 'package:m3_catvod/catvod/route_context.dart';
@@ -178,8 +179,16 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     }
     debugPrint('QUARK auth result ok=${ok == true}');
     if (ok == true) {
+      // E-W1：授权回来后取出之前记下的同一条待恢复请求（只取同一条，取不到就是
+      // 过期/已被别的剧集覆盖 —— 那种情况不重放，避免串集）。
+      final PendingPlaybackContext? pending =
+          ref.read(pendingPlaybackProvider.notifier).take(query);
+      debugPrint('SOURCE_03_C pending.resume ${pending?.toString() ?? "none"}');
       // 换了凭据：重取同一个播放请求，成功就接着看，失败仍落在错误页上。
       ref.invalidate(playerProvider(query));
+    } else {
+      // 用户取消：把请求清掉，后台不会自己再发起。
+      ref.read(pendingPlaybackProvider.notifier).clear();
     }
   }
 

@@ -20,6 +20,7 @@ import 'package:m3_catvod/catvod/quark_web_api.dart';
 import 'package:m3_catvod/catvod/maccms.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/catvod/media_plan.dart';
+import 'package:m3_catvod/catvod/pan_provider.dart';
 import 'package:m3_catvod/config/subscription.dart';
 import 'package:m3_catvod/config/subscription_crawl.dart';
 import 'package:m3_catvod/config/subscription_envelope.dart';
@@ -903,11 +904,33 @@ class CatVodRepository {
     required String flag,
     required String id,
   }) => _dispatch(siteKey, 'PLAY', () async {
-    if (id.startsWith('quark://')) {
-      return _playQuark(id);
+    // E-W1：先认网盘，再决定用哪个解析器。
+    // 顺序很关键 —— 分享链接（`https://pan.baidu.com/s/…`、
+    // `https://drive.uc.cn/s/…`）同样是 http(s)，如果先走直链分支就会被当成
+    // 媒体地址直接播放，永远到不了 provider 判定。
+    final PanDetection pan = detectPanProvider(id: id, lineName: flag);
+    if (pan.evidence == PanEvidence.scheme ||
+        pan.evidence == PanEvidence.shareUrl) {
+      sourceLog('SOURCE_03_C pan.detect site=$siteKey line=$flag ${pan.summary}');
     }
-    if (id.startsWith('quarkown://')) {
+    if (pan.provider == PanProvider.quark) {
+      // 站源给的就是 quark:// 时保持原有链路；分享链接形态另说（需要 stoken）。
+      if (id.startsWith('quark://')) return _playQuark(id);
+      throw const SourcePlayException(
+        '夸克分享链接需要先解析成播放地址，MAZHA 这一版还没有接这条链路。'
+        '可在「我的 → 网盘账号」用扫码登录后走站点自带的转存线路。',
+      );
+    }
+    if (pan.provider == PanProvider.quarkTv) {
       return _playQuarkOwn(id.substring('quarkown://'.length));
+    }
+    if (pan.known) {
+      // 百度（嘟嘟）/ UC（优汐）/ 阿里：识别得出来，但没有解析器。
+      // 明确拒绝，绝不借用夸克的 token/stoken/转存接口。
+      throw SourcePlayException(
+        '这条线路属于${pan.providerLabel}，MAZHA 目前只接入了夸克网盘；'
+        '${pan.providerLabel}的解析器还没实现，不会借用夸克接口硬播。',
+      );
     }
     if (id.startsWith('http://') || id.startsWith('https://')) {
       // C3：网盘（夸克自有盘 / 阿里云盘）取到的 CDN 直链本身就是媒体地址。

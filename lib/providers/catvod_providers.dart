@@ -10,6 +10,8 @@ import 'package:m3_catvod/catvod/catvod_api.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
+import 'package:m3_catvod/catvod/pan_provider.dart';
+import 'package:m3_catvod/catvod/pending_playback.dart';
 import 'package:m3_catvod/config/config_fingerprint.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/diag/diag_event.dart';
@@ -821,6 +823,60 @@ final searchSessionProvider =
 /// 播放地址解析结果。
 typedef PlayerQuery = ({String siteKey, String flag, String id});
 
+/// E-W1：待恢复的播放请求。
+///
+/// 只存「哪个站、哪条线路、哪一集、哪个网盘」，**不存凭据**。授权回来后由播放页
+/// 显式重放同一条 query（`ref.invalidate(playerProvider(query))`），
+/// 取消授权则不重放 —— 请求会自然过期，不会在后台复活。
+class PendingPlaybackNotifier extends Notifier<PendingPlaybackStore> {
+  @override
+  PendingPlaybackStore build() => PendingPlaybackStore();
+
+  PendingPlaybackContext stash({
+    required PlayerQuery query,
+    required PanProvider provider,
+    String lineName = '',
+    String episodeName = '',
+    int? nowMs,
+  }) {
+    final PendingPlaybackContext ctx = state.stash(
+      siteKey: query.siteKey,
+      flag: query.flag,
+      id: query.id,
+      provider: provider,
+      lineName: lineName,
+      episodeName: episodeName,
+      nowMs: nowMs,
+    );
+    debugPrint('SOURCE_03_C pending.stash $ctx');
+    return ctx;
+  }
+
+  PendingPlaybackContext? take(PlayerQuery query, {int? nowMs}) => state.takeIfMatches(
+    siteKey: query.siteKey,
+    flag: query.flag,
+    id: query.id,
+    nowMs: nowMs,
+  );
+
+  bool settle(PlayerQuery query) => state.settle(
+    siteKey: query.siteKey,
+    flag: query.flag,
+    id: query.id,
+  );
+
+  void clear() {
+    if (state.current == null) return;
+    debugPrint('SOURCE_03_C pending.clear');
+    state.clear();
+  }
+}
+
+final pendingPlaybackProvider =
+    NotifierProvider<PendingPlaybackNotifier, PendingPlaybackStore>(
+      PendingPlaybackNotifier.new,
+    );
+
 final playerProvider = FutureProvider.family<PlayerContent, PlayerQuery>((
   ref,
   query,
@@ -887,8 +943,22 @@ final playerProvider = FutureProvider.family<PlayerContent, PlayerQuery>((
             'state=${record.state.name}',
           );
         }
+        // E-W1：解析成功 → 这条待恢复请求已完成，清掉，避免下次误重放。
+        ref.read(pendingPlaybackProvider.notifier).settle(query);
         return content;
       }).catchError((Object error, StackTrace stack) {
+        // E-W1：需要授权时把这次请求原样记下（只记标识），授权回来后由播放页重放。
+        if (error is QuarkAuthRequired) {
+          final PanDetection pan = detectPanProvider(
+            id: query.id,
+            lineName: query.flag,
+          );
+          ref.read(pendingPlaybackProvider.notifier).stash(
+            query: query,
+            provider: pan.known ? pan.provider : PanProvider.quark,
+            lineName: query.flag,
+          );
+        }
         final DiagErrorSummary summary = DiagErrorSummary.of(error);
         diag.emit(
           DiagEvent.playbackError,
