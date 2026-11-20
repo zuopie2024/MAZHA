@@ -119,7 +119,11 @@ PC 侧校验（`adb pull` 后）：`format=mazha.backup`、`version=1`、`checks
 - 未测真实第三方 WebDAV（坚果云/Nextcloud）；本轮验证的是协议层与客户端行为。
 - 未做「两端同时改」与「一删一改」的真实双端并发（需要两台设备）。
 
-单测：`test/webdav_client_test.dart` **12 passed**（含新增 2 例 probe 语义）。
+### 单测（`test/webdav_client_test.dart` 12 passed）
+
+- 原有 10 例保持通过（`testConnection` 仍是 `probe().ok`，行为兼容）；
+- 新增 2 例：目录 404 + 服务器根 207 → `ok` 且 `directoryExists=false`；目录与根都 404 → `notFound`。
+- 设备上「目录待创建」这条文案没有单独复跑（重新敲三个输入框成本高），按单测结论记录；真机上复跑过的是旧文案 `连接测试失败：WebdavFailure(notFound, status=404)`，截图留在 `docs/evidence/source_p7_phase_d_batch/device_webdav_probe_404_old.png`。
 
 ---
 
@@ -173,7 +177,10 @@ for (final item in local)
 | 2057 | 18,810,284 B | `C7037490844CD8A13E41C76EBC14513EC150C92DD118B0FB403A19C06929070D` | 2026-11-20 11:37:11 |
 | 2058 | 18,808,528 B | `846213ADCCDD352D6868357465D41934C5D5EBF647BDD7509A5CAC55AAEB5415` | 2026-11-20 11:43:36 |
 | 2059 | 18,808,780 B | `C582D56AC21AB111DA134A1597AE92D7AA30DA7CAF712DD5B5A9D7B8F632ED06` | 2026-11-20 11:50:48 |
-| 2060（交付） | 见下节 | 见下节 | 见下节 |
+| 2060 | 18,808,100 B | `DA0A1DA9D0356B35507F14A1456BA29305E09A39B9F8B1A4C5EBF17EEB33C262` | 2026-11-20 12:14:15 |
+| **2061（交付）** | **18,810,484 B** | **`FDEBB09E091F01B4C1B349DE94DE0F24DCF69ABB3626E8938052690536C3891C`** | **2026-11-20 12:22:26** |
+
+设备：SM_W9025（`RFCX61NMQQM`），Android 侧 `versionName=0.1.0`，`versionCode` 以 `aapt2 dump badging` 实测为准。
 
 ---
 
