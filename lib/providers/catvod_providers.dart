@@ -17,6 +17,7 @@ import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/diag/perf_probe.dart';
 import 'package:m3_catvod/data/subscription_ids.dart';
 import 'package:m3_catvod/diag/playback_diag.dart';
+import 'package:m3_catvod/providers/retry_policy.dart';
 import 'package:m3_catvod/providers/single_file_sources.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
 
@@ -583,7 +584,7 @@ final detailProvider = FutureProvider.family<Vod?, DetailQuery>((ref, query) {
         }
         return vod;
       });
-});
+}, retry: noProviderRetry);
 
 /// 搜索。
 typedef SearchQuery = ({String keyword, String siteKey});
@@ -904,4 +905,4 @@ final playerProvider = FutureProvider.family<PlayerContent, PlayerQuery>((
         );
         throw error;
       });
-});
+}, retry: noProviderRetry);
