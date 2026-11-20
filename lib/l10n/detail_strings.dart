@@ -227,4 +227,33 @@ const Map<String, Map<String, String>> kDetailStrings = <String, Map<String, Str
     'zh': '海报', 'en': 'Poster', 'es': 'Póster', 'fr': 'Affiche',
     'ja': 'ポスター', 'ko': '포스터', 'ru': 'Постер',
   },
+  'detail.favoriteAdd': <String, String>{
+    'zh': '收藏', 'en': 'Favourite', 'es': 'Favorito', 'fr': 'Favori',
+    'ja': 'お気に入り', 'ko': '즐겨찾기', 'ru': 'В избранное',
+  },
+  'detail.favoriteRemove': <String, String>{
+    'zh': '取消收藏', 'en': 'Remove favourite', 'es': 'Quitar favorito',
+    'fr': 'Retirer des favoris', 'ja': 'お気に入りを解除',
+    'ko': '즐겨찾기 해제', 'ru': 'Убрать из избранного',
+  },
+  'detail.favoriteAdded': <String, String>{
+    'zh': '已加入收藏', 'en': 'Added to favourites', 'es': 'Añadido a favoritos',
+    'fr': 'Ajouté aux favoris', 'ja': 'お気に入りに追加しました',
+    'ko': '즐겨찾기에 추가했습니다', 'ru': 'Добавлено в избранное',
+  },
+  'detail.favoriteAddedUnscoped': <String, String>{
+    'zh': '已加入收藏（未归属到订阅）',
+    'en': 'Added to favourites (not linked to a subscription)',
+    'es': 'Añadido a favoritos (sin suscripción asociada)',
+    'fr': 'Ajouté aux favoris (sans abonnement associé)',
+    'ja': 'お気に入りに追加しました（購読に紐づかず）',
+    'ko': '즐겨찾기에 추가했습니다(구독 미연결)',
+    'ru': 'Добавлено в избранное (без привязки к подписке)',
+  },
+  'detail.favoriteRemoved': <String, String>{
+    'zh': '已取消收藏', 'en': 'Removed from favourites',
+    'es': 'Quitado de favoritos', 'fr': 'Retiré des favoris',
+    'ja': 'お気に入りを解除しました', 'ko': '즐겨찾기에서 제거했습니다',
+    'ru': 'Убрано из избранного',
+  },
 };

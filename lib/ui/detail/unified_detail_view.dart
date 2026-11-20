@@ -15,6 +15,7 @@ import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/detail_actions.dart';
+import 'package:m3_catvod/ui/detail/detail_favorite_button.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
@@ -93,6 +94,16 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
               tooltip: _s(context).id('detail.back'),
               onPressed: () => Navigator.of(context).maybePop(),
             ),
+            actions: <Widget>[
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: DetailFavoriteButton(
+                  siteKey: _hit.site.key,
+                  vod: _hit.vod,
+                  strings: (String key) => _s(context).id(key),
+                ),
+              ),
+            ],
             flexibleSpace: FlexibleSpaceBar(
               background: _Hero(
                 title: tmdb?.title.isNotEmpty == true ? tmdb!.title : widget.title,
