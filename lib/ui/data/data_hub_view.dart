@@ -166,7 +166,10 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
       if (uri == null) {
         return '已取消：没有选择保存位置（原数据未变）';
       }
-      return '已保存到 ${_shortUri(uri)}（${text.length} 字符，格式 mazha.backup v1）';
+      // SAF 回来的 URI 末段是文档 id（真机上出现过「113」这种），
+      // 对用户没有意义；展示我们请求时给的文件名，URI 只留在日志里。
+      debugPrint('SOURCE_03_A backup.saf.export uri=${_shortUri(uri)}');
+      return '已保存到 $name（${text.length} 字符，格式 mazha.backup v1）';
     });
   }
 
