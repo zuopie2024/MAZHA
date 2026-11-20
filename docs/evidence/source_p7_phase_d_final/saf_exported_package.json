@@ -1,0 +1,122 @@
+{
+  "format": "mazha.backup",
+  "version": 1,
+  "createdAt": 1795151900358,
+  "deviceId": "dev-9a563749-9b27-4f89-868e-830c82e2a965",
+  "checksum": "e4e68e12b7549dba1a65114067318ddebb6e8809708b7bbe3636f8979b7cd2b5",
+  "excluded": [
+    "quark_cookie",
+    "aliyun.session.v1",
+    "aliyun.oauth.v1",
+    "webdav.password",
+    "keystore.private"
+  ],
+  "data": {
+    "subscriptions": {
+      "urls": [
+        "http://www.xn--sss604efuw.cc/tv",
+        "http://tvbox.xn--4kq62z5rby2qupq9ub.top/",
+        "https://cdn.jsdelivr.net/gh/25175/tvyuan@master/tvbox_multi.json",
+        "https://cdn.jsdelivr.net/gh/liu673cn/box@main/m.json"
+      ],
+      "active": "https://cdn.jsdelivr.net/gh/liu673cn/box@main/m.json"
+    },
+    "singleFiles": [
+      {
+        "url": "https://cdn.jsdelivr.net/npm/axios@1.7.7/dist/axios.min.js",
+        "name": "https://cdn.jsdelivr.net/npm/axios@1.7.7/dist/axios.min.js",
+        "content": "",
+        "importedAt": "2026-11-19T10:18:35.045759"
+      }
+    ],
+    "favorites": [
+      {
+        "identity": "favorite:sub_mwn83zvk_1:玩偶:/voddetail/130955.html",
+        "siteKey": "玩偶",
+        "vodId": "/voddetail/130955.html",
+        "vodName": "四渡",
+        "vodPic": "https://gimg0.baidu.com/gimg/app=2001&n=0&g=0n&fmt=jpeg&src=img.picbf.com/upload/vod/20260802-1/ab5a8d10aa174d2eb97fc3d1d3900b1e.webp",
+        "sourceKey": "sub_mwn83zvk_1",
+        "origin": "https://cdn.jsdelivr.net/gh/liu673cn/box@main/m.json",
+        "subscriptionId": "sub_mwn83zvk_1",
+        "createdAt": 1795146281209,
+        "updatedAt": 1795146281209,
+        "rev": 1
+      }
+    ],
+    "history": [
+      {
+        "siteKey": "视界",
+        "vodId": "94484",
+        "vodName": "走马上任",
+        "vodPic": "https://vcover-vt-pic.puui.qpic.cn/vcover_vt_pic/0/mzc00200zsqz54y1788779388882/260",
+        "flag": "BF有广",
+        "episodeName": "第1集",
+        "episodeUrl": "https://v.fengbao14.com/video/zoumashangren/489c859b8714/index.m3u8@bfzym3u8@走马上任@1",
+        "positionMs": 254156,
+        "durationMs": 1974040,
+        "updatedAt": 1794553603001,
+        "routeTrack": "UNKNOWN"
+      }
+    ],
+    "tombstones": [],
+    "settings": {
+      "appearance_settings": {
+        "themeMode": "system",
+        "primaryColor": 4294953984,
+        "primaryColors": [
+          4278221567,
+          4291506400,
+          4294913365,
+          4294916156,
+          4294937896,
+          4294953984,
+          4281648985,
+          4287532691,
+          4283979478,
+          4278241214,
+          4281381063,
+          4288840798,
+          4294901760
+        ],
+        "colorStyle": "tinted",
+        "pureBlack": true,
+        "liquidGlass": "ultra",
+        "navigationBarStyle": "floating",
+        "tabAnimation": "slide",
+        "textScale": 1.0,
+        "fontFamily": null,
+        "sidebarBlur": false,
+        "locale": "zh",
+        "region": null,
+        "navMode": "vertical",
+        "floatNavHorizontal": true,
+        "floatNavVertical": true,
+        "navOrder": [
+          "mine",
+          "sources",
+          "discover",
+          "history",
+          "search"
+        ],
+        "discoverOrder": [
+          "movie_trending",
+          "tv_today",
+          "now_playing",
+          "on_the_air",
+          "trending_week",
+          "anime",
+          "douban_movie",
+          "douban_tv"
+        ],
+        "discoverHidden": [],
+        "navHidden": []
+      },
+      "playback_settings": {}
+    },
+    "migration": {
+      "lastImportAt": 1795147605811,
+      "lastImportDevice": ""
+    }
+  }
+}
