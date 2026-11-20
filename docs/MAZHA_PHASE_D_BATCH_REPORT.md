@@ -201,3 +201,48 @@ for (final item in local)
 - `If-Match` 412 的真机路径（需要制造「两端都改」的竞态）。
 - Dock 命中带与探针期间的输入可用性（保护面，需单独立项）。
 - 阶段 E 六项遗留仍为 NOT TESTED，未改写。
+
+---
+
+# 第二批：设备身份 · 墓碑双副本 · WebDAV 冲突 · 备份用户交付 · 缺陷调查（P0–P5）
+
+- 任务来源：用户 m73853「阶段 D 下一批：设备身份、同步冲突与备份交付收口」
+- 基线：`HEAD=7b15b7d`（上一批六提交），APK 2061
+- 原则同上一批：**只有底层/只有单测不算真机通过**；拿不到就标 BLOCKED / NOT TESTED
+
+## I. 状态总表
+
+| 项 | 代码 | 单测 | 真机（W25） | 判定 |
+|---|---|---|---|---|
+| P0 稳定设备身份 | 已接（`device.id.v1`，启动即生成，三处同源） | `device_identity_test` 10 passed | 装机 2062 后未单独复验（设备随后进入锁屏） | **PASS**（代码+单测）；真机 NOT TESTED |
+| P1 墓碑跨设备正确性 | 已接（导入/同步后重载内存 store） | `tombstone_cross_device_test` 5 passed（两份独立 prefs 副本） | 只有一台设备 → 无法造真实双端 | **PARTIAL**（真实双设备 BLOCKED） |
+| P2 WebDAV 真实冲突 | 未改代码（复用上一批 client） | `webdav_conflict_real_http_test` 3 passed（**真实回环 HTTP**，含 412） | 设备侧 412 未复验（锁屏） | **PARTIAL**（单设备真实服务 PASS；双端并发 BLOCKED） |
+| P3 备份用户交付（SAF） | 已接（`m3catvod/documents` 通道 + 两个按钮） | `document_export_test` 7 passed | 未复验（锁屏） | **PARTIAL**（代码+单测 PASS；真机 NOT TESTED） |
+| P4 进度范围真机项 | 上一批已接 | `playback_position_range_test` 7 passed | 无真实起播源 | **PARTIAL**（保持不变） |
+| P5-A 探针期间整页无响应 | 只调查，未改 | 新增回归用例 1 条 | 已复现「点得动」场景 | **NOT REPRODUCED**（假设证伪，见 §5 文档） |
+| P5-B Dock 横向命中带 | 只调查，未改 Dock | `navigation_dock_hit_band_test` 1 passed | 已复现「点得动」场景 | **NOT REPRODUCED**（真因是点击落在行缝） |
+
+## J. 本批新增/改动
+
+- 新增 `lib/data/rand_id.dart`（`uuidV4()`，`Random.secure`）、`lib/data/device_identity.dart`（`DeviceIdentity.ensure/peek`、`DeviceIdStore`、`deviceIdProvider`）。
+- 改 `lib/data/tombstones.dart`（`deviceId()` 改为 `DeviceIdentity.ensure`）、`lib/data/backup_service.dart`（导出包 `deviceId` 走同一来源）、`lib/main.dart`（启动 `ensure()`）。
+- 改 `lib/ui/data/data_hub_view.dart`：`_reloadAfterImport()`（导入/同步后重载收藏/墓碑/历史）、`_exportViaSaf()`、`_importViaSaf()`、`_shortUri()`，备份卡新增「另存到…（系统选择器）」「从系统文件恢复」。
+- 新增 Kotlin `android/app/src/main/kotlin/com/m3catvod/DocumentBridge.kt`（SAF `ACTION_CREATE_DOCUMENT` / `ACTION_OPEN_DOCUMENT`）+ `MainActivity.kt` 转接 `onActivityResult`。
+- 新增 `lib/data/document_export.dart`（`DocumentExporter`，通道缺席/取消/失败一律 `null`，不伪装成功）。
+- 新增测试 26 条：`device_identity_test` 10、`tombstone_cross_device_test` 5、`webdav_conflict_real_http_test` 3、`document_export_test` 7、`navigation_dock_hit_band_test` 1。
+
+## K. 全量与 APK
+
+- `flutter test`：**837 passed / 16 failed**，16 条与 `092cebb` 基线同源（`app_smoke`、`l10n_coverage`、`player_tracks`、`source_health_*` 8、`vertical_dock_geometry` 2 等）。
+- `flutter analyze lib --no-pub`：**245 issues / 0 error**（与阶段 D 基线同数）。
+- APK **2062**：`18,811,216 B`、SHA256 `FD0F307FC02249C1FE6D9B5502AE41ABB399C94E6D08893012906912FAA327A1`、`versionCode=2062`、装机 `2026-11-20 12:50:38`（SM_W9025 / `RFCX61NMQQM`）。
+- 装机后设备进入锁屏（`mWakefulness=Dozing`、`mDreamingLockscreen=true`）。按本批纪律**没有自动解锁、没有盲点**，因此 P0/P3/P2 的设备侧复验一律记 NOT TESTED。
+
+## L. 剩余未完成项（阶段 D 汇总）
+
+1. **P1 真实双设备**：需要第二台设备或用户提供的第二份独立安装环境，才能把「A 删 → B 不复活」从单测升到真机。
+2. **P2 真实双端并发**：需要两台设备同时连同一 WebDAV 目录制造 412，本轮只到「真实单设备服务」。
+3. **P3 设备侧 SAF**：需要解锁后的设备跑一次「另存到 Download → 从系统文件恢复」。
+4. **P4 进度真机项**：需要一条真实可播源（起播 → 退出 → 重进看进度）。
+5. **P5 迟延量化**：探针高峰期的输入延迟仍无埋点数据（只有二元观察）。
+6. 阶段 E 六项遗留：仍未验证，未改写为 PASS。
