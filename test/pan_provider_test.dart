@@ -1,3 +1,5 @@
+import 'dart:io';
+
 // E-W1：玩偶三条网盘线路的识别与分派。
 //
 // 这些用例走的是**真实模型 + 真实业务入口**：
@@ -248,6 +250,17 @@ void main() {
       expect(g.label, '嘟嘟无限');
       expect(g.slot, '');
       expect(g.flag, '代理普畫');
+    });
+  });
+
+  group('详情页线路名来源：只认 label，不拿 flag 当名字', () {
+    test('详情页芯片用 EpisodeGroup.label 渲染，flag 只留给 spider', () {
+      final String src =
+          File('lib/ui/detail/unified_detail_view.dart').readAsStringSync();
+      expect(src.contains('groups[i].label'), isTrue,
+          reason: '线路芯片必须显示 name/label 轴');
+      expect(src.contains('groups[i].flag'), isFalse,
+          reason: 'flag 是给 spider 的原始值，不能再直接显示');
     });
   });
 

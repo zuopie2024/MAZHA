@@ -719,9 +719,11 @@ class _SourcePanelState extends ConsumerState<_SourcePanel> {
                   children: <Widget>[
                     for (var i = 0; i < groups.length; i++)
                       _LineChip(
-                        label: groups[i].flag.isEmpty
+                        // 显示名统一走 EpisodeGroup.label（用户确认的夸父原/夸父智/嘟嘟无限；
+                        // 未映射的线路显示站源原始名）；flag 只给 spider 用，不进 UI。
+                        label: groups[i].label.isEmpty
                             ? _s(context).idf('detail.lineN', <String, String>{'index': '${i + 1}'})
-                            : groups[i].flag,
+                            : groups[i].label,
                         count: groups[i].episodes.length,
                         selected: i == gi,
                         onTap: () => setState(() {
