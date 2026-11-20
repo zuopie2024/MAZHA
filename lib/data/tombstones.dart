@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/data/data_identity.dart';
+import 'package:m3_catvod/data/device_identity.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 本地删除墓碑（C3）。
@@ -160,17 +161,13 @@ class TombstoneStore extends Notifier<List<Tombstone>> {
     );
   }
 
-  /// 本机设备 id：首次生成后固定，作为同步时的参与者标识。
+  /// 本机设备 id：与备份包、设备清单**同一个来源**（`DeviceIdentity`）。
+  ///
+  /// 以前这里是懒生成，只有写墓碑时才落到 prefs，于是「没删过东西的设备导出备份
+  /// 时 `deviceId` 为空」。生成时机改到启动初始化，这里只负责读取。
   Future<String> deviceId() async {
     _prefs ??= await SharedPreferences.getInstance();
-    final String? existing = _prefs!.getString(deviceKey);
-    if (existing != null && existing.isNotEmpty) {
-      return existing;
-    }
-    final String generated =
-        'dev-${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
-    await _prefs!.setString(deviceKey, generated);
-    return generated;
+    return DeviceIdentity.ensure(_prefs!);
   }
 
   Tombstone? byIdentity(String identity) {

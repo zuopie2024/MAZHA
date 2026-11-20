@@ -21,6 +21,7 @@ import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/playback_providers.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
 import 'package:m3_catvod/providers/single_file_sources.dart';
+import 'package:m3_catvod/data/device_identity.dart';
 import 'package:m3_catvod/data/favorites.dart';
 import 'package:m3_catvod/data/subscription_ids.dart';
 import 'package:m3_catvod/data/tombstones.dart';
@@ -69,6 +70,11 @@ void main(List<String> args) {
     // 单文件站源要在首轮解析前就绪，否则启动那次 applyConfig 里没有它们，
     // 界面上有、内核里没有（真机 2047 复现：sites=49 而不是 50）。
     await container.read(singleFileSourcesProvider.notifier).load();
+
+      // 阶段 D P0：设备身份必须在**任何**数据动作之前就位 ——
+      // 备份导出、同步设备清单、墓碑 confirmedBy 三处共用同一个值；
+      // 旧实现只在写墓碑时懒生成，导致没删过东西的设备导出包 deviceId 为空。
+      await container.read(deviceIdProvider.notifier).ensure();
 
       // 阶段 D：收藏与墓碑要在首屏之前就绪 —— 墓碑没读到，被删掉的条目
       // 会在下一次同步里被远端旧数据复活（C3 的硬要求）。

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:m3_catvod/data/backup_package.dart';
 import 'package:m3_catvod/data/data_identity.dart';
+import 'package:m3_catvod/data/device_identity.dart';
 import 'package:m3_catvod/data/tombstones.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -119,12 +120,15 @@ class BackupService {
   }
 
   /// 生成导出文本。
+  ///
+  /// `deviceId` 取 `DeviceIdentity`（与设备清单、墓碑 `confirmedBy` 同源）；
+  /// **导出时若还没有身份就先落一个**，避免导出包里出现空 `deviceId`。
   Future<String> exportText() async {
     final SharedPreferences prefs = await _prefs();
     final BackupPackage pkg = BackupPackage(
       snapshot: await snapshot(),
       createdAt: DateTime.now().millisecondsSinceEpoch,
-      deviceId: prefs.getString(BackupKeys.deviceId) ?? '',
+      deviceId: await DeviceIdentity.ensure(prefs),
     );
     return pkg.encode();
   }
