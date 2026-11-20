@@ -4,8 +4,12 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:m3_catvod/common/haptics.dart';
+import 'package:m3_catvod/data/native_quark_qr_backend.dart';
+import 'package:m3_catvod/data/pan_qr_provider.dart';
+import 'package:m3_catvod/data/pan_qr_wiring.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_drawer.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_shell.dart';
 
@@ -32,7 +36,11 @@ class QuarkTvLoginView extends StatefulWidget {
 }
 
 class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
-  static const MethodChannel _ch = MethodChannel('m3catvod/quark');
+  /// 扫码状态机一律走 [PanQrProvider]（生产实现是 [NativeQuarkQrBackend]，
+  /// 底层仍是原生 `m3catvod/quark` 的 `startAuth / poll / exchange`）。
+  PanQrProvider? _provider;
+  PanQrChallenge? _challenge;
+  bool _started = false;
 
   String _queryToken = '';
   Uint8List? _qr;
@@ -45,8 +53,14 @@ class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
   int _sinceRenew = 0;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _provider ??= ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(quarkQrProviderProvider);
+    if (_started) return;
+    _started = true;
     unawaited(_start());
   }
 
@@ -70,11 +84,19 @@ class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
       _sinceRenew = 0;
     });
     try {
-      final Map<dynamic, dynamic>? res =
-          await _ch.invokeMapMethod<dynamic, dynamic>('startAuth');
-      final String b64 = (res?['qrBase64'] as String?) ?? '';
-      _queryToken = (res?['queryToken'] as String?) ?? '';
-      if (b64.isEmpty || _queryToken.isEmpty) {
+      final PanQrProvider? provider = _provider;
+      if (provider == null) {
+        setState(() {
+          _busy = false;
+          _error = '扫码能力还没就绪';
+        });
+        return;
+      }
+      final PanQrChallenge challenge = await provider.request();
+      final Uint8List? bytes = _decodePayload(challenge.payload);
+      _queryToken = challenge.token;
+      _challenge = challenge;
+      if (bytes == null || _queryToken.isEmpty) {
         setState(() {
           _busy = false;
           _error = '服务端没有返回二维码';
@@ -82,7 +104,7 @@ class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
         return;
       }
       setState(() {
-        _qr = base64Decode(b64);
+        _qr = bytes;
         _busy = false;
         _status = '用夸克 App 扫一扫，手机上点确认';
       });
@@ -93,88 +115,108 @@ class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
           setState(() => _status = '二维码快过期了，扫不动就点刷新');
         }
       });
-    } on PlatformException catch (e) {
+    } on NativeQuarkQrException catch (e) {
+      if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = e.message ?? '取码失败';
+        _error = e.message;
       });
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = '取码失败：$e';
+      });
+    }
+  }
+
+  /// 二维码载荷：原生给的是裸 base64；也兼容 `data:image/png;base64,` 前缀。
+  static Uint8List? _decodePayload(String? payload) {
+    String raw = (payload ?? '').trim();
+    if (raw.isEmpty) return null;
+    final int comma = raw.indexOf(',');
+    if (raw.startsWith('data:') && comma > 0) {
+      raw = raw.substring(comma + 1);
+    }
+    try {
+      return base64Decode(raw);
+    } on FormatException {
+      return null;
     }
   }
 
   Future<void> _tick() async {
-    if (_finished || _queryToken.isEmpty) return;
+    final PanQrProvider? provider = _provider;
+    final PanQrChallenge? challenge = _challenge;
+    if (_finished || _queryToken.isEmpty || provider == null || challenge == null) {
+      return;
+    }
     _sinceRenew += 2;
     try {
-      final Map<dynamic, dynamic>? res =
-          await _ch.invokeMapMethod<dynamic, dynamic>('poll', <String, dynamic>{
-        'queryToken': _queryToken,
-      });
-      final String state = (res?['state'] as String?) ?? 'waiting';
+      final PanQrUpdate update = await provider.poll(challenge);
       if (_finished || !mounted) return;
-      switch (state) {
-        case 'confirmed':
-          await _exchange((res?['code'] as String?) ?? '');
+      switch (update.state) {
+        case PanQrState.authorized:
+          await _finishSuccess();
           break;
-        case 'expired':
+        case PanQrState.scanned:
+          setState(() => _status = '已扫码，请在手机上确认');
+          break;
+        case PanQrState.expired:
           _poll?.cancel();
           setState(() => _status = '二维码已过期，正在换新码…');
           unawaited(_start());
           break;
-        case 'waiting':
+        case PanQrState.cancelled:
+          _poll?.cancel();
+          break;
+        case PanQrState.failed:
+          _poll?.cancel();
+          setState(() {
+            _busy = false;
+            _status = '登录失败';
+            _error = update.message.isEmpty ? '授权失败或被取消' : update.message;
+          });
+          break;
+        case PanQrState.pending:
           if (_status.startsWith('正在换') || _sinceRenew % 30 == 0) {
             setState(() => _status = '用夸克 App 扫一扫，手机上点确认');
           }
           break;
-        default:
-          break;
       }
-    } on PlatformException catch (e) {
+    } on NativeQuarkQrException catch (e) {
       if (mounted) setState(() => _status = '轮询异常：${e.message}');
+    } on Object catch (e) {
+      if (mounted) setState(() => _status = '轮询异常：$e');
     }
   }
 
-  Future<void> _exchange(String code) async {
+  /// 授权成功：凭据已在 `QuarkQrProvider.poll` 的 confirmed 分支里交给原生/落库，
+  /// 视图只负责把状态讲清楚再关抽屉。
+  Future<void> _finishSuccess() async {
     _poll?.cancel();
     _ttl?.cancel();
+    _finished = true;
+    unawaited(Haptics.success());
+    if (!mounted) return;
     setState(() {
-      _busy = true;
-      _status = '已扫码，正在换取登录凭据…';
+      _busy = false;
+      _status = '登录成功';
     });
-    try {
-      final Map<dynamic, dynamic>? res =
-          await _ch.invokeMapMethod<dynamic, dynamic>('exchange', <String, dynamic>{
-        'code': code,
-      });
-      final bool ok = (res?['ok'] as bool?) ?? false;
-      if (!ok) {
-        setState(() {
-          _busy = false;
-          _error = (res?['message'] as String?) ?? '换取凭据失败';
-          _status = '登录失败';
-        });
-        return;
-      }
-      _finished = true;
-      Haptics.success();
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _status = '登录成功';
-      });
-      await Future<void>.delayed(const Duration(milliseconds: 420));
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
-    } on PlatformException catch (e) {
-      setState(() {
-        _busy = false;
-        _error = e.message ?? '换取凭据失败';
-      });
-    }
+    await Future<void>.delayed(const Duration(milliseconds: 420));
+    if (!mounted) return;
+    Navigator.of(context).pop(true);
   }
 
   void _cancel() {
     _poll?.cancel();
     _ttl?.cancel();
+    final PanQrChallenge? challenge = _challenge;
+    final PanQrProvider? provider = _provider;
+    if (provider != null && challenge != null) {
+      // 取消后 Provider 侧立刻终止：之后不会再有一次 poll 发出去。
+      unawaited(provider.cancel(challenge));
+    }
     Navigator.of(context).pop(false);
   }
 

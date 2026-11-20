@@ -1,13 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/aliyun_web_login.dart';
+import 'package:m3_catvod/data/pan_qr_provider.dart';
+import 'package:m3_catvod/data/pan_qr_wiring.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_drawer.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_shell.dart';
@@ -41,6 +43,12 @@ class AliyunQrLoginDrawer extends StatefulWidget {
 
 class _AliyunQrLoginDrawerState extends State<AliyunQrLoginDrawer> {
   static const MethodChannel _cookies = MethodChannel('m3catvod/cookies');
+
+  /// 与夸克同一个扫码接口：阿里这条是 `webAssistedQr` + `webView`，
+  /// 授权仍由官方页面事件驱动，Provider 只做能力声明与凭据判定。
+  PanQrProvider? _provider;
+  PanQrChallenge? _challenge;
+  bool _requested = false;
 
   /// 只读取官方二维码节点的图像数据：`<img>` 取 src，`<canvas>` 取 dataURL。
   /// 不写 DOM、不改样式、不触碰授权逻辑。
@@ -100,7 +108,35 @@ class _AliyunQrLoginDrawerState extends State<AliyunQrLoginDrawer> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _provider ??= ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(aliyunQrProviderProvider);
+    if (_requested) return;
+    _requested = true;
+    unawaited(_requestChallenge());
+  }
+
+  /// 只拿「这次授权会话」的凭据判定句柄；二维码仍由官方页面渲染。
+  Future<void> _requestChallenge() async {
+    try {
+      final PanQrChallenge challenge = await _provider!.request();
+      if (!mounted) return;
+      _challenge = challenge;
+    } on Object catch (e) {
+      debugPrint('ALIYUNQR provider.request failed: ${e.runtimeType}');
+    }
+  }
+
+  @override
   void dispose() {
+    final PanQrChallenge? challenge = _challenge;
+    final PanQrProvider? provider = _provider;
+    if (provider != null && challenge != null) {
+      unawaited(provider.cancel(challenge));
+    }
     // 关抽屉即让后台页停止轮询；控制器随 State 一起释放。
     try {
       unawaited(_web.loadRequest(Uri.parse('about:blank')));
@@ -190,7 +226,19 @@ class _AliyunQrLoginDrawerState extends State<AliyunQrLoginDrawer> {
     } on Object {
       raw = '';
     }
-    final bool authorized = AliyunWebLoginProbe.looksAuthorized(raw);
+    bool authorized = AliyunWebLoginProbe.looksAuthorized(raw);
+    // 官方页面可能已经把 refresh_token 交给 Provider 保存过（上一次授权），
+    // 这时即使本次 Cookie 还没写全，也应当认「已登录」。只读本地，不发网络。
+    final PanQrChallenge? challenge = _challenge;
+    final PanQrProvider? provider = _provider;
+    if (!authorized && provider != null && challenge != null) {
+      try {
+        final PanQrUpdate update = await provider.poll(challenge);
+        authorized = update.state == PanQrState.authorized;
+      } on Object {
+        // 读不到就维持 Cookie 判定，不把异常说成未登录以外的结论。
+      }
+    }
     if (!mounted) return;
     setState(() {
       _authorized = authorized;

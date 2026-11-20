@@ -90,6 +90,24 @@ class NativeQuarkQrBackend implements QuarkQrBackend {
   /// 二维码 PNG 字节（供绘制）；会话释放后返回 null。
   Uint8List? qrPng(String token) => _released.contains(token) ? null : _qrBytes[token];
 
+  /// 原生侧是否已经有登录态（读原生 `status` 的 `loggedIn`）。
+  ///
+  /// 返回 [nativeCredentialMarker] 表示「已登录」，null 表示未登录或查不到。
+  /// **不把标记串写进 `quark_cookie`** —— 原生 token 留在 Android 侧。
+  Future<String?> hasNativeSession() async {
+    try {
+      final Map<Object?, Object?>? raw = await _invoke<Map<Object?, Object?>>(
+        'status',
+      );
+      if (raw != null && raw['loggedIn'] == true) {
+        return nativeCredentialMarker;
+      }
+    } on Object {
+      // 通道不可用 / 原生报错都当「查不到」，不要因此把 UI 卡死。
+    }
+    return null;
+  }
+
   @override
   Future<QuarkScanSession> newSession() async {
     final QuarkScanSession? existing = _session;
