@@ -55,6 +55,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 import '../../l10n/app_strings.dart';
 import 'panels/track_text.dart';
+import 'controller/player_hud_actions.dart';
 import '../../l10n/player_option_strings.dart';
 
 part 'layouts/player_landscape_layout.dart';
@@ -78,6 +79,7 @@ part 'widgets/player_status_overlay.dart';
 part 'widgets/player_timeline.dart';
 part 'widgets/player_top_bar.dart';
 part 'widgets/player_top_controls.dart';
+part 'widgets/player_hud_bar.dart';
 part 'widgets/player_video_surface.dart';
 
 /// 四态共用的一组比例档位名（顶栏胶囊、传输条、布局都读它）。

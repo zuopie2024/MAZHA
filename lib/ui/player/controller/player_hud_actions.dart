@@ -111,10 +111,19 @@ List<PlayerHudAction> buildPlayerHudActions({
       disabledReason: kHudReasonHdrAwaitB3,
     ),
     // 「自适应」= 画面比例（aspectLabel），不是码率自适应，文案必须写「画面比例」。
+    // 同时把旧的模糊值「自适应」归一成「适应」，避免第八项里又冒出「自适应」。
     PlayerHudAction(
       id: PlayerHudActionId.aspectRatio,
-      label: '画面比例 · ${aspectLabel.trim().isEmpty ? "适应" : aspectLabel.trim()}',
+      label: '画面比例 · ${_aspectValueLabel(aspectLabel)}',
       enabled: true,
     ),
   ];
+}
+
+String _aspectValueLabel(String raw) {
+  final String v = raw.trim();
+  if (v.isEmpty || v == '自适应') {
+    return '适应';
+  }
+  return v;
 }

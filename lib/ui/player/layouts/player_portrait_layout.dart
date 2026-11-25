@@ -55,6 +55,9 @@ class PlayerPortraitLayout extends StatelessWidget {
     required this.onReplay,
     required this.hasNext,
     required this.onNext,
+    this.hasPrev = false,
+    this.onPrev,
+    this.onRefreshSession,
     this.onRetry,
     this.onReparse,
   });
@@ -127,9 +130,37 @@ class PlayerPortraitLayout extends StatelessWidget {
   final bool hasNext;
   final VoidCallback onNext;
 
+  /// 上一集：与「下一集」同一套按 id 定位的队列（`PlaybackSequencer`）。
+  final bool hasPrev;
+  final VoidCallback? onPrev;
+
+  /// 刷新播放：只重建播放器会话，影片/集/线路都不变（不是重新解析）。
+  final VoidCallback? onRefreshSession;
+
   /// 失败态入口：重试 / 重新解析；为空时不渲染按钮。
   final VoidCallback? onRetry;
   final VoidCallback? onReparse;
+
+  /// 八项操作的唯一分发点：只调真实回调，禁用项由 [PlayerHudBar] 挡住，
+  /// 这里不为音轨/清晰度/HDR 造任何假反馈。
+  void _onHudAction(PlayerHudActionId id) {
+    switch (id) {
+      case PlayerHudActionId.refresh:
+        onRefreshSession?.call();
+      case PlayerHudActionId.prevEpisode:
+        onPrev?.call();
+      case PlayerHudActionId.nextEpisode:
+        onNext();
+      case PlayerHudActionId.reparse:
+        onReparse?.call();
+      case PlayerHudActionId.aspectRatio:
+        onCycleAspect();
+      case PlayerHudActionId.audioTrack:
+      case PlayerHudActionId.quality:
+      case PlayerHudActionId.hdr:
+        break;
+    }
+  }
 
   /// 失败/结束时控制层必须还能出来，否则用户被卡在画面里。
   bool get _persistent =>
@@ -279,6 +310,25 @@ class PlayerPortraitLayout extends StatelessWidget {
                         child: ValueListenableBuilder<PlayerSnapshot>(
                           valueListenable: snapshot,
                           builder: (BuildContext context, PlayerSnapshot s, _) =>
+                              Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              // B2-2：底部八项操作区（顺序与禁用原因由唯一模型给出）。
+                              // 失败/结束态由中间的状态卡承担「重试 / 重新解析 / 下一集」，
+                              // 此处不再叠一层 HUD，避免遮挡卡片按钮。
+                              if (phase != PlayerPhase.failed &&
+                                  phase != PlayerPhase.ended)
+                                PlayerHudBar(
+                                tokens: tokens,
+                                actions: buildPlayerHudActions(
+                                  hasPrev: hasPrev,
+                                  hasNext: hasNext,
+                                  canRefresh: onRefreshSession != null,
+                                  canReparse: onReparse != null,
+                                  aspectLabel: aspectLabel,
+                                ),
+                                onAction: _onHudAction,
+                              ),
                               _PortraitBottomBar(
                             position: s.position,
                             duration: s.duration,
@@ -293,6 +343,8 @@ class PlayerPortraitLayout extends StatelessWidget {
                             policy: orientationPolicy,
                             folded: folded,
                             onSelectPolicy: onSelectOrientation,
+                          ),
+                            ],
                           ),
                         ),
                       ),
@@ -482,31 +534,13 @@ class _PortraitTopBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              _CinemaChip(
-                label: aspectLabel,
-                tokens: tokens,
-                onPressed: onCycleAspect,
-              ),
-              const SizedBox(width: 8),
+              // B2-2：非全屏竖屏右上角只保留全屏。
+              // 画面比例/更多/锁定都已在底部八项或全屏 HUD 里，不在此重复。
               _CinemaIconButton(
                 icon: Icons.fullscreen_rounded,
                 tokens: tokens,
                 tooltip: '全屏',
                 onPressed: onToggleFullscreen,
-              ),
-              const SizedBox(width: 8),
-              _CinemaIconButton(
-                icon: Icons.more_vert_rounded,
-                tokens: tokens,
-                tooltip: '更多',
-                onPressed: onOpenMore,
-              ),
-              const SizedBox(width: 8),
-              _CinemaIconButton(
-                icon: Icons.lock_open_rounded,
-                tokens: tokens,
-                tooltip: '锁定',
-                onPressed: onToggleLock,
               ),
             ],
           ),
