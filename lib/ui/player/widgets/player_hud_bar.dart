@@ -14,11 +14,16 @@ class PlayerHudBar extends StatelessWidget {
     required this.actions,
     required this.onAction,
     required this.tokens,
+    this.dense = false,
   });
 
   final List<PlayerHudAction> actions;
   final ValueChanged<PlayerHudActionId> onAction;
   final PlayerTokens tokens;
+
+  /// dense：占位与原「倍速」控件同一区域时使用（高度更小、不显示原因副行，
+  /// 原因改由 tooltip 与语义标签承担）。
+  final bool dense;
 
   static IconData iconOf(PlayerHudActionId id) => switch (id) {
         PlayerHudActionId.refresh => Icons.refresh_rounded,
@@ -34,7 +39,7 @@ class PlayerHudBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 62,
+      height: dense ? 44 : 62,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -46,13 +51,13 @@ class PlayerHudBar extends StatelessWidget {
           final Color color =
               enabled ? tokens.onMedia : tokens.onMediaMuted.withValues(alpha: 0.5);
           final Widget body = Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            padding: EdgeInsets.symmetric(horizontal: 8, vertical: dense ? 2 : 6),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
-                Icon(iconOf(action.id), size: 22, color: color),
-                const SizedBox(height: 4),
+                Icon(iconOf(action.id), size: dense ? 18 : 22, color: color),
+                SizedBox(height: dense ? 2 : 4),
                 Text(
                   action.label,
                   maxLines: 1,
@@ -60,10 +65,10 @@ class PlayerHudBar extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: AppTextStyle.caption2.of(context).copyWith(
                         color: color,
-                        fontSize: 11,
+                        fontSize: dense ? 10 : 11,
                       ),
                 ),
-                if (!enabled && action.disabledReason != null)
+                if (!dense && !enabled && action.disabledReason != null)
                   Text(
                     action.disabledReason!,
                     maxLines: 1,

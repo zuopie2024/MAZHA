@@ -313,33 +313,23 @@ class PlayerPortraitLayout extends StatelessWidget {
                               Column(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
-                              // B2-2：底部八项操作区（顺序与禁用原因由唯一模型给出）。
-                              // 失败/结束态由中间的状态卡承担「重试 / 重新解析 / 下一集」，
-                              // 此处不再叠一层 HUD，避免遮挡卡片按钮。
-                              if (phase != PlayerPhase.failed &&
-                                  phase != PlayerPhase.ended)
-                                PlayerHudBar(
-                                tokens: tokens,
-                                actions: buildPlayerHudActions(
+                              _PortraitBottomBar(
+                                hudActions: buildPlayerHudActions(
                                   hasPrev: hasPrev,
                                   hasNext: hasNext,
                                   canRefresh: onRefreshSession != null,
                                   canReparse: onReparse != null,
                                   aspectLabel: aspectLabel,
                                 ),
-                                onAction: _onHudAction,
-                              ),
-                              _PortraitBottomBar(
+                                onHudAction: _onHudAction,
                             position: s.position,
                             duration: s.duration,
                             buffered: s.bufferFraction,
                             preview: preview,
-                            speed: s.playbackSpeed,
                             enabled: s.isInitialized && s.hasDuration,
                             tokens: tokens,
                             onPreview: onPreview,
                             onSeek: onSeek,
-                            onSpeedSelected: onSpeedSelected,
                             policy: orientationPolicy,
                             folded: folded,
                             onSelectPolicy: onSelectOrientation,
@@ -560,12 +550,12 @@ class _PortraitBottomBar extends StatelessWidget {
     required this.duration,
     required this.buffered,
     required this.preview,
-    required this.speed,
+    required this.hudActions,
+    required this.onHudAction,
     required this.enabled,
     required this.tokens,
     required this.onPreview,
     required this.onSeek,
-    required this.onSpeedSelected,
     required this.policy,
     required this.folded,
     required this.onSelectPolicy,
@@ -575,7 +565,10 @@ class _PortraitBottomBar extends StatelessWidget {
   final Duration duration;
   final double buffered;
   final Duration? preview;
-  final double speed;
+
+  /// B2-2：八项操作替换原「倍速」控件所在区域（进度条位置与宽度不变）。
+  final List<PlayerHudAction> hudActions;
+  final ValueChanged<PlayerHudActionId> onHudAction;
 
   /// 时长可用才允许拖动（没有时长说明源还没就绪）。
   final bool enabled;
@@ -583,14 +576,12 @@ class _PortraitBottomBar extends StatelessWidget {
   final PlayerTokens tokens;
   final ValueChanged<Duration> onPreview;
   final ValueChanged<Duration> onSeek;
-  final ValueChanged<double> onSpeedSelected;
 
   /// 右下角方向控制（UI-2C-6-R1 §6）：三状态，替代原「更多/全屏」按钮。
   final PlayerOrientationPolicy policy;
   final bool folded;
   final ValueChanged<PlayerOrientationPolicy> onSelectPolicy;
 
-  static const List<double> _speeds = <double>[0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 
   @override
   Widget build(BuildContext context) {
@@ -655,34 +646,17 @@ class _PortraitBottomBar extends StatelessWidget {
             const SizedBox(height: PlayerMetrics.gapS),
             Row(
               children: <Widget>[
-                MenuAnchor(
-                  builder: (BuildContext context, MenuController controller, _) =>
-                      _CinemaChip(
-                    label: speed == speed.roundToDouble()
-                        ? '${speed.toStringAsFixed(1)}x'
-                        : '${speed}x',
+                // B2-2：八项操作占用原「倍速」控件所在的位置，
+                // 倍速入口已移到「更多」面板（LowFrequency），此处不再重复。
+                Expanded(
+                  child: PlayerHudBar(
+                    dense: true,
                     tokens: tokens,
-                    onPressed: () {
-                      controller.isOpen
-                          ? controller.close()
-                          : controller.open();
-                    },
+                    actions: hudActions,
+                    onAction: onHudAction,
                   ),
-                  menuChildren: <Widget>[
-                    for (final double value in _speeds)
-                      MenuItemButton(
-                        leadingIcon: Icon(
-                          (value - speed).abs() < 0.001
-                              ? Icons.check_circle_rounded
-                              : Icons.circle_outlined,
-                          size: 18,
-                        ),
-                        onPressed: () => onSpeedSelected(value),
-                        child: Text('${value}x'),
-                      ),
-                  ],
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 PlayerOrientationControl(
                   policy: policy,
                   folded: folded,
