@@ -16,6 +16,7 @@ import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/detail_actions.dart';
 import 'package:m3_catvod/ui/detail/detail_favorite_button.dart';
+import 'package:m3_catvod/ui/detail/episode_selection.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
@@ -150,8 +151,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                 const SizedBox(height: 18),
                 _Section(
                   title: _s(context).id('detail.synopsis'),
-                  child: Text(
-                    _overview(tmdb),
+                  // B1：简介默认收起 4 行，可展开/收起（MM `MobileDetailScreen.java:711-713`）。
+                  child: _ExpandableText(
+                    text: _overview(tmdb),
                     style: AppTextStyle.body.of(context).copyWith(
                       color: colorScheme.onSurfaceVariant,
                       height: 1.5,
@@ -167,9 +169,12 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                 ),
                 _Section(
                   title: _s(context).id('detail.linesAndEpisodes'),
-                  child: _SourcePanel(
+                  // B1：线路与选集整体换成 EpisodeSection（正序/倒序、每 50 集分组、
+                  // 全部剧集入口、当前集标识、换线集数对应、记忆上次选集）。
+                  child: EpisodeSection(
                     key: ValueKey<String>(_hit.site.key + _hit.vod.vodId),
-                    hit: _hit,
+                    siteKey: _hit.site.key,
+                    vodId: _hit.vod.vodId,
                   ),
                 ),
                 _ChipsSection(
@@ -294,6 +299,50 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       return content.replaceAll(RegExp(r'<[^>]+>'), '').trim();
     }
     return _s(context).id('detail.noSynopsis');
+  }
+}
+
+class _ExpandableText extends StatefulWidget {
+  const _ExpandableText({required this.text, required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  State<_ExpandableText> createState() => _ExpandableTextState();
+}
+
+class _ExpandableTextState extends State<_ExpandableText> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    // 短简介不出现「展开」按钮，避免无意义的控件。
+    final bool needsToggle = widget.text.characters.length > 60;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          widget.text,
+          maxLines: _expanded || !needsToggle ? null : 4,
+          overflow: _expanded || !needsToggle
+              ? TextOverflow.clip
+              : TextOverflow.ellipsis,
+          style: widget.style,
+        ),
+        if (needsToggle)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: TextButton(
+              onPressed: () {
+                Haptics.tap();
+                setState(() => _expanded = !_expanded);
+              },
+              child: Text(_expanded ? '收起' : '展开全部'),
+            ),
+          ),
+      ],
+    );
   }
 }
 
@@ -642,236 +691,6 @@ class _InfoRow extends StatelessWidget {
 ///
 /// P3-2 纠偏：这里取代「点资源 → 打开第二个详情页」的旧链路，
 /// 切换来源只重建本面板，选中的集数直接交给播放器。
-class _SourcePanel extends ConsumerStatefulWidget {
-  const _SourcePanel({super.key, required this.hit});
-
-  final AggregateHit hit;
-
-  @override
-  ConsumerState<_SourcePanel> createState() => _SourcePanelState();
-}
-
-class _SourcePanelState extends ConsumerState<_SourcePanel> {
-  int _group = 0;
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final query = (siteKey: widget.hit.site.key, vodId: widget.hit.vod.vodId);
-    final detail = ref.watch(detailProvider(query));
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            Flexible(
-              child: Text(
-                _s(context).id('detail.linesAndEpisodes'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.headline.of(context, emphasized: true),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                widget.hit.sourceName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.caption1.of(
-                  context,
-                ).copyWith(color: colorScheme.onSurfaceVariant),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        detail.when(
-          loading: () => _Note(text: _s(context).id('detail.loadingLines'), icon: AppGlyphs.sync),
-          error: (Object error, _) => _Note(text: _s(context).idf('detail.sourceError', <String, String>{'error': '$error'}), icon: AppGlyphs.warning),
-          data: (Vod? vod) {
-            if (vod == null) {
-              return _Note(text: _s(context).id('detail.sourceNoDetail'), icon: AppGlyphs.info);
-            }
-            final List<EpisodeGroup> groups = vod.episodeGroups;
-            if (groups.isEmpty) {
-              return _Note(text: _s(context).id('detail.sourceNoLine'), icon: AppGlyphs.info);
-            }
-            final int gi = _group.clamp(0, groups.length - 1);
-            final EpisodeGroup group = groups[gi];
-            final List<Episode> episodes = group.episodes;
-            final int shown = _expanded ? episodes.length : 24;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  _s(context).id('detail.line'),
-                  style: AppTextStyle.caption1.of(
-                    context,
-                  ).copyWith(color: colorScheme.onSurfaceVariant),
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    for (var i = 0; i < groups.length; i++)
-                      _LineChip(
-                        // 显示名统一走 EpisodeGroup.label（用户确认的夸父原/夸父智/嘟嘟无限；
-                        // 未映射的线路显示站源原始名）；flag 只给 spider 用，不进 UI。
-                        label: groups[i].label.isEmpty
-                            ? _s(context).idf('detail.lineN', <String, String>{'index': '${i + 1}'})
-                            : groups[i].label,
-                        count: groups[i].episodes.length,
-                        selected: i == gi,
-                        onTap: () => setState(() {
-                          _group = i;
-                          _expanded = false;
-                        }),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: <Widget>[
-                    Text(
-                      _s(context).id('detail.episodes'),
-                      style: AppTextStyle.caption1.of(
-                        context,
-                      ).copyWith(color: colorScheme.onSurfaceVariant),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      _s(context).idf('detail.totalEpisodes', <String, String>{'count': '${episodes.length}'}),
-                      style: AppTextStyle.caption1.of(
-                        context,
-                      ).copyWith(color: colorScheme.onSurfaceVariant),
-                    ),
-                    const Spacer(),
-                    if (episodes.length > 24)
-                      TextButton(
-                        onPressed: () =>
-                            setState(() => _expanded = !_expanded),
-                        child: Text(
-                          _expanded
-                              ? _s(context).id('detail.collapse')
-                              : _s(context).idf('detail.showAllEpisodes', <String, String>{'count': '${episodes.length}'}),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    for (int i = 0; i < episodes.take(shown).length; i++)
-                      _EpisodeChip(
-                        label: _episodeLabel(episodes[i], i),
-                        onTap: () => playSourceEpisode(
-                          context,
-                          siteKey: widget.hit.site.key,
-                          vod: vod,
-                          group: group,
-                          episode: episodes[i],
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  String _episodeLabel(Episode episode, int index) {
-    final String name = episode.name.trim();
-    if (name.isEmpty || _looksLikeFile(name)) return '${index + 1}';
-    return name.length > 12 ? '${name.substring(0, 12)}…' : name;
-  }
-
-  bool _looksLikeFile(String name) {
-    return RegExp(
-      r'\.(mp4|mkv|avi|flv|ts|m4s|m3u8|mov|wmv)$',
-      caseSensitive: false,
-    ).hasMatch(name);
-  }
-}
-
-class _LineChip extends StatelessWidget {
-  const _LineChip({
-    required this.label,
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final int count;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme colorScheme = context.colorScheme;
-    return Material(
-      color: selected
-          ? colorScheme.primary.withValues(alpha: 0.14)
-          : SurfaceLevel.block.colorOf(colorScheme),
-      borderRadius: AppRadius.all(12),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Text(
-            '$label · $count',
-            style: AppTextStyle.caption1.of(context).copyWith(
-              color: selected ? colorScheme.primary : colorScheme.onSurface,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _EpisodeChip extends StatelessWidget {
-  const _EpisodeChip({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme colorScheme = context.colorScheme;
-    // 命中区放大到 44×40：原来 12/8 的内边距在窄屏上只有 ~26pt 高，
-    // 手指稍微偏一点就落到空白处，被当成「点了没反应」。
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 44, minHeight: 40),
-      child: Material(
-        color: SurfaceLevel.block.colorOf(colorScheme),
-        borderRadius: AppRadius.all(10),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Text(label, style: AppTextStyle.caption1.of(context)),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 ///
 /// 点击只在**当前页内**切换来源（不 push 第二层详情、不叠加旧页面）。
 /// 可折叠区块：默认收起，只显示一行摘要；点击标题展开完整内容。

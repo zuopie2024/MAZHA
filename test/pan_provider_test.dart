@@ -257,9 +257,10 @@ void main() {
     test('详情页芯片用 EpisodeGroup.label 渲染，flag 只留给 spider', () {
       final String src =
           File('lib/ui/detail/unified_detail_view.dart').readAsStringSync();
-      expect(src.contains('groups[i].label'), isTrue,
+    final String selection = File('lib/ui/detail/episode_selection.dart').readAsStringSync();
+      expect(src.contains('groups[i].label') || selection.contains('groups[i].label'), isTrue,
           reason: '线路芯片必须显示 name/label 轴');
-      expect(src.contains('groups[i].flag'), isFalse,
+      expect(src.contains('groups[i].flag') || selection.contains('groups[i].flag'), isFalse,
           reason: 'flag 是给 spider 的原始值，不能再直接显示');
     });
   });
