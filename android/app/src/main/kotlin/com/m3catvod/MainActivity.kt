@@ -55,6 +55,21 @@ class MainActivity : FlutterActivity() {
         AppWindowGuard.start()
     }
 
+    /**
+     * M0-4 观察点（只读）：第三方 Dialog 用「自己的 context」取 WINDOW_SERVICE，
+     * 其 base 链指向本 Activity —— 在这里换成一个「打调用栈后原样转发」的 WindowManager，
+     * 就能拿到 Dialog 真正 addView 的调用栈，且不改变任何行为。
+     */
+    override fun getSystemService(name: String): Any? {
+        val base = super.getSystemService(name)
+        if (!WindowAddProbe.ENABLED) return base
+        return if (name == android.content.Context.WINDOW_SERVICE && base is android.view.WindowManager) {
+            WindowAddProbe.wrap(this, base)
+        } else {
+            base
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         GripEngine.onResume()
@@ -79,6 +94,8 @@ class MainActivity : FlutterActivity() {
         // M0 定位实验（只观察）：记录 inflate 调用栈、Activity 实例、窗口 owner/token/控件树。
         // 不接管任何视图（Factory2 全部返回 null），不改变第三方 Dialog 行为。
         HostSourceProbe.install(this)
+        // M0-4：先做「反射可见性」取证（只报能不能拿到 Method 对象，不调用、不拦截）。
+        WindowAddProbe.checkReflectionOnce()
         // ZXing 运行时可见性取证（release 下 R8 会裁掉运行期按名字引用的库，见 docs/ZXING_*）
         com.m3catvod.kernel.ZxingRuntimeProbe.run(this)
         // 全局沉浸：内容画到系统栏下面，状态栏与手势导航条全透明。
