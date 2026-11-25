@@ -8,12 +8,26 @@
 
 | 项目 | 版本 / 提交 | 证据来源 | 许可 | MAZHA 使用方式 |
 |---|---|---|---|---|
-| FongMi / TV | **5.8.8**，HEAD `097917c1c5eb6c94a14b2ede3f371a681dbb751f`（2026-11-13，「Bump app version to 5.8.8」） | `docs/MAZHA_FONGMI_COMPLETE_AUDIT.md:2`（素材 `C:\pt\p8\inv_fongmi.md`） | GPL-3.0 | 内核 `:kernel`、`:kernel-quickjs` 原样引入；`:kernel-vod` 为 app 层 VOD 语义 Kotlin 重写 |
-| FongMi / TV（vendored 基线） | **5.8.7**，commit `8626650ebcbc0d028e16d859e826fcf439720f3a` | `docs/P2_S11_许可证与第三方依赖清单.md` §1 | GPL-3.0（`LICENSE.md` 35,149 B，已复制为仓库 `LICENSE`） | 同上；分发 APK 须同时提供源码（GPL-3.0 §6） |
-| MarcoMovie | 端版本：android-tv **0.5.25/87**、android-mobile **0.5.26/89**、android-lite **0.5.7/57**（`android/edition-versions.json`）；原生解码包 `marco-native-decoders 1.5.1-armv7-v1 / arm64-v1` | `docs/MAZHA_MARCOMOVIE_COMPLETE_AUDIT.md` §1 | **GPL-3.0-only**（`LICENSE` 34,674 B + `assets/MarcoMovie-GPL-3.0.txt`） | 只取**协议/结构/状态机**，不复制代码 |
-| tvbox-silicon（映匣） | HEAD `23b5eb5063b0ddff4dcdcf737fee26fac5d30835`（2026-11-18，`main`，544 stars）；本地稀疏快照 `C:\pt\p8\yx2`（`App/`、`Sources/`） | `docs/MAZHA_YINGXIA_COMPLETE_AUDIT.md:2` | GPL-3.0（无 classpath 例外） | 仅协议/产品结构/失败恢复策略；SwiftUI/AVPlayer/Keychain **平台不适用** |
+| FongMi / TV（**已核实 Release**） | **5.8.7**，commit `8626650ebcbc0d028e16d859e826fcf439720f3a` | `docs/P2_S11_许可证与第三方依赖清单.md` §1（vendored 基线） | GPL-3.0（`LICENSE.md` 35,149 B） | 内核 `:kernel`、`:kernel-quickjs` 原样引入；`:kernel-vod` 为 app 层 VOD 语义 Kotlin 重写；分发 APK 须同时提供源码（GPL-3.0 §6） |
+| FongMi / TV（**未核实**：分支/提交，非正式 Release） | 字符串 5.8.8，HEAD `097917c1c5eb6c94a14b2ede3f371a681dbb751f`（提交信息「Bump app version to 5.8.8」，2026-11-13） | `docs/MAZHA_FONGMI_COMPLETE_AUDIT.md:2`（素材 `C:\pt\p8\inv_fongmi.md`）；**本地无法访问 GitHub API 校验 Tag 与 Release 页** | GPL-3.0（同上游） | **不得**据此声称「MAZHA 已对齐 5.8.8」；RD 表中引用 5.8.8 的条目一律按「上游分支提交」理解 |
+| MarcoMovie（**按平台分列，见 §0.1**） | Android TV **0.5.25/87**、Android Mobile **0.5.26/89**、Android Lite **0.5.7/57**（`android/edition-versions.json`）；Windows / iOS-iPadOS **未核实** | `docs/MAZHA_MARCOMOVIE_COMPLETE_AUDIT.md` §1 | **GPL-3.0-only**（`LICENSE` 34,674 B + `assets/MarcoMovie-GPL-3.0.txt`） | 只取**协议/结构/状态机**，不复制代码；原生解码包 `marco-native-decoders 1.5.1-armv7-v1 / arm64-v1` |
+| tvbox-silicon（映匣） | HEAD `23b5eb5063b0ddff4dcdcf737fee26fac5d30835`（2026-11-18，`main`，544 stars）；本地稀疏快照 `C:\pt\p8\yx2`（`App/`、`Sources/`） | `docs/MAZHA_YINGXIA_COMPLETE_AUDIT.md:2` | GPL-3.0（无 classpath 例外） | **Apple 平台专属**（iOS/iPadOS/tvOS/macOS，Xcode + SwiftUI/AVPlayer/Keychain）：只取协议/产品结构/失败恢复策略，实现层对 MAZHA（Android/Flutter）平台不适用；**无任何 MAZHA 侧真机验证记录** |
 
 **是否有更新版本**：`未核实`（网络受限）。本文件不声称 5.8.9 或任何更新 Tag 存在。
+
+### 0.1 平台分列（R0-3 校准：不得跨平台替代）
+
+| 项目 | Android Mobile | Android TV | Android Lite | Windows | iOS / iPadOS | 依据 |
+|---|---|---|---|---|---|---|
+| FongMi / TV | 5.8.7 已核实 Release（vendored 基线）；5.8.8 为**未核实分支提交** | 同仓库同 Tag（一套 app，按设备形态切换） | 无此发行端 | 无 | 无 | `docs/MAZHA_FONGMI_COMPLETE_AUDIT.md`、`docs/P2_S11_…清单.md` |
+| MarcoMovie | **0.5.26 / versionCode 89** | **0.5.25 / versionCode 87** | **0.5.7 / versionCode 57** | **未核实**（本轮无本地快照与版本证据） | **未核实**（审计只覆盖 `MobileIosSettings.java` 等 Android 端内命名，不能证明存在 iOS 发行版） | `android/edition-versions.json`（`docs/MAZHA_MARCOMOVIE_COMPLETE_AUDIT.md` §1） |
+| tvbox-silicon（映匣） | 无 Android 端 | 无 Android 端 | 无 | 无 | **iOS/iPadOS/tvOS/macOS**（Xcode 工程 + `Config/{iOS,macOS,tvOS}`）；运行时为 SwiftUI/AVPlayer/Keychain | `docs/MAZHA_YINGXIA_COMPLETE_AUDIT.md:11-16` |
+
+**校准规则（本轮新增）**
+
+1. 只能引用**该平台**的版本与源码路径；把 iOS/Windows 的实现或版本写进 Android 能力，一律视为未核实。
+2. 「上游有版本号」≠「MAZHA 已验证」：MAZHA 侧能力状态仍以 `MAZHA_MASTER_CAPABILITY_LEDGER.md` 为准。
+3. 本文件所有版本都必须带来源（仓内文件:行 / 提交号）与日期；缺一项即标 `未核实`。
 
 **许可结论（不变）**
 
