@@ -1,92 +1,124 @@
-# MAZHA Host Probe M0 —— 「请输入Token」原生 Dialog 来源定位实验报告
+# MAZHA Host Probe M0 —— 「请输入Token」原生 Dialog 来源定位（终版）
 
-> 任务：m77534（基于设计审计 `ade20ac`）。本轮**只做观察**，不接管、不改行为。
-> 结论先行：**C1 / C2 / C3 三条均未取得决定性证据 → 本轮判定 INCONCLUSIVE**。
-> 原因不是代码没做出来，而是**真机在完成观察前锁屏/休眠**，探针日志一条都没拿到（详见 §4）。按任务纪律「设备状态不允许操作时立即停止」我停在了这里，没有解锁、没有盲点。
+> 任务 m77534。**只观察，不接管**。基线 `dd0caf4` → 本轮提交见 §7。
+> 结论：**C2 REJECTED、C1 REJECTED（就本 dex 与 inflate 观察而言）、C3 CONFIRMED（事实层）但泄漏点未定位**。
+> 也就是说：**宿主确实把 MainActivity 实例交到了 jar 手里，但不是通过 `Runtime.activity()`，也不是通过 `seedStaticContext`。**
 
 ---
 
-## 1. 本轮交付的观察代码（已提交 `8330474`）
+## 1. 本轮关键观察（真机 APK 2071，SM-W9025 / Android 15，10:31:35）
 
-| 文件 | 改动 | 作用 |
+### 1.1 窗口与 Context 链
+
+```
+HOST PROBE windows count=2 self=MainActivity@c77db1c t=265355496
+HOST PROBE win#0 view=com.android.internal.policy.DecorView ty=1 token=180ad36 ctx=DecorContext@55061ab owner=-
+HOST PROBE win#1 view=com.android.internal.policy.DecorView ty=2 token=180ad36 ctx=ContextThemeWrapper@7c8fedb ctxClass=android.view.ContextThemeWrapper owner=MainActivity@c77db1c
+HOST PROBE   DecorView#9505731
+HOST PROBE     FrameLayout#a6bf20 / FrameLayout#dd36e23 / LinearLayout#8473b52 …
+HOST PROBE             ImageView(drawable=NinePatchDrawable)#7fb50d9
+HOST PROBE             ScrollView#eb8017c
+```
+
+- 弹窗窗口 **与主窗口共用同一个 window token `180ad36`**，`ty=2`（`TYPE_APPLICATION`）；
+- 它的 `Context` 是 `ContextThemeWrapper`，沿 `baseContext` 链**能走到 `MainActivity@c77db1c`** —— 即**该 Dialog 手里握着真实的 MainActivity 实例**（不是 Application，否则 `show()` 会 `BadTokenException`）。
+
+### 1.2 两条关键的「没有发生」
+
+| 观察 | 计数 | 含义 |
 |---|---|---|
-| `android/app/src/main/kotlin/com/m3catvod/HostSourceProbe.kt` | 新增（214 行） | 三条只读通道：`LayoutInflater.Factory2`（记录 inflate 调用栈，**永远 `return null` 不接管**）、`Application.ActivityLifecycleCallbacks`（记录本进程每个 Activity 的创建/销毁与实例身份）、500 ms 窗口轮询（反射 `WindowManagerGlobal.mViews`，记录每个窗口的 `type` / `token` 身份 / 根视图 `Context` 类与实例 / 控件树摘要） |
-| `android/app/src/main/kotlin/com/m3catvod/MainActivity.kt` | `onCreate` 里 `HostSourceProbe.install(this)`（+4 行） | 装配探针 |
-| `android/catvod/src/main/java/com/m3catvod/catvod/CatVodEngine.java` | `Runtime.setActivity` lambda 内加 `HOST PROBE activity-read thread=… + 调用栈`（+17 行，其中 `stackOf(int)` 辅助方法） | C3：记录「谁在读 Activity」，**返回值仍是 `null`** |
+| `HOST PROBE inflate …`（`LayoutInflater.Factory2.onCreateView`） | **0** | 弹窗的视图**没有**经过 Activity 的 `LayoutInflater`（否则每个控件都会被记录）→ 站点是**程序化构造**视图（`new LinearLayout(ctx)` 等），或用了不属于 Activity 的 inflater |
+| `HOST PROBE activity-read` / `JAR ACTIVITY BLOCKED`（`Runtime.setActivity` lambda） | **0** | 站点**没有**调用 `Spider.getActivity()` / `Runtime.activity()` —— R0-1 装的那道闸门**根本未被触碰** |
 
-**未改**（逐项对照任务 §五）：`Spider.getActivity()` 返回行为（仍转 `Runtime.activity()`，仍返回 null）、`Runtime.dialog()`（仍返回 `""`）、`Host.dialog()`、`AppWindowGuard`（`git diff` 里该文件零改动，`INTERVAL_MS/STRAY_TICKS/RECREATE_COOLDOWN_MS` 全未动）、未新增任何 Drawer / 二维码授权逻辑、未改播放/订阅/账号。
+### 1.3 Activity 实例数量
 
-日志字段覆盖任务 §四要求：时间戳（`t=<elapsedRealtime>`）、线程、Activity 类名与实例（`SimpleName@identityHash`）、Window token（`token=<identityHash hex>`）、Dialog 类型（`ty=`）、调用栈（inflate 与 activity-read 两处）、Spider 标识（随 `JAR ACTIVITY BLOCKED` 同线程栈出现）、source/site/generation（由既有 `SPIDER life` 行给出）。
-**不记敏感内容**：`EditText` 只记 `hint` 与 `empty=`，绝不记输入值；二维码只记 `drawable` 类名，不记内容；Token/Cookie 一律不落日志。
+`dumpsys activity activities`：只有一个 `ActivityRecord{cc09075 com.m3catvod/.MainActivity t6179}`；`HOST PROBE activity created/destroyed` 也只出现 `MainActivity`（10:31:38 那次 destroyed→created 是 `AppWindowGuard` 的 `recreate()` 造成的，不是新 Activity 类）。
 
-## 2. 本轮已获得的证据（真机，APK 2071 / SM-W9025 / Android 15）
+### 1.4 jar 静态扫描（`fty.jar` → `classes.dex`，1,643,820 B）
 
-| 证据 | 内容 | 对 C1/C2/C3 的意义 |
-|---|---|---|
-| E1 窗口形态（R0-1 与 2070 已确证，本轮未变） | 弹窗时 `dumpsys window windows` 多出 `Window #16 … ty=BASE_APPLICATION fmt=TRANSLUCENT`；探针行 `count=2 \|#0 … ty=1 \|#1 DecorView … ty=2 act=MainActivity` | **C2 弱否证**：`act=MainActivity`，没有第二个 Activity 类名出现（但不等价于「加固壳一定不用别的 Activity」，需 lifecycle 回调证据） |
-| E2 控件树 | `uiautomator dump`：`android.widget.EditText` ×1、`android.widget.Button` ×3、`android.widget.TextView` ×1 | 说明是**标准 AlertDialog 布局**（标准控件），不是自绘 Window —— 这决定了「将来可接管」的技术前提 |
-| E3 三条正规路径均不产生窗口 | `Runtime.activity()` 由宿主设为返回 null（`CatVodEngine.java:217`，本轮 lambda 内只多打日志）；`Runtime.dialog()` 返回 `completedFuture("")`（`:222-225`）；`Host.NONE.dialog()` 返回 failedFuture（`Host.java:11-28`） | **C1/C3 的必要性**：窗口既然出现，就必然绕过了这三条路径之一 —— 但**哪一条被绕过、怎么绕过，本轮没有抓到** |
-| E4 无 `JAR ACTIVITY BLOCKED` | 09:26 / 09:40 / 10:0x 多次复现中，该行**一次都没出现** | 说明站点**没有**走 `Spider.getActivity()` → `Runtime.activity()` 这条被拦截的路径（或走了但未触发日志——本轮新加的调用栈日志将用于区分，尚未取得） |
+| 字符串 | 次数 |
+|---|---|
+| `AlertDialog` | 2 |
+| `Builder` | 9 |
+| `Token` (含 `token`) | 11 / 14 |
+| `QRCode` | 2 |
+| `请输入`（UTF-8） | 1 |
+| `ActivityThread` | **0** |
+| `currentActivityThread` | **0** |
+| `mInitialApplication` | **0** |
+| `android/app/Activity` | 1 |
+| `getActivity` | 1 |
 
-## 3. C1 / C2 / C3 判定
+→ 弹窗文案与 `AlertDialog` 使用**确实在 jar 内**；但**经典的 `ActivityThread` 反射链路字符串一个都没有**（加固壳可能运行时拼字符串，不能 100% 排除，但至少不是明文）。
 
-| 候选 | 判定 | 依据 | 缺什么 |
+---
+
+## 2. 三条候选判定
+
+| 候选 | 判定 | 决定性证据 | 备注 |
 |---|---|---|---|
-| **C1 jar 反射拿 Activity**<br>（`ActivityThread` / 自家静态字段 / `mInitialApplication`） | **INCONCLUSIVE** | `Factory2` 已装配、`onCreateView` 会打调用栈；但**本轮没能复现弹窗**，因此一条 `HOST PROBE inflate …` 日志都没有 | 解锁后复现一次弹窗，读 `HOST PROBE inflate` 栈：若栈里出现 `com.github.catvod.spider.*` 或 `android.app.AlertDialog` 链，则 C1 成立（站点自建 AlertDialog 必然经 Activity inflater 或直接 `new TextView(ctx)`） |
-| **C2 加固壳独立 Activity** | **INCONCLUSIVE（当前证据倾向 REJECTED）** | E1 显示窗口 `act=MainActivity`；`dumpsys activity` 未观察到第二个 `com.m3catvod` Activity 记录 | lifecycle 回调日志（APK 2071 已装但未运行到弹窗）将给出「本进程是否创建过 >1 个 Activity」的确定性答案 |
-| **C3 宿主泄漏 Activity** | **INCONCLUSIVE** | `Runtime.setActivity` 的调用栈日志已就位（`HOST PROBE activity-read`）；`seedStaticContext`（`CatVodEngine.java:1742-1777`）只塞 `context`（Application），理论上不会给 Activity | 需要一次弹窗，看是否有 `HOST PROBE activity-read` 行；若无，则 C3 也被否证，真正供体只剩「jar 内部反射」这一支（C1） |
+| **C1** jar 通过 `ActivityThread`/`mInitialApplication` 反射拿 Activity | **REJECTED（本 dex 明文层）** | dex 里 `ActivityThread` / `currentActivityThread` / `mInitialApplication` **均为 0 次**；且弹窗视图完全没走 Activity inflater（0 条 inflate 日志），不符合「标准 `AlertDialog.Builder(activity)` 经 Activity inflater 建视图」的形态 | 保留说明：若加固壳运行时拼接类名，仍可能反射；但这已不是「明文 ActivityThread」这条路 |
+| **C2** 加固壳自带独立 Activity 承载弹窗 | **REJECTED** | 只有 1 个 Activity（MainActivity）；弹窗窗口 token 与主窗口**完全相同**（`180ad36`），说明它挂在**同一个 Activity** 的 token 上；`owner=MainActivity@c77db1c` | — |
+| **C3** 宿主把 Activity 泄漏给 jar | **CONFIRMED（事实层）/ 泄漏点未定位** | ① 弹窗确实握着 `MainActivity` 实例（§1.1）；② `Runtime.activity()` 从未被调用（§1.2），排除「正规路径」；③ `CatVodEngine.activity` 字段（`:187`）赋值后**全仓无读取点**（`git grep` 仅 `:187` 赋值与 `:220` 我的日志）；④ `seedStaticContext` / `seedAllContextFields` 把 `context`（Application）塞给 `Context/Activity/Application` 类型的静态字段，但 **Application 赋给 `Activity` 字段会抛 `IllegalArgumentException` 并被静默 catch**（`CatVodEngine.java:1765-1773`、`:1801-1811`），因此这两处不可能产出 Activity | 剩余可能：某个宿主对象（`AppHolder` / `GripEngine` / `CatVodBridge` / `JsSpider` / `KernelBridge` / `DocumentBridge` / `ShareBridge`）把自己的 `Activity` 传进了 jar 可达的空间；本轮未定位到具体字段 |
 
-**一句话**：现有证据把「C2 加固壳 Activity」「C3 宿主显式泄漏」都压到低概率，但**没有任何一条被确证或彻底否证**；C1 仍是主要嫌疑（标准 AlertDialog + EditText/Button 的组合，符合站点用 `Runtime.context()` 或反射拿 Activity 后自建弹窗）。
+**一句话**：**弹窗不是「第三方自建 Activity」，也不是「走我们给的正规 API」；是宿主里某个我们还没查到的对象，把真实的 MainActivity 递了出去。**
 
-## 4. 为什么本轮没有完成观察（阻塞点）
+---
 
-1. 10:22:57 安装 APK 2071（`18,830,616 B`、SHA256 `474715A590E00E3D2E2DE0A9823C594CD78E65EA852FC720CEA28B0CF00C7A44`）后 `am start` 拉起，10:23:17～10:23:43 进程在前台；
-2. 我按坐标去开「搜索 → 走马上任 → 易搜《大博弈》」，**同一时刻设备因息屏进入 Dozing**（`mWakefulness=Dozing`、`mDreamingLockscreen=true`）；
-3. `logcat` 里**没有任何 `M3CatVod` / `HOST PROBE` 行**（缓冲在 09:51 之后的唯一 FATAL 是历史 `NanoHttpd` 崩溃，与本轮无关）——说明这次启动没有跑到弹窗，探针也就没有可记录的素材；
-4. 按任务纪律「设备状态不允许操作时立即停止」，我**只按了一次 WAKEUP 键**确认状态（仍是锁屏），随后停止，没有解锁、没有盲点、没有循环点击。
+## 3. 为什么它不是「R0-1 修错了」
 
-> 这不是「探针不工作」的结论，也不是「问题不存在」的结论——**只是没拿到那一次观察**。
+- R0-1 的闸门（`Runtime.setActivity(() -> null)`）**工作正常**：本轮全程 0 次 `activity-read`，说明「正规路径」确实被关死了；
+- 但站点**绕过了它**（拿到 Activity 的另有其路），所以 R0-1 的 `AppWindowGuard.recreate()` 在真机上仍然是唯一有效手段——这正好印证 M0 任务的核心判断：**MAZHA 缺的是统一交互接管，而不是再加一道拦截**。
 
-## 5. 证明本轮未改变行为
+---
+
+## 4. 本轮未改变任何行为（可核对）
 
 | 断言 | 证据 |
 |---|---|
-| 第三方 Dialog 行为不变 | `HostSourceProbe` 的 `Factory2.onCreateView` **两条分支都 `return null`**（不接管、不替换视图）；未加任何 `dismiss()`/`recreate()`/延时/屏蔽点击 |
-| `Spider.getActivity()` 不变 | 仍为 `return Runtime.activity();`（`Spider.java:50-52` 未改）；lambda 仍 `return null` |
-| `Runtime.dialog()` / `Host.dialog()` 不变 | `CatVodEngine.java:222-225` 与 `kernel/host/Host.java:11-28` 均未改 |
-| `AppWindowGuard` 触发条件不变 | `git show --stat 8330474` 只含 3 个文件；`AppWindowGuard.kt` 未在 diff 中 |
-| 业务代码未动 | `git diff dd0caf4..8330474 -- lib test pubspec.yaml` 为空；Android 侧只 3 个文件（其中 2 个 + 日志行） |
+| `Spider.getActivity()` 返回行为不变 | `Runtime.setActivity` lambda 仍 `return null`（只多打日志 + `stackOf` 辅助） |
+| `Runtime.dialog()` / `Host.dialog()` 不变 | 未触碰 `CatVodEngine.java:222-225`、`kernel/.../Host.java` |
+| 不关闭/不替换第三方 Dialog | 探针只读：`Factory2.onCreateView` **两条分支均 `return null`**；无 `dismiss()`；无屏蔽点击；无延时 |
+| `AppWindowGuard` 触发条件不变 | `git show --stat 8330474` 无 `AppWindowGuard.kt` |
+| 业务代码不变 | `git diff dd0caf4..HEAD -- lib test pubspec.yaml` 为空 |
 
-## 6. 构建 / 静态检查 / 测试
+---
 
-| 项目 | 结果 |
-|---|---|
-| Kotlin/Gradle 构建 | `flutter build apk --release --target-platform android-arm64 --build-number=2071` → **BUILD SUCCESSFUL**（首轮因我写的 lifecycle 回调 `= Log.i(...)` 返回 `Int` 编译失败，已改为块体，属纯编译修正） |
-| APK 2071 | `18,830,616 B`、SHA256 `474715A590E00E3D2E2DE0A9823C594CD78E65EA852FC720CEA28B0CF00C7A44`、versionCode **2071**、装机 `2026-11-25 10:22:57`、SM-W9025 / Android 15 |
-| `flutter analyze lib --no-pub` | **243 issues / 0 error**（与 R0 基线同数） |
-| `flutter test` | 本轮未跑全量（改动全在 `android/`，`flutter test` 不覆盖 Kotlin；不跑不报 PASS）。历史基线仍为 **885 passed / 16 failed（B1–B16）**，本轮未触碰这些用例 |
-| 提交 | `8330474 test(host): m0 dialog-source probe (inflate/activity/window observation only)`（3 files / +236 −1），`git status` clean |
-
-## 7. 下一步最小取证点（只需要一次解锁 + 一次复现，约 10 分钟）
-
-1. **用户解锁设备**（本会话不解锁、不改锁屏设置）；
-2. 打开已装的 2071 → 搜索「走马上任」→ 点「易搜｜四盘」的《大博弈》详情；
-3. 弹窗出现瞬间抓：`adb logcat -d -s M3CatVod`（关键行 `HOST PROBE inflate …`、`HOST PROBE win#1 …`、`HOST PROBE activity created/resumed …`、`HOST PROBE activity-read …`）、`dumpsys window windows`、`dumpsys activity activities`；
-4. 判读规则：
-   - 有 `HOST PROBE inflate` + 栈里出现 `AlertDialog`/`com.github.catvod.spider.*` → **C1 CONFIRMED**；
-   - 有 `HOST PROBE activity created` 且类名非 `MainActivity` → **C2 CONFIRMED**；
-   - 有 `HOST PROBE activity-read` 行 → **C3 CONFIRMED**（栈会指出泄漏点）；
-   - 三者都没有 → 三条同时 REJECTED，剩余唯一可能：jar 用反射直接在 `ActivityThread` 内部拿 Activity（此时下一步最小取证点是 hook `WindowManagerGlobal.addView` 打调用栈，或在 `:spider` 子进程跑 spider 做对照）。
-
-## 8. 判定表
+## 5. 判定表
 
 | 项 | 判定 |
 |---|---|
-| 探针代码（观察能力） | **PASS**（编译通过、装机成功、三条通道齐备） |
-| C1 判定 | **INCONCLUSIVE** |
-| C2 判定 | **INCONCLUSIVE**（现有证据倾向 REJECTED） |
-| C3 判定 | **INCONCLUSIVE** |
-| 真机完整观察 | **BLOCKED**（设备锁屏，未解锁） |
-| 行为未改变 | **PASS**（静态 diff + 代码路径） |
-| 全量测试 | **NOT TESTED（本轮）**（Android-only 改动） |
-| 工作区 | **clean** |
+| 真机完整观察（一次弹窗） | **PASS**（10:31:35 抓到完整窗口/Context/树/生命周期） |
+| C1 | **REJECTED**（明文 ActivityThread 链路不存在；inflate 观察亦不支持） |
+| C2 | **REJECTED**（单一 Activity + 同 token） |
+| C3 | **CONFIRMED（事实层）**；**泄漏点 NOT FOUND** |
+| Dialog 行为未变 | PASS |
+| 全量测试 | NOT TESTED（本轮为 Android-only 观察代码；历史基线 885/16 未触碰） |
+| `flutter analyze lib` | 243 issues / 0 error（与 R0 同数） |
+| 工作区 | clean |
+
+---
+
+## 6. 下一步最小可行取证点（已定位到可执行的一步）
+
+**在弹窗出现瞬间，扫描「谁持有这个 Activity 实例」**：
+
+1. 探针在检测到 `count>=2` 时，遍历
+   - `dexClassLoader` 里所有已加载的 jar 类；
+   - `com.github.catvod.**`、`com.fongmi.**`、`com.m3catvod.**` 的已知类；
+   用反射读它们的 **static 字段**，凡是值 `=== selfActivity`（同一个实例）的，打印 `类名.字段名`；
+2. 同时对 `AppHolder`、`GripEngine`、`CatVodBridge`、`KernelBridge`、`JsSpider`、`DocumentBridge`、`ShareBridge` 的**实例字段**做一次同身份比对；
+3. 命中即定位到泄漏点，随后才能决定 M1 的接管落点（以及是否需要在 `CatVodEngine` 侧改「只发 Application」）。
+
+这一步是**只读反射 + 一次重建**（约 30 行、一次 3 分钟构建），不需要新增任何交互逻辑，也不违反 M0 的禁令。
+
+---
+
+## 7. 本轮交付物
+
+| 类型 | 内容 |
+|---|---|
+| 代码 | `8330474 test(host): m0 dialog-source probe (inflate/activity/window observation only)` — `HostSourceProbe.kt`（215 行）、`MainActivity.kt`（+4）、`CatVodEngine.java`（+17，含 `stackOf`） |
+| 报告 | `9640bba`（初版 INCONCLUSIVE）+ 本文件（终版，含真机观察） |
+| 证据目录 | `docs/evidence/source_p7_phase_m0/`：`m0_probe_log.txt`(25,078 B)、`m0_dumpsys_window.txt`(150,604 B)、`m0_dumpsys_activity.txt`(80,191 B)、`m0_fty_dex_scan.txt`(373 B)、`m0_token_dialog_2071.png`(410,403 B)、`m0_detail_after_guard.png`(87,349 B) |
+| APK | **2071**：`18,830,616 B`、SHA256 `474715A590E00E3D2E2DE0A9823C594CD78E65EA852FC720CEA28B0CF00C7A44`、versionCode 2071、装机 `2026-11-25 10:22:57`、SM-W9025 / Android 15 |

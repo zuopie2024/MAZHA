@@ -1,0 +1,12 @@
+﻿fty.jar classes.dex 静态字符串统计（本轮取证）
+currentActivityThread = 0
+ActivityThread = 0
+mInitialApplication = 0
+getActivity = 1
+android/app/Activity = 1
+AlertDialog = 2
+Builder = 9
+Token = 11
+QRCode = 2
+请输入(utf8) = 1
+结论：token 弹窗的文案与 AlertDialog 使用都在 jar 内；但 ActivityThread 反射链路的字符串不在此 dex。
