@@ -1,0 +1,99 @@
+# MAZHA 对标差异 · 2026-11-25（REFERENCE DELTA）
+
+> 任务 m77000 交付物 ④。**不重新研究对标项目**：本文件只把仓库内已有审计（阶段 0、P7、S11/S12、MarcoMovie 八份、映匣、138 矩阵）里的**真实版本 / 提交 / 源码路径 / 许可**抽出来，标注 2026-11-25 时点与 MAZHA 的差、以及本轮决定。
+>
+> **联网核实状态**：本机到 `api.github.com` 被解析为内网地址、无法取远端 Tag（`web_fetch` 返回 `non-public IP address`）。因此下面「版本」列一律标注来源：`仓内审计`（有本地快照/提交号）或 `未核实`。**不得**把未核实版本写成已发布。
+
+## 0. 三家基线与许可（真实可追溯）
+
+| 项目 | 版本 / 提交 | 证据来源 | 许可 | MAZHA 使用方式 |
+|---|---|---|---|---|
+| FongMi / TV | **5.8.8**，HEAD `097917c1c5eb6c94a14b2ede3f371a681dbb751f`（2026-11-13，「Bump app version to 5.8.8」） | `docs/MAZHA_FONGMI_COMPLETE_AUDIT.md:2`（素材 `C:\pt\p8\inv_fongmi.md`） | GPL-3.0 | 内核 `:kernel`、`:kernel-quickjs` 原样引入；`:kernel-vod` 为 app 层 VOD 语义 Kotlin 重写 |
+| FongMi / TV（vendored 基线） | **5.8.7**，commit `8626650ebcbc0d028e16d859e826fcf439720f3a` | `docs/P2_S11_许可证与第三方依赖清单.md` §1 | GPL-3.0（`LICENSE.md` 35,149 B，已复制为仓库 `LICENSE`） | 同上；分发 APK 须同时提供源码（GPL-3.0 §6） |
+| MarcoMovie | 端版本：android-tv **0.5.25/87**、android-mobile **0.5.26/89**、android-lite **0.5.7/57**（`android/edition-versions.json`）；原生解码包 `marco-native-decoders 1.5.1-armv7-v1 / arm64-v1` | `docs/MAZHA_MARCOMOVIE_COMPLETE_AUDIT.md` §1 | **GPL-3.0-only**（`LICENSE` 34,674 B + `assets/MarcoMovie-GPL-3.0.txt`） | 只取**协议/结构/状态机**，不复制代码 |
+| tvbox-silicon（映匣） | HEAD `23b5eb5063b0ddff4dcdcf737fee26fac5d30835`（2026-11-18，`main`，544 stars）；本地稀疏快照 `C:\pt\p8\yx2`（`App/`、`Sources/`） | `docs/MAZHA_YINGXIA_COMPLETE_AUDIT.md:2` | GPL-3.0（无 classpath 例外） | 仅协议/产品结构/失败恢复策略；SwiftUI/AVPlayer/Keychain **平台不适用** |
+
+**是否有更新版本**：`未核实`（网络受限）。本文件不声称 5.8.9 或任何更新 Tag 存在。
+
+**许可结论（不变）**
+
+1. MAZHA 本体因 vendored FongMi 内核受 GPL-3.0 约束，分发必须随附源码。
+2. MarcoMovie（GPL-3.0-only）与映匣（GPL-3.0）代码**不可复制**；只能按协议/思路独立实现。
+3. 「改名 / 拆分文件 / 改写缩进」不构成规避许可义务。
+4. 本仓库 `docs/P2_S11_许可证与第三方依赖清单.md` 已列 Android 直接依赖；其中标「待核」的条目仍未逐一比对发行页——本轮不宣称完成全面合规审查。
+
+---
+
+## 1. 2026-11-25 差异清单（只写对 MAZHA 有决策意义的项）
+
+字段：来源 / 版本 / 能力 / 平台 / 源码路径 / MAZHA 模块 / 当前状态 / 决策 / 原因 / 许可。
+
+### 1.1 播放内核与解码
+
+| # | 来源 | 版本 | 能力 | 平台 | 源码路径 | MAZHA 模块 | 当前状态 | 决策 | 原因 | 许可 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| RD-01 | FongMi | 5.8.8 | 定制 media3 + 自定义 RenderersFactory（可插帧/双字幕/蓝光） | Android | `app/player/exo/ExoUtil.java:85-133`、`app/player/PlayerManager.java:9-30` | 播放（`PlayerFacade`/`video_player`） | 尚未实现（2.5-2） | **拒绝** | 需 fork media3，维护成本不可控 | GPL-3.0（vendored 内核可用，但 UI 层不移植） |
+| RD-02 | FongMi | 5.8.8 | 多内核（EXO / mpv / IJK）可切换 | Android | `app/player/engine/PlayerEngineFactory.java:42-60` | 播放 | 尚未实现（2.5-1） | **暂缓** | 需真实起播基线先成立（E1 BLOCKED） | GPL-3.0 |
+| RD-03 | MarcoMovie | 0.5.26 | `marco-native-decoders`（ffmpeg/av1/vp9 原生包） | Android | `android/decoder-dependencies.json` | 播放 | 尚未实现（2.5-4） | **暂缓** | 引入原生二进制需 ABI/体积/许可复核 | LGPL-2.1-or-later; Apache-2.0; BSD-3-Clause |
+| RD-04 | FongMi | 5.8.8 | 运行时插件化（同签名 APK + sha256 + ABI + DEX 头校验） | Android | `cv/utils/RuntimeModule.java:143-151` 区段 | 订阅运行时 | 尚未实现（2.9-5） | **暂缓** | 需先有站点生命周期与释放（AR-02） | GPL-3.0 |
+| RD-05 | 三家 | — | HLS 代理 / 分块缓存 | Android/iOS | 见 138 矩阵 2.6-13、2.10-6 | 播放（本地代理） | 部分（代理存在，缓存/合成未做） | **改进（独立实现）** | 与真实 CDN 验收同批 | 各自 GPL |
+
+### 1.2 片源 / 订阅
+
+| # | 来源 | 能力 | 源码路径 | MAZHA 模块 | 当前状态 | 决策 | 原因 |
+|---|---|---|---|---|---|---|---|
+| RD-06 | 映匣 | 订阅刷新失败保留上次可用配置 | `Sources/TVCore/*`（快照 `C:\pt\p8\yx2`） | 订阅（`SubscriptionStore` + health） | 部分（`SOURCE_P2_06_*` health 体系；失败保留未验） | **改进** | 已有 health，需补「刷新失败回滚」真机验证 |
+| RD-07 | 映匣 | 全站聚合搜索实时返回 + 参与/未参与区分 | 同上 | 订阅（`aggregate_search_coordinator.dart`） | 部分（统计口径混杂，D-005） | **改进** | 只补口径与未参与单列 |
+| RD-08 | FongMi | TVBox JSON 多类型站源（CMS/CatVod/DRPY/JS/Python） | `app/src/main/java/com/fongmi/android/tv/…` | 订阅运行时 | 部分（2.9-1/2.9-2 部分实现，2.9-3 Python 未实现） | **改进** | 逐类型按真实站点验证 |
+| RD-09 | MarcoMovie | WebResolver / 网页解析兜底 | `WebResolver` 相关类 | 订阅 / 播放 | 尚未实现 | **暂缓** | 需先有真实播放 |
+
+### 1.3 网盘
+
+| # | 来源 | 能力 | 源码路径 | MAZHA 模块 | 当前状态 | 决策 | 原因 |
+|---|---|---|---|---|---|---|---|
+| RD-10 | MarcoMovie | 夸克分享解析（share → stoken → 目录 → 转存 → 定位 → 直链） | 见 `MAZHA_MARCOMOVIE_COMPLETE_AUDIT.md` 网盘章 | 账号网盘（`_playQuark`） | 未实现（D-009） | **独立实现（REPLACE）** | 这是 MAZHA 播放闭环的真正缺口；按协议重写，不复制代码 |
+| RD-11 | MarcoMovie | 撤回分享 vs 临时 503 区分 | 同上 | 账号网盘 | 未实现 | **独立实现** | 决定恢复策略（重取 vs 换源） |
+| RD-12 | MarcoMovie | 百度 / UC provider | 同上 | 账号网盘 | 只识别（D-010） | **暂缓** | 缺官方授权方案，不得伪造 |
+| RD-13 | 映匣 | Cloud Files 文件定位 / Play On | `Sources/TVCore/CloudDrive*` | 账号网盘 | 未实现 | **暂缓** | 平台不同，仅取定位算法 |
+
+### 1.4 数据 / 同步
+
+| # | 来源 | 能力 | MAZHA 模块 | 当前状态 | 决策 |
+|---|---|---|---|---|---|
+| RD-14 | MarcoMovie | WebDAV 增量同步 + 冲突策略 | 数据（`sync_engine.dart` / `webdav`） | 基础同步真机 PASS；双端冲突 BLOCKED（D-016） | **改进** |
+| RD-15 | MarcoMovie | 键级同步（3s 去抖 + 账号 adopt） | 数据 | 部分（2.11-7） | **暂缓** |
+| RD-16 | 映匣 | 键级去抖 + 本地优先 | 数据 | 部分 | **暂缓** |
+
+### 1.5 UI / 平台
+
+| # | 来源 | 能力 | 平台 | 决策 | 原因 |
+|---|---|---|---|---|---|
+| RD-17 | MarcoMovie | 折叠 / 分屏 / 自适应布局 | Android | **KEEP（自有实现）** | MAZHA 已有液态导航与折叠适配（`LIQUID_NAV_*`），不套用对标 UI |
+| RD-18 | 映匣 | SwiftUI / Liquid Glass | Apple | **拒绝** | 平台不适用；MAZHA 保持 M3 Expressive |
+| RD-19 | MarcoMovie | Windows MDK 专属能力 | Windows | **拒绝** | 平台不适用 |
+| RD-20 | FongMi | 数字键直选台 / EPG / Catchup | Android | **暂缓** | 直播整体未起步（2.7-*） |
+
+---
+
+## 2. 与 138 矩阵的对照（不重算，只指向）
+
+| 域 | 矩阵条目数 | 本轮差异新增 | 说明 |
+|---|---|---|---|
+| 2.5 播放器核心 | 18 | RD-01/02/03 | 内核与解码 |
+| 2.6 播放周边 | 13 | RD-05 | 缓存/离线 |
+| 2.9 站源运行时 | 12 | RD-04/08 | 插件化与多类型 |
+| 2.10 网盘与账号 | 8 | RD-10/11/12/13 | 本轮最大缺口 |
+| 2.11 数据 | 11 | RD-14/15/16 | 同步 |
+| 2.7 直播 | 11 | RD-20 | 整体未起步 |
+
+> 矩阵统计（17/31/3/6/63/1/5/12 = 138）**不变**；本文件只补「2026-11-25 视角的新增/变化项」。
+
+---
+
+## 3. 结论
+
+1. **MAZHA 与三家最大的差距不在 UI，而在「网盘分享 → 媒体地址 → 首帧」这条链路**（RD-10/11/12）。三家都在这条链路上投入了自定义协议实现。
+2. **播放内核差距（RD-01/02/03）不应在 E 阶段解决**：没有真实起播基线时，换内核无法验证收益。
+3. **许可边界必须继续守住**：MarcoMovie 与映匣只能按协议独立实现；MAZHA 自身因 vendored 内核已是 GPL-3.0。
+4. **不搬平台专属**：MDK、SwiftUI/AVPlayer、X5 内核等一律拒绝。
+5. 版本核实：FongMi 5.8.8（仓内快照 `097917c…`）为最新**可核实**基线；更高版本 `未核实`，不作为依据。
