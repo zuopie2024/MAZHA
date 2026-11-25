@@ -39,11 +39,16 @@ object HostSourceProbe {
     private const val TAG = "M3CatVod"
     private const val PREFIX = "HOST PROBE"
     private const val INTERVAL_MS = 500L
+    private const val SAMPLE_GAP_MS = 300L
+    private const val MAX_SCANS = 5
+    private const val SCAN_EPISODE_MS = 6000L
 
     private val handler = Handler(Looper.getMainLooper())
     private var started = false
     private var selfActivity: Activity? = null
     private var lastSignature = ""
+    private var scanEpisodeAt = 0L
+    private var scanCount = 0
 
     fun install(activity: Activity) {
         if (started) return
@@ -150,6 +155,38 @@ object HostSourceProbe {
                     " size=${view.width}x${view.height} vis=${view.visibility}"
             )
             dumpTree(view, 0)
+        }
+        // M0-2：窗口数为 2（原生 Dialog 已出现）时做有限采样，≤5 次 ×300ms，回到 1 立即停。
+        maybeScan(views.size)
+    }
+
+    /**
+     * 有限生命周期采样（m77671 §2C）：只在 `count>=2` 时触发，最多 [MAX_SCANS] 次、间隔 [SAMPLE_GAP_MS]，
+     * 窗口回到 1 或 Dialog 消失后立刻停止；禁止全进程持续轮询。
+     */
+    private fun maybeScan(count: Int) {
+        val self = selfActivity ?: return
+        if (count < 2) {
+            scanCount = 0
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (now - scanEpisodeAt > SCAN_EPISODE_MS) {
+            scanEpisodeAt = now
+            scanCount = 0
+        }
+        if (scanCount >= MAX_SCANS) return
+        scanCount++
+        try {
+            ActivityHolderScan.scan(self, "sample$scanCount/count$count")
+        } catch (t: Throwable) {
+            Log.w(TAG, "$PREFIX scan failed: ${t.javaClass.simpleName}: ${t.message}")
+        }
+        if (scanCount < MAX_SCANS) {
+            handler.postDelayed({
+                val next = viewsOf()?.size ?: 0
+                if (next >= 2) maybeScan(next)
+            }, SAMPLE_GAP_MS)
         }
     }
 
