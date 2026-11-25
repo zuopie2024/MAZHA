@@ -1,0 +1,27 @@
+# M0-3 真机日志摘录（APK 2078 / 2077，SM-W9025 / Android 15）
+# 采集方式：adb logcat -v time -s M3CatVod
+# 说明：release 包已开 R8（isMinifyEnabled=true），宿主类名在日志里被重写为短名
+#       （AppHolder→y00、GripEngine→r90 等）——这正是 M0-2 里 Class.forName("com.m3catvod.*") 全部 CNFE 的原因。
+
+11-25 11:23:26.146 I/M3CatVod(30100): GRIP activity write act=4efe043 cls=MainActivity thread=main t=268466065
+11-25 11:23:26.161 I/M3CatVod(30100): GRIP activity read act=4efe043 thread=main t=268466081
+
+# ---- 修复前（APK 2077 / 2076）：Class.forName 路径全部失败 ----
+11-25 11:24:40.352 W/M3CatVod(30100): HOST SCAN singleton class missing com.m3catvod.AppHolder ClassNotFoundException: com.m3catvod.AppHolder
+11-25 11:24:40.352 W/M3CatVod(30100): HOST SCAN singleton class missing com.m3catvod.GripEngine ClassNotFoundException: com.m3catvod.GripEngine
+11-25 11:24:40.352 W/M3CatVod(30100): HOST SCAN singleton class missing com.m3catvod.AppWindowGuard ClassNotFoundException: com.m3catvod.AppWindowGuard
+11-25 11:24:40.352 W/M3CatVod(30100): HOST SCAN singleton class missing com.m3catvod.HostSourceProbe ClassNotFoundException: com.m3catvod.HostSourceProbe
+11-25 11:24:40.352 W/M3CatVod(30100): HOST SCAN singleton class missing com.m3catvod.ActivityHolderScan ClassNotFoundException: com.m3catvod.ActivityHolderScan
+11-25 11:24:40.352 W/M3CatVod(30100): HOST SCAN singleton unavailable com.github.catvod.Runtime statics=0 hasInstanceField=false loader=dalvik.system.PathClassLoader[DexPathList[[zip file "/data/app/~~kaVUrDA9hMagCzyXh_ytlw==/com.m3catvod-jdsCXYf4gNaiC5tXPtBclQ==/base.apk"]...
+11-25 11:24:40.352 I/M3CatVod(30100): HOST SCAN done phase=sample4/count2 cost=43ms classes=1059 jar=1045 static(checked=615 ok=15 fail=0 skipInit=600) instance(objects=1 checked=1 ok=1 fail=0) hits=0 failures=[class_load_failed=9,skip_would_initialize=600,fields_unavailable=2,singleton_absent=6]
+
+# ---- 修复后（APK 2078）：5 个单例全部解析成功，objects 1 → 6 ----
+11-25 11:30:49.980 I/M3CatVod( 2133): HOST SCAN singleton ok AppHolder via=direct holder=y00@1d31032
+11-25 11:30:49.980 I/M3CatVod( 2133): HOST SCAN singleton ok GripEngine via=direct holder=r90@e795183
+11-25 11:30:49.980 I/M3CatVod( 2133): HOST SCAN singleton ok AppWindowGuard via=direct holder=d5@ecfcf00
+11-25 11:30:49.980 I/M3CatVod( 2133): HOST SCAN singleton ok HostSourceProbe via=direct holder=yb0@98d5339
+11-25 11:30:49.980 I/M3CatVod( 2133): HOST SCAN singleton ok ActivityHolderScan via=direct holder=v2@79dfd7e
+11-25 11:30:49.981 I/M3CatVod( 2133): HOST SCAN done phase=sample1/count2 cost=31ms classes=1059 jar=1045 static(checked=615 ok=15 fail=0 skipInit=600) instance(objects=6 checked=1 ok=1 fail=0) hits=0 failures=[class_load_failed=9,skip_would_initialize=600,fields_unavailable=2,singleton_absent=6]
+11-25 11:30:50.311 I/M3CatVod( 2133): HOST SCAN done phase=sample2/count2 cost=31ms classes=1059 jar=1045 static(checked=615 ok=15 fail=0 skipInit=600) instance(objects=6 checked=1 ok=1 fail=0) hits=0 failures=[class_load_failed=9,skip_would_initialize=600,fields_unavailable=2,singleton_absent=6]
+11-25 11:30:50.636 I/M3CatVod( 2133): HOST SCAN done phase=sample3/count2 cost=25ms classes=1059 jar=1045 static(checked=615 ok=15 fail=0 skipInit=600) instance(objects=6 checked=1 ok=1 fail=0) hits=0 failures=[class_load_failed=9,skip_would_initialize=600,fields_unavailable=2,singleton_absent=6]
+11-25 11:30:56.986 I/M3CatVod( 2133): GRIP activity read act=357bb8d thread=main t=268916905
