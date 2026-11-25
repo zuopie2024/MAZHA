@@ -88,6 +88,20 @@ object WindowAddProbe {
   2. **12:08–12:11（用户解锁后）**：内核加载正常（`spider Init.init(application) ok`、`spider jar ready`），但搜索「走马上任」时**「易搜｜四盘」源 8 次超时、未返回结果**（页头 `7 源有结果 · 8 超时 · 4 失败`），「请输入Token」窗口**根本没有出现**；换一次搜索重试同样如此。
   → 两轮下来 `WINDOW ADD` 样本 **0 条**；`WINDOW PROBE` 行也已随 logcat 环形缓冲滚动消失（现存缓冲 0 条）。证据：`docs/evidence/source_p7_phase_m0_4/`（`m0_4_probe_log_no_sample.txt`、`m0_4_locked_screen.png`、`m0_4_yiso_timeout_no_result.png`）。
 
+### 3.1 M0-4-R 复测记录（2026-11-25 13:53–13:54，设备已解锁）
+
+前置条件核验：④ 解锁态 **PASS**（`mDreamingLockscreen=false`）；⑤ APK 与探针一致 **PASS**（`versionCode=2080`、`lastUpdateTime=2026-11-25 12:04:02`）；①②③ 需实机发请求才能判。
+
+操作记录（每次都是「读界面 → 单次操作 → 等待 → 重读」，没有盲点、没有连点）：
+
+| 序 | 读到的界面 | 单次操作 | 等 26 s 后重读 |
+|---|---|---|---|
+| 1 | 搜索页，页头 `7 源有结果 · 10 无结果 · 8 超时 · 4 失败`，源筛选条**没有「易搜｜四盘」** | 点搜索框（`500,228`）→ 回车重发同一查询「走马上任」 | 页头数值**一字未变**、筛选条仍无易搜 → **源仍未恢复** |
+
+结论：原始站源「易搜｜四盘」在 13:54 仍未返回结果，Token 窗口没有出现，本轮 `WINDOW ADD` 样本 **0 条**（`logcat` 全量检索 `WINDOW ADD` = 0、`HOST PROBE windows count` = 0）。
+
+按任务 §六「原始站源恢复后仍然无法触发 Dialog，立即停止并报告阻塞原因，不得自行换样本扩大范围」——**停止，未换源、未改触发方式、未加 R8 keep、未 hook 隐藏方法、未引入注入框架**。证据：`docs/evidence/source_p7_phase_m0_4/`（`m0_4r_unlocked_before_retry.png`、`m0_4r_search_rerun_same_timeouts.png`）。
+
 **按纪律停止**：只按了一次 `KEYCODE_WAKEUP`，读回仍锁屏即停；**未解锁、未盲点、未把「锁屏」当成「Dialog 没出现」**。
 
 ### 3.1 待复现时的观察口径（两次）
