@@ -83,7 +83,10 @@ object WindowAddProbe {
 
 - 代码：新增 `android/app/src/main/kotlin/com/m3catvod/WindowAddProbe.kt`（观察器 + 反射可行性探针），`MainActivity.kt` 新增 `getSystemService` 覆盖 + `onCreate` 里 `checkReflectionOnce()`。
 - 构建/装机：APK **2080**，`18,836,076 B`，SHA256 `FE8592F9092A0E9424F34578D542A44B0E156A3E13C14DA05BAD6CB66753EA35`，装机 `2026-11-25 12:0x`。
-- 设备侧：`am force-stop` → `am start` → 反射探针两条日志正常输出（§1.1）；随后导航去「易搜｜四盘」《大博弈》复现 Token 窗口时，**设备已进入锁屏**（`mDreamingLockscreen=true`，截图 `d1/d2` = 12:05 AOD 时钟），点击全部落在锁屏上 —— **一次 `WINDOW ADD` 都没触发**。
+- 设备侧（两次尝试，均未取到样本）：
+  1. **12:04–12:05**：`am force-stop` → `am start` → 反射探针两条日志正常输出（§1.1）；随后导航去「易搜｜四盘」复现时**设备已进入锁屏**（`mDreamingLockscreen=true`），点击全落在锁屏 → 未触发窗口。
+  2. **12:08–12:11（用户解锁后）**：内核加载正常（`spider Init.init(application) ok`、`spider jar ready`），但搜索「走马上任」时**「易搜｜四盘」源 8 次超时、未返回结果**（页头 `7 源有结果 · 8 超时 · 4 失败`），「请输入Token」窗口**根本没有出现**；换一次搜索重试同样如此。
+  → 两轮下来 `WINDOW ADD` 样本 **0 条**；`WINDOW PROBE` 行也已随 logcat 环形缓冲滚动消失（现存缓冲 0 条）。证据：`docs/evidence/source_p7_phase_m0_4/`（`m0_4_probe_log_no_sample.txt`、`m0_4_locked_screen.png`、`m0_4_yiso_timeout_no_result.png`）。
 
 **按纪律停止**：只按了一次 `KEYCODE_WAKEUP`，读回仍锁屏即停；**未解锁、未盲点、未把「锁屏」当成「Dialog 没出现」**。
 

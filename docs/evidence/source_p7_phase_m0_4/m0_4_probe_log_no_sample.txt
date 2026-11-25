@@ -1,0 +1,20 @@
+# M0-4 采样记录（APK 2080，SM-W9025 / Android 15）
+
+## A. 装饰器已装、反射探针结论（对话内捕获，采集时刻 12:04:30）
+
+```
+11-25 12:04:30.830 I/M3CatVod(16682): HOST PROBE installed self=MainActivity@4efe043 app=Application@6546437 thread=main t=270930750
+11-25 12:04:30.830 I/M3CatVod(16682): WINDOW PROBE wmg class=ok addView=false instance=true
+11-25 12:04:30.830 I/M3CatVod(16682): WINDOW PROBE note: 反射可见 != 可拦截；本实验用 Context.getSystemService 代理取调用栈
+```
+
+> `addView=false` = `WindowManagerGlobal.declaredMethods` 里没有 `addView`（Android 15 hidden-API 过滤）。
+
+## B. 采样结果：0 条
+
+- 12:04–12:05 第一次尝试：设备进入锁屏（`mDreamingLockscreen=true`，截图 `m0_4_locked_screen.png`），点击全部落在锁屏 → **未触发任何窗口**。
+- 12:08–12:11 第二次尝试：内核加载正常（`spider Init.init(application) ok` / `spider jar ready`），搜索「走马上任」时 **易搜｜四盘 源 8 次超时、未返回结果**（截图 `m0_4_yiso_timeout_no_result.png`，页头统计 `7 源有结果 · 8 超时 · 4 失败`），「请输入Token」窗口**没有出现**。
+- 因此本轮 `WINDOW ADD` 样本数 = **0**，`WINDOW PROBE` 行已随 logcat 环形缓冲滚动消失（现存缓冲内 0 条）。
+
+**结论**：装饰器路径未被任何一次真实窗口触发过 —— 不能据此声称「调用栈已取得」，也不能据此排除它：
+创建者仍未定位（INCONCLUSIVE）。
