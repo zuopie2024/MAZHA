@@ -58,6 +58,19 @@ private const val MAX_HOLDERS = 12
         "com.github.catvod.Runtime"
     )
 
+    /**
+     * 直接引用宿主单例（**不能用 Class.forName**：release 开了 R8，`com.m3catvod.**` 不在 keep 规则里，
+     * 类名会被重命名，`Class.forName("com.m3catvod.GripEngine")` 在 release 包里必然 CNFE）。
+     * 直接引用保证拿到的是同一个已初始化实例，且不触发任何 `<clinit>` 副作用。
+     */
+    private fun directSingletons(): List<Pair<String, Any>> = listOf(
+        "AppHolder" to AppHolder,
+        "GripEngine" to GripEngine,
+        "AppWindowGuard" to AppWindowGuard,
+        "HostSourceProbe" to HostSourceProbe,
+        "ActivityHolderScan" to this
+    )
+
     private sealed class Read {
         class Ok(val value: Any?) : Read()
         object SkipInit : Read()
@@ -175,13 +188,19 @@ private const val MAX_HOLDERS = 12
             }
             cls = cls.superclass
         }
+        for (direct in directSingletons()) {
+            Log.i(TAG, "$PREFIX singleton ok ${direct.first} via=direct holder=${id(direct.second)}")
+            holders.add(direct.second)
+            discovered++
+        }
         for (holderName in singletonNames) {
-            val holder = singletonInstance(holderName, loaders)
-            if (holder == null) {
+            val info = resolveSingleton(holderName, loaders)
+            if (info == null) {
                 note("singleton_absent")
                 continue
             }
-            holders.add(holder)
+            Log.i(TAG, "$PREFIX singleton ok ${info.obj.javaClass.name} via=${info.via} holder=${id(info.obj)}")
+            holders.add(info.obj)
             discovered++
         }
 
@@ -356,25 +375,51 @@ private const val MAX_HOLDERS = 12
         return null
     }
 
-    private fun singletonInstance(className: String, loaders: List<ClassLoader>): Any? {
-        // 宿主类必须用 AppClassLoader 解析：jar 的 DexClassLoader 会优先命中自己那份同名类。
+    private class HolderInfo(val obj: Any, val via: String)
+
+    /**
+     * 解析宿主单例。三种形态分别处理，并且把「类不存在 / 单例字段不存在 / 读取失败」分开记。
+     * 只读静态字段；不调用任何业务方法，不对未初始化类做 `Class.forName(name, true, …)`。
+     */
+    private fun resolveSingleton(className: String, loaders: List<ClassLoader>): HolderInfo? {
         val clazz = try {
             Class.forName(className, false, javaClass.classLoader)
         } catch (t: Throwable) {
-            Log.w(TAG, "$PREFIX singleton resolve failed $className ${t.javaClass.simpleName}: ${t.message}")
-            classOf(className, loaders) ?: return null
-        }
-        val field = try {
-            clazz.getDeclaredField("INSTANCE")
-        } catch (t: Throwable) {
-            Log.w(TAG, "$PREFIX singleton field missing ${clazz.name} loader=${clazz.classLoader} ${t.javaClass.simpleName}")
+            Log.w(TAG, "$PREFIX singleton class missing $className ${t.javaClass.simpleName}: ${t.message}")
             return null
         }
-        when (val read = readStatic(field, true)) {
-            is Read.Ok -> return read.value
-            is Read.Fail -> Log.w(TAG, "$PREFIX singleton read failed ${clazz.name} ${read.reason}")
-            is Read.SkipInit -> Log.w(TAG, "$PREFIX singleton skip ${clazz.name}")
+        // 1) Kotlin object / Java 单例常量：INSTANCE / INSTANCE_*
+        val inst = try {
+            clazz.getDeclaredField("INSTANCE")
+        } catch (t: Throwable) {
+            null
         }
+        if (inst != null) {
+            when (val read = readStatic(inst, true)) {
+                is Read.Ok -> if (read.value != null) return HolderInfo(read.value, "INSTANCE")
+                is Read.Fail -> Log.w(TAG, "$PREFIX singleton read failed ${clazz.name}.INSTANCE ${read.reason}")
+                is Read.SkipInit -> Log.w(TAG, "$PREFIX singleton skip ${clazz.name}.INSTANCE")
+            }
+        }
+        // 2) Java 风格：静态字段类型 == 自身类型（如 getInstance 缓存的 instance 字段）
+        val statics = try {
+            clazz.declaredFields.filter { Modifier.isStatic(it.modifiers) && clazz.isAssignableFrom(it.type) }
+        } catch (t: Throwable) {
+            emptyList()
+        }
+        for (field in statics) {
+            when (val read = readStatic(field, true)) {
+                is Read.Ok -> if (read.value != null) return HolderInfo(read.value, field.name)
+                is Read.Fail -> Log.w(TAG, "$PREFIX singleton read failed ${clazz.name}.${field.name} ${read.reason}")
+                is Read.SkipInit -> Log.w(TAG, "$PREFIX singleton skip ${clazz.name}.${field.name}")
+            }
+        }
+        // 3) 还是没有：如果调用方持有 Companion 也无意义（Companion 不是实例状态），如实记为不可得
+        Log.w(
+            TAG,
+            "$PREFIX singleton unavailable ${clazz.name} statics=${statics.size} " +
+                "hasInstanceField=${inst != null} loader=${clazz.classLoader}"
+        )
         return null
     }
 

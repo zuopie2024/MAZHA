@@ -97,6 +97,12 @@ object GripEngine : SensorEventListener {
 
     fun attach(messenger: BinaryMessenger, act: Activity, context: Context) {
         activity = act
+        Log.i(
+            "M3CatVod",
+            "GRIP activity write act=" + System.identityHashCode(act).toString(16) +
+                " cls=" + act.javaClass.simpleName + " thread=" + Thread.currentThread().name +
+                " t=" + android.os.SystemClock.elapsedRealtime()
+        )
         appContext = context.applicationContext
         sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
 
@@ -206,6 +212,11 @@ object GripEngine : SensorEventListener {
 
     private fun updateWindowMetrics() {
         val a = activity ?: return
+        Log.i(
+            "M3CatVod",
+            "GRIP activity read act=" + System.identityHashCode(a).toString(16) +
+                " thread=" + Thread.currentThread().name + " t=" + android.os.SystemClock.elapsedRealtime()
+        )
         // 先看「当前窗口真实宽度」：合盖后应用搬到外屏，窗口只有 ~369dp，
         // 这种窄窗无论折叠状态怎么报都必须居中，否则底栏会被裁掉一截。
         val wDp = try {
