@@ -1,4 +1,4 @@
-﻿package com.m3catvod
+package com.m3catvod
 
 import android.content.Intent
 import android.graphics.Color
@@ -76,6 +76,9 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         com.m3catvod.AppHolder.install(application)
         super.onCreate(savedInstanceState)
+        // M0 定位实验（只观察）：记录 inflate 调用栈、Activity 实例、窗口 owner/token/控件树。
+        // 不接管任何视图（Factory2 全部返回 null），不改变第三方 Dialog 行为。
+        HostSourceProbe.install(this)
         // ZXing 运行时可见性取证（release 下 R8 会裁掉运行期按名字引用的库，见 docs/ZXING_*）
         com.m3catvod.kernel.ZxingRuntimeProbe.run(this)
         // 全局沉浸：内容画到系统栏下面，状态栏与手势导航条全透明。

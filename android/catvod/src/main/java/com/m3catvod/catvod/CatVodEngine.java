@@ -215,7 +215,9 @@ public final class CatVodEngine {
         //  com.m3catvod/com.m3catvod.MainActivity 窗口，截图边缘一圈绿框）。
         // 对齐 FongMi：对外一律不给 Activity，让第三方弹窗立即失败，而不是阻塞线程 + 留窗。
         Runtime.setActivity(() -> {
+            // M0 定位实验（C3）：只记录「谁在读 Activity」，返回值仍是 null，行为与 R0-1 一致。
             Log.w(TAG, "JAR ACTIVITY BLOCKED: 第三方站点不允许再弹原生窗口");
+            Log.w(TAG, "HOST PROBE activity-read thread=" + Thread.currentThread().getName() + "\n" + stackOf(12));
             return null;
         });
         Runtime.setToast(message -> Log.i(TAG, "JAR TOAST: " + message));
@@ -1877,6 +1879,21 @@ Log.w(TAG, "spider Init.init skipped: " + root + " @ " + firstFrame(root));
             jar.setReadOnly();
         } catch (Throwable ignored) {
         }
+    }
+
+    /** M0 定位实验（C3）：把当前线程调用栈前 depth 帧拼成一行行文本，用于「谁在读 Activity」。 */
+    private static String stackOf(int depth) {
+        StackTraceElement[] frames = Thread.currentThread().getStackTrace();
+        StringBuilder sb = new StringBuilder();
+        int shown = 0;
+        for (StackTraceElement frame : frames) {
+            String cls = frame.getClassName();
+            if (cls.equals(Thread.class.getName()) || cls.equals(CatVodEngine.class.getName())) continue;
+            sb.append("HOST PROBE   at ").append(cls).append('.').append(frame.getMethodName())
+                    .append('(').append(frame.getFileName()).append(':').append(frame.getLineNumber()).append(")\n");
+            if (++shown >= depth) break;
+        }
+        return sb.toString().trim();
     }
 
     private static String firstFrame(Throwable t) {        StackTraceElement[] st = t.getStackTrace();
