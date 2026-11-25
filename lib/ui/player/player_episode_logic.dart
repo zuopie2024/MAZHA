@@ -38,6 +38,27 @@ Episode? episodeById(EpisodeGroup? group, String episodeId) {
   return index < 0 ? null : group!.episodes[index];
 }
 
+/// 上一集 / 下一集：**复用同一套按 id 查下标的规则**，不另建队列。
+///
+/// 越界与「找不到当前集」都返回 null（调用方据此禁用按钮并给出原因），
+/// 不得 clamp 成第 0 集或最后一集冒充命中。
+Episode? neighborEpisode(
+  EpisodeGroup? group,
+  String episodeId, {
+  required bool forward,
+}) {
+  final int index = indexOfEpisode(group, episodeId);
+  if (index < 0) {
+    return null;
+  }
+  final int next = forward ? index + 1 : index - 1;
+  final List<Episode> episodes = group!.episodes;
+  if (next < 0 || next >= episodes.length) {
+    return null;
+  }
+  return episodes[next];
+}
+
 /// 换线路后要播的那一集：优先保留同一个 id（同源续播），
 /// 否则回落到该线路自己的第一集；线路为空返回 null。
 ///
