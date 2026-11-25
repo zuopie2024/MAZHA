@@ -1,4 +1,4 @@
-package com.m3catvod
+﻿package com.m3catvod
 
 import android.content.Intent
 import android.graphics.Color
@@ -49,6 +49,10 @@ class MainActivity : FlutterActivity() {
         FoldProbeBridge(this).attach(flutterEngine.dartExecutor.binaryMessenger)
         // D P3：备份交付走系统文件选择器（用户自选位置，可再次选取恢复）
         documents.attach(flutterEngine.dartExecutor.binaryMessenger)
+        // R0-1：第三方站点（jar/JS）会在本进程里创建**原生窗口**（Token/验证码），盖住 Flutter 视图：
+        // 页面看着正常，点击却被那个窗口吃掉；蜘蛛 10 s 超时后窗口也不会自己关。
+        // 本探针只取证（窗口数量/类名/title/所属 Activity），不做拦截——理由见 AppWindowProbe 注释。
+        AppWindowGuard.start()
     }
 
     override fun onResume() {

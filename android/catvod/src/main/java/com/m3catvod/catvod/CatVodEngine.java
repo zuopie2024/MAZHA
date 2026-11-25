@@ -207,7 +207,17 @@ public final class CatVodEngine {
         } catch (Throwable ignored) {
             // 某些 ROM 禁止改系统属性，忽略
         }
-        Runtime.setActivity(() -> this.activity);
+        // R0-1：jar 站点会用 Spider.getActivity() 自己弹 android.app.AlertDialog
+        // （实测：易搜/四盘 详情就弹「请输入Token」+ 确定 / QRCode / 取消）。
+        // 那是**独立的原生模态窗口**，盖在 Flutter 视图上面：窗口在时 body 点击全被它吃掉；
+        // 站点 10 s 超时后详情页报错返回，窗口却不会自己关，页面看着正常却点不动
+        // （APK 2064/2067 复现：dumpsys window 里出现第二个
+        //  com.m3catvod/com.m3catvod.MainActivity 窗口，截图边缘一圈绿框）。
+        // 对齐 FongMi：对外一律不给 Activity，让第三方弹窗立即失败，而不是阻塞线程 + 留窗。
+        Runtime.setActivity(() -> {
+            Log.w(TAG, "JAR ACTIVITY BLOCKED: 第三方站点不允许再弹原生窗口");
+            return null;
+        });
         Runtime.setToast(message -> Log.i(TAG, "JAR TOAST: " + message));
         Runtime.setDialog((title, action) -> {
             Log.i(TAG, "JAR DIALOG title=" + title);
