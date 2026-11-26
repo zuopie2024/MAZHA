@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 import 'dart:ui' show Offset, Size;
 
 /// A5-R4：播放器手势仲裁器（纯逻辑，可单测）。
@@ -161,4 +161,30 @@ class GestureArbiter {
   /// 供 HUD 排版使用：把 0..1 映射到像素高度。
   static double levelToPx(double level, double trackPx) =>
       level.clamp(0.0, 1.0) * math.max(0, trackPx);
+}
+
+/// A5-R5：Seek HUD 只显示相对变化量。
+/// 规则：正数带 `+`，负数带 `−`（U+2212，避免与连字符混淆），
+/// 格式 MM:SS，达到 1 小时才用 H:MM:SS。
+String formatSignedDelta(double seconds) {
+  final bool neg = seconds < 0;
+  final int total = seconds.abs().round();
+  final String sign = neg ? '\u2212' : '+';
+  final int h = total ~/ 3600;
+  final int m = (total % 3600) ~/ 60;
+  final int s = total % 60;
+  String two(int v) => v.toString().padLeft(2, '0');
+  if (h > 0) return '$sign$h:${two(m)}:${two(s)}';
+  return '$sign${two(m)}:${two(s)}';
+}
+
+/// 通用时钟：MM:SS / H:MM:SS（用于时间轴两端，不带符号）。
+String formatClock(double seconds) {
+  final int total = seconds < 0 ? 0 : seconds.round();
+  final int h = total ~/ 3600;
+  final int m = (total % 3600) ~/ 60;
+  final int s = total % 60;
+  String two(int v) => v.toString().padLeft(2, '0');
+  if (h > 0) return '$h:${two(m)}:${two(s)}';
+  return '${two(m)}:${two(s)}';
 }

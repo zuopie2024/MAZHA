@@ -1,6 +1,9 @@
 ﻿import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
+import 'package:m3_catvod/ui/immersive.dart';
 import 'a5_gestures.dart';
+import 'viewport_profile.dart';
 import 'package:flutter/services.dart';
 
 /// MAZHA Player Studio · A5
@@ -67,7 +70,9 @@ class _A5PageState extends State<A5Page> {
   double _volume = 0.7;
   int _pointerCount = 0;
   Size _lastLogged = Size.zero;
+  ViewportProfile? _lastProfile;
   bool _panelOn = false;
+  bool _simulateOuter = false;
   bool _chrome = true;
   bool _locked = false;
   bool _moreOpen = false;
@@ -80,65 +85,109 @@ class _A5PageState extends State<A5Page> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF07070A),
-      body: LayoutBuilder(
-        builder: (BuildContext ctx, BoxConstraints c) {
-          final Size root = c.biggest;
-          final bool outer = root.width >= 880 && root.height <= 420;
-          _outer = outer;
-          _logLayout(root, outer);
-          final Size stage = outer ? root : _stage;
-          return Stack(
-        children: <Widget>[
-          Positioned.fill(
-            child: Center(
+    return ImmersiveScope(
+      child: Scaffold(
+        backgroundColor: const Color(0xFF07070A),
+        body: LayoutBuilder(
+          builder: (BuildContext ctx, BoxConstraints c) {
+            final Size deviceRoot = c.biggest;
+            // 模拟外屏视口：只改变 Studio 的布局约束，不改 wm size/DPI/刷新率/displayId
+            final Size root = (_simulateOuter && !kReleaseMode) ? kSimulatedOuterLandscape : deviceRoot;
+            final ViewportSpec spec = resolveViewport(root);
+            final bool outer = spec.profile == ViewportProfile.outerLandscape;
+            final Size stage = outer ? root : const Size(707, 822);
+            _outer = outer;
+            _stage = stage;
+            _logLayout(deviceRoot, root, spec);
+            final Widget staged = Center(
               child: SizedBox(
                 width: stage.width,
                 height: stage.height,
                 child: _stageView(),
               ),
-            ),
-          ),
-          if (_panelOn)
-            Positioned(
-              left: 12,
-              top: 12,
-              bottom: 12,
-              width: 216,
-              child: _panel(),
-            ),
-          // 外屏横屏：面板开关下移到顶栏之下，避免与右下全屏键重叠
-          Positioned(
-            right: _outer ? 22 : 14,
-            top: _outer ? 96 : null,
-            bottom: _outer ? null : 14,
-            child: _round(
-              _panelOn ? Icons.visibility_off_rounded : Icons.tune_rounded,
-              onTap: () => setState(() => _panelOn = !_panelOn),
-              size: _outer ? 32 : 40,
-            ),
-          ),
-        ],
-          );
-        },
+            );
+            return Stack(
+              children: <Widget>[
+                Positioned.fill(
+                  child: _simulateOuter ? _simulatedBackdrop(staged, spec) : staged,
+                ),
+                if (_panelOn)
+                  Positioned(
+                    left: 12,
+                    top: 12,
+                    bottom: 12,
+                    width: 216,
+                    child: _panel(),
+                  ),
+                // 外屏横屏：面板开关下移到顶栏之下，避免与右下全屏键重叠
+                Positioned(
+                  right: _outer ? 22 : 14,
+                  top: _outer ? 96 : null,
+                  bottom: _outer ? null : 14,
+                  child: _round(
+                    _panelOn ? Icons.visibility_off_rounded : Icons.tune_rounded,
+                    onTap: () => setState(() => _panelOn = !_panelOn),
+                    size: _outer ? 32 : 40,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
 
-  // A5-R3.1：真实运行期尺寸取证（每次 root 尺寸变化打一次，不外泄业务数据）
-  void _logLayout(Size root, bool outer) {
-    if (_lastLogged == root) return;
+  /// 模拟视口容器：真实外屏参考尺寸 + 明确边界 + 明示标注。
+  Widget _simulatedBackdrop(Widget staged, ViewportSpec spec) {
+    return ColoredBox(
+      color: const Color(0xFF141419),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFF2A2A33),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                '$kSimulatedOuterLabel · ${kSimulatedOuterLandscape.width.toStringAsFixed(1)}×${kSimulatedOuterLandscape.height.toStringAsFixed(1)}dp · ${spec.profile.name}',
+                style: const TextStyle(fontSize: 11, color: Color(0xFFE7CE8B), letterSpacing: 0.4),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFF3A3A45), width: 1),
+              ),
+              child: staged,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // A5-R5：运行期尺寸/视口取证（每次 root 尺寸变化打一次，不外泄业务数据）
+  void _logLayout(Size deviceRoot, Size root, ViewportSpec spec) {
+    if (_lastLogged == root && _lastProfile == spec.profile) return;
     _lastLogged = root;
+    _lastProfile = spec.profile;
+    final bool outer = spec.profile == ViewportProfile.outerLandscape;
     final double capH = outer ? 40 : 44;
     final double main = outer ? 56 : 64;
     debugPrint(
-      'A5R31 root=${root.width.toStringAsFixed(1)}x${root.height.toStringAsFixed(1)} '
-      'outer=$outer video=${root.width.toStringAsFixed(1)}x${root.height.toStringAsFixed(1)} '
+      'A5R5 device=${deviceRoot.width.toStringAsFixed(1)}x${deviceRoot.height.toStringAsFixed(1)} '
+      'root=${root.width.toStringAsFixed(1)}x${root.height.toStringAsFixed(1)} '
+      'profile=${spec.profile.name} simulated=$_simulateOuter '
+      'video=${root.width.toStringAsFixed(1)}x${root.height.toStringAsFixed(1)} '
       'topRow=44x${(outer ? 40 : 36).toStringAsFixed(0)} center=${main.toStringAsFixed(0)} '
-      'timeline=${(root.width - 2 * (outer ? 22 : 22)).toStringAsFixed(1)}x4 '
-      'capsules=${(root.width - 2 * (outer ? 22 : 22) - (outer ? 18 : 14) - (outer ? 40 : 44)).toStringAsFixed(1)}x${capH.toStringAsFixed(0)} '
-      'fullscreen=${(outer ? 40 : 44).toStringAsFixed(0)}',
+      'timeline=${(root.width - 44).toStringAsFixed(1)}x4 '
+      'capsules=${(root.width - 44 - (outer ? 18 : 14) - (outer ? 40 : 44)).toStringAsFixed(1)}x${capH.toStringAsFixed(0)} '
+      'fullscreen=${(outer ? 40 : 44).toStringAsFixed(0)} '
+      'hudInset=${spec.hudInset.toStringAsFixed(0)}',
     );
   }
 
@@ -219,79 +268,131 @@ class _A5PageState extends State<A5Page> {
   Widget _gestureHud(GestureFrame f) {
     switch (f.kind) {
       case GestureKind.seek:
-        return Center(child: _seekHud(f));
+        // 抬到中央三键之上，手势期间不遮挡播放/暂停键
+        return Align(
+          alignment: const Alignment(0, -0.34),
+          child: _seekHud(f),
+        );
       case GestureKind.brightness:
-        return Align(alignment: Alignment.centerLeft, child: Padding(padding: const EdgeInsets.only(left: 36), child: _levelHud('亮度', f.level, false)));
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: EdgeInsets.only(left: _outer ? 28 : 36),
+            child: _levelHud(brightness: true, level: f.level, muted: false),
+          ),
+        );
       case GestureKind.volume:
-        return Align(alignment: Alignment.centerRight, child: Padding(padding: const EdgeInsets.only(right: 36), child: _levelHud('音量', f.level, f.muted)));
+        return Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: EdgeInsets.only(right: _outer ? 28 : 36),
+            child: _levelHud(brightness: false, level: f.level, muted: f.muted),
+          ),
+        );
       case GestureKind.none:
         return const SizedBox.shrink();
     }
   }
 
+  /// A5-R5：Seek HUD 只表达「相对变化量」。
+  /// 无当前时间、无目标时间、无总时长；轻量胶囊，不遮挡中央三键的布局。
   Widget _seekHud(GestureFrame f) {
     final bool forward = f.deltaSeconds >= 0;
-    final int delta = f.deltaSeconds.abs().round();
-    final int target = f.targetSeconds.round();
-    return AnimatedOpacity(
-      duration: Duration(milliseconds: _outer ? 80 : 140),
-      opacity: 1,
+    return IgnorePointer(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        padding: EdgeInsets.symmetric(horizontal: _outer ? 16 : 18, vertical: _outer ? 8 : 10),
         decoration: BoxDecoration(
-          color: const Color(0xB30B0B0E),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0x2EFFFFFF)),
+          color: const Color(0x8C0B0B0E),
+          borderRadius: BorderRadius.circular(999),
         ),
-        child: Column(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(forward ? Icons.fast_forward_rounded : Icons.fast_rewind_rounded, size: 28, color: _accent),
-            const SizedBox(height: 6),
-            Text('${forward ? '快进' : '快退'} ${_timeText(delta.toDouble())}',
-                style: const TextStyle(fontSize: 13, color: Colors.white, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 4),
-            Text('${_timeText(target.toDouble())} / 03:32',
-                style: const TextStyle(fontSize: 11, color: Color(0xCCFFFFFF))),
+            Icon(
+              forward ? Icons.fast_forward_rounded : Icons.fast_rewind_rounded,
+              size: _outer ? 20 : 22,
+              color: _accent,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              formatSignedDelta(f.deltaSeconds),
+              style: TextStyle(
+                fontSize: _outer ? 18 : 20,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+                letterSpacing: 0.5,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _levelHud(String label, double level, bool muted) {
-    final bool isVol = label == '音量';
-    final IconData icon = isVol
-        ? (muted ? Icons.volume_off_rounded : (level < 0.5 ? Icons.volume_down_rounded : Icons.volume_up_rounded))
-        : (level < 0.35 ? Icons.brightness_low_rounded : (level < 0.75 ? Icons.brightness_medium_rounded : Icons.brightness_high_rounded));
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xB30B0B0E),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0x2EFFFFFF)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(icon, size: 24, color: Colors.white),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: 90,
-            height: 4,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(2),
-              child: LinearProgressIndicator(
-                value: level,
-                backgroundColor: const Color(0x33FFFFFF),
-                valueColor: AlwaysStoppedAnimation<Color>(_accent),
-              ),
-            ),
+  /// A5-R5：亮度/音量 HUD = 图标 + 粗滑块 + 数值，一件轻量反馈。
+  /// 左右镜像：亮度靠左（图标在上、滑块在中、数值在下），音量靠右同构。
+  Widget _levelHud({required bool brightness, required double level, required bool muted}) {
+    final IconData icon = brightness
+        ? (level < 0.35
+            ? Icons.brightness_low_rounded
+            : (level < 0.75 ? Icons.brightness_medium_rounded : Icons.brightness_high_rounded))
+        : (muted
+            ? Icons.volume_off_rounded
+            : (level < 0.5 ? Icons.volume_down_rounded : Icons.volume_up_rounded));
+    final double trackW = _outer ? 84 : 96;
+    final double trackH = 10;
+    return IgnorePointer(
+      child: SizedBox(
+        width: trackW,
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 10, vertical: _outer ? 8 : 10),
+          decoration: BoxDecoration(
+            color: const Color(0x8C0B0B0E),
+            borderRadius: BorderRadius.circular(14),
           ),
-          const SizedBox(height: 6),
-          Text('$label ${(level * 100).round()}%${muted ? ' · 静音' : ''}',
-              style: const TextStyle(fontSize: 11, color: Color(0xE6FFFFFF))),
-        ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(icon, size: _outer ? 18 : 20, color: Colors.white.withValues(alpha: 0.92)),
+              SizedBox(height: _outer ? 6 : 8),
+              // 粗滑块：已填充段 + 未填充段，圆角连续
+              SizedBox(
+                width: trackW - 20,
+                height: trackH,
+                child: Stack(
+                  children: <Widget>[
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(trackH),
+                      ),
+                    ),
+                    FractionallySizedBox(
+                      widthFactor: level.clamp(0.0, 1.0),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: _accent,
+                          borderRadius: BorderRadius.circular(trackH),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: _outer ? 5 : 6),
+              Text(
+                '${(level * 100).round()}%${muted ? ' · 静音' : ''}',
+                style: TextStyle(
+                  fontSize: _outer ? 11 : 12,
+                  color: Colors.white.withValues(alpha: 0.92),
+                  fontWeight: FontWeight.w500,
+                  fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -404,7 +505,7 @@ class _A5PageState extends State<A5Page> {
           ),
           // 底部：时间轴（独立）→ 六项胶囊 + 全屏（右下）
           AnimatedSlide(
-            duration: const Duration(milliseconds: 300),
+            duration: Duration(milliseconds: _slideMs),
             curve: Curves.easeOutCubic,
             offset: _chrome ? Offset.zero : const Offset(0, 0.24),
             child: AnimatedOpacity(
@@ -737,9 +838,30 @@ class _A5PageState extends State<A5Page> {
             ),
             const SizedBox(height: 12),
             const Text('屏幕', style: TextStyle(color: Color(0xFF9A948B), fontSize: 9.5)),
-            _sizeChip('外屏竖屏 368×905', const Size(368, 905)),
-            _sizeChip('内屏竖屏 707×822', const Size(707, 822)),
-            _sizeChip('横屏 900×420', const Size(900, 420)),
+            const SizedBox(height: 4),
+            Text(
+              '当前 Profile：${(_lastProfile ?? ViewportProfile.genericExpanded).name}',
+              style: const TextStyle(color: Color(0xFFB9AE9B), fontSize: 10),
+            ),
+            Text(
+              '根窗口：${_lastLogged.width.toStringAsFixed(1)}×${_lastLogged.height.toStringAsFixed(1)}dp',
+              style: const TextStyle(color: Color(0xFF8A857D), fontSize: 9.5),
+            ),
+            const SizedBox(height: 12),
+            const Text('视口模拟（仅调试构建）', style: TextStyle(color: Color(0xFF9A948B), fontSize: 9.5)),
+            const SizedBox(height: 4),
+            Text(
+              '$kSimulatedOuterLabel · ${kSimulatedOuterLandscape.width.toStringAsFixed(1)}×${kSimulatedOuterLandscape.height.toStringAsFixed(1)}dp',
+              style: const TextStyle(color: Color(0xFFB9AE9B), fontSize: 9.5),
+            ),
+            if (!kReleaseMode)
+              SwitchListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                value: _simulateOuter,
+                onChanged: (bool v) => setState(() => _simulateOuter = v),
+                title: const Text('模拟外屏视口', style: TextStyle(fontSize: 11)),
+              ),
             const SizedBox(height: 12),
             const Text('选集图标候选', style: TextStyle(color: Color(0xFF9A948B), fontSize: 9.5)),
             const SizedBox(height: 6),
@@ -807,26 +929,6 @@ class _A5PageState extends State<A5Page> {
               style: TextStyle(color: Color(0xFF9A948B), fontSize: 9, height: 1.6),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _sizeChip(String label, Size size) {
-    final bool on = _stage == size;
-    return GestureDetector(
-      onTap: () => setState(() => _stage = size),
-      child: Container(
-        margin: const EdgeInsets.only(top: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: on ? const Color(0x33E7CE8B) : const Color(0x0FFFFFFF),
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: on ? _accent : const Color(0x1FFFFFFF)),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(color: on ? Colors.white : const Color(0xFF9A948B), fontSize: 10.5),
         ),
       ),
     );

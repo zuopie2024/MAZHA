@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:ui' show DisplayFeature, FlutterView, Rect;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -24,6 +24,7 @@ import 'package:m3_catvod/dev/fold_probe/fold_test_page.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/playback_providers.dart';
+import 'package:m3_catvod/ui/immersive.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/cat_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
@@ -672,17 +673,21 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       backgroundColor: tokens.canvas,
       // UI-2C-4 补充：折叠测试入口只在带 M3_FOLD_PROBE 的内部测试包里编入；
       // 常量条件为 false 时整个 Stack 分支被编译器消除，正式包 body 仍是 stage。
-      body: kFoldProbe
-          ? Stack(
-              children: <Widget>[
-                Positioned.fill(child: stage),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: _FoldTestEntry(),
-                ),
-              ],
-            )
-          : stage,
+      // A5-R5：播放器全局沉浸式（隐藏系统状态栏，退出/失焦时恢复），
+      // 只影响系统 UI 可见性，不改变 body 的布局约束。
+      body: ImmersiveScope(
+        child: kFoldProbe
+            ? Stack(
+                children: <Widget>[
+                  Positioned.fill(child: stage),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: _FoldTestEntry(),
+                  ),
+                ],
+              )
+            : stage,
+      ),
     );
   }
 }
