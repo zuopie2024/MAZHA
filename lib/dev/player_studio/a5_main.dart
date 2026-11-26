@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'a5_gestures.dart';
 import 'package:flutter/services.dart';
 
 /// MAZHA Player Studio · A5
@@ -59,6 +61,11 @@ class _A5PageState extends State<A5Page> {
 
   Size _stage = const Size(707, 822);
   bool _outer = false;
+  final GestureArbiter _arb = GestureArbiter();
+  GestureFrame? _gframe;
+  double _brightness = 1.0;
+  double _volume = 0.7;
+  int _pointerCount = 0;
   Size _lastLogged = Size.zero;
   bool _panelOn = false;
   bool _chrome = true;
@@ -143,7 +150,153 @@ class _A5PageState extends State<A5Page> {
   double get _capGap => _outerLandscape ? 4 : 5;
   double get _sideIcon => _outerLandscape ? 22 : 24;
 
+  // A5-R4：舞台 = 原 HUD 层 + 手势监听层 + 手势 HUD 层
   Widget _stageView() {
+    return Stack(
+      children: <Widget>[
+        _stageCore(),
+        Positioned.fill(
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: _onPointerDown,
+            onPointerMove: _onPointerMove,
+            onPointerUp: _onPointerUp,
+            onPointerCancel: _onPointerCancel,
+          ),
+        ),
+        if (_gframe != null)
+          Positioned.fill(child: IgnorePointer(child: _gestureHud(_gframe!))),
+      ],
+    );
+  }
+
+  void _onPointerDown(PointerDownEvent e) {
+    _pointerCount += 1;
+    if (_pointerCount > 1) return;
+    final Size s = _stage;
+    final bool ok = _arb.begin(
+      e.localPosition,
+      stage: s,
+      locked: _locked,
+      currentSeconds: _progress * 212,
+      durationSeconds: 212,
+      brightness: _brightness,
+      volume: _volume,
+    );
+    if (!ok) return;
+  }
+
+  void _onPointerMove(PointerMoveEvent e) {
+    if (_pointerCount > 1) return;
+    final GestureFrame? f = _arb.update(e.localPosition, multPointer: _pointerCount > 1);
+    if (f == null) return;
+    setState(() {
+      _gframe = f;
+      if (f.kind == GestureKind.brightness) _brightness = f.level;
+      if (f.kind == GestureKind.volume) _volume = f.level;
+    });
+  }
+
+  void _onPointerUp(PointerUpEvent e) {
+    _pointerCount = math.max(0, _pointerCount - 1);
+    if (_pointerCount > 0) return;
+    final GestureFrame? f = _arb.end(e.localPosition, multPointer: false);
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (f != null && f.kind == GestureKind.seek && 212 > 0) {
+        _progress = (f.targetSeconds / 212).clamp(0.0, 1.0);
+      }
+      _gframe = null;
+    });
+  }
+
+  void _onPointerCancel(PointerCancelEvent e) {
+    _pointerCount = math.max(0, _pointerCount - 1);
+    _arb.cancel();
+    setState(() => _gframe = null);
+  }
+
+  Widget _gestureHud(GestureFrame f) {
+    switch (f.kind) {
+      case GestureKind.seek:
+        return Center(child: _seekHud(f));
+      case GestureKind.brightness:
+        return Align(alignment: Alignment.centerLeft, child: Padding(padding: const EdgeInsets.only(left: 36), child: _levelHud('亮度', f.level, false)));
+      case GestureKind.volume:
+        return Align(alignment: Alignment.centerRight, child: Padding(padding: const EdgeInsets.only(right: 36), child: _levelHud('音量', f.level, f.muted)));
+      case GestureKind.none:
+        return const SizedBox.shrink();
+    }
+  }
+
+  Widget _seekHud(GestureFrame f) {
+    final bool forward = f.deltaSeconds >= 0;
+    final int delta = f.deltaSeconds.abs().round();
+    final int target = f.targetSeconds.round();
+    return AnimatedOpacity(
+      duration: Duration(milliseconds: _outer ? 80 : 140),
+      opacity: 1,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        decoration: BoxDecoration(
+          color: const Color(0xB30B0B0E),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0x2EFFFFFF)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(forward ? Icons.fast_forward_rounded : Icons.fast_rewind_rounded, size: 28, color: _accent),
+            const SizedBox(height: 6),
+            Text('${forward ? '快进' : '快退'} ${_timeText(delta.toDouble())}',
+                style: const TextStyle(fontSize: 13, color: Colors.white, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 4),
+            Text('${_timeText(target.toDouble())} / 03:32',
+                style: const TextStyle(fontSize: 11, color: Color(0xCCFFFFFF))),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _levelHud(String label, double level, bool muted) {
+    final bool isVol = label == '音量';
+    final IconData icon = isVol
+        ? (muted ? Icons.volume_off_rounded : (level < 0.5 ? Icons.volume_down_rounded : Icons.volume_up_rounded))
+        : (level < 0.35 ? Icons.brightness_low_rounded : (level < 0.75 ? Icons.brightness_medium_rounded : Icons.brightness_high_rounded));
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xB30B0B0E),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0x2EFFFFFF)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 24, color: Colors.white),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: 90,
+            height: 4,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: LinearProgressIndicator(
+                value: level,
+                backgroundColor: const Color(0x33FFFFFF),
+                valueColor: AlwaysStoppedAnimation<Color>(_accent),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text('$label ${(level * 100).round()}%${muted ? ' · 静音' : ''}',
+              style: const TextStyle(fontSize: 11, color: Color(0xE6FFFFFF))),
+        ],
+      ),
+    );
+  }
+
+  Widget _stageCore() {
     final double w = _stage.width;
     final bool narrow = w < 480;
     final bool short = _stage.height < 520;
@@ -160,6 +313,12 @@ class _A5PageState extends State<A5Page> {
                 radius: 1.1,
                 colors: <Color>[Color(0xFF46331A), Color(0xFF07070A)],
               ),
+            ),
+          ),
+          // 亮度调节的可视化遮罩（Studio 模拟，不改系统亮度）
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ColoredBox(color: Color.fromRGBO(0, 0, 0, (1 - _brightness) * 0.55)),
             ),
           ),
           // 顶部：返回 + 影片信息（左），锁定（右上，固定）
