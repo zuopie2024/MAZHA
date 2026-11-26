@@ -106,6 +106,14 @@ class _A5PageState extends State<A5Page> {
     );
   }
 
+  // A5-R3：外屏横屏 905.1x368.8dp 专用 metrics（唯一正式支持的外屏布局）
+  bool get _outerLandscape => _stage.width >= 880 && _stage.height <= 420;
+  int get _fadeMs => _outerLandscape ? 90 : 200;
+  int get _slideMs => _outerLandscape ? 130 : 300;
+  double get _capH => _outerLandscape ? 40 : 44;
+  double get _capGap => _outerLandscape ? 4 : 5;
+  double get _sideIcon => _outerLandscape ? 22 : 24;
+
   Widget _stageView() {
     final double w = _stage.width;
     final bool narrow = w < 480;
@@ -127,7 +135,7 @@ class _A5PageState extends State<A5Page> {
           ),
           // 顶部：返回 + 影片信息（左），锁定（右上，固定）
           AnimatedOpacity(
-            duration: const Duration(milliseconds: 200),
+            duration: Duration(milliseconds: _fadeMs),
             opacity: _chrome ? 1 : 0,
             child: IgnorePointer(
               ignoring: !_chrome,
@@ -197,7 +205,7 @@ class _A5PageState extends State<A5Page> {
             ),
           // 中央三键：退 10s ─ 播放/暂停 ─ 进 10s（以画面中心为基准，随 HUD 显隐）
           AnimatedOpacity(
-            duration: const Duration(milliseconds: 200),
+            duration: Duration(milliseconds: _fadeMs),
             opacity: _chrome && !_locked ? 1 : 0,
             child: IgnorePointer(
               ignoring: !_chrome || _locked,
@@ -230,7 +238,7 @@ class _A5PageState extends State<A5Page> {
                           children: <Widget>[
                             Expanded(
                               child: Padding(
-                                padding: const EdgeInsets.only(right: 14),
+                                padding: EdgeInsets.only(right: _outerLandscape ? 18 : 14),
                                 child: _capsules(narrow),
                               ),
                             ),
@@ -344,15 +352,15 @@ class _A5PageState extends State<A5Page> {
     return '${m.toString().padLeft(2, '0')}:${r.toString().padLeft(2, '0')}';
   }
 
-  // 六项胶囊：统一形态（高 44dp 圆角 22、1px 描边、8% 白底），只有图标
+  // 六项胶囊：统一形态（内屏高 44dp / 外屏横屏 40dp，圆角 22、1px 描边、8% 白底），只有图标
   Widget _capsules(bool narrow) {
     return SizedBox(
-      height: 44,
+      height: _capH,
       child: Row(
         children: List<Widget>.generate(6, (int i) {
           return Expanded(
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: narrow ? 3 : 5),
+              padding: EdgeInsets.symmetric(horizontal: _outerLandscape ? _capGap : (narrow ? 3 : 5)),
               child: _capsule(i, narrow),
             ),
           );
@@ -380,7 +388,7 @@ class _A5PageState extends State<A5Page> {
       child: MouseRegion(
         cursor: disabled ? SystemMouseCursors.basic : SystemMouseCursors.click,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+          duration: Duration(milliseconds: _outerLandscape ? 80 : 160),
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
@@ -400,12 +408,13 @@ class _A5PageState extends State<A5Page> {
           ),
           child: Center(
             child: AnimatedScale(
-              duration: const Duration(milliseconds: 150),
-              curve: Curves.easeOutBack,
-              scale: selected ? 1.06 : 1.0,
+              // 24Hz 外屏不用回弹曲线，改为短促线性放大，避免阶梯感
+              duration: Duration(milliseconds: _outerLandscape ? 80 : 150),
+              curve: _outerLandscape ? Curves.easeOut : Curves.easeOutBack,
+              scale: selected ? (_outerLandscape ? 1.04 : 1.06) : 1.0,
               child: Icon(
                 i == 0 ? kPickCandidates[_pickIcon] : kA5Icons[i],
-                size: narrow ? 22 : 24,
+                size: _outerLandscape ? 22 : (narrow ? 22 : 24),
                 color: disabled
                     ? const Color(0x3DFFFFFF)
                     : selected
@@ -424,14 +433,14 @@ class _A5PageState extends State<A5Page> {
     return GestureDetector(
       onTap: () {},
       child: Container(
-        width: 44,
-        height: 44,
+        width: _outerLandscape ? 40 : 44,
+        height: _outerLandscape ? 40 : 44,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: const Color(0x14FFFFFF),
           border: Border.all(color: const Color(0x1FFFFFFF)),
         ),
-        child: Icon(Icons.fullscreen_rounded, size: narrow ? 22 : 24, color: Colors.white),
+        child: Icon(Icons.fullscreen_rounded, size: _outerLandscape ? 20 : (narrow ? 22 : 24), color: Colors.white),
       ),
     );
   }
@@ -458,8 +467,10 @@ class _A5PageState extends State<A5Page> {
 
   // 中央三键主控制区：对称布局，中央播放键明显大于两侧 10 秒键
   Widget _centerTransport(bool narrow) {
-    final double side = narrow ? 38 : 44;
-    final double main = narrow ? 56 : 64;
+    // 外屏横屏：主键 56、侧键区 44、三键间距 22（905.1x368.8dp 实测标定）
+    final double side = _outerLandscape ? 44 : (narrow ? 38 : 44);
+    final double main = _outerLandscape ? 56 : (narrow ? 56 : 64);
+    final double gap = _outerLandscape ? 22 : (narrow ? 18 : 26);
 
     Widget seekKey(IconData icon, String label, double delta) {
       return GestureDetector(
@@ -475,7 +486,7 @@ class _A5PageState extends State<A5Page> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(icon, size: narrow ? 22 : 24, color: Colors.white),
+              Icon(icon, size: _outerLandscape ? _sideIcon : (narrow ? 22 : 24), color: Colors.white),
               const SizedBox(height: 4),
               Text(
                 label,
@@ -492,7 +503,7 @@ class _A5PageState extends State<A5Page> {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         seekKey(Icons.replay_10_rounded, '后退 10 秒', -10),
-        SizedBox(width: narrow ? 18 : 26),
+        SizedBox(width: gap),
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {
@@ -509,12 +520,12 @@ class _A5PageState extends State<A5Page> {
             ),
             child: Icon(
               _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-              size: narrow ? 28 : 32,
+              size: _outerLandscape ? 28 : (narrow ? 28 : 32),
               color: Colors.white,
             ),
           ),
         ),
-        SizedBox(width: narrow ? 18 : 26),
+        SizedBox(width: gap),
         seekKey(Icons.forward_10_rounded, '前进 10 秒', 10),
       ],
     );
