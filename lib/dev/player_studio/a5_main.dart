@@ -9,17 +9,23 @@ import 'package:flutter/services.dart';
 void main() => runApp(const A5App());
 
 const List<String> kA5Labels = <String>[
-  '刷新播放',
   '选集',
+  '刷新播放',
   '音轨',
   '清晰度',
   'HDR',
   '画面比例',
 ];
 
+/// 选集图标候选：0 = playlist_play（列表+播放），1 = format_list_numbered（编号列表）
+const List<IconData> kPickCandidates = <IconData>[
+  Icons.playlist_play_rounded,
+  Icons.format_list_numbered_rounded,
+];
+
 const List<IconData> kA5Icons = <IconData>[
+  Icons.playlist_play_rounded,
   Icons.refresh_rounded,
-  Icons.video_library_outlined,
   Icons.graphic_eq_rounded,
   Icons.hd_outlined,
   Icons.hdr_on_outlined,
@@ -55,6 +61,8 @@ class _A5PageState extends State<A5Page> {
   bool _panelOn = false;
   bool _chrome = true;
   bool _locked = false;
+  bool _moreOpen = false;
+  int _pickIcon = 0;
   bool _dragging = false;
   bool _playing = true;
   int _selected = 0;
@@ -157,6 +165,15 @@ class _A5PageState extends State<A5Page> {
                           ],
                         ),
                       ),
+                      // 更多：固定右侧、独立触控区（A5 遗漏，R1 恢复）
+                      _round(
+                        Icons.more_horiz_rounded,
+                        onTap: () {
+                          setState(() => _moreOpen = !_moreOpen);
+                        },
+                        active: _moreOpen,
+                      ),
+                      const SizedBox(width: 10),
                       // 锁定：固定右上角，独立于胶囊组
                       _round(
                         _locked ? Icons.lock_rounded : Icons.lock_open_rounded,
@@ -301,7 +318,8 @@ class _A5PageState extends State<A5Page> {
         ),
         const SizedBox(width: 10),
         Text(
-          '03:32',
+          // 剩余时间 = 总时长 − 当前位置，带负号，格式与左侧一致
+          '-${_timeText(212 - _progress * 212)}',
           style: TextStyle(color: const Color(0xFFB6AFA3), fontSize: narrow ? 10 : 11),
         ),
       ],
@@ -374,7 +392,7 @@ class _A5PageState extends State<A5Page> {
               curve: Curves.easeOutBack,
               scale: selected ? 1.06 : 1.0,
               child: Icon(
-                kA5Icons[i],
+                i == 0 ? kPickCandidates[_pickIcon] : kA5Icons[i],
                 size: narrow ? 22 : 24,
                 color: disabled
                     ? const Color(0x3DFFFFFF)
@@ -444,9 +462,45 @@ class _A5PageState extends State<A5Page> {
             ),
             const SizedBox(height: 12),
             const Text('屏幕', style: TextStyle(color: Color(0xFF9A948B), fontSize: 9.5)),
-            _sizeChip('外屏竖屏 707×822', const Size(707, 822)),
-            _sizeChip('内屏竖屏 368×905', const Size(368, 905)),
+            _sizeChip('外屏竖屏 368×905', const Size(368, 905)),
+            _sizeChip('内屏竖屏 707×822', const Size(707, 822)),
             _sizeChip('横屏 900×420', const Size(900, 420)),
+            const SizedBox(height: 12),
+            const Text('选集图标候选', style: TextStyle(color: Color(0xFF9A948B), fontSize: 9.5)),
+            const SizedBox(height: 6),
+            Row(
+              children: <Widget>[
+                for (int i = 0; i < kPickCandidates.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: GestureDetector(
+                      onTap: () => setState(() => _pickIcon = i),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: _pickIcon == i
+                              ? _accent.withValues(alpha: 0.22)
+                              : const Color(0x14FFFFFF),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: _pickIcon == i ? _accent : const Color(0x26FFFFFF),
+                          ),
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Icon(kPickCandidates[i], size: 18, color: Colors.white),
+                            const SizedBox(width: 6),
+                            Text(
+                              i == 0 ? '候选A' : '候选B',
+                              style: const TextStyle(color: Colors.white, fontSize: 10),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
             const SizedBox(height: 12),
             SwitchListTile(
               dense: true,
