@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// MAZHA Player Studio · A5
@@ -141,6 +141,7 @@ class _A5PageState extends State<A5Page> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             Text(
@@ -194,6 +195,17 @@ class _A5PageState extends State<A5Page> {
             const Center(
               child: Icon(Icons.lock_outline_rounded, size: 24, color: Color(0x8CFFFFFF)),
             ),
+          // 中央三键：退 10s ─ 播放/暂停 ─ 进 10s（以画面中心为基准，随 HUD 显隐）
+          AnimatedOpacity(
+            duration: const Duration(milliseconds: 200),
+            opacity: _chrome && !_locked ? 1 : 0,
+            child: IgnorePointer(
+              ignoring: !_chrome || _locked,
+              child: Center(
+                child: _centerTransport(narrow),
+              ),
+            ),
+          ),
           // 底部：时间轴（独立）→ 六项胶囊 + 全屏（右下）
           AnimatedSlide(
             duration: const Duration(milliseconds: 300),
@@ -441,6 +453,70 @@ class _A5PageState extends State<A5Page> {
         ),
         child: Icon(icon, size: size * 0.48, color: active ? _accent : Colors.white),
       ),
+    );
+  }
+
+  // 中央三键主控制区：对称布局，中央播放键明显大于两侧 10 秒键
+  Widget _centerTransport(bool narrow) {
+    final double side = narrow ? 38 : 44;
+    final double main = narrow ? 56 : 64;
+
+    Widget seekKey(IconData icon, String label, double delta) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() {
+            _progress = (_progress + delta / 212).clamp(0.0, 1.0);
+          });
+        },
+        child: SizedBox(
+          width: side + 16,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(icon, size: narrow ? 22 : 24, color: Colors.white),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: TextStyle(fontSize: narrow ? 9 : 9.5, color: const Color(0xCCFFFFFF)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: <Widget>[
+        seekKey(Icons.replay_10_rounded, '后退 10 秒', -10),
+        SizedBox(width: narrow ? 18 : 26),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _playing = !_playing);
+          },
+          child: Container(
+            width: main,
+            height: main,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0x33FFFFFF),
+              border: Border.all(color: const Color(0x66FFFFFF)),
+            ),
+            child: Icon(
+              _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              size: narrow ? 28 : 32,
+              color: Colors.white,
+            ),
+          ),
+        ),
+        SizedBox(width: narrow ? 18 : 26),
+        seekKey(Icons.forward_10_rounded, '前进 10 秒', 10),
+      ],
     );
   }
 
