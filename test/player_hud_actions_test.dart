@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:m3_catvod/ui/player/controller/player_hud_actions.dart';
 
@@ -102,6 +103,29 @@ void main() {
         items.firstWhere((e) => e.id == PlayerHudActionId.quality).label,
         '清晰度',
       );
+    });
+
+    test('画面比例图标跟着真实比例走（切换后立即换图标）', () {
+      PlayerHudAction aspectOf(String label) => build(aspectLabel: label)
+          .firstWhere((e) => e.id == PlayerHudActionId.aspectRatio);
+
+      expect(aspectOf('自适应').icon, Icons.fit_screen_rounded);
+      expect(aspectOf('16:9').icon, Icons.crop_16_9_rounded);
+      expect(aspectOf('4:3').icon, Icons.crop_landscape_rounded);
+      expect(aspectOf('充满').icon, Icons.zoom_out_map_rounded);
+      // 同一个按钮，比例一变图标必须变，不能是固定图标。
+      expect(aspectOf('16:9').icon, isNot(aspectOf('4:3').icon));
+      expect(aspectOf('自适应').icon, isNot(aspectOf('充满').icon));
+    });
+
+    test('其余五项不带图标覆盖，仍走默认图标', () {
+      for (final item in build()) {
+        if (item.id == PlayerHudActionId.aspectRatio) {
+          expect(item.icon, isNotNull);
+        } else {
+          expect(item.icon, isNull, reason: item.id.name);
+        }
+      }
     });
 
     test('每一项禁用都带原因，可用项不带原因', () {

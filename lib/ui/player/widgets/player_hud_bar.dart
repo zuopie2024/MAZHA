@@ -68,7 +68,11 @@ class PlayerHudBar extends StatelessWidget {
                 ),
               ),
             ),
-            child: Icon(iconOf(action.id), size: iconSize, color: iconColor),
+            child: Icon(
+                    action.icon ?? iconOf(action.id),
+                    size: iconSize,
+                    color: iconColor,
+                  ),
           );
 
           return Semantics(

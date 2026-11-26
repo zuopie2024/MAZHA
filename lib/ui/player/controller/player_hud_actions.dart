@@ -15,6 +15,8 @@
 ///   `enabled: false` 并带原因，禁止做成点了只有动画的假按钮。
 library;
 
+import 'package:flutter/material.dart';
+
 enum PlayerHudActionId {
   pickEpisode,
   refresh,
@@ -31,6 +33,7 @@ class PlayerHudAction {
     required this.label,
     required this.enabled,
     this.disabledReason,
+    this.icon,
   }) : assert(
           enabled || disabledReason != null,
           '不可用的操作必须给出原因（禁用态要有原因）',
@@ -46,6 +49,10 @@ class PlayerHudAction {
 
   /// 不可用原因；`enabled == true` 时为 null。
   final String? disabledReason;
+
+  /// 该动作自己的图标；为 null 时由 `PlayerHudBar.iconOf` 按 id 取默认图标。
+  /// 「画面比例」用它把当前真实比例画出来（实时随 `PlayerAspectMode` 变化）。
+  final IconData? icon;
 }
 
 /// B3 之前的统一原因文案。
@@ -107,6 +114,8 @@ List<PlayerHudAction> buildPlayerHudActions({
       id: PlayerHudActionId.aspectRatio,
       label: '画面比例 · ${_aspectValueLabel(aspectLabel)}',
       enabled: true,
+      // 图标跟着真实比例走：换到 16:9 就显示 16:9，切到充满就显示充满。
+      icon: aspectIconForLabel(aspectLabel),
     ),
   ];
 }
@@ -117,4 +126,15 @@ String _aspectValueLabel(String raw) {
     return '适应';
   }
   return v;
+}
+
+/// 当前真实比例对应的图标：切换比例后图标立即跟着变（不是固定一个「比例」图标）。
+IconData aspectIconForLabel(String raw) {
+  final String v = _aspectValueLabel(raw);
+  return switch (v) {
+    '16:9' => Icons.crop_16_9_rounded,
+    '4:3' => Icons.crop_landscape_rounded,
+    '充满' => Icons.zoom_out_map_rounded,
+    _ => Icons.fit_screen_rounded,
+  };
 }
