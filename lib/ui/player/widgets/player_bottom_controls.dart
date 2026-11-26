@@ -60,7 +60,7 @@ class PlayerBottomControls extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Text(
-                '${_formatDuration(position)} / ${_formatDuration(duration)}',
+                '${_formatDuration(position)} / -${_formatDuration(duration - position)}',
                 style: AppTextStyle.caption1
                     .of(context)
                     .copyWith(color: tokens.onPanel),
@@ -133,13 +133,12 @@ String _formatDuration(Duration duration) {
   return '${duration.inHours > 0 ? '${duration.inHours}:' : ''}$minutes:$seconds';
 }
 
-/// B 态（折叠横屏）底栏：Cinema 时间轴 + 真实入口。
+/// 横屏底栏：唯一的时间轴（左已播 / 右剩余）+ 六项图标胶囊 + 右下全屏。
 ///
-/// 与 [PlayerBottomControls] 的区别只在视觉与信息密度，能力完全一致：
+/// 能力与竖屏完全一致（唯一播放器布局）：
 /// - 时间轴自绘（已播 / 已缓冲 / 拖动气泡），缓冲来自真实 `bufferedPosition`；
-/// - 倍速是真实菜单（`setPlaybackSpeed`），选项与 A/C/D 相同；
-/// - 播放/暂停不在这里重复出现（B 态放在中央控制区，避免重复键）；
-/// - 比例也不在这里重复：顶栏同一个 [PlayerAspectMode] 入口即可。
+/// - 右下角只留全屏，原「自动跟随」方向三态已删除；
+/// - 倍速移入「更多」面板（低频设置），底栏不再放文字 chip。
 class PlayerCinematicBottomBar extends StatelessWidget {
   const PlayerCinematicBottomBar({
     super.key,
@@ -147,16 +146,11 @@ class PlayerCinematicBottomBar extends StatelessWidget {
     required this.duration,
     required this.buffered,
     required this.preview,
-    required this.speed,
-    required this.flag,
-    required this.episodeCount,
+    required this.hudActions,
+    required this.onHudAction,
     required this.onPreview,
     required this.onSeek,
-    required this.onSpeedSelected,
-    required this.onOpenLibrary,
-    required this.policy,
-    required this.folded,
-    required this.onSelectPolicy,
+    required this.onToggleFullscreen,
     this.hingeGutter = 0,
   });
 
@@ -169,26 +163,19 @@ class PlayerCinematicBottomBar extends StatelessWidget {
   /// 拖动预览（上层 `_seekPreview`）；非空时时间轴跟随预览。
   final Duration? preview;
 
-  final double speed;
-  final String flag;
-  final int episodeCount;
+  /// 六项操作（选集第一），与竖屏同一模型、同一顺序。
+  final List<PlayerHudAction> hudActions;
+  final ValueChanged<PlayerHudActionId> onHudAction;
 
   final ValueChanged<Duration> onPreview;
   final ValueChanged<Duration> onSeek;
-  final ValueChanged<double> onSpeedSelected;
 
-  /// 唯一的「选集 · 线路」入口（三种姿态共用）。
-  final VoidCallback onOpenLibrary;
-
-  /// 右下角方向控制当前策略与可用性。
-  final PlayerOrientationPolicy policy;
-  final bool folded;
-  final ValueChanged<PlayerOrientationPolicy> onSelectPolicy;
+  /// 右下角唯一的全屏入口。
+  final VoidCallback onToggleFullscreen;
 
   /// 有真实折叠特征时让底栏避开折痕。
   final double hingeGutter;
 
-  static const List<double> _speeds = <double>[0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 
   @override
   Widget build(BuildContext context) {
@@ -241,8 +228,13 @@ class PlayerCinematicBottomBar extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
+                  // 右侧显示**剩余时间**（总时长 − 当前/拖动位置），带负号。
                   Text(
-                    _formatDuration(duration),
+                    '-${_formatDuration(
+                      duration - shown < Duration.zero
+                          ? Duration.zero
+                          : duration - shown,
+                    )}',
                     style: AppTextStyle.caption1.of(context).copyWith(
                       color: tokens.onMediaMuted,
                       fontFeatures: const <FontFeature>[
@@ -255,45 +247,21 @@ class PlayerCinematicBottomBar extends StatelessWidget {
               const SizedBox(height: 4),
               Row(
                 children: <Widget>[
-                  _CinemaChip(
-                    label: episodeCount > 0 ? '选集 · 线路 $episodeCount' : '选集 · 线路',
-                    tokens: tokens,
-                    onPressed: onOpenLibrary,
+                  // 六项操作：图标胶囊，无文字；选集排第一。
+                  Expanded(
+                    child: PlayerHudBar(
+                      tokens: tokens,
+                      actions: hudActions,
+                      onAction: onHudAction,
+                    ),
                   ),
                   const SizedBox(width: 8),
-                  // 倍速：真实 setPlaybackSpeed
-                  MenuAnchor(
-                    builder: (context, controller, child) => _CinemaChip(
-                      label: speed == speed.roundToDouble()
-                          ? '${speed.toStringAsFixed(1)}x'
-                          : '${speed}x',
-                      tokens: tokens,
-                      onPressed: () {
-                        controller.isOpen
-                            ? controller.close()
-                            : controller.open();
-                      },
-                    ),
-                    menuChildren: <Widget>[
-                      for (final double value in _speeds)
-                        MenuItemButton(
-                          leadingIcon: Icon(
-                            (value - speed).abs() < 0.001
-                                ? Icons.check_circle_rounded
-                                : Icons.circle_outlined,
-                            size: 18,
-                          ),
-                          onPressed: () => onSpeedSelected(value),
-                          child: Text('${value}x'),
-                        ),
-                    ],
-                  ),
-                  const Spacer(),
-                  // 右下角：方向控制（三态），替代原来的沉浸 / 全屏按钮。
-                  PlayerOrientationControl(
-                    policy: policy,
-                    folded: folded,
-                    onSelect: onSelectPolicy,
+                  // 右下角唯一入口：全屏（原「自动跟随」三态已删除）。
+                  _CinemaIconButton(
+                    icon: Icons.fullscreen_rounded,
+                    tokens: tokens,
+                    tooltip: '全屏',
+                    onPressed: onToggleFullscreen,
                   ),
                 ],
               ),
@@ -301,115 +269,6 @@ class PlayerCinematicBottomBar extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// 右下角方向控制（UI-2C-6-R1 §6）。
-///
-/// 三态：自动跟随姿态 / 锁定当前布局 / 锁定指定方向（横或竖）。合盖时姿态
-/// 跟随无意义，只允许「自动（固定横屏）」与「锁定横屏」，竖屏项置灰并标注原因。
-class PlayerOrientationControl extends StatelessWidget {
-  const PlayerOrientationControl({
-    super.key,
-    required this.policy,
-    required this.folded,
-    required this.onSelect,
-  });
-
-  final PlayerOrientationPolicy policy;
-  final bool folded;
-  final ValueChanged<PlayerOrientationPolicy> onSelect;
-
-  static IconData _iconFor(PlayerOrientationPolicy policy) {
-    switch (policy) {
-      case PlayerOrientationPolicy.follow:
-        return Icons.screen_rotation_alt_rounded;
-      case PlayerOrientationPolicy.freeze:
-        return Icons.push_pin_rounded;
-      case PlayerOrientationPolicy.lockLandscape:
-        return Icons.screen_lock_landscape_rounded;
-      case PlayerOrientationPolicy.lockPortrait:
-        return Icons.screen_lock_portrait_rounded;
-    }
-  }
-
-  static String _shortLabel(PlayerOrientationPolicy policy) {
-    switch (policy) {
-      case PlayerOrientationPolicy.follow:
-        return '自动';
-      case PlayerOrientationPolicy.freeze:
-        return '锁定';
-      case PlayerOrientationPolicy.lockLandscape:
-        return '横屏';
-      case PlayerOrientationPolicy.lockPortrait:
-        return '竖屏';
-    }
-  }
-
-  bool _enabled(PlayerOrientationPolicy value) {
-    if (!folded) {
-      return true;
-    }
-    return value == PlayerOrientationPolicy.follow ||
-        value == PlayerOrientationPolicy.lockLandscape;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final PlayerTokens tokens = PlayerTokens.of(context);
-    return MenuAnchor(
-      alignmentOffset: const Offset(-120, -8),
-      builder: (BuildContext context, MenuController controller, Widget? _) {
-        return Semantics(
-          button: true,
-          label: '方向控制 · ${orientationLabelOf(policy, AppStrings.of(context))}',
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              Haptics.tap();
-              controller.isOpen ? controller.close() : controller.open();
-            },
-            child: Container(
-              height: 40,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: ShapeDecoration(
-                color: tokens.onMedia.withValues(alpha: 0.12),
-                shape: const StadiumBorder(),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(_iconFor(policy), size: 18, color: tokens.onMedia),
-                  const SizedBox(width: 6),
-                  Text(
-                    _shortLabel(policy),
-                    style: AppTextStyle.caption1
-                        .of(context, emphasized: true)
-                        .copyWith(color: tokens.onMedia),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-      menuChildren: <Widget>[
-        for (final PlayerOrientationPolicy value
-            in PlayerOrientationPolicy.values)
-          MenuItemButton(
-            leadingIcon: Icon(
-              value == policy
-                  ? Icons.check_circle_rounded
-                  : _iconFor(value),
-              size: 18,
-            ),
-            onPressed: _enabled(value) ? () => onSelect(value) : null,
-            child: Text(
-              _enabled(value) ? orientationLabelOf(value, AppStrings.of(context)) : '${orientationLabelOf(value, AppStrings.of(context))}（合盖不可用）',
-            ),
-          ),
-      ],
     );
   }
 }

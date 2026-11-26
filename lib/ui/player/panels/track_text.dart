@@ -12,7 +12,6 @@ import '../controller/player_tracks.dart';
 /// 这里不持有任何播放状态，也不参与轨道切换逻辑。
 String orientationLabelOf(PlayerOrientationPolicy policy, AppStrings s) {
   return switch (policy) {
-    PlayerOrientationPolicy.follow => playerString(s, 'player.p53'),
     PlayerOrientationPolicy.freeze => playerString(s, 'player.p54'),
     PlayerOrientationPolicy.lockLandscape => playerString(s, 'player.p55'),
     PlayerOrientationPolicy.lockPortrait => playerString(s, 'player.p56'),

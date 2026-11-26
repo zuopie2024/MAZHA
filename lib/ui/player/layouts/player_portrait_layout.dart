@@ -48,9 +48,6 @@ class PlayerPortraitLayout extends StatelessWidget {
     this.tint,
     required this.onOpenMore,
     required this.onToggleFullscreen,
-    required this.orientationPolicy,
-    required this.folded,
-    required this.onSelectOrientation,
     required this.onToggleLock,
     required this.onReplay,
     required this.hasNext,
@@ -122,9 +119,6 @@ class PlayerPortraitLayout extends StatelessWidget {
 
   /// 明确的全屏入口（与「方向策略」chip 分开：那个只切方向策略，不做全屏）。
   final VoidCallback onToggleFullscreen;
-  final PlayerOrientationPolicy orientationPolicy;
-  final bool folded;
-  final ValueChanged<PlayerOrientationPolicy> onSelectOrientation;
   final VoidCallback onToggleLock;
   final VoidCallback onReplay;
   final bool hasNext;
@@ -141,18 +135,14 @@ class PlayerPortraitLayout extends StatelessWidget {
   final VoidCallback? onRetry;
   final VoidCallback? onReparse;
 
-  /// 八项操作的唯一分发点：只调真实回调，禁用项由 [PlayerHudBar] 挡住，
+  /// 六项操作的唯一分发点：只调真实回调，禁用项由 [PlayerHudBar] 挡住，
   /// 这里不为音轨/清晰度/HDR 造任何假反馈。
   void _onHudAction(PlayerHudActionId id) {
     switch (id) {
+      case PlayerHudActionId.pickEpisode:
+        onOpenLibrary();
       case PlayerHudActionId.refresh:
         onRefreshSession?.call();
-      case PlayerHudActionId.prevEpisode:
-        onPrev?.call();
-      case PlayerHudActionId.nextEpisode:
-        onNext();
-      case PlayerHudActionId.reparse:
-        onReparse?.call();
       case PlayerHudActionId.aspectRatio:
         onCycleAspect();
       case PlayerHudActionId.audioTrack:
@@ -217,8 +207,9 @@ class PlayerPortraitLayout extends StatelessWidget {
                             bottom: PlayerMetrics.gapM,
                             child: IgnorePointer(
                               child: Text(
+                                // 收起控制层时的紧凑读数：右侧同样是**剩余时间**。
                                 '${_formatDuration(s.position)} / '
-                                '${_formatDuration(s.duration)}',
+                                '-${_formatDuration(s.duration - s.position)}',
                                 style: AppTextStyle.caption2
                                     .of(context)
                                     .copyWith(
@@ -291,7 +282,7 @@ class PlayerPortraitLayout extends StatelessWidget {
                           ),
                           child: Text(
                             '${_formatDuration(preview!)} / '
-                            '${_formatDuration(snapshot.value.duration)}',
+                            '-${_formatDuration(snapshot.value.duration - preview!)}',
                             style: AppTextStyle.caption1
                                 .of(context, emphasized: true)
                                 .copyWith(color: tokens.onPanel),
@@ -315,10 +306,8 @@ class PlayerPortraitLayout extends StatelessWidget {
                             children: <Widget>[
                               _PortraitBottomBar(
                                 hudActions: buildPlayerHudActions(
-                                  hasPrev: hasPrev,
-                                  hasNext: hasNext,
+                                  canPickEpisode: _episodeCount > 0,
                                   canRefresh: onRefreshSession != null,
-                                  canReparse: onReparse != null,
                                   aspectLabel: aspectLabel,
                                 ),
                                 onHudAction: _onHudAction,
@@ -330,9 +319,7 @@ class PlayerPortraitLayout extends StatelessWidget {
                             tokens: tokens,
                             onPreview: onPreview,
                             onSeek: onSeek,
-                            policy: orientationPolicy,
-                            folded: folded,
-                            onSelectPolicy: onSelectOrientation,
+                            onToggleFullscreen: onToggleFullscreen,
                           ),
                             ],
                           ),
@@ -524,13 +511,19 @@ class _PortraitTopBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              // B2-2：非全屏竖屏右上角只保留全屏。
-              // 画面比例/更多/锁定都已在底部八项或全屏 HUD 里，不在此重复。
+              // 右上角：更多 + 控制层锁定（全屏已移到右下角，比例在胶囊里）。
               _CinemaIconButton(
-                icon: Icons.fullscreen_rounded,
+                icon: Icons.more_horiz_rounded,
                 tokens: tokens,
-                tooltip: '全屏',
-                onPressed: onToggleFullscreen,
+                tooltip: '更多',
+                onPressed: onOpenMore,
+              ),
+              const SizedBox(width: 4),
+              _CinemaIconButton(
+                icon: locked ? Icons.lock_rounded : Icons.lock_open_rounded,
+                tokens: tokens,
+                tooltip: locked ? '解锁' : '锁定',
+                onPressed: onToggleLock,
               ),
             ],
           ),
@@ -540,10 +533,10 @@ class _PortraitTopBar extends StatelessWidget {
   }
 }
 
-/// C 态底栏：唯一的时间轴 + 倍速菜单 + 全屏。
+/// C 态底栏：唯一的时间轴（左已播 / 右剩余）+ 六项图标胶囊 + 右下全屏。
 ///
-/// 播放/暂停在中央控制区、比例与选集在顶栏——这里刻意不做第二份，
-/// 保证「一套进度条、一套播放键、一套比例入口」。
+/// 播放/暂停在中央控制区、选集在胶囊第一项——这里刻意不做第二份，
+/// 保证「一套进度条、一套播放键、一套选集入口」。
 class _PortraitBottomBar extends StatelessWidget {
   const _PortraitBottomBar({
     required this.position,
@@ -556,9 +549,7 @@ class _PortraitBottomBar extends StatelessWidget {
     required this.tokens,
     required this.onPreview,
     required this.onSeek,
-    required this.policy,
-    required this.folded,
-    required this.onSelectPolicy,
+    required this.onToggleFullscreen,
   });
 
   final Duration position;
@@ -566,7 +557,7 @@ class _PortraitBottomBar extends StatelessWidget {
   final double buffered;
   final Duration? preview;
 
-  /// B2-2：八项操作替换原「倍速」控件所在区域（进度条位置与宽度不变）。
+  /// 六项操作（选集第一）：占用时间轴下方一行，进度条位置与宽度不变。
   final List<PlayerHudAction> hudActions;
   final ValueChanged<PlayerHudActionId> onHudAction;
 
@@ -577,10 +568,8 @@ class _PortraitBottomBar extends StatelessWidget {
   final ValueChanged<Duration> onPreview;
   final ValueChanged<Duration> onSeek;
 
-  /// 右下角方向控制（UI-2C-6-R1 §6）：三状态，替代原「更多/全屏」按钮。
-  final PlayerOrientationPolicy policy;
-  final bool folded;
-  final ValueChanged<PlayerOrientationPolicy> onSelectPolicy;
+  /// 右下角唯一的全屏入口（原「自动跟随」方向三态已删除）。
+  final VoidCallback onToggleFullscreen;
 
 
   @override
@@ -632,8 +621,13 @@ class _PortraitBottomBar extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
+                // 右侧显示**剩余时间**（总时长 − 当前/拖动位置），带负号。
                 Text(
-                  _formatDuration(duration),
+                  '-${_formatDuration(
+                    duration - shown < Duration.zero
+                        ? Duration.zero
+                        : duration - shown,
+                  )}',
                   style: AppTextStyle.caption1.of(context).copyWith(
                     color: tokens.onMediaMuted,
                     fontFeatures: const <FontFeature>[
@@ -646,8 +640,7 @@ class _PortraitBottomBar extends StatelessWidget {
             const SizedBox(height: PlayerMetrics.gapS),
             Row(
               children: <Widget>[
-                // B2-2：八项操作占用原「倍速」控件所在的位置，
-                // 倍速入口已移到「更多」面板（LowFrequency），此处不再重复。
+                // 六项操作：图标胶囊，无文字；选集排第一。
                 Expanded(
                   child: PlayerHudBar(
                     dense: true,
@@ -657,10 +650,12 @@ class _PortraitBottomBar extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                PlayerOrientationControl(
-                  policy: policy,
-                  folded: folded,
-                  onSelect: onSelectPolicy,
+                // 右下角唯一入口：全屏（原「自动跟随」三态已删除）。
+                _CinemaIconButton(
+                  icon: Icons.fullscreen_rounded,
+                  tokens: tokens,
+                  tooltip: '全屏',
+                  onPressed: onToggleFullscreen,
                 ),
               ],
             ),

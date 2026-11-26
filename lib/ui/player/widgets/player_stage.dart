@@ -103,6 +103,11 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   double _speedBeforeBoost = 1;
   double _brightness = 1; // 1 = 正常，0.2 = 最暗（遮罩）
   double _volume = 1;
+
+  /// 亮度/音量手势反馈：仅在竖直拖动期间出现，停手后自动淡出。
+  _PlayerLevelKind? _levelHudKind;
+  double _levelHudValue = 1;
+  Timer? _levelHudTimer;
   bool _wasPlayingBeforeBackground = false;
   double _mediaAspect = 16 / 9;
   Size? _videoSize;
@@ -642,11 +647,6 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   }
 
   /// 方向控制：三态切换（自动跟随 / 锁定当前 / 锁定横竖）。
-  void _selectOrientation(PlayerOrientationPolicy policy) {
-    unawaited(Haptics.select());
-    _orientation.selectPolicy(policy);
-    _scheduleHide();
-  }
 
   void _onOrientationChanged() {
     if (mounted) {
@@ -904,7 +904,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     );
     // 手势层只包住视频画面（见 `_withGestures`）：信息区 / 面板入口的按钮
     // 不能被页级手势吞掉，否则点「选集 / 线路 / 更多」只会切换控制层显隐。
-    return AnimatedSwitcher(
+    final Widget staged = AnimatedSwitcher(
         // 窗口 A/B/C/D 切换：只做一次短淡入，不缩放整幅画面，
         // 避免「换窗口时画面跳一下」；播放会话由 stage 持有，天然不重建。
         duration: PlayerMotion.window,
@@ -927,6 +927,26 @@ class PlayerStageState extends ConsumerState<PlayerStage>
             PlayerLayoutState.expandedPortrait => _portraitStage(window),
           },
         ),
+    );
+    // 亮度/音量反馈叠在布局之上：只读本次手势数值，不参与布局与命中。
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        staged,
+        if (_levelHudKind != null)
+          Positioned(
+            left: _levelHudKind == _PlayerLevelKind.brightness ? 24 : null,
+            right: _levelHudKind == _PlayerLevelKind.volume ? 24 : null,
+            // 落在**画面区**内（不是整页中心），避免压住片名与选集入口。
+            top: 120,
+            child: IgnorePointer(
+              child: _PlayerLevelHud(
+                kind: _levelHudKind!,
+                value: _levelHudValue,
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -975,10 +995,21 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         setState(() {
           if (isLeft) {
             _brightness = (_brightness + dy / 300).clamp(0.2, 1.0);
+            _levelHudValue = _brightness;
           } else {
             _volume = (_volume + dy / 300).clamp(0.0, 1.0);
             _facade.setVolume(_volume);
+            _levelHudValue = _volume;
           }
+          // 交互动画：拖动期间常显（数值随手指连续变化），停手 1.2s 后淡出。
+          _levelHudKind =
+              isLeft ? _PlayerLevelKind.brightness : _PlayerLevelKind.volume;
+          _levelHudTimer?.cancel();
+          _levelHudTimer = Timer(const Duration(milliseconds: 1200), () {
+            if (mounted) {
+              setState(() => _levelHudKind = null);
+            }
+          });
           _showControls = true;
         });
       },
@@ -1014,6 +1045,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
                 hasVod: widget.vod != null,
                 onBack: widget.onBack,
                 onAspectSelected: _setAspect,
+                onOpenMore: () {
+                  unawaited(_openMore());
+                },
                 onToggleLock: () {
                   Haptics.select();
                   setState(() => _locked = !_locked);
@@ -1034,7 +1068,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
                   shape: AppShape.all(14),
                 ),
                 child: Text(
-                  '${_formatDuration(_seekPreview!)} / ${_formatDuration(_mediaDuration)}',
+                  '${_formatDuration(_seekPreview!)} / -${_formatDuration(_mediaDuration - _seekPreview!)}',
                   style: AppTextStyle.title3.of(context, emphasized: true).copyWith(
                     color: PlayerTokens.of(context).onPanel,
                   ),
@@ -1148,11 +1182,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         onCycleAspect: _cycleAspect,
         onOpenLibrary: _openLibrary,
         onOpenMore: _openMore,
-        orientationPolicy: _orientation.policy,
-        folded: window.layout == PlayerLayoutState.foldedCinema,
-        onSelectOrientation: _selectOrientation,
+        onToggleFullscreen: _toggleFullscreen,
         hasNext: _hasNext,
         onNext: _playNext,
+        onRefreshSession: widget.onRefreshSession,
         onRetry: widget.onRetry,
         onReparse: widget.onReparse,
         onToggleLock: () {
@@ -1242,9 +1275,6 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         onOpenLibrary: _openLibrary,
         onOpenMore: _openMore,
         onToggleFullscreen: _toggleFullscreen,
-        orientationPolicy: _orientation.policy,
-        folded: window.layout == PlayerLayoutState.foldedCinema,
-        onSelectOrientation: _selectOrientation,
         hasNext: _hasNext,
         onNext: _playNext,
         onToggleLock: _toggleLock,
@@ -1368,30 +1398,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     if (!mounted || result == null) {
       return;
     }
-    final PlayerAspectMode? aspect = result.aspect;
-    if (aspect != null) {
-      await _facade.setAspectMode(aspect);
-    }
+    // 「更多」只保留面板独有的动作：倍速与两个播放行为开关。
     final double? speed = result.speed;
     if (speed != null) {
       await _setSpeed(speed);
-    }
-    if (result.fullscreen) {
-      await _toggleFullscreen();
-    }
-    if (result.lockControls) {
-      _toggleLock();
-    }
-    final bool? tracksAudio = result.tracksAudio;
-    if (tracksAudio != null) {
-      await _openTracks(tracksAudio);
-    }
-    // Batch 2：选集导航与播放行为。开关是持久化设置，改完立即生效。
-    if (result.previous) {
-      _playPrev();
-    }
-    if (result.next) {
-      _playNext();
     }
     if (result.toggleLoop) {
       final notifier = ref.read(playbackSettingsProvider.notifier);
@@ -1405,57 +1415,11 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       notifier.setAutoNext(next);
       sourceLog('SOURCE_03_B player.autonext set=$next');
     }
-    if (result.refreshSession) {
-      sourceLog('SOURCE_03_B player.session refresh');
-      widget.onRefreshSession();
-    }
-    if (result.reparse) {
-      sourceLog('SOURCE_03_B player.reparse');
-      widget.onReparse();
-    }
+
   }
 
   /// 音轨 / 视频轨面板：读内核真实轨道，点选即切换（不重建播放器）。
-  Future<void> _openTracks(bool audio) async {
-    final VideoPlayerController? controller = _facade.controller;
-    if (controller == null) {
-      return;
-    }
-    unawaited(Haptics.tap());
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (BuildContext sheetContext) {
-        final PlayerTokens tokens = PlayerTokens.of(context);
-        return Material(
-          color: tokens.pageSurface,
-          borderRadius: AppRadius.all(PlayerMetrics.radiusPanel),
-          clipBehavior: Clip.antiAlias,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.6,
-            ),
-            child: Padding(
-              padding: EdgeInsets.only(
-                top: PlayerMetrics.gapM,
-                bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-              ),
-              child: PlayerTrackSheet(
-                controller: controller,
-                audio: audio,
-                sourceLabel: _layoutSubtitle,
-              ),
-            ),
-          ),
-        );
-      },
-    );
-    if (!mounted) {
-      return;
-    }
-  }
-
+  /// 结束态的「下一集」/面板里的「下一集」：只在真实存在时被调用。
   /// 当前线路里真实的下一集（按 episodeId 定位，不猜不拼）。
   Episode? get _nextEpisode => PlaybackSequencer.nextEpisode(
     _groups,
@@ -1477,8 +1441,6 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   /// 是否真的拿到了当前集的选集列表：没有列表时不能谎称「已是第一集」。
   bool get _episodesKnown =>
       PlaybackSequencer.indexOf(_groups, widget.flag, widget.episodeId) >= 0;
-
-  /// 结束态的「下一集」/面板里的「下一集」：只在真实存在时被调用。
   void _playNext({bool haptic = true}) {
     final Episode? next = _nextEpisode;
     if (next == null) {
@@ -1585,5 +1547,91 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   void _cycleAspect() {
     final int next = (_indexOfAspect(_facade.aspectMode.value) + 1) % _aspectLabels.length;
     _setAspect(next);
+  }
+}
+
+/// 竖直手势的两类反馈：左亮度 / 右音量。
+enum _PlayerLevelKind { brightness, volume }
+
+/// 亮度/音量手势反馈（轻量、无文字标题）：图标 + 粗进度条 + 百分比。
+///
+/// 交互动画口径：
+/// - 出现：160ms 从 0.9 缩放到 1.0（`easeOutCubic`），不弹跳；
+/// - 变化：进度条与百分比用 90ms 线性收敛，拖动时跟手不拖影；
+/// - 消失：停手 1.2s 后由舞台置空，避免在画面上长时间停留。
+class _PlayerLevelHud extends StatelessWidget {
+  const _PlayerLevelHud({required this.kind, required this.value});
+
+  final _PlayerLevelKind kind;
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    final PlayerTokens tokens = PlayerTokens.of(context);
+    final bool isBrightness = kind == _PlayerLevelKind.brightness;
+    final double level = value.clamp(0.0, 1.0);
+    final int percent = (level * 100).round();
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.9, end: 1),
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeOutCubic,
+      builder: (BuildContext context, double scale, Widget? child) =>
+          Transform.scale(scale: scale, child: child),
+      child: Container(
+        width: 124,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: ShapeDecoration(
+          color: tokens.panelSurfaceStrong,
+          shape: AppShape.all(16),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(
+              isBrightness
+                  ? Icons.light_mode_rounded
+                  : (percent == 0
+                      ? Icons.volume_off_rounded
+                      : Icons.volume_up_rounded),
+              size: 20,
+              color: tokens.onPanel,
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: AppRadius.all(4),
+              child: SizedBox(
+                height: 6,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    ColoredBox(
+                      color: tokens.onPanel.withValues(alpha: 0.16),
+                    ),
+                    FractionallySizedBox(
+                      alignment: AlignmentDirectional.centerStart,
+                      widthFactor: level,
+                      child: ColoredBox(color: tokens.onPanel),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '$percent%',
+              style: AppTextStyle.caption1
+                  .of(context, emphasized: true)
+                  .copyWith(
+                    color: tokens.onPanel,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

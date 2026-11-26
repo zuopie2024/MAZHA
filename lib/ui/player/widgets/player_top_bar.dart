@@ -132,18 +132,20 @@ class PlayerTopBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              // 选集 / 线路 只在底部控制条出现一次，顶栏不再重复（UI-2C-6 统一裁定）。
-              _CinemaChip(
-                label: aspectLabel,
-                tokens: tokens,
-                onPressed: onCycleAspect,
-              ),
-              const SizedBox(width: 8),
+              // 选集 / 线路 / 比例只在底部控制条出现，顶栏不重复（UI-2C-6 统一裁定）。
               _CinemaIconButton(
                 icon: Icons.more_vert_rounded,
                 tokens: tokens,
                 tooltip: '更多',
                 onPressed: onOpenMore,
+              ),
+              const SizedBox(width: 8),
+              // 锁定固定在右上角，与「更多」并列；锁定后只剩解锁入口。
+              _CinemaIconButton(
+                icon: Icons.lock_open_rounded,
+                tokens: tokens,
+                tooltip: '锁定控制层',
+                onPressed: onToggleLock,
               ),
             ],
           ),

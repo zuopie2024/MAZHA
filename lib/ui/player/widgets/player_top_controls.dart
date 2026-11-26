@@ -15,6 +15,7 @@ class PlayerTopControls extends StatelessWidget {
     required this.onBack,
     required this.onAspectSelected,
     required this.onToggleLock,
+    this.onOpenMore,
     required this.onOpenEpisodes,
   });
 
@@ -27,6 +28,9 @@ class PlayerTopControls extends StatelessWidget {
   final VoidCallback onBack;
   final ValueChanged<int> onAspectSelected;
   final VoidCallback onToggleLock;
+
+  /// 右上角「更多」：与锁定并列，接同一套更多面板。
+  final VoidCallback? onOpenMore;
   final VoidCallback onOpenEpisodes;
 
   @override
@@ -75,38 +79,6 @@ class PlayerTopControls extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-              // 比例（M3 菜单）
-              MenuAnchor(
-                builder: (context, controller, child) => IconButton(
-                  onPressed: () {
-                    Haptics.tap();
-                    controller.isOpen ? controller.close() : controller.open();
-                  },
-                  icon: Center(
-                    child: Text(
-                      aspectLabels[aspectIndex],
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: tokens.onMedia,
-                      ),
-                    ),
-                  ),
-                ),
-                menuChildren: <Widget>[
-                  for (var i = 0; i < aspectLabels.length; i++)
-                    MenuItemButton(
-                      leadingIcon: Icon(
-                        i == aspectIndex
-                            ? Icons.check_circle_rounded
-                            : Icons.circle_outlined,
-                        size: 18,
-                      ),
-                      onPressed: () => onAspectSelected(i),
-                      child: Text(aspectLabels[i]),
-                    ),
-                ],
               ),
               // 锁定
               IconButton(

@@ -46,20 +46,41 @@ Widget _host({
 }
 
 void main() {
-  testWidgets('面板显示内核返回的真实轨道摘要', (WidgetTester tester) async {
+  testWidgets('轨道摘要已移出面板：底部胶囊承接，面板不再重复', (WidgetTester tester) async {
     await tester.pumpWidget(_host());
     await tester.pumpAndSettle();
 
+    // 2026-11 收口：音轨/清晰度由底部胶囊显示真实状态并在能力未就绪时置灰，
+    // 「更多」不再重复同一信息，也不再提供假的切换入口。
+    expect(find.text('音轨'), findsNothing);
+    expect(find.text('清晰度'), findsNothing);
+    expect(find.text('音轨 1'), findsNothing);
+    expect(find.text('804p（1920×804）'), findsNothing);
+  });
+
+  testWidgets('面板只保留独有项：倍速 / 单集循环 / 自动下一集 / 音量 / 播放信息', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
+
+    expect(find.text('1.0x'), findsOneWidget);
+    expect(find.text('单集循环'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('音轨'),
+      find.text('自动下一集'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
+    expect(find.text('自动下一集'), findsOneWidget);
 
-    expect(find.text('音轨 1'), findsWidgets);
-    expect(find.text('804p（1920×804）'), findsWidgets);
-    expect(find.textContaining('内核不支持'), findsNothing);
+    // 已由专属位置承接的入口不得在面板里重复出现。
+    expect(find.text('上一集'), findsNothing);
+    expect(find.text('下一集'), findsNothing);
+    expect(find.text('重新解析'), findsNothing);
+    expect(find.text('全屏'), findsNothing);
+    expect(find.text('锁定控制层'), findsNothing);
+    expect(find.text('刷新播放'), findsNothing);
   });
 
   testWidgets('静音键把音量降到 0，再按一次恢复到原值', (WidgetTester tester) async {

@@ -40,12 +40,11 @@ class PlayerLandscapeLayout extends StatelessWidget {
     required this.onOpenLibrary,
     required this.onOpenMore,
     required this.onToggleLock,
-    required this.orientationPolicy,
-    required this.folded,
-    required this.onSelectOrientation,
+    required this.onToggleFullscreen,
     required this.onReplay,
     required this.hasNext,
     required this.onNext,
+    this.onRefreshSession,
     this.onRetry,
     this.onReparse,
   });
@@ -88,14 +87,15 @@ class PlayerLandscapeLayout extends StatelessWidget {
   /// 唯一的「选集 · 线路」入口（三种姿态共用）。
   final VoidCallback onOpenLibrary;
 
+  /// 刷新播放：只重建播放器会话，影片/集/线路都不变（不是重新解析）。
+  final VoidCallback? onRefreshSession;
+
   /// 右上角唯一的「更多」入口。
   final VoidCallback onOpenMore;
   final VoidCallback onToggleLock;
 
-  /// 右下角方向控制。
-  final PlayerOrientationPolicy orientationPolicy;
-  final bool folded;
-  final ValueChanged<PlayerOrientationPolicy> onSelectOrientation;
+  /// 右下角唯一的全屏入口（原「自动跟随」三态已删除）。
+  final VoidCallback onToggleFullscreen;
   final VoidCallback onReplay;
 
   /// 播放结束态只提供「下一集（真实存在时）+ 重播」。
@@ -105,6 +105,22 @@ class PlayerLandscapeLayout extends StatelessWidget {
   /// 失败态入口：重试 / 重新解析；为空时不渲染按钮。
   final VoidCallback? onRetry;
   final VoidCallback? onReparse;
+
+  /// 六项操作的唯一分发点：与竖屏同一份语义，禁用项由 [PlayerHudBar] 挡住。
+  void _onHudAction(PlayerHudActionId id) {
+    switch (id) {
+      case PlayerHudActionId.pickEpisode:
+        onOpenLibrary();
+      case PlayerHudActionId.refresh:
+        onRefreshSession?.call();
+      case PlayerHudActionId.aspectRatio:
+        onCycleAspect();
+      case PlayerHudActionId.audioTrack:
+      case PlayerHudActionId.quality:
+      case PlayerHudActionId.hdr:
+        break;
+    }
+  }
 
   /// 失败/结束时控制层必须还能出来，否则用户被卡在画面里。
   bool get _persistent =>
@@ -136,7 +152,7 @@ class PlayerLandscapeLayout extends StatelessWidget {
                 bottom: 14,
                 child: IgnorePointer(
                   child: Text(
-                    '${_formatDuration(s.position)} / ${_formatDuration(s.duration)}',
+                    '${_formatDuration(s.position)} / -${_formatDuration(s.duration - s.position)}',
                     style: AppTextStyle.caption2.of(context).copyWith(
                       color: tokens.onMediaMuted,
                       fontFeatures: const <FontFeature>[
@@ -208,7 +224,7 @@ class PlayerLandscapeLayout extends StatelessWidget {
                     shape: AppShape.all(12),
                   ),
                   child: Text(
-                    '${_formatDuration(preview!)} / ${_formatDuration(_durationOf())}',
+                    '${_formatDuration(preview!)} / -${_formatDuration(_durationOf() - preview!)}',
                     style: AppTextStyle.caption1
                         .of(context, emphasized: true)
                         .copyWith(color: tokens.onPanel),
@@ -233,17 +249,17 @@ class PlayerLandscapeLayout extends StatelessWidget {
                 duration: s.duration,
                 buffered: s.bufferFraction,
                 preview: preview,
-                speed: s.playbackSpeed,
-                flag: flag,
-                episodeCount: episodeCount,
+                hudActions: buildPlayerHudActions(
+                  canPickEpisode: episodeCount > 0,
+                  canRefresh: onRefreshSession != null,
+                  aspectLabel: aspectLabels[
+                      aspectIndex.clamp(0, aspectLabels.length - 1)],
+                ),
+                onHudAction: _onHudAction,
                 hingeGutter: gutter,
                 onPreview: onSeekPreview,
                 onSeek: onSeekCommit,
-                onSpeedSelected: onSpeedSelected,
-                onOpenLibrary: onOpenLibrary,
-                policy: orientationPolicy,
-                folded: folded,
-                onSelectPolicy: onSelectOrientation,
+                onToggleFullscreen: onToggleFullscreen,
               ),
             ),
           ),

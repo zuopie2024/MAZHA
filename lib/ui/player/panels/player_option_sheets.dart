@@ -124,25 +124,6 @@ class PlayerMorePanel extends StatelessWidget {
                         PlayerMetrics.gapL,
                       ),
                       children: <Widget>[
-                        _SectionLabel(text: playerString(AppStrings.of(context), 'player.p02'), tokens: tokens),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: <Widget>[
-                            for (int i = 0; i < kAspectLabels.length; i++)
-                              _SheetChip(
-                                tokens: tokens,
-                                label: kAspectLabels[i],
-                                selected: PlayerAspectMode.values[i] == aspectMode,
-                                onTap: () => Navigator.of(context)
-                                    .pop<_MoreResult>(_MoreResult.aspect(
-                                      PlayerAspectMode.values[i],
-                                    )),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
                         _SectionLabel(text: playerString(AppStrings.of(context), 'player.p03'), tokens: tokens),
                         const SizedBox(height: 8),
                         Wrap(
@@ -164,28 +145,6 @@ class PlayerMorePanel extends StatelessWidget {
                         const SizedBox(height: 6),
                         _ActionRow(
                           tokens: tokens,
-                          icon: Icons.skip_previous_rounded,
-                          label: playerString(AppStrings.of(context), 'player.p05'),
-                          value: hasPrevious
-                              ? playerString(AppStrings.of(context), 'player.p06')
-                              : (episodesKnown ? playerString(AppStrings.of(context), 'player.p07') : playerString(AppStrings.of(context), 'player.p08')),
-                          enabled: hasPrevious,
-                          onTap: () => Navigator.of(context)
-                              .pop<_MoreResult>(const _MoreResult.previous()),
-                        ),
-                        _ActionRow(
-                          tokens: tokens,
-                          icon: Icons.skip_next_rounded,
-                          label: playerString(AppStrings.of(context), 'player.p09'),
-                          value: hasNext
-                              ? playerString(AppStrings.of(context), 'player.p10')
-                              : (episodesKnown ? playerString(AppStrings.of(context), 'player.p11') : playerString(AppStrings.of(context), 'player.p08')),
-                          enabled: hasNext,
-                          onTap: () => Navigator.of(context)
-                              .pop<_MoreResult>(const _MoreResult.next()),
-                        ),
-                        _ActionRow(
-                          tokens: tokens,
                           icon: Icons.repeat_one_rounded,
                           label: playerString(AppStrings.of(context), 'player.p12'),
                           value: loopCurrent ? playerString(AppStrings.of(context), 'player.p13') : playerString(AppStrings.of(context), 'player.p14'),
@@ -201,64 +160,6 @@ class PlayerMorePanel extends StatelessWidget {
                             const _MoreResult.toggleAutoNext(),
                           ),
                         ),
-                        _ActionRow(
-                          tokens: tokens,
-                          icon: Icons.fullscreen_rounded,
-                          label: playerString(AppStrings.of(context), 'player.p16'),
-                          value: playerString(AppStrings.of(context), 'player.p17'),
-                          onTap: () => Navigator.of(context)
-                              .pop<_MoreResult>(const _MoreResult.fullscreen()),
-                        ),
-                        _ActionRow(
-                          tokens: tokens,
-                          icon: locked
-                              ? Icons.lock_rounded
-                              : Icons.lock_open_rounded,
-                          label: playerString(AppStrings.of(context), 'player.p18'),
-                          value: locked ? playerString(AppStrings.of(context), 'player.p19') : playerString(AppStrings.of(context), 'player.p20'),
-                          onTap: () => Navigator.of(context).pop<_MoreResult>(
-                            const _MoreResult.lockControls(),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _SectionLabel(text: playerString(AppStrings.of(context), 'player.p21'), tokens: tokens),
-                        const SizedBox(height: 6),
-                        _ActionRow(
-                          tokens: tokens,
-                          icon: Icons.refresh_rounded,
-                          label: playerString(AppStrings.of(context), 'player.p22'),
-                          value: playerString(AppStrings.of(context), 'player.p23'),
-                          onTap: () => Navigator.of(context).pop<_MoreResult>(
-                            const _MoreResult.refreshSession(),
-                          ),
-                        ),
-                        _ActionRow(
-                          tokens: tokens,
-                          icon: Icons.link_rounded,
-                          label: playerString(AppStrings.of(context), 'player.p24'),
-                          value: playerString(AppStrings.of(context), 'player.p25'),
-                          onTap: () => Navigator.of(context)
-                              .pop<_MoreResult>(const _MoreResult.reparse()),
-                        ),
-                        const SizedBox(height: 16),
-                        _SectionLabel(text: playerString(AppStrings.of(context), 'player.p26'), tokens: tokens),
-                        const SizedBox(height: 6),
-                        _ActionRow(
-                          tokens: tokens,
-                          icon: Icons.graphic_eq_rounded,
-                          label: playerString(AppStrings.of(context), 'player.p27'),
-                          value: audioSummaryOf(tracks, AppStrings.of(context)),
-                          onTap: () => Navigator.of(context)
-                              .pop<_MoreResult>(const _MoreResult.tracks(audio: true)),
-                        ),
-                        _ActionRow(
-                          tokens: tokens,
-                          icon: Icons.high_quality_rounded,
-                          label: playerString(AppStrings.of(context), 'player.p28'),
-                          value: videoSummaryOf(tracks, AppStrings.of(context)),
-                          onTap: () => Navigator.of(context)
-                              .pop<_MoreResult>(const _MoreResult.tracks(audio: false)),
-                        ),
                         const SizedBox(height: 16),
                         _SectionLabel(text: playerString(AppStrings.of(context), 'player.p29'), tokens: tokens),
                         const SizedBox(height: 6),
@@ -268,37 +169,6 @@ class PlayerMorePanel extends StatelessWidget {
                           onChanged: onVolumeChanged,
                         ),
                         const SizedBox(height: 16),
-                        _SectionLabel(text: playerString(AppStrings.of(context), 'player.p30'), tokens: tokens),
-                        const SizedBox(height: 6),
-                        _CapabilityRow(
-                          tokens: tokens,
-                          label: playerString(AppStrings.of(context), 'player.p31'),
-                          value: orientationLabel,
-                          note: folded ? playerString(AppStrings.of(context), 'player.p32') : playerString(AppStrings.of(context), 'player.p33'),
-                          available: true,
-                        ),
-                        _CapabilityRow(
-                          tokens: tokens,
-                          label: playerString(AppStrings.of(context), 'player.p34'),
-                          value: playerString(AppStrings.of(context), 'player.p35'),
-                          note: playerString(AppStrings.of(context), 'player.p36'),
-                          available: false,
-                        ),
-                        _CapabilityRow(
-                          tokens: tokens,
-                          label: playerString(AppStrings.of(context), 'player.p37'),
-                          value: playerString(AppStrings.of(context), 'player.p35'),
-                          note: playerString(AppStrings.of(context), 'player.p38'),
-                          available: false,
-                        ),
-                        _CapabilityRow(
-                          tokens: tokens,
-                          label: 'HDR',
-                          value: playerString(AppStrings.of(context), 'player.p39'),
-                          note: playerString(AppStrings.of(context), 'player.p40'),
-                          available: false,
-                        ),
-                        const SizedBox(height: 14),
                         _SectionLabel(text: playerString(AppStrings.of(context), 'player.p41'), tokens: tokens),
                         const SizedBox(height: 4),
                         _InfoRow(
@@ -337,60 +207,25 @@ class PlayerMorePanel extends StatelessWidget {
 }
 
 /// 「更多」面板的返回值：只回传用户真正点选的动作。
+///
+/// 2026-11 收口：上一集/下一集/重新解析/全屏/锁定/画面比例/音轨/清晰度
+/// 已分别由底部胶囊或专属按钮承接，面板不再重复，因此这里只留**面板独有**的两类。
 class _MoreResult {
   const _MoreResult._({
-    this.aspect,
     this.speed,
-    this.fullscreen = false,
-    this.lockControls = false,
-    this.tracksAudio,
-    this.previous = false,
-    this.next = false,
     this.toggleLoop = false,
     this.toggleAutoNext = false,
-    this.refreshSession = false,
-    this.reparse = false,
   });
 
-  const _MoreResult.aspect(PlayerAspectMode value) : this._(aspect: value);
-
   const _MoreResult.speed(double value) : this._(speed: value);
-
-  const _MoreResult.fullscreen() : this._(fullscreen: true);
-
-  const _MoreResult.lockControls() : this._(lockControls: true);
-
-  const _MoreResult.tracks({required bool audio}) : this._(tracksAudio: audio);
-
-  const _MoreResult.previous() : this._(previous: true);
-
-  const _MoreResult.next() : this._(next: true);
 
   const _MoreResult.toggleLoop() : this._(toggleLoop: true);
 
   const _MoreResult.toggleAutoNext() : this._(toggleAutoNext: true);
 
-  const _MoreResult.refreshSession() : this._(refreshSession: true);
-
-  const _MoreResult.reparse() : this._(reparse: true);
-
-  final PlayerAspectMode? aspect;
   final double? speed;
-  final bool fullscreen;
-  final bool lockControls;
-
-  /// null = 没点轨道；true = 音轨；false = 视频轨。
-  final bool? tracksAudio;
-
-  /// Batch 2：选集导航与播放行为。
-  final bool previous;
-  final bool next;
   final bool toggleLoop;
   final bool toggleAutoNext;
-
-  /// Batch 2：两种不同语义的会话动作，不能合并成一个 reload。
-  final bool refreshSession;
-  final bool reparse;
 }
 
 class _MoreCloseButton extends StatelessWidget {
@@ -499,7 +334,6 @@ class _ActionRow extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onTap,
-    this.enabled = true,
   });
 
   final PlayerTokens tokens;
@@ -510,21 +344,17 @@ class _ActionRow extends StatelessWidget {
 
   /// 边界项（第一集没有上一集、最后一集没有下一集）置灰且不可点，
   /// 只用真实可达性决定，不做「点了没反应」的假按钮。
-  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
-    final double fade = enabled ? 1.0 : 0.4;
     return Semantics(
-      button: enabled,
-      enabled: enabled,
+      button: true,
+      enabled: true,
       child: InkWell(
-        onTap: enabled
-            ? () {
-                Haptics.tap();
-                onTap();
-              }
-            : null,
+        onTap: () {
+          Haptics.tap();
+          onTap();
+        },
         borderRadius: AppRadius.all(PlayerMetrics.radiusControl),
         child: Container(
           height: 44,
@@ -536,21 +366,21 @@ class _ActionRow extends StatelessWidget {
           ),
           child: Row(
             children: <Widget>[
-              Icon(icon, size: 18, color: tokens.onPanel.withValues(alpha: fade)),
+              Icon(icon, size: 18, color: tokens.onPanel.withValues(alpha: 1.0)),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   label,
                   style: AppTextStyle.body
                       .of(context)
-                      .copyWith(color: tokens.onPanel.withValues(alpha: fade)),
+                      .copyWith(color: tokens.onPanel.withValues(alpha: 1.0)),
                 ),
               ),
               Text(
                 value,
                 style: AppTextStyle.caption2
                     .of(context)
-                    .copyWith(color: tokens.onPanelMuted.withValues(alpha: fade)),
+                    .copyWith(color: tokens.onPanelMuted.withValues(alpha: 1.0)),
               ),
             ],
           ),
@@ -561,69 +391,6 @@ class _ActionRow extends StatelessWidget {
 }
 
 /// 能力项：只有明确不可用/未知时才用低饱和度；不得用可点样式伪装。
-class _CapabilityRow extends StatelessWidget {
-  const _CapabilityRow({
-    required this.tokens,
-    required this.label,
-    required this.value,
-    required this.note,
-    required this.available,
-  });
-
-  final PlayerTokens tokens;
-  final String label;
-  final String value;
-  final String note;
-  final bool available;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          SizedBox(
-            width: 72,
-            child: Text(
-              label,
-              style: AppTextStyle.caption1.of(context).copyWith(
-                color: tokens.onPanel,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              note,
-              style: AppTextStyle.caption2.of(context).copyWith(
-                color: tokens.onPanelMuted,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            height: 22,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            alignment: Alignment.center,
-            decoration: ShapeDecoration(
-              color: available
-                  ? tokens.accentContainer
-                  : tokens.onPanel.withValues(alpha: 0.08),
-              shape: const StadiumBorder(),
-            ),
-            child: Text(
-              value,
-              style: AppTextStyle.caption2.of(context).copyWith(
-                color: available ? tokens.onAccentContainer : tokens.onPanelMuted,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _InfoRow extends StatelessWidget {
   const _InfoRow({
     required this.tokens,
