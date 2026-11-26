@@ -1,4 +1,4 @@
-# MAZHA Design Tokens（唯一权威清单）
+﻿# MAZHA Design Tokens（唯一权威清单）
 
 > 规则：**页面里不允许出现未登记的裸值**。所有颜色/形状/字阶/间距/时长/高度必须能在此查到出处。
 > 出处优先级：`lib/ui/color.dart`、`lib/ui/shape.dart`、`lib/ui/typography.dart`、`lib/ui/surface.dart`、`lib/ui/motion.dart`、`lib/ui/metrics.dart`。

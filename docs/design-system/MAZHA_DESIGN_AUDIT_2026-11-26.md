@@ -137,3 +137,35 @@
 - 本次**未修改任何业务代码**：`git status` 仅新增本目录文档与 `AGENTS.md`。
 - 未升级 Flutter/依赖、未替换任何 Widget、未改动播放器/导航/主题实现。
 - 上述差距全部只做**记录**，实施需另开任务并逐项验收。
+
+
+## 9. 2026-11-26 修订：设备口径更正与自适应口径收敛
+
+### 9.1 设备更正（测试环境，不是设计标准）
+
+| 项 | 旧口径（作废） | 现口径 |
+|---|---|---|
+| 设备 | Samsung W25 | **Samsung Galaxy Z Fold6**（`ro.product.model = SM-W9025`，Android 15） |
+| 内屏 | 707×822（取整） | `1856×2160 px @420dpi(2.625)` → **707.0×822.9 dp**，当前 modeId 6 = **24Hz** |
+| 外屏 | 368×905（取整） | `968×2376 px @420dpi(2.625)` → **368.8×905.1 dp**，当前 modeId 10 = **60Hz** |
+| displayId | 曾当作内外屏身份 | 实测两次读数互换，**不得作为身份** |
+
+结论：设备样本见 `MAZHA_DEVICE_REFERENCE.md`；布局输入只允许窗口约束（`MAZHA_ADAPTIVE_LAYOUT.md` §1）。
+
+### 9.2 本轮新增差距（接在原 G-1…G-15 之后）
+
+| ID | 文件 / 位置 | 当前实现 | 对应规范 | 实际问题 | 影响范围 | 优先级 | 建议修复方向 | 涉及业务逻辑 | 需真机验证 |
+|---|---|---|---|---|---|---|---|---|---|
+| G-16 | `lib/dev/player_studio/viewport_profile.dart:resolveViewport` | 按参考尺寸 ±24dp 精确匹配得到 `ViewportProfile` | 自适应 §1/§6 | 这是"设备指纹匹配"，属开发工具语义；一旦被生产页面复用，换台机器就落进 generic 档 | 全站布局 | P1 | 生产侧新增 `decideLayout(windowSize, insets, posture)` 纯函数；`resolveViewport` 限定在 `lib/dev/**` 并加注释拦截 | 否 | 是（多尺寸） |
+| G-17 | 全仓 `displayFeatures` / `FoldingFeature` 检索 | 生产代码无读取点 | 自适应 §3 | 无铰链/折痕避让、无半展开 posture 语义 | 详情、设置、播放器 | P1 | 新增 `FoldPosture` 解析（Kotlin 侧 `WindowLayoutInfo` → MethodChannel 或 `MediaQuery.displayFeatures`） | 否 | 是（半展开） |
+| G-18 | 各页面 `LayoutBuilder`（37 处） | 多数只做尺寸探测，无栏数决策 | 自适应 §5 | 双栏/三栏策略未落地，"大屏只是把手机拉宽" | 发现/详情/设置/订阅/网盘 | P1 | 按 §5 表逐页实现 pane 决策，先做设置与详情 | 否 | 是 |
+| G-19 | `MAZHA_DESIGN_TOKENS.md` 视口段 | 只有 profile 尺寸与 scale | Token 规范 | 缺"高度档 / 栏间距 / 内容最大行宽 / 铰链安全边距"四类 Token | 全站 | P2 | 补 4 组 Token 并与断点绑定 | 否 | 否 |
+| G-20 | 视口实验台（Studio 一个开关） | 只支持单一预设 905.1×368.8 | `MAZHA_VIEWPORT_HARNESS.md` | 无法输入任意尺寸/insets/hinge，分屏与平板无法自检 | 开发效率/回归 | P2 | 按 §3 方案实现 `ViewportPreset` + 自定义输入 + 标注条 | 否 | 否 |
+| G-21 | 硬编码计数（生产） | `Color(0x…)` 56、`BorderRadius.circular(` 66、`fontSize:` 56、`Duration(milliseconds:` 125 | Token 规范 | 页面各自维护设计参数，偏离无法集中审计 | 全站视觉一致性 | P2 | 分三批收敛：播放器主题 → 主题编辑/发现 → 其余；每批单独验收 | 否 | 是（视觉对照） |
+
+### 9.3 优先级顺序（下一阶段建议）
+
+1. **P0（底座）**：`decideLayout` 纯函数 + 单测（G-16）；`FoldPosture` 解析（G-17）。
+2. **P1（页面）**：设置页主从式（G-18）→ 详情页左右分栏 → 发现页海报密度。
+3. **P2（一致性）**：Token 补齐（G-19）→ 视口实验台扩展（G-20）→ 硬编码分批收敛（G-21）。
+4. 每批独立提交 + 真机证据 + 评审清单打分；未实测项标 `NOT TESTED`。

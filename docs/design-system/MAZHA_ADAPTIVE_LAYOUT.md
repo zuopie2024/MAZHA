@@ -1,123 +1,126 @@
-# MAZHA 自适应布局规范（窗口 / 折叠屏 / 平板）
+# MAZHA 自适应布局规范（设备形态 / 窗口 / 页面布局 三层）
 
-> 依据：`references/adaptive-design.md`（"Design for the available window, not a guessed device category"）
-> MAZHA 的落地形式：`ViewportProfile`（先由 Player Studio 验证，再提升为全站能力）
+> 上游依据：`references/adaptive-design.md`（"Design for the available window, not a guessed device category"）
+> 本文是 MAZHA 全站自适应布局的**唯一权威**。`MAZHA_VIEWPORT_HARNESS.md` 是它的开发工具章节，`MAZHA_DEVICE_REFERENCE.md` 是当前测试设备的**样本记录**（不是标准）。
 
-## 1. 铁律：只看窗口，不看设备身份
+## 0. 一句话铁律
 
-M3 原文：*A single physical device can cross size classes because of rotation, split screen, resizing, or folding.*
+**布局只由"当前窗口的可用空间 + 形态"决定；设备型号、物理分辨率、displayId、刷新率、某一轮 dumpsys 读数，都不参与布局判定。**
 
-MAZHA 在 2026-11-26 的实测教训（写进规范，避免重犯）：
+Galaxy Z Fold6 是当前测试设备之一，不是产品设计边界。任何把 `2160×1856`、`2376×968`、`368.8×905.1` 这类具体数字写死进生产布局代码的做法，都按缺陷处理。
 
-| 错误做法 | 后果 |
-|---|---|
-| 用 `displayId` 判断内外屏 | 同一台 W25 两次 `dumpsys` 读数对调（一次 `0=968×2376`，一次 `1=968×2376`），据此写的分支必然错 |
-| 用刷新率判断面板 | 刷新率是**当前显示模式**属性：`1856×2160` 读到 24Hz/modeId 6，`968×2376` 读到 60Hz/modeId 10；反过来也读到过 |
-| 用 `width >= 880` 判断外屏 | 外屏横屏 905.1dp、平板 900dp、内屏分屏 880dp 都会命中，误判率极高 |
-| 把一次 dumpsys 记成设备常量 | 读数随模式/方向/面板变化，常量必然过期 |
+## 1. 三个维度必须分开（禁止压成一个布尔值）
 
-**结论**：判定输入只允许 —— ① 实际可用窗口逻辑尺寸；② 宽高比；③ 尺寸区间（含容差）；④ 可用时的折叠状态（`FoldingFeature` / Android fold 状态）。**禁止** displayId、刷新率、modeId、机型字符串。
+| 维度 | 回答的问题 | 数据来源 | 决策用途 |
+|---|---|---|---|
+| **设备形态** device form | 这是什么类别的硬件（直板手机 / 折叠屏 / 平板 / 桌面 / 车机） | `MediaQuery` 能力位（最小宽度区间是推论，不是身份）、Android `WindowManager` 的 fold 能力、可选的 `FoldingFeature` | 只影响**能力与限制**（例如外屏是否提供竖屏播放器布局、是否支持并排多窗口），**不直接决定布局** |
+| **当前窗口** window | 此刻真正可用多少空间、什么形状、被谁遮挡 | `LayoutBuilder` 约束、`MediaQuery.sizeOf`、`viewInsets`、`viewPadding`、`padding`、`displayFeatures`、窗口 dragging/resizing | 一切布局计算的**唯一输入** |
+| **页面布局** layout | 这一屏用几栏、内容怎么排、密度多少 | 由窗口维度推导 + 页面任务语义（见 §5） | 单栏 / 双栏 / 多栏 / 沉浸式 / 分区式 |
 
-## 2. 宽度分级（M3）与 MAZHA 的补充
+禁止写法（出现即缺陷）：
 
-M3 宽度类：Compact `<600` / Medium `600–839` / Expanded `840–1199` / Large `1200–1599` / XL `≥1600`。
+- `isTablet`、`isFoldable`、`isOuterScreen` 单个布尔值决定整页布局；
+- `displayId == 0` 当外屏、`displayId == 1` 当内屏（实测同一台设备两次读数会互换）；
+- `refreshRate == 24` 当外屏（刷新率是显示模式属性，Fold6 内屏当前模式就是 24Hz）；
+- 用机型字符串（`SM-W9025`、`Pixel Fold`）分支；
+- 用某个固定 dp（`width == 905.1`）判断"这是外屏"。
 
-MAZHA 必须在 M3 分级之上加**高度维度**，因为折叠屏外屏横屏是"宽但极矮"：
+## 2. 内容驱动的断点（不是机型断点）
 
-| 窗口 | 尺寸（dp） | M3 宽度类 | 高度类 | MAZHA Profile |
-|---|---|---|---|---|
-| W25 外屏竖屏 | 368.8 × 905.1 | Compact | 高 | `outerPortraitUnsupported` |
-| W25 外屏横屏 | 905.1 × 368.8 | Expanded | 极矮（<420） | `outerLandscape` |
-| W25 内屏竖屏 | 707.0 × 822.9 | Medium | 高 | `innerPortrait` |
-| W25 内屏横屏 | 822.9 × 707.0 | Medium | 中 | `innerLandscape` |
-| 普通手机 | 360–430 宽 | Compact | 高 | `genericCompact` |
-| 平板 / 桌面窗口 | ≥600 宽且高度充足 | Medium+ | 充足 | `genericExpanded` |
+断点来自**内容最小可用宽度**，不是照搬某台设备的外屏宽度。MAZHA 定义三条结构断点与两条高度断点：
 
-## 3. ViewportProfile 契约
+### 2.1 结构断点（决定"几栏"，只在信息组织方式真的需要变化时切换）
+
+| 名称 | 阈值（dp，作用于**内容区**而非整窗） | 依据 | 典型结果 |
+|---|---|---|---|
+| `bSingle` | `< 600` | 单列海报卡 2 列最小 2×160 + 12 间距 + 32 边距 = 524；再低只能 1 列 | 单栏、底部 Dock 导航 |
+| `bTwoPane` | `≥ 600` 且 `< 1000` | 列表最小 280 + 分隔 24 + 详情最小 300 = 604 | 列表-详情、主从式设置 |
+| `bMultiPane` | `≥ 1000` | 三栏 280+320+320+2×24 = 968 | 发现页海报墙 + 预览、设置三栏 |
+
+### 2.2 高度断点（折叠屏横屏的核心风险，必须与宽度同时判断）
+
+| 名称 | 阈值 | 处理 |
+|---|---|---|
+| `hShort` | 可用高度 `< 480` | 强制紧凑：单行工具栏、控件降一档尺寸、HUD 贴边、禁用纵向堆叠面板（用底部抽屉代替） |
+| `hTall` | `≥ 480` | 常规纵向节奏 |
+
+**宽 + 矮 ≠ Expanded。** Fold6 外屏横屏宽度过千 dp，但高度只有三百多 dp；只按 M3 宽度分级会得出"大屏"的错误结论。M3 宽度类（Compact/Medium/Expanded/Large/XL）仍作为**无障碍与排版参考**使用，不作为 MAZHA 结构决策的唯一位。
+
+### 2.3 优先连续调整，其次才换结构
+
+在跨过结构断点之前，先连续调整：水平边距（16→24→32）、卡片最小宽度、海报列数、行高、图标与字号档位、内容最大行宽（正文 ≤ 720dp）。只有在"信息组织方式确实需要重排"时才切换栏数。
+
+禁止：把手机布局整体放大当平板布局；用固定宽度容器把大屏内容锁在中缝；靠加大 Padding 伪造适配；宽屏把卡片拉成超宽横条；窄屏压缩控件导致重叠。
+
+## 3. 折叠屏专项
+
+1. **折叠/展开 = 窗口尺寸变化**：重新解析布局，**不重建页面状态**（选中项、滚动位置、输入、播放进度、已打开面板都要保住）；折叠瞬间不得触发返回或关闭播放器。
+2. **形态（posture）**：可用时读 Android `FoldingFeature`（`HALF_OPENED` / `FLAT` / `state` / `orientation` / `occlusionType`），Map 到语义：`tabletop`（水平折痕，适合上内容下操作）、`book`（垂直折痕，适合左右双栏）、`flat`。
+3. **铰链/折痕避让**：`MediaQuery.displayFeatures` 中的铰链矩形是"不可用区"。跨折痕的双栏必须让分隔线落在铰链上，重要控件（主操作、播放键、返回）**不得**压在铰链或 `occlusionType == FULL` 的遮挡区。
+4. **半展开**：必须可用，不是"待实现"。半展开下若可用高度不足 `hShort`，自动退化为单栏 + 底部操作区。
+5. **不得**把折叠屏理解成"两种分辨率"：半展开、分屏、自由窗口、旋转都会产生新的窗口尺寸。
+
+## 4. 手势与系统区
+
+- 内容区必须扣掉 `padding`、`viewInsets`、`viewPadding`；播放器沉浸式下不得错误叠加 SafeArea（用统一的 `ImmersiveScope`）。
+- 系统栏显隐改变窗口尺寸时，按窗口变化处理，不缓存上一次的尺寸。
+- 键盘弹出（`viewInsets.bottom > 0`）视为窗口高度骤减，按 `hShort` 规则收紧。
+
+## 5. 页面级自适应（每种页面独立策略）
+
+| 页面 | 紧凑（`bSingle` 或 `hShort`） | 双栏（`bTwoPane`） | 多栏（`bMultiPane`） |
+|---|---|---|---|
+| 发现/首页 | 单列海报墙 + Dock | 2 列海报 + 分类条 | 海报墙 + 右侧详情预览面板 |
+| 详情 | 全屏滚动：hero → 简介 → 线路 → 选集 | 左：海报/简介/主创；右：线路 + 选集 | 左：海报与主创；中：简介与标签；右：线路 + 选集 + 操作 |
+| 播放器 | 视频为主 + 覆盖控制层（六项胶囊） | 同左（沉浸优先，**不**并排信息栏） | 同左；仅把"更多"面板改为右侧抽屉 |
+| 订阅/站源 | 单列列表 | 列表 + 详情/编辑 | 列表 + 详情 + 测试与日志 |
+| 网盘/账号 | 单列：账号卡 + 文件列表 | 左账号、右文件 | 左账号、中文件、右授权与操作 |
+| 设置 | 单列分组 | 左分类、右条目（条目 ≤ 720dp） | 三栏（分类 / 列表 / 说明） |
+| 导航 | 液态 `NavigationDock`（底部） | 保持 Dock，**不**换 `NavigationRail` | 保持 Dock；可用 Dock 的展开态而非侧栏 |
+
+**导航不是可替换件**：MAZHA 的液态 Dock 是产品特征，任何"宽屏自动换 NavigationRail"的实现都算回退。
+
+## 6. 与播放器视口 Profile 的关系（修正旧口径）
+
+Player Studio 里已有的 `ViewportProfile`（`outerLandscape` / `innerPortrait` / …）是**开发工具的预设标签**，用于"我想看外屏横屏长什么样"。它按参考尺寸 ±24dp 匹配，**只能用于标注与预设切换**：
+
+- ✅ 允许：Studio 的模拟视口下拉里高亮"当前接近 Fold6 外屏横屏"；
+- ❌ 禁止：生产页面用 `resolveViewport(size).profile == outerLandscape` 决定布局。
+
+生产代码的布局入口统一为：
 
 ```dart
-enum ViewportProfile {
-  outerLandscape, outerPortraitUnsupported,
-  innerPortrait, innerLandscape,
-  genericCompact, genericExpanded,
-}
+// 生产：唯一入口，纯函数，输入只有窗口约束
+LayoutDecision decideLayout({
+  required Size windowSize,      // 已扣 insets 的内容区
+  required EdgeInsets insets,
+  required bool hasHinge,
+  required FoldPosture posture,  // flat / book / tabletop / unknown
+});
+// 输出：paneCount(1|2|3) + densityTier + gutter + hingeAvoidance + shortHeight
 ```
 
-每个 Profile 管理五件事（定义见 `lib/dev/player_studio/viewport_profile.dart`）：
-
-1. `reference`：设计参考尺寸（dp），仅作图面基准，**不作身份判据**；
-2. `density`：布局密度系数；
-3. `controlScale`：控件缩放（胶囊、主键）；
-4. `edgePadding` / `hudInset`：安全边距与 HUD 内边距；
-5. `supportsPortrait`：该视口是否提供竖屏播放器布局。
-
-### 3.1 选择算法（唯一实现）
-
-```
-输入：Size(window)
-1. landscape = width >= height
-2. 若 landscape 且 |w-905.1|<=24 且 |h-368.8|<=24 → outerLandscape
-3. 若 !landscape 且 |w-368.8|<=24 且 |h-905.1|<=24 → outerPortraitUnsupported
-4. 若 !landscape 且 |w-707.0|<=24 且 |h-822.9|<=24 → innerPortrait
-5. 若 landscape 且 |w-822.9|<=24 且 |h-707.0|<=24 → innerLandscape
-6. 否则：w<600 或 h<400 → genericCompact；
-          宽高比>1.7 且 h<480 → genericCompact；
-          其余 → genericExpanded
-```
-
-容差 `kViewportTolerance = 24dp`：吸收系统栏、圆角安全区、窗口装饰带来的漂移。
-
-### 3.2 使用规则
-
-- 页面 **不得**自行写宽度阈值；一律 `resolveViewport(size)` 取 Profile。
-- Profile 只决定**布局参数**，不决定业务能力（例如是否可播放、是否显示弹幕）。
-- 外屏竖屏：`supportsPortrait == false` → 提示"请横屏使用"，**不新增竖屏播放器布局**。
-
-## 4. 结构模式（M3 canonical patterns）
-
-| 场景 | 紧凑窗口 | 展开窗口 |
-|---|---|---|
-| 首页/发现 | 单列海报墙 | 双列 + 支持面板（详情预览） |
-| 详情页 | 全屏滚动 | 列表-详情（左侧集数/线路，右侧简介与操作） |
-| 设置 | 单列分组 | 双栏（左分类、右条目），条目宽度上限 720dp |
-| 播放器 | 全屏 + 覆盖控制层 | 同左（沉浸优先，**不**并排信息栏） |
-| 我的 | 单列 | 双栏 |
-
-宽屏的收益必须是"更多上下文/对比/持续导航"，不是"把手机画布拉宽"（M3 anti-patterns）。
-
-## 5. 折叠/展开与状态保持
-
-1. 折叠状态变化视同**窗口尺寸变化**：重新解析 Profile，重建布局，不重建页面状态。
-2. 必须保持：选中项、滚动位置、输入内容、播放进度、正在打开的面板（若该面板在新窗口仍合法）。
-3. 折叠瞬间不得触发"返回上一层"或关闭播放器。
-4. 铰链遮挡：跨折叠线的双栏布局必须让内容避开铰链区域（`MediaQuery.displayFeatures`）。
-
-## 6. 模拟视口（仅开发）
-
-用途：设备展开时验证外屏布局，避免频繁折叠。
-
-规则：
-1. 入口只在 Studio/调试构建出现，**不得进入 Release**；
-2. 模拟尺寸必须是 `905.1 × 368.8`（实测参考值，禁止取整）；
-3. 舞台上必须有可见边界 + 标注 `SIMULATED OUTER LANDSCAPE`；
-4. 退出即恢复真实窗口约束；
-5. 不修改 `wm size` / 分辨率 / DPI / 刷新率 / displayId；
-6. 模拟截图**不得**替代真机外屏验收。
+`ViewportProfile` 后续可整体迁到 `lib/dev/**` 之外的工具目录，或保留为 `decideLayout` 的"预设测试用例生成器"。
 
 ## 7. 刷新率
 
-- 只作**运行时采样**记录（配合 modeId、采样时间、窗口尺寸、折叠状态），用于评估动效；
-- 不参与布局分类，不写死"外屏 24Hz / 内屏 60Hz"；
-- 动效在低刷新率下优先"反馈清楚、响应及时"，禁连续弹簧与装饰性缩放；高刷新率下保留自然过渡；
+- 只作**运行时采样**（modeId、fps、采样时间、窗口尺寸、折叠状态），用于评估动效表现；
+- 不参与布局分类；不写死"外屏 24Hz / 内屏 60Hz"（Fold6 内屏当前就是 24Hz 模式）；
+- 低刷新率优先"反馈清楚、响应及时"，禁止连续弹簧与装饰性缩放；
 - 没有录屏/连续帧证据时，不得宣称动效观感通过。
 
 ## 8. 验收矩阵（每次自适应改动都要跑）
 
 | 维度 | 最少验证点 |
 |---|---|
-| 尺寸 | 断点下沿、断点值、断点上沿 |
+| 宽度 | `bSingle` 下沿 / 断点值 / 上沿，`bTwoPane`、`bMultiPane` 各一组 |
+| 高度 | `hShort` 之上与之下各一组（必须含一组宽+矮） |
 | 方向 | 竖屏、横屏 |
-| 形态 | 折叠、展开 |
+| 形态 | 折叠、展开、半展开 |
+| 窗口 | 全屏、分屏 1/2、自由窗口缩放（可用模拟视口或真机分屏） |
 | 输入 | 触摸；有键盘/遥控时补焦点遍历 |
 | 文字 | 100%、130%、200% 缩放 |
 | 系统 | 状态栏隐藏/显示、键盘弹出、手势导航区 |
+| 折痕 | 有折痕/铰链时确认关键控件未压在折痕上 |
+
+未实测的组合必须在交付里标 `NOT TESTED`，不得用模拟截图替代真机结论。

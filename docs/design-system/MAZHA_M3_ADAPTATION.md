@@ -1,4 +1,4 @@
-# MAZHA × Material 3 / You / Expressive 适配规范
+﻿# MAZHA × Material 3 / You / Expressive 适配规范
 
 > 输入：`docs/design-system/vendor/material-design-3-ui-skill/references/*`（v1.1.1）
 > 输出：MAZHA 该怎么用这些规则，以及**哪些地方我们故意不一样**。
@@ -86,10 +86,10 @@ M3 宽度分级（Compact <600 / Medium 600–839 / Expanded 840–1199 / Large 
 
 | MAZHA 窗口 | dp | M3 分级 |
 |---|---|---|
-| W25 外屏竖屏 | 368.8 × 905.1 | Compact |
-| W25 外屏横屏 | 905.1 × 368.8 | Expanded（但高度极矮） |
-| W25 内屏竖屏 | 707.0 × 822.9 | Medium |
-| W25 内屏横屏 | 822.9 × 707.0 | Medium |
+| Fold6 外屏竖屏（样本） | 368.8 × 905.1 | Compact |
+| Fold6 外屏横屏（样本） | 905.1 × 368.8 | Expanded（但高度极矮） |
+| Fold6 内屏竖屏（样本） | 707.0 × 822.9 | Medium |
+| Fold6 内屏横屏（样本） | 822.9 × 707.0 | Medium |
 
 **关键教训**：外屏横屏宽度落进 Expanded，但高度只有 368.8dp——只按宽度分级会得出错误结论。所以 MAZHA 用 `ViewportProfile`（宽 + 高 + 宽高比 + 折叠状态）而非单一宽度阈值。详见 `MAZHA_ADAPTIVE_LAYOUT.md`。
 
