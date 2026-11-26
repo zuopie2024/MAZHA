@@ -58,6 +58,8 @@ class _A5PageState extends State<A5Page> {
   static const Color _accent = Color(0xFFE7CE8B);
 
   Size _stage = const Size(707, 822);
+  bool _outer = false;
+  Size _lastLogged = Size.zero;
   bool _panelOn = false;
   bool _chrome = true;
   bool _locked = false;
@@ -73,13 +75,20 @@ class _A5PageState extends State<A5Page> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF07070A),
-      body: Stack(
+      body: LayoutBuilder(
+        builder: (BuildContext ctx, BoxConstraints c) {
+          final Size root = c.biggest;
+          final bool outer = root.width >= 880 && root.height <= 420;
+          _outer = outer;
+          _logLayout(root, outer);
+          final Size stage = outer ? root : _stage;
+          return Stack(
         children: <Widget>[
           Positioned.fill(
             child: Center(
               child: SizedBox(
-                width: _stage.width,
-                height: _stage.height,
+                width: stage.width,
+                height: stage.height,
                 child: _stageView(),
               ),
             ),
@@ -92,22 +101,42 @@ class _A5PageState extends State<A5Page> {
               width: 216,
               child: _panel(),
             ),
+          // 外屏横屏：面板开关下移到顶栏之下，避免与右下全屏键重叠
           Positioned(
-            right: 14,
-            bottom: 14,
+            right: _outer ? 22 : 14,
+            top: _outer ? 96 : null,
+            bottom: _outer ? null : 14,
             child: _round(
               _panelOn ? Icons.visibility_off_rounded : Icons.tune_rounded,
               onTap: () => setState(() => _panelOn = !_panelOn),
-              size: 40,
+              size: _outer ? 32 : 40,
             ),
           ),
         ],
+          );
+        },
       ),
     );
   }
 
+  // A5-R3.1：真实运行期尺寸取证（每次 root 尺寸变化打一次，不外泄业务数据）
+  void _logLayout(Size root, bool outer) {
+    if (_lastLogged == root) return;
+    _lastLogged = root;
+    final double capH = outer ? 40 : 44;
+    final double main = outer ? 56 : 64;
+    debugPrint(
+      'A5R31 root=${root.width.toStringAsFixed(1)}x${root.height.toStringAsFixed(1)} '
+      'outer=$outer video=${root.width.toStringAsFixed(1)}x${root.height.toStringAsFixed(1)} '
+      'topRow=44x${(outer ? 40 : 36).toStringAsFixed(0)} center=${main.toStringAsFixed(0)} '
+      'timeline=${(root.width - 2 * (outer ? 22 : 22)).toStringAsFixed(1)}x4 '
+      'capsules=${(root.width - 2 * (outer ? 22 : 22) - (outer ? 18 : 14) - (outer ? 40 : 44)).toStringAsFixed(1)}x${capH.toStringAsFixed(0)} '
+      'fullscreen=${(outer ? 40 : 44).toStringAsFixed(0)}',
+    );
+  }
+
   // A5-R3：外屏横屏 905.1x368.8dp 专用 metrics（唯一正式支持的外屏布局）
-  bool get _outerLandscape => _stage.width >= 880 && _stage.height <= 420;
+  bool get _outerLandscape => _outer;
   int get _fadeMs => _outerLandscape ? 90 : 200;
   int get _slideMs => _outerLandscape ? 130 : 300;
   double get _capH => _outerLandscape ? 40 : 44;

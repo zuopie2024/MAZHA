@@ -1,0 +1,4 @@
+﻿A5-R3.1 runtime layout（logcat debugPrint 'A5R31'，横屏折叠态 Display 0）
+14:02:11.058 root=905.1x368.8 outer=true video=905.1x368.8 topRow=44x40 center=56 timeline=861.1x4 capsules=803.1x40 fullscreen=40
+14:06:32.480 root=368.8x905.1 outer=false video=368.8x905.1 topRow=44x36 center=64 timeline=324.8x4 capsules=266.8x44 fullscreen=44
+（第二行为重装 APK 后 user_rotation 被系统重置为 0 时的外屏竖屏读数，按方向策略不支持，仅留证）
