@@ -1,0 +1,505 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+/// MAZHA Player Studio · A5
+/// 初始布局回归 + 六项胶囊（仅图标）—— Apple TV 空间秩序 × tvOS 焦点 × M3 胶囊
+///
+/// 独立入口：flutter run -t lib/dev/player_studio/a5_main.dart
+/// 不修改正式播放器 lib/ui/player/**。
+void main() => runApp(const A5App());
+
+const List<String> kA5Labels = <String>[
+  '刷新播放',
+  '选集',
+  '音轨',
+  '清晰度',
+  'HDR',
+  '画面比例',
+];
+
+const List<IconData> kA5Icons = <IconData>[
+  Icons.refresh_rounded,
+  Icons.video_library_outlined,
+  Icons.graphic_eq_rounded,
+  Icons.hd_outlined,
+  Icons.hdr_on_outlined,
+  Icons.aspect_ratio_rounded,
+];
+
+/// 真实能力边界：音轨/清晰度/HDR 待 B3，本批只能禁用
+const List<int> kA5Disabled = <int>[2, 3, 4];
+
+class A5App extends StatelessWidget {
+  const A5App({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: const A5Page(),
+    );
+  }
+}
+
+class A5Page extends StatefulWidget {
+  const A5Page({super.key});
+
+  @override
+  State<A5Page> createState() => _A5PageState();
+}
+
+class _A5PageState extends State<A5Page> {
+  static const Color _accent = Color(0xFFE7CE8B);
+
+  Size _stage = const Size(707, 822);
+  bool _panelOn = false;
+  bool _chrome = true;
+  bool _locked = false;
+  bool _dragging = false;
+  bool _playing = true;
+  int _selected = 0;
+  int _focus = 0;
+  double _progress = 0.62;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF07070A),
+      body: Stack(
+        children: <Widget>[
+          Positioned.fill(
+            child: Center(
+              child: SizedBox(
+                width: _stage.width,
+                height: _stage.height,
+                child: _stageView(),
+              ),
+            ),
+          ),
+          if (_panelOn)
+            Positioned(
+              left: 12,
+              top: 12,
+              bottom: 12,
+              width: 216,
+              child: _panel(),
+            ),
+          Positioned(
+            right: 14,
+            bottom: 14,
+            child: _round(
+              _panelOn ? Icons.visibility_off_rounded : Icons.tune_rounded,
+              onTap: () => setState(() => _panelOn = !_panelOn),
+              size: 40,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _stageView() {
+    final double w = _stage.width;
+    final bool narrow = w < 480;
+    final bool short = _stage.height < 520;
+
+    return GestureDetector(
+      onTap: () => setState(() => _chrome = !_chrome),
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0.1, -0.4),
+                radius: 1.1,
+                colors: <Color>[Color(0xFF46331A), Color(0xFF07070A)],
+              ),
+            ),
+          ),
+          // 顶部：返回 + 影片信息（左），锁定（右上，固定）
+          AnimatedOpacity(
+            duration: const Duration(milliseconds: 200),
+            opacity: _chrome ? 1 : 0,
+            child: IgnorePointer(
+              ignoring: !_chrome,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(narrow ? 14 : 22, 12, narrow ? 14 : 22, 0),
+                  child: Row(
+                    children: <Widget>[
+                      _round(Icons.arrow_back_rounded, onTap: () {}),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              '两京十五日',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: narrow ? 15 : 17,
+                                fontWeight: FontWeight.w600,
+                                height: 1.15,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '第12集 · 线路K+',
+                              style: TextStyle(
+                                color: const Color(0xFFB6AFA3),
+                                fontSize: narrow ? 10 : 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      // 锁定：固定右上角，独立于胶囊组
+                      _round(
+                        _locked ? Icons.lock_rounded : Icons.lock_open_rounded,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          setState(() => _locked = !_locked);
+                        },
+                        active: _locked,
+                        size: 40,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (_locked)
+            const Center(
+              child: Icon(Icons.lock_outline_rounded, size: 24, color: Color(0x8CFFFFFF)),
+            ),
+          // 底部：时间轴（独立）→ 六项胶囊 + 全屏（右下）
+          AnimatedSlide(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+            offset: _chrome ? Offset.zero : const Offset(0, 0.24),
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 220),
+              opacity: _chrome ? 1 : 0,
+              child: IgnorePointer(
+                ignoring: !_chrome,
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(narrow ? 14 : 22, 0, narrow ? 14 : 22, 12),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _timeline(narrow),
+                        SizedBox(height: short ? 10 : 16),
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 14),
+                                child: _capsules(narrow),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            _fullscreen(narrow),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 时间轴：独立一层，Apple TV 式 4dp 轨 + 12dp 滑块；拖动时滑块变大并浮出时间
+  Widget _timeline(bool narrow) {
+    return Row(
+      children: <Widget>[
+        Text(
+          _timeText(_progress * 212),
+          style: TextStyle(color: const Color(0xFFEDE7DC), fontSize: narrow ? 10 : 11),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragStart: (_) => setState(() => _dragging = true),
+            onHorizontalDragUpdate: (DragUpdateDetails d) {
+              final double w = MediaQuery.sizeOf(context).width;
+              setState(() {
+                _progress = (_progress + d.delta.dx / (w * 0.6)).clamp(0.0, 1.0);
+              });
+            },
+            onHorizontalDragEnd: (_) => setState(() => _dragging = false),
+            child: SizedBox(
+              height: 26,
+              child: Stack(
+                alignment: Alignment.centerLeft,
+                children: <Widget>[
+                  Container(
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0x3DFFFFFF),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  FractionallySizedBox(
+                    widthFactor: _progress.clamp(0.001, 1.0),
+                    child: Container(
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEDE7DC),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment(-1 + 2 * _progress, 0),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 140),
+                      width: _dragging ? 16 : 12,
+                      height: _dragging ? 16 : 12,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: <BoxShadow>[
+                          BoxShadow(color: _accent.withValues(alpha: 0.35), blurRadius: 10),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_dragging)
+                    Align(
+                      alignment: Alignment(-1 + 2 * _progress, -1.4),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xE60E0D11),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0x26FFFFFF)),
+                        ),
+                        child: Text(
+                          _timeText(_progress * 212),
+                          style: const TextStyle(color: Colors.white, fontSize: 10),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Text(
+          '03:32',
+          style: TextStyle(color: const Color(0xFFB6AFA3), fontSize: narrow ? 10 : 11),
+        ),
+      ],
+    );
+  }
+
+  String _timeText(double s) {
+    final int m = (s ~/ 60);
+    final int r = (s % 60).round();
+    return '${m.toString().padLeft(2, '0')}:${r.toString().padLeft(2, '0')}';
+  }
+
+  // 六项胶囊：统一形态（高 44dp 圆角 22、1px 描边、8% 白底），只有图标
+  Widget _capsules(bool narrow) {
+    return SizedBox(
+      height: 44,
+      child: Row(
+        children: List<Widget>.generate(6, (int i) {
+          return Expanded(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: narrow ? 3 : 5),
+              child: _capsule(i, narrow),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _capsule(int i, bool narrow) {
+    final bool disabled = kA5Disabled.contains(i);
+    final bool selected = _selected == i;
+    final bool focused = _focus == i;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: disabled
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              setState(() {
+                _selected = i;
+                _focus = i;
+              });
+            },
+      child: MouseRegion(
+        cursor: disabled ? SystemMouseCursors.basic : SystemMouseCursors.click,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            color: disabled
+                ? const Color(0x08FFFFFF)
+                : selected
+                    ? _accent.withValues(alpha: 0.18)
+                    : const Color(0x14FFFFFF),
+            border: Border.all(
+              color: focused
+                  ? _accent
+                  : selected
+                      ? _accent.withValues(alpha: 0.55)
+                      : const Color(0x1FFFFFFF),
+              width: focused ? 1.6 : 1,
+            ),
+          ),
+          child: Center(
+            child: AnimatedScale(
+              duration: const Duration(milliseconds: 150),
+              curve: Curves.easeOutBack,
+              scale: selected ? 1.06 : 1.0,
+              child: Icon(
+                kA5Icons[i],
+                size: narrow ? 22 : 24,
+                color: disabled
+                    ? const Color(0x3DFFFFFF)
+                    : selected
+                        ? _accent
+                        : Colors.white,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // 全屏：右下角固定，独立触控区，不与胶囊组重叠
+  Widget _fullscreen(bool narrow) {
+    return GestureDetector(
+      onTap: () {},
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: const Color(0x14FFFFFF),
+          border: Border.all(color: const Color(0x1FFFFFFF)),
+        ),
+        child: Icon(Icons.fullscreen_rounded, size: narrow ? 22 : 24, color: Colors.white),
+      ),
+    );
+  }
+
+  Widget _round(IconData icon, {VoidCallback? onTap, bool active = false, double size = 36}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: active ? _accent.withValues(alpha: 0.22) : const Color(0x14FFFFFF),
+          border: Border.all(
+            color: active ? _accent : const Color(0x1FFFFFFF),
+            width: active ? 1.4 : 1,
+          ),
+        ),
+        child: Icon(icon, size: size * 0.48, color: active ? _accent : Colors.white),
+      ),
+    );
+  }
+
+  Widget _panel() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 10),
+      decoration: BoxDecoration(
+        color: const Color(0xF2101014),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0x26FFFFFF)),
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Text(
+              'A5 · SIX CAPSULES',
+              style: TextStyle(color: Color(0xFF9A948B), fontSize: 9.5, letterSpacing: 1.4),
+            ),
+            const SizedBox(height: 12),
+            const Text('屏幕', style: TextStyle(color: Color(0xFF9A948B), fontSize: 9.5)),
+            _sizeChip('外屏竖屏 707×822', const Size(707, 822)),
+            _sizeChip('内屏竖屏 368×905', const Size(368, 905)),
+            _sizeChip('横屏 900×420', const Size(900, 420)),
+            const SizedBox(height: 12),
+            SwitchListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: const Text('锁定', style: TextStyle(fontSize: 11)),
+              value: _locked,
+              activeThumbColor: _accent,
+              onChanged: (bool v) => setState(() => _locked = v),
+            ),
+            SwitchListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: const Text('控制层', style: TextStyle(fontSize: 11)),
+              value: _chrome,
+              activeThumbColor: _accent,
+              onChanged: (bool v) => setState(() => _chrome = v),
+            ),
+            SwitchListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: const Text('拖动时间轴', style: TextStyle(fontSize: 11)),
+              value: _dragging,
+              activeThumbColor: _accent,
+              onChanged: (bool v) => setState(() => _dragging = v),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              '六项中第 3–5 项（音轨/清晰度/HDR）\n为真实禁用：底层能力待 B3。',
+              style: TextStyle(color: Color(0xFF9A948B), fontSize: 9, height: 1.6),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sizeChip(String label, Size size) {
+    final bool on = _stage == size;
+    return GestureDetector(
+      onTap: () => setState(() => _stage = size),
+      child: Container(
+        margin: const EdgeInsets.only(top: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: on ? const Color(0x33E7CE8B) : const Color(0x0FFFFFFF),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: on ? _accent : const Color(0x1FFFFFFF)),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(color: on ? Colors.white : const Color(0xFF9A948B), fontSize: 10.5),
+        ),
+      ),
+    );
+  }
+}
