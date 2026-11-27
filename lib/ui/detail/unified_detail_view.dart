@@ -33,6 +33,7 @@ import 'package:m3_catvod/ui/motion.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
+import 'package:m3_catvod/ui/detail/detail_shell.dart';
 import 'package:m3_catvod/ui/detail/detail_section_order.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 
@@ -80,6 +81,24 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   ///
   /// 只是**意图**：空间不允许两栏时布局仍按单栏渲染。
   bool _expandAuxiliary = false;
+
+  /// 内容分类胶囊栏的当前页（0 资讯 / 1 选集 / 2 换源）。
+  int _tab = 0;
+
+  /// 播放第一线路第一集：站源真实数据，直接进播放器。
+  void _playFirst() {
+    final List<EpisodeGroup> groups = _primary.vod.episodeGroups;
+    if (groups.isEmpty || groups.first.episodes.isEmpty) {
+      return;
+    }
+    playSourceEpisode(
+      context,
+      siteKey: _hit.site.key,
+      vod: _primary.vod,
+      group: groups.first,
+      episode: groups.first.episodes.first,
+    );
+  }
 
   /// 作品主题色（P1-V1）：从海报/背景图取，缺图回落主题色。
   DetailAccent? _accent;
@@ -292,67 +311,164 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       ),
     ];
 
-    final Widget appBar = SliverAppBar(
-      pinned: true,
-      expandedHeight: layout.shortHeight ? 264 : 320,
-      backgroundColor: colorScheme.surface,
-      leading: GlassIconButton(
-        glyph: AppGlyphs.arrowBack,
-        tooltip: _s(context).id('detail.back'),
-        onPressed: () => Navigator.of(context).maybePop(),
-      ),
-      actions: <Widget>[
-        if (layout.canTogglePanes)
-          IconButton(
-            tooltip: layout.twoPane ? '收起辅助双栏' : '展开辅助双栏',
-            onPressed: _toggleAuxiliary,
-            // Hero 背景是照片，纯图标会糊掉；给按钮自己一层半透明底。
-            style: IconButton.styleFrom(
-              backgroundColor: colorScheme.surface.withValues(alpha: 0.72),
-              foregroundColor: colorScheme.onSurface,
+    // 目标图结构（P1-V2）：大面积 Hero → 出品方 → 紧凑 metadata →
+    // 核心快捷操作 → 内容分类胶囊 → 分区内容。顶栏悬浮在 Hero 上，不用 AppBar。
+    final bool hasArtwork =
+        (tmdb?.backdropUrl.isNotEmpty ?? false) ||
+        _primary.vod.vodPic.isNotEmpty;
+    final double heroHeight = !hasArtwork
+        ? (layout.shortHeight ? 240 : 300)
+        : (layout.shortHeight ? 320 : 420);
+    final double heroWidth = layout.twoPane
+        ? MediaQuery.sizeOf(context).width * 0.6
+        : MediaQuery.sizeOf(context).width;
+
+    final Widget hero = DetailHero(
+      title: title,
+      tagline: tmdb?.tagline ?? '',
+      posterUrl: tmdb?.posterUrl.isNotEmpty == true
+          ? tmdb!.posterUrl
+          : _primary.vod.vodPic,
+      backdropUrl: tmdb?.backdropUrl ?? '',
+      logoUrl: tmdb?.logoUrl ?? '',
+      sourcePoster: _primary.vod.vodPic,
+      scrollOffset: _scrollOffset,
+      height: heroHeight,
+      width: heroWidth,
+      accent: _accent?.color,
+      compact: true,
+    );
+
+    final List<String> tabs = <String>[
+      _s(context).id('剧情简介'),
+      _s(context).id('选集'),
+      _s(context).id('当前来源'),
+    ];
+
+    final List<Widget> infoTab = <Widget>[synopsis, people, ...infoBlocks];
+
+    // 目标图第 6 段：总集数 + 横向单集行（左缩略图 / 中间集数标题 / 右侧播放），
+    // 数据取站源真实 vod.episodeGroups，不新建数据源。
+    final List<EpisodeGroup> groups = _primary.vod.episodeGroups;
+    final EpisodeGroup? firstLine = groups.isEmpty ? null : groups.first;
+    final List<Episode> firstEpisodes =
+        firstLine?.episodes ?? const <Episode>[];
+
+    final Widget episodeHeader = Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: <Widget>[
+          Text(
+            _s(context).id('线路'),
+            style: AppTextStyle.callout.of(context, emphasized: true),
+          ),
+          const SizedBox(width: 8),
+          if (firstLine != null)
+            Text(
+              firstLine.label,
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(color: colorScheme.onSurfaceVariant),
             ),
-            icon: Icon(
-              layout.twoPane
-                  ? Icons.view_agenda_rounded
-                  : Icons.view_column_rounded,
+        ],
+      ),
+    );
+
+    final Widget episodeRows = Column(
+      children: <Widget>[
+        for (int i = 0; i < firstEpisodes.length && i < 30; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: DetailEpisodeRow(
+              index: i + 1,
+              title: firstEpisodes[i].name,
+              subtitle: _qualityLabel(firstLine?.quality.name),
+              onPlay: () {
+                if (firstLine == null) {
+                  return;
+                }
+                playSourceEpisode(
+                  context,
+                  siteKey: _hit.site.key,
+                  vod: _primary.vod,
+                  group: firstLine,
+                  episode: firstEpisodes[i],
+                );
+              },
+              onMore: () {
+                unawaited(Haptics.tap());
+                setState(() => _tab = 2);
+              },
             ),
           ),
+      ],
+    );
+
+    final List<Widget> episodeTab = <Widget>[
+      if (firstEpisodes.isNotEmpty) episodeHeader,
+      if (firstEpisodes.isNotEmpty) episodeRows,
+      episodes,
+    ];
+    final List<Widget> sourceTab = <Widget>[resources];
+
+    final Widget content = switch (_tab) {
+      1 => Column(children: episodeTab),
+      2 => Column(children: sourceTab),
+      _ => Column(children: infoTab),
+    };
+
+    final Widget topControls = DetailTopControls(
+      onBack: () => Navigator.of(context).maybePop(),
+      favorite: DetailFavoriteButton(
+        siteKey: _hit.site.key,
+        vod: _hit.vod,
+        strings: (String key) => _s(context).id(key),
+      ),
+      onMore: layout.canTogglePanes ? _toggleAuxiliary : null,
+    );
+
+    final Widget header = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        SizedBox(height: heroHeight, width: double.infinity, child: hero),
         Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: DetailFavoriteButton(
-            siteKey: _hit.site.key,
-            vod: _hit.vod,
-            strings: (String key) => _s(context).id(key),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              DetailStudioLine(studios: tmdb?.companyRefs ?? const <TmdbRef>[]),
+              const SizedBox(height: 8),
+              titleBlock,
+              ...statusNotes,
+              if (trailer != null) ...<Widget>[
+                const SizedBox(height: 12),
+                DetailTrailerCard(video: trailer),
+              ],
+              const SizedBox(height: 14),
+              DetailQuickActions(
+                onPlay: _playFirst,
+                favoriteSlot: _RoundSlot(
+                  child: DetailFavoriteButton(
+                    siteKey: _hit.site.key,
+                    vod: _hit.vod,
+                    strings: (String key) => _s(context).id(key),
+                  ),
+                ),
+                onMore: layout.canTogglePanes ? _toggleAuxiliary : null,
+              ),
+              const SizedBox(height: 12),
+              DetailCapsuleTabs(
+                tabs: tabs,
+                index: _tab,
+                onSelect: (int index) {
+                  unawaited(Haptics.tap());
+                  setState(() => _tab = index);
+                },
+              ),
+            ],
           ),
         ),
       ],
-      // 标题落顶（P1-B2）：滚动超过 Hero 文字区后，顶栏平滑浮现片名。
-      title: Opacity(
-        opacity: ((_scrollOffset - 96) / 72).clamp(0.0, 1.0),
-        child: Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyle.callout.of(context, emphasized: true),
-        ),
-      ),
-      flexibleSpace: FlexibleSpaceBar(
-        collapseMode: CollapseMode.pin,
-        background: DetailHero(
-          title: title,
-          tagline: tmdb?.tagline ?? '',
-          posterUrl: tmdb?.posterUrl.isNotEmpty == true
-              ? tmdb!.posterUrl
-              : _primary.vod.vodPic,
-          backdropUrl: tmdb?.backdropUrl ?? '',
-          logoUrl: tmdb?.logoUrl ?? '',
-          sourcePoster: _primary.vod.vodPic,
-          scrollOffset: _scrollOffset,
-          height: layout.shortHeight ? 264 : 320,
-          width: MediaQuery.sizeOf(context).width,
-          accent: _accent?.color,
-        ),
-      ),
     );
 
     if (!layout.twoPane) {
@@ -360,77 +476,68 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         colorScheme,
         Scaffold(
           backgroundColor: colorScheme.surface,
-          body: CustomScrollView(
-            controller: _scroll,
-            slivers: <Widget>[
-              appBar,
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-                sliver: SliverList.list(
-                  children: <Widget>[
-                    titleBlock,
-                    ...statusNotes,
-                    if (trailer != null) DetailTrailerCard(video: trailer),
-                    const SizedBox(height: 18),
-                    synopsis,
-                    people,
-                    episodes,
-                    ...infoBlocks,
-                    resources,
+          body: DetailTintBackground(
+            child: Stack(
+              children: <Widget>[
+                CustomScrollView(
+                  controller: _scroll,
+                  slivers: <Widget>[
+                    SliverToBoxAdapter(child: header),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 40),
+                      sliver: SliverToBoxAdapter(child: content),
+                    ),
                   ],
                 ),
-              ),
-            ],
+                Positioned(left: 0, right: 0, top: 0, child: topControls),
+              ],
+            ),
           ),
         ),
       );
     }
 
     // 双栏（P1-A2）：左栏资料（含 Hero），右栏站源与选集。
-    // 右栏独立滚动，选集与换源始终在视线内，不打断阅读。
     return _withAccent(
       colorScheme,
       Scaffold(
         backgroundColor: colorScheme.surface,
-        body: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Expanded(
-              flex: 3,
-              child: CustomScrollView(
-                controller: _scroll,
-                slivers: <Widget>[
-                  appBar,
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-                    sliver: SliverList.list(
-                      children: <Widget>[
-                        titleBlock,
-                        ...statusNotes,
-                        if (trailer != null) DetailTrailerCard(video: trailer),
-                        const SizedBox(height: 18),
-                        synopsis,
-                        people,
-                        ...infoBlocks,
+        body: DetailTintBackground(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(
+                flex: 3,
+                child: Stack(
+                  children: <Widget>[
+                    CustomScrollView(
+                      controller: _scroll,
+                      slivers: <Widget>[
+                        SliverToBoxAdapter(child: header),
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 40),
+                          sliver: SliverToBoxAdapter(child: content),
+                        ),
                       ],
                     ),
-                  ),
-                ],
+                    Positioned(left: 0, right: 0, top: 0, child: topControls),
+                  ],
+                ),
               ),
-            ),
-            VerticalDivider(
-              width: layout.gutter <= 0 ? 16 : layout.gutter,
-              thickness: 1,
-              color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-            ),
-            Expanded(
-              flex: 2,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                children: <Widget>[episodes, resources],
+              VerticalDivider(
+                width: layout.gutter <= 0 ? 16 : layout.gutter,
+                thickness: 1,
+                color: colorScheme.outlineVariant.withValues(alpha: 0.5),
               ),
-            ),
-          ],
+              Expanded(
+                flex: 2,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                  children: <Widget>[episodes, resources],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1375,6 +1482,37 @@ class _CastAvatar extends StatelessWidget {
           showErrorLabel: false,
         ),
       ),
+    );
+  }
+}
+
+/// 把真实控件（收藏按钮）放进与胶囊同高的圆角槽位里，视觉连续，
+/// 但点击行为仍是原控件自己的逻辑，不复制状态。
+/// 画质标签：站源常给 `unknown`，占位文本不该出现在剧集行里。
+String _qualityLabel(String? raw) {
+  final String value = (raw ?? '').trim();
+  if (value.isEmpty) return '';
+  final String lower = value.toLowerCase();
+  if (lower == 'unknown' || lower == 'null' || lower == '0') return '';
+  return value;
+}
+
+class _RoundSlot extends StatelessWidget {
+  const _RoundSlot({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = context.colorScheme;
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        color: scheme.onSurface.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Center(child: child),
     );
   }
 }

@@ -70,15 +70,20 @@ void main() {
 
       final Object? thrown = tester.takeException();
       if (thrown != null) {
-        expect(thrown.toString().contains('overflowed'), isFalse,
-            reason: '${lang.code} 详情页布局溢出：$thrown');
+        expect(
+          thrown.toString().contains('overflowed'),
+          isFalse,
+          reason: '${lang.code} 详情页布局溢出：$thrown',
+        );
       }
 
       final Iterable<String> bad = tester
           .widgetList<Text>(find.byType(Text))
           .map((Text t) => t.data ?? '')
-          .where((String s) =>
-              (s.contains('{') && s.contains('}')) || s.trim().isEmpty);
+          .where(
+            (String s) =>
+                (s.contains('{') && s.contains('}')) || s.trim().isEmpty,
+          );
       expect(bad, isEmpty, reason: '${lang.code} 存在未替换占位或空文案：$bad');
     });
   }
@@ -91,11 +96,26 @@ void main() {
     await tester.pumpWidget(host(AppLanguage.en));
     await tester.pump(const Duration(milliseconds: 50));
 
-    for (final String zh in <String>['线路与选集', '演员及人物', '制作公司', '资源中心', '详细信息']) {
+    // P1 目标图改造后，「线路与选集」收进「选集」分类页；先切页再断言。
+    final Finder episodesTab = find.text(AppStrings(AppLanguage.en).id('选集'));
+    if (episodesTab.evaluate().isNotEmpty) {
+      await tester.tap(episodesTab.first);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    for (final String zh in <String>[
+      '线路与选集',
+      '演员及人物',
+      '制作公司',
+      '资源中心',
+      '详细信息',
+    ]) {
       expect(find.textContaining(zh), findsNothing, reason: '英文页面仍有「$zh」');
     }
     expect(
-      find.textContaining(AppStrings(AppLanguage.en).id('detail.linesAndEpisodes')),
+      find.textContaining(
+        AppStrings(AppLanguage.en).id('detail.linesAndEpisodes'),
+      ),
       findsWidgets,
     );
   });
@@ -109,8 +129,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     final Object? thrown = tester.takeException();
     if (thrown != null) {
-      expect(thrown.toString().contains('overflowed'), isFalse,
-          reason: '俄语详情页溢出：$thrown');
+      expect(
+        thrown.toString().contains('overflowed'),
+        isFalse,
+        reason: '俄语详情页溢出：$thrown',
+      );
     }
   });
 }

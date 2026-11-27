@@ -48,7 +48,11 @@ void main() {
         tmdbApiKeyProvider.overrideWith((Ref ref) async => ''),
       ],
       child: MaterialApp(
-        home: UnifiedDetailView(title: '四渡', year: '2026', hits: <AggregateHit>[hit]),
+        home: UnifiedDetailView(
+          title: '四渡',
+          year: '2026',
+          hits: <AggregateHit>[hit],
+        ),
       ),
     );
   }
@@ -62,12 +66,22 @@ void main() {
     await tester.pumpWidget(harness(vod));
     await tester.pump(); // 解析 future
     await tester.pump(const Duration(milliseconds: 50)); // 布局稳定
+    // P1 目标图改造后，线路与选集收进「选集」分类页；先切页再验证命中。
+    final Finder episodesTab = find.text('选集');
+    if (episodesTab.evaluate().isNotEmpty) {
+      await tester.tap(episodesTab.first);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
   }
 
   testWidgets('未滚动：点线路芯片会切换（1 集 → 2 集）', (WidgetTester tester) async {
     final Vod vod = buildVod();
     await pumpDetail(tester, vod);
-    await tester.scrollUntilVisible(find.textContaining('夸父智'), 200);
+    await tester.scrollUntilVisible(
+      find.textContaining('夸父智'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('共 1 集'), findsOneWidget);
@@ -75,8 +89,7 @@ void main() {
     await tester.tap(find.textContaining('夸父智'));
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('共 2 集'), findsOneWidget,
-        reason: '未滚动时线路芯片应能切换分组');
+    expect(find.text('共 2 集'), findsOneWidget, reason: '未滚动时线路芯片应能切换分组');
   });
 
   testWidgets('向下滚动后：命中路径必须落在芯片上，且能切换', (WidgetTester tester) async {
@@ -98,8 +111,11 @@ void main() {
     debugPrint('HIT_PATH afterScroll=$path');
 
     expect(
-      path.any((String type) => type.contains('RenderSemanticsGestureHandler') ||
-          type.contains('RenderPointerListener')),
+      path.any(
+        (String type) =>
+            type.contains('RenderSemanticsGestureHandler') ||
+            type.contains('RenderPointerListener'),
+      ),
       isTrue,
       reason: '命中路径里必须出现手势/指针监听节点，实际路径：$path',
     );
@@ -107,8 +123,11 @@ void main() {
     await tester.tap(chip);
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('共 2 集'), findsOneWidget,
-        reason: '滚动后线路芯片仍必须能切换分组；命中路径：$path');
+    expect(
+      find.text('共 2 集'),
+      findsOneWidget,
+      reason: '滚动后线路芯片仍必须能切换分组；命中路径：$path',
+    );
   });
 
   testWidgets('滚动停止后立即点击（不等待 settle）', (WidgetTester tester) async {
@@ -150,7 +169,11 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     await pumpDetail(tester, vod);
-    await tester.scrollUntilVisible(find.textContaining('夸父智'), 200);
+    await tester.scrollUntilVisible(
+      find.textContaining('夸父智'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pump(const Duration(milliseconds: 50));
 
     await tester.tap(find.textContaining('夸父智'));
@@ -168,7 +191,11 @@ void main() {
 
     final Finder chip = find.textContaining('夸父智');
     if (chip.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(find.textContaining('夸父智'), 300);
+      await tester.scrollUntilVisible(
+        find.textContaining('夸父智'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pump(const Duration(milliseconds: 50));
     }
 

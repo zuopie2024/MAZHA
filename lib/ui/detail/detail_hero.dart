@@ -41,6 +41,7 @@ class DetailHero extends StatelessWidget {
     required this.height,
     required this.width,
     this.accent,
+    this.compact = false,
   });
 
   final String title;
@@ -58,6 +59,9 @@ class DetailHero extends StatelessWidget {
 
   /// 作品主题色（P1-V1）。为 null 时用主题 primary，不猜。
   final Color? accent;
+
+  /// 目标图形态（P1-V2）：只保留背景 + Logo + 片名，不单独摆海报卡。
+  final bool compact;
 
   /// 显式传入的作品色（Theme 取不到时的兜底不影响语义）。
   Color? get accentColor => accent;
@@ -104,37 +108,93 @@ class DetailHero extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: <Color>[
-                  accent.withValues(alpha: 0.16),
-                  colorScheme.surface.withValues(alpha: 0.62),
-                  colorScheme.surface.withValues(alpha: 0.94),
+                  accent.withValues(alpha: 0.10),
+                  accent.withValues(alpha: 0.03),
+                  colorScheme.surface.withValues(alpha: 0.90),
                 ],
-                stops: const <double>[0.0, 0.55, 1.0],
+                stops: const <double>[0.0, 0.62, 1.0],
               ),
             ),
           ),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 12,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: <Widget>[
-                ClipRRect(
-                  borderRadius: AppRadius.all(14),
-                  child: SizedBox(
-                    width: 96,
-                    height: 140,
-                    child: TmdbPicture.fromUrl(
-                      url: withTmdbSize(posterUrl, heroPosterSize(width)),
-                      fallbackUrl: sourcePoster,
-                      label: '海报',
+          if (compact)
+            // 目标图（P1-V2）：海报不单独成块，Logo + 片名直接压在背景上，
+            // 底部用作品主题色过渡到页面背景，形成整页同一色彩环境。
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: 18,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        if (logo.isNotEmpty) ...<Widget>[
+                          SizedBox(
+                            height: 54,
+                            width: 260,
+                            child: TmdbPicture(
+                              urls: <String>[
+                                withTmdbSize(logo, heroLogoSize(width)),
+                              ],
+                              label: '标志',
+                              fit: BoxFit.contain,
+                              alignment: Alignment.centerLeft,
+                              showErrorLabel: false,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyle.title1.of(
+                            context,
+                            emphasized: true,
+                          ),
+                        ),
+                        if (tagline.trim().isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 6),
+                          Text(
+                            tagline.trim(),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyle.callout
+                                .of(context)
+                                .copyWith(color: colorScheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
+                ],
+              ),
+            )
+          else
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 12,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  ClipRRect(
+                    borderRadius: AppRadius.all(14),
+                    child: SizedBox(
+                      width: 96,
+                      height: 140,
+                      child: TmdbPicture.fromUrl(
+                        url: withTmdbSize(posterUrl, heroPosterSize(width)),
+                        fallbackUrl: sourcePoster,
+                        label: '海报',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,10 +250,9 @@ class DetailHero extends StatelessWidget {
                       ],
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
