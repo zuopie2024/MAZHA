@@ -1,0 +1,22 @@
+﻿== W25 VPN ON device probe  2026-11-27 09:46:20 ==
+-- ip link --
+NO_TUN_IFACE
+-- connectivity VPN agent --
+  NetworkAgentInfo{network{101}  handle{437197393933}  ni{MOBILE[NR] CONNECTED extra: ims} created=2026-11-22T00:49:46.195Z Score(Policies : EVER_EVALUATED&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0)  created 47348 firstValidated 47390 lastValidated 47390  lp{{InterfaceName: rmnet_data1 LinkAddresses: [ 2408:8517:8760:e28f:18ea:37a5:bada:e4d9/64 ] DnsAddresses: [ /2408:8899:0:8899::8,/2408:8888:0:8888::8 ] PcscfAddresses: [ /2408:8140:8001:1009::1,/2408:8140:8001::9001 ] Domains: null MTU: 1400 TcpBufferSizes: 2097152,6291456,16777216,512000,2097152,8388608 Routes: [ ::/0 -> fe80::3 rmnet_data1 mtu 1400,2408:8517:8760:e28f::/64 -> :: rmnet_data1 mtu 0 ]}}  nc{[ Transports: CELLULAR Capabilities: IMS&NOT_METERED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&MMTEL&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=5753Kbps LinkDnBandwidth>=5753Kbps Specifier: <TelephonyNetworkSpecifier [mSubId = 2]> SubscriptionIds: {2} UnderlyingNetworks: Null]}  factorySerialNumber=5}
+      NetworkRequest [ LISTEN id=5, [ Capabilities: FOREGROUND Forbidden: LOCAL_NETWORK RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]
+      NetworkRequest [ LISTEN id=19, [ Capabilities: FOREGROUND Forbidden: LOCAL_NETWORK RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]
+      NetworkRequest [ LISTEN id=29, [ Forbidden: LOCAL_NETWORK RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]
+-- ping api --
+--- api.themoviedb.org ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1000ms
+rtt min/avg/max/mdev = 0.673/0.713/0.753/0.040 ms
+-- ping image --
+--- image.tmdb.org ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1000ms
+rtt min/avg/max/mdev = 0.442/0.544/0.646/0.102 ms
+-- curl api --
+code=401 dns=0.010123 conn=0.011990 tls=0.550128 total=0.800393 ip=198.18.1.235
+-- curl image --
+code=404 dns=0.009043 conn=0.010582 tls=0.652860 total=1.001071 ip=198.18.1.236
+-- curl api 2nd --
+code=401 total=0.899952

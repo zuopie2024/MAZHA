@@ -1,0 +1,27 @@
+﻿== W25 VPN OFF device network probe  2026-11-27 09:42:06 ==
+-- ip link (vpn) --
+NO_TUN_IFACE
+-- dns --
+-- ping api.themoviedb.org --
+
+--- api.themoviedb.org ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 1018ms
+
+-- ping image.tmdb.org --
+
+--- tmdb-image-prod.b-cdn.net ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1000ms
+rtt min/avg/max/mdev = 298.177/310.795/323.414/12.630 ms
+-- tcp 443 api.themoviedb.org --
+TCP_FAIL
+-- tcp 443 image.tmdb.org --
+TCP_OK
+
+-- curl api.themoviedb.org/3/configuration (invalid key, expect 401) --
+curl: (28) Connection timed out after 20002 milliseconds
+code=000 dns=0.004429 conn=0.000000 tls=0.000000 total=20.002450 ip=
+-- curl image.tmdb.org w92 fake.jpg (expect 404) --
+code=404 dns=0.027711 conn=0.317845 tls=0.653204 total=1.329042 ip=2400:52e0:1e02::1349:1
+-- curl api second attempt --
+curl: (28) Connection timed out after 20001 milliseconds
+code=000 total=20.001918
