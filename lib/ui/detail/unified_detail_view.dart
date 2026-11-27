@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+﻿import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,13 +17,13 @@ import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/detail_actions.dart';
 import 'package:m3_catvod/ui/detail/detail_favorite_button.dart';
 import 'package:m3_catvod/ui/detail/episode_selection.dart';
+import 'package:m3_catvod/ui/widgets/tmdb_picture.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
-import 'package:m3_catvod/ui/widgets/vod_image.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/detail/detail_section_order.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
@@ -112,6 +112,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                     ? tmdb!.posterUrl
                     : _primary.vod.vodPic,
                 backdropUrl: tmdb?.backdropUrl ?? '',
+                sourcePoster: _primary.vod.vodPic,
               ),
             ),
           ),
@@ -351,11 +352,15 @@ class _Hero extends StatelessWidget {
     required this.title,
     required this.posterUrl,
     required this.backdropUrl,
+    required this.sourcePoster,
   });
 
   final String title;
   final String posterUrl;
   final String backdropUrl;
+
+  /// 站源海报：TMDB 图片全链路失败时的兜底（YXI-P0-A）。
+  final String sourcePoster;
 
   @override
   Widget build(BuildContext context) {
@@ -364,7 +369,11 @@ class _Hero extends StatelessWidget {
       fit: StackFit.expand,
       children: <Widget>[
         if (backdropUrl.isNotEmpty)
-          VodImage(url: backdropUrl)
+          TmdbPicture.fromUrl(
+            url: backdropUrl,
+            fallbackUrl: sourcePoster,
+            label: '背景图',
+          )
         else
           DecoratedBox(
             decoration: BoxDecoration(
@@ -402,9 +411,11 @@ class _Hero extends StatelessWidget {
                 child: SizedBox(
                   width: 96,
                   height: 140,
-                  child: posterUrl.isEmpty
-                      ? ColoredBox(color: colorScheme.surfaceContainerHighest)
-                      : VodImage(url: posterUrl),
+                  child: TmdbPicture.fromUrl(
+                    url: posterUrl,
+                    fallbackUrl: sourcePoster,
+                    label: '海报',
+                  ),
                 ),
               ),
               const SizedBox(width: 14),
@@ -1056,7 +1067,7 @@ class _StillsSection extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                   child: AspectRatio(
                     aspectRatio: 16 / 9,
-                    child: Image.network(url, fit: BoxFit.cover),
+                    child: TmdbPicture.fromUrl(url: url, label: '剧照'),
                   ),
                 ),
               );

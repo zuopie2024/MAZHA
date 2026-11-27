@@ -1,17 +1,26 @@
-/// TMDB 图片 URL 统一服务（SOURCE-P3-3-FIX-3）。
+﻿/// TMDB 图片 URL 统一服务（SOURCE-P3-3-FIX-3）。
 ///
 /// 全项目只在这里拼 TMDB 图片地址：页面不得再硬编码 `image.tmdb.org/t/p/w500`。
 library;
 
 import 'tmdb_config.dart';
+import 'tmdb_image_base.dart';
 
 class TmdbImageService {
-  const TmdbImageService(this.config);
+  const TmdbImageService(this.config, {this.imageBase = ''});
 
   final TmdbImageConfig config;
 
-  /// 全局生效的配置：由 provider 在 /configuration 拉取/缓存命中后写入，	mdbImage() 用它。
+  /// YXI-P0-A：自定义图片基址（代理 / CDN），空字符串表示使用官方域名。
+  final String imageBase;
+
+  /// 全局生效的配置：由 provider 在 /configuration 拉取/缓存命中后写入，
+  /// 客户端解析 TMDB JSON 时用它拼地址。
   static TmdbImageConfig active = TmdbImageConfig.fallback;
+
+  /// 全局生效的自定义图片基址（YXI-P0-A）：provider 写入后，
+  /// 客户端在解析阶段拼出的 URL 也会走代理 / CDN。
+  static String activeImageBase = '';
 
   /// 生成图片 URL。
   ///
@@ -25,12 +34,31 @@ class TmdbImageService {
     if (raw.isEmpty) return null;
     if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
 
-    final String size = pickSize(kind);
-    final String base = config.secureBaseUrl.endsWith('/')
-        ? config.secureBaseUrl
-        : '${config.secureBaseUrl}/';
-    final String clean = raw.startsWith('/') ? raw.substring(1) : raw;
-    return '$base$size/$clean';
+    return urlAt(raw, pickSize(kind));
+  }
+
+  /// 指定尺寸档生成 URL（失败回退链会用到 `original` 档）。
+  String? urlAt(String? path, String size) {
+    final String raw = (path ?? '').trim();
+    if (raw.isEmpty) return null;
+    if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+    final String base = resolveTmdbImageBase(
+      configured: imageBase.isNotEmpty ? imageBase : activeImageBase,
+      secureBaseUrl: config.secureBaseUrl,
+    );
+    return applyTmdbImageBase(base: base, size: size, file: raw);
+  }
+
+  /// YXI-P0-A：失败回退链（先按用途档，再 `original`）。
+  ///
+  /// 只返回去重后的候选地址，是否真的降级由加载组件决定；
+  /// 这里不做探测，避免一次渲染打两次网络。
+  List<String> candidates(String? path, TmdbImageKind kind) {
+    final String? sized = url(path, kind);
+    if (sized == null) return const <String>[];
+    final String? original = urlAt(path, 'original');
+    if (original == null || original == sized) return <String>[sized];
+    return <String>[sized, original];
   }
 
   /// 按用途挑尺寸档。

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 
 import 'package:m3_catvod/metadata/tmdb_config.dart';
+import 'package:m3_catvod/metadata/tmdb_image_base.dart';
 import 'package:m3_catvod/metadata/tmdb_image_service.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 
@@ -57,5 +58,34 @@ Future<TmdbImageConfig?> _fetch(Ref ref, SharedPreferences prefs) async {
 final tmdbImageServiceProvider = Provider<TmdbImageService>((ref) {
   final TmdbImageConfig config = ref.watch(tmdbImageConfigProvider).value ??
       TmdbImageConfig.fallback;
-  return TmdbImageService(config);
+  final String imageBase = ref.watch(tmdbImageBaseProvider).value ?? '';
+  final TmdbImageService service = TmdbImageService(config, imageBase: imageBase);
+  // 客户端解析 TMDB JSON 时用的是 `TmdbImageService.active`（配置）
+  // 与 `activeImageBase`（自定义基址），两者都要同步，
+  // 否则列表页 / 详情页在解析阶段拼出的仍是官方域名。
+  TmdbImageService.active = config;
+  TmdbImageService.activeImageBase = normalizeTmdbImageBase(imageBase);
+  return service;
 });
+
+/// YXI-P0-A：自定义图片基址（代理 / CDN）。
+///
+/// 与 API 基址分开存储：改代理不会动元数据来源，反之亦然。
+final tmdbImageBaseProvider = FutureProvider<String>((ref) async {
+  final SharedPreferences prefs = await SharedPreferences.getInstance();
+  return normalizeTmdbImageBase(prefs.getString(kTmdbImageBasePref) ?? '');
+});
+
+/// 保存图片基址（空字符串 = 回到官方域名）。
+///
+/// 保存后调用方需要 `ref.invalidate(tmdbImageBaseProvider)` 让服务重建。
+Future<void> saveTmdbImageBase(String raw) async {
+  final SharedPreferences prefs = await SharedPreferences.getInstance();
+  final String normalized = normalizeTmdbImageBase(raw);
+  if (normalized.isEmpty) {
+    await prefs.remove(kTmdbImageBasePref);
+  } else {
+    await prefs.setString(kTmdbImageBasePref, normalized);
+  }
+}
+

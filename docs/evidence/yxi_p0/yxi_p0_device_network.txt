@@ -1,0 +1,15 @@
+﻿# W25 设备侧网络取证（adb，2026-11-27 09:2x）
+adb shell ping -c 1 -W 2 image.tmdb.org
+  → PING tmdb-image-prod.b-cdn.net (143.244.56.55)
+  → 64 bytes from 143-244-56-55.bunnyinfra.net (143.244.56.55): icmp_seq=1 ttl=51 time=295 ms
+  → 结论：图片域走真实公网 IP（Bunny CDN），不是 fake-IP，ICMP 可达
+
+adb shell ping -c 1 -W 2 api.themoviedb.org
+  → PING api.themoviedb.org (108.160.162.98)
+  → 无回包（仅表头，无 bytes from）
+  → 结论：API 域 DNS 可解析为真实公网 IP，但 ICMP 被丢弃；HTTP 状态需应用侧记录
+
+adb shell toybox wget
+  → toybox: Unknown command wget
+  → 结论：设备无 wget/curl，命令行无法直接取 HTTP 状态码与耗时；
+    API 状态码与耗时只能由应用内「测试连接」报告提供（本轮未取得截图）

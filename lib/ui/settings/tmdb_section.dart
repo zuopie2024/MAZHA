@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/metadata/tmdb_client.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
 import 'package:m3_catvod/metadata/tmdb_settings.dart';
+import 'package:m3_catvod/metadata/tmdb_image_base.dart';
+import 'package:m3_catvod/providers/tmdb_image_providers.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
@@ -34,6 +36,11 @@ class TmdbSection extends ConsumerWidget {
       text: current.baseUrl == TmdbSettings.kDefaultBaseUrl
           ? ''
           : current.baseUrl,
+    );
+    final String currentImageBase =
+        ref.watch(tmdbImageBaseProvider).value ?? '';
+    final TextEditingController imageBaseController = TextEditingController(
+      text: currentImageBase,
     );
     final ValueNotifier<TmdbProbeReport?> report =
         ValueNotifier<TmdbProbeReport?>(null);
@@ -77,6 +84,19 @@ class TmdbSection extends ConsumerWidget {
                     labelText: 'API 域名（可选）',
                     hintText: 'https://api.themoviedb.org/3 或可访问的镜像/代理',
                   ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: imageBaseController,
+                  decoration: const InputDecoration(
+                    labelText: '图片域名（可选，与 API 域名分开）',
+                    hintText: 'https://img.example.com/t/p 或 https://cdn/tmdb/{size}{path}',
+                  ),
+                ),
+                Text(
+                  '留空走 TMDB 官方图片域名。填代理或 CDN 时保留原始尺寸档与路径；'
+                  '加载失败会先降级到原图档，再回退站源海报。',
+                  style: AppTextStyle.caption2.of(dialogContext),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -155,7 +175,8 @@ class TmdbSection extends ConsumerWidget {
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(
                 '${TmdbSettings.sanitize(keyController.text)}\n'
-                '${TmdbSettings.sanitize(tokenController.text)}',
+                '${TmdbSettings.sanitize(tokenController.text)}\n'
+                '${normalizeTmdbImageBase(imageBaseController.text)}',
               ),
               child: const Text('保存'),
             ),
@@ -167,12 +188,14 @@ class TmdbSection extends ConsumerWidget {
     keyController.dispose();
     tokenController.dispose();
     baseController.dispose();
+    imageBaseController.dispose();
     report.dispose();
     probing.dispose();
 
     if (action == null) return;
     if (action == 'clear') {
       await TmdbSettings.clear();
+      await saveTmdbImageBase('');
     } else {
       final List<String> parts = action.split('\n');
       await TmdbSettings.save(
@@ -185,7 +208,12 @@ class TmdbSection extends ConsumerWidget {
         ),
       );
     }
+    final List<String> savedParts = action.split('\n');
+    final String imageBaseRaw = savedParts.length > 2 ? savedParts[2] : '';
+    await saveTmdbImageBase(imageBaseRaw);
     ref.invalidate(tmdbCredentialsProvider);
+    ref.invalidate(tmdbImageBaseProvider);
+    ref.invalidate(tmdbImageServiceProvider);
     if (context.mounted) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(

@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -10,6 +10,7 @@ import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/data/native_quark_qr_backend.dart';
 import 'package:m3_catvod/data/pan_qr_provider.dart';
 import 'package:m3_catvod/data/pan_qr_wiring.dart';
+import 'package:m3_catvod/ui/pan/pan_login_center.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_drawer.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_shell.dart';
 
@@ -402,30 +403,8 @@ class _EntranceState extends State<_Entrance> with SingleTickerProviderStateMixi
   }
 }
 
-/// 统一入口：竖屏/合盖走底部面板，展开屏走右下角卡片。
+/// 统一入口（YXI-P0-C）：夸克不再自己开面板，
+/// 一律走 [`showPanLoginCenter`] 的同一个抽屉容器，只把夸克自己的登录体塞进去。
 Future<bool?> showQuarkTvLogin(BuildContext context) {
-  final Size size = MediaQuery.sizeOf(context);
-  final bool expanded = size.shortestSide >= 600;
-  if (!expanded) {
-    return showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.42),
-      builder: (BuildContext ctx) => const QuarkTvLoginView(surface: QuarkTvSurface.sheet),
-    );
-  }
-  return showGeneralDialog<bool>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: '关闭授权',
-    barrierColor: Colors.black.withValues(alpha: 0.28),
-    transitionDuration: const Duration(milliseconds: 220),
-    pageBuilder: (BuildContext ctx, Animation<double> a, Animation<double> b) =>
-        const QuarkTvLoginView(surface: QuarkTvSurface.card),
-    transitionBuilder: (BuildContext ctx, Animation<double> a, Animation<double> b, Widget child) {
-      final double t = Curves.easeOutCubic.transform(a.value);
-      return Opacity(opacity: t, child: child);
-    },
-  );
+  return showPanLoginCenter(context, initialProviderId: 'quark');
 }
