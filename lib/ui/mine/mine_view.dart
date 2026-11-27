@@ -1,10 +1,14 @@
-import 'package:flutter/widgets.dart';
+﻿import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart';
 import 'package:m3_catvod/catvod/quark_tv_api.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/l10n/app_language.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
+import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
+import 'package:m3_catvod/config/tvbox_config.dart';
+import 'package:m3_catvod/catvod/catvod_models.dart';
+import 'package:m3_catvod/catvod/aggregate_models.dart';
 import 'package:m3_catvod/metadata/tmdb_net_probe.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
@@ -166,6 +170,38 @@ class MineView extends ConsumerWidget {
         // YXI-P0：图片手动探针入口（仅验收构建开启，正常构建这块不存在）。
         // 用固定 URL 对 TMDB 图片 CDN 做一次 HEAD，落盘到 tmdb_net_probe.jsonl。
         if (const bool.fromEnvironment('TMDB_PROBE_UI')) ...<Widget>[
+          _Row(
+            glyph: AppGlyphs.sparkle,
+            label: 'TMDB detail (Inception 27205)',
+            trailing: 'diag',
+            onTap: () {
+              Haptics.tap();
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const UnifiedDetailView(
+                    title: '盗梦空间',
+                    year: '2010',
+                    hits: <AggregateHit>[
+                      AggregateHit(
+                        site: TvBoxSite(
+                          key: 'diag_tmdb',
+                          name: 'TMDB 诊断',
+                          type: 1,
+                        ),
+                        vod: Vod(
+                          vodId: '27205',
+                          vodName: '盗梦空间',
+                          vodYear: '2010',
+                          typeName: '电影',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 10),
           _Row(
             glyph: AppGlyphs.sparkle,
             label: 'TMDB image probe (diag)',

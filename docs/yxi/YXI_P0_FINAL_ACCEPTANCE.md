@@ -86,3 +86,30 @@
 | `test/tmdb_net_probe_test.dart` | +4 条手动探针用例 |
 
 未触碰：播放器、导航、网盘授权、`CloudDriveStore`、订阅源运行时。
+
+## B. TmdbPicture 三态真机验收（Inception / TMDB 27205）
+
+样本：\UnifiedDetailView(title: '盗梦空间', year: '2010', hits:[AggregateHit(site: TvBoxSite(key:'diag_tmdb', …), vod: Vod(vodId:'27205', …))])\，
+入口为 \--dart-define=TMDB_PROBE_UI=true\ 才出现的「我的 → TMDB detail (Inception 27205)」，正式构建不含该入口。
+
+| 态 | 构建 | 图片基址 | 图片请求实际 URL | 结果 | 证据 |
+| --- | --- | --- | --- | --- | --- |
+| B1 错误基址 | 2131 | \https://img.invalid.example/t/p/\ | \img.invalid.example/t/p/w1280…\、\w500…\、\original…\ | \layer=tls\、\HandshakeException\、115–132 ms；backdrop/poster/Logo 全部空白占位 | \B1_bad_base_detail_2131.png\、\B1_bad_base_log_2131.jsonl\ |
+| B2 清空基址 | 2132 | 空（回落官方） | \image.tmdb.org/t/p/w1280…\、\w500…\ | 200 / 913 ms、1087 ms；backdrop + poster + Logo 正常 | \B2_empty_base_detail_2132.png\、\B2_empty_base_log_2132.jsonl\ |
+| B3 正常基址 | 2133 | \https://image.tmdb.org/t/p/\ | 同上 | 200 / 911 ms、1022 ms；显示正常 | \B3_normal_base_detail_2133.png\、\B3_normal_base_log_2133.jsonl\ |
+
+### 期间发现并修复的缺陷（B1 首次不成立的原因）
+
+2128（错误基址）首测时图片仍走官方域名。根因：\	mdbImageBaseProvider\ 是 \FutureProvider<String>\，
+而 \TmdbImageService.activeImageBase\ 只在 \	mdbImageServiceProvider\ 被 watch 时才同步；详情页首帧解析 JSON 时
+基址还没就绪（\alue ?? ''\），poster/backdrop/logo 的绝对 URL 已按官方域名拼好并随 \TmdbInfo\ 缓存，之后再也不会回改。
+
+修法（最小）：\lib/providers/tmdb_providers.dart\ 的 \	mdbInfoProvider\ 在 \esolve(query)\ 前先
+\wait ref.watch(tmdbImageBaseProvider.future)\ 并写回 \TmdbImageService.activeImageBase\，保证"先有基址、再拼 URL"。
+未改详情页业务逻辑、未改匹配算法、未改超时/重试/缓存/fallback 语义。
+
+### 说明
+
+- 人物头像（credits profile）为绿色首字母占位：这些 URL 来自 \profile\ 字段，头像链路走的是首字母 fallback，
+  不属于本次三态对象；三态只针对 poster / backdrop / logo。
+- 诊断入口只在 \TMDB_PROBE_UI\ 构建存在，Release 正式包不含。

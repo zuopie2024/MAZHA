@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,9 +8,12 @@ import 'package:m3_catvod/metadata/tmdb_client.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
 import 'package:m3_catvod/metadata/tmdb_match.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
+import 'package:m3_catvod/metadata/tmdb_image_base.dart';
+import 'package:m3_catvod/metadata/tmdb_image_service.dart';
 import 'package:m3_catvod/metadata/tmdb_net_probe.dart';
 import 'package:m3_catvod/metadata/tmdb_settings.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
+import 'package:m3_catvod/providers/tmdb_image_providers.dart';
 
 /// 当前保存的 TMDB 凭据（API Key 与 Read Access Token 分开）。
 final tmdbCredentialsProvider = FutureProvider<TmdbCredentials>(
@@ -63,6 +66,12 @@ final tmdbInfoProvider = FutureProvider.family<TmdbInfo?, TmdbQuery>((
   if (query.title.trim().isEmpty) {
     return null;
   }
+  // 图片基址存在 SharedPreferences 里（异步）。若不等它就绪，客户端会在首帧
+  // 用官方域名把 poster/backdrop/logo 拼好并随 TmdbInfo 一起缓存，之后基址
+  // 就绪也不会回改 —— 详情页图片基址切换因此完全不生效。这里先等基址，
+  // 再解析，保证 URL 是按当前基址拼出来的。
+  final String base = await ref.watch(tmdbImageBaseProvider.future);
+  TmdbImageService.activeImageBase = normalizeTmdbImageBase(base);
   return ref.watch(tmdbClientProvider).resolve(query);
 });
 
