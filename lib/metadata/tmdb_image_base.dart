@@ -64,6 +64,22 @@ String withOriginalTmdbSize(String url) {
   return value.replaceRange(match.start, match.end, '/t/p/original/');
 }
 
+/// 把 URL 里的尺寸档换成 [size]（如 `w300` / `w1280` / `original`）。
+///
+/// 详情页按**实际视口**挑选尺寸档时用：模型里存的是解析期的默认档
+/// （海报 `w500`、背景 `w1280`），宽窗再要更大的图时只改尺寸段，
+/// 不动域名、不动路径——自定义代理与 CDN 因此仍然透明可用。
+///
+/// 只替换 `/t/p/` 之后的 `wNNN`/`hNNN` 段；没有尺寸段则原样返回。
+String withTmdbSize(String url, String size) {
+  final String value = url.trim();
+  final String wanted = size.trim();
+  if (value.isEmpty || wanted.isEmpty) return value;
+  final RegExpMatch? match = RegExp(r'/t/p/[wh]\d+/').firstMatch(value);
+  if (match == null) return value;
+  return value.replaceRange(match.start, match.end, '/t/p/$wanted/');
+}
+
 /// 按基址写法拼出最终图片 URL。
 ///
 /// - `path` 必须是以 `/` 开头的 TMDB 原始路径（调用方负责截断前导斜杠时请传 `file`）；

@@ -8,12 +8,25 @@ import 'package:m3_catvod/metadata/tmdb_card.dart';
 enum TmdbKind { movie, tv }
 
 class TmdbPerson {
-  const TmdbPerson({required this.name, this.role = ''});
+  const TmdbPerson({
+    required this.name,
+    this.role = '',
+    this.profilePath = '',
+    this.id = 0,
+  });
 
   final String name;
 
   /// 演员是角色名，编剧/导演是职务（Director / Writer / Screenplay）。
   final String role;
+
+  /// TMDB `profile_path`（形如 `/abc.jpg`）；为空表示 TMDB 没有人物照片。
+  ///
+  /// P1-B6：头像用真实资料图，拿不到才退回姓名首字，不用假图。
+  final String profilePath;
+
+  /// TMDB 人物 ID（点开人物详情用；0 表示未知）。
+  final int id;
 }
 
 /// 一张 TMDB 图片。`language` 为空串表示「无语言」（null 标记），
@@ -284,4 +297,29 @@ class TmdbCandidate {
   final String originalTitle;
   final String year;
   final double popularity;
+}
+
+/// TMDB **资料季**（P1-D1）。
+///
+/// 只描述 TMDB 侧的季信息，与站源线路/选集**没有映射关系**：
+/// 切季只改这里的展示，站源的线路、集名、顺序、播放索引一律不动。
+class TmdbSeasonInfo {
+  const TmdbSeasonInfo({
+    required this.seasonNumber,
+    required this.name,
+    required this.overview,
+    required this.airDate,
+    required this.episodeCount,
+    required this.posterUrl,
+  });
+
+  final int seasonNumber;
+  final String name;
+  final String overview;
+  final String airDate;
+  final int episodeCount;
+  final String posterUrl;
+
+  bool get isEmpty =>
+      name.isEmpty && overview.isEmpty && episodeCount == 0;
 }

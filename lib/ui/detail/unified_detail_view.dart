@@ -1,4 +1,4 @@
-﻿import 'package:flutter/widgets.dart';
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +9,7 @@ import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_match.dart';
 import 'package:m3_catvod/metadata/tmdb_card.dart';
 import 'package:m3_catvod/metadata/tmdb_config.dart';
+import 'package:m3_catvod/metadata/tmdb_image_base.dart';
 import 'package:m3_catvod/metadata/tmdb_image_service.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
@@ -16,12 +17,17 @@ import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/detail_actions.dart';
 import 'package:m3_catvod/ui/detail/detail_favorite_button.dart';
+import 'package:m3_catvod/ui/detail/detail_hero.dart';
+import 'package:m3_catvod/ui/detail/detail_layout.dart';
+import 'package:m3_catvod/ui/detail/detail_season_section.dart';
+import 'package:m3_catvod/ui/detail/detail_trailer_card.dart';
 import 'package:m3_catvod/ui/detail/episode_selection.dart';
 import 'package:m3_catvod/ui/widgets/tmdb_picture.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/shape.dart';
+import 'package:m3_catvod/ui/motion.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
@@ -29,6 +35,16 @@ import 'package:m3_catvod/ui/detail/detail_section_order.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 
 AppStrings _s(BuildContext context) => AppStrings.of(context);
+
+/// 演职员头像的真实地址（P1-B6）。
+///
+/// TMDB 给了 `profile_path` 才拼图；没有就返回空串，界面退回姓名首字，
+/// 不用占位假图冒充真实照片。
+String _profileUrlOf(TmdbPerson person) {
+  final String path = person.profilePath.trim();
+  if (!path.startsWith('/')) return '';
+  return TmdbImageService(TmdbImageService.active).urlAt(path, 'w185') ?? '';
+}
 
 /// SOURCE-P3-2：MAZHA 统一影视详情页。
 ///
@@ -54,6 +70,40 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   /// 当前在页内选中的资源来源（不跳页、不叠加第二层详情）。
   int _selected = 0;
 
+  /// Hero 视差与标题落顶用的滚动位置。
+  final ScrollController _scroll = ScrollController();
+  double _scrollOffset = 0;
+
+  /// 用户主动展开「辅助双栏」的意图（不是设备判断，见 P1 决策三）。
+  ///
+  /// 只是**意图**：空间不允许两栏时布局仍按单栏渲染。
+  bool _expandAuxiliary = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scroll.removeListener(_onScroll);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    final double next = _scroll.hasClients ? _scroll.offset : 0;
+    // 只在变化足够大时重建，避免每一帧都刷新整页。
+    if ((next - _scrollOffset).abs() < 2) return;
+    setState(() => _scrollOffset = next);
+  }
+
+  void _toggleAuxiliary() {
+    unawaited(Haptics.tap());
+    setState(() => _expandAuxiliary = !_expandAuxiliary);
+  }
+
   AggregateHit get _hit =>
       _selected >= 0 && _selected < widget.hits.length
       ? widget.hits[_selected]
@@ -69,151 +119,272 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 
   void _selectResource(int index) {
     if (index == _selected) return;
-    Haptics.tap();
+    unawaited(Haptics.tap());
     setState(() => _selected = index);
   }
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final info = ref.watch(tmdbInfoProvider(_query));
-    final tmdb = info.value;
-    final loading = info.isLoading;
-    final configured =
+    final ColorScheme colorScheme = context.colorScheme;
+    final AsyncValue<TmdbInfo?> info = ref.watch(tmdbInfoProvider(_query));
+    final TmdbInfo? tmdb = info.value;
+    final bool loading = info.isLoading;
+    final bool configured =
         ref.watch(tmdbApiKeyProvider).value?.isNotEmpty ?? false;
 
-    return Scaffold(
+    // P1-A3：栏数只由真实可用空间推导（LayoutDecision + FoldEnvironment）。
+    final DetailLayoutSpec layout = resolveDetailLayout(
+      context,
+      expandAuxiliary: _expandAuxiliary,
+    );
+
+    final String title = tmdb?.title.isNotEmpty == true
+        ? tmdb!.title
+        : widget.title;
+    final String year = tmdb?.year.isNotEmpty == true
+        ? tmdb!.year
+        : (widget.year.isNotEmpty ? widget.year : _primary.vod.vodYear);
+
+    // P1-D2：只取**可播放的官方**预告片；没有就整块不出现。
+    final TmdbVideo? trailer = tmdb?.bestTrailer('zh');
+
+    final Widget titleBlock = _TitleBlock(
+      title: title,
+      originalTitle: tmdb?.originalTitle ?? '',
+      year: year,
+      genres: tmdb?.genres ?? const <String>[],
+      area: _primary.vod.vodArea,
+      rating: tmdb?.voteAverage ?? 0,
+      runtimeMinutes: tmdb?.runtimeMinutes ?? 0,
+    );
+
+    final List<Widget> statusNotes = <Widget>[
+      if (loading) ...<Widget>[
+        const SizedBox(height: 12),
+        _Note(
+          text: _s(context).id('detail.matchingTmdb'),
+          icon: AppGlyphs.sync,
+        ),
+      ] else if (!configured) ...<Widget>[
+        const SizedBox(height: 12),
+        _Note(
+          text: _s(context).id('detail.tmdbNotConfigured'),
+          icon: AppGlyphs.info,
+        ),
+      ] else if (tmdb == null) ...<Widget>[
+        const SizedBox(height: 12),
+        _Note(
+          text: _s(context).id('detail.tmdbUnmatched'),
+          icon: AppGlyphs.info,
+        ),
+      ],
+    ];
+
+    final Widget synopsis = _Section(
+      title: _s(context).id('detail.synopsis'),
+      // B1：简介默认收起 4 行，可展开/收起（MM `MobileDetailScreen.java:711-713`）。
+      child: _ExpandableText(
+        text: _overview(tmdb),
+        style: AppTextStyle.body.of(context).copyWith(
+          color: colorScheme.onSurfaceVariant,
+          height: 1.5,
+        ),
+      ),
+    );
+
+    final Widget people = _PeopleSection(
+      tmdb: tmdb,
+      primary: _primary.vod,
+      onOpenPerson: _openPerson,
+    );
+
+    final Widget episodes = _Section(
+      title: _s(context).id('detail.linesAndEpisodes'),
+      // B1：线路与选集整体换成 EpisodeSection（正序/倒序、每 50 集分组、
+      // 全部剧集入口、当前集标识、换线集数对应、记忆上次选集）。
+      child: EpisodeSection(
+        key: ValueKey<String>(_hit.site.key + _hit.vod.vodId),
+        siteKey: _hit.site.key,
+        vodId: _hit.vod.vodId,
+      ),
+    );
+
+    final Widget resources = _CollapsedSection(
+      title: _s(context).id('detail.resources'),
+      count: widget.hits.length,
+      summary: ResourceCenterState().summary(
+        sourceCount: widget.hits.length,
+        currentSource: _hit.sourceName,
+      ),
+      child: _ResourceCenter(
+        hits: widget.hits,
+        selected: _selected,
+        onOpen: _selectResource,
+        showHeader: false,
+      ),
+    );
+
+    // 资料区（P1-B/C/D）：类型、公司、平台分开，资料季与预告片各归其位。
+    final List<Widget> infoBlocks = <Widget>[
+      _ChipsSection(
+        title: _s(context).id('detail.genres'),
+        items: tmdb?.genres ?? const <String>[],
+      ),
+      _ChipsSection(
+        title: _s(context).id('detail.companies'),
+        items: tmdb?.companies ?? const <String>[],
+      ),
+      _ChipsSection(
+        title: _s(context).id('detail.networks'),
+        items: tmdb?.networks ?? const <String>[],
+      ),
+      if (tmdb != null && tmdb.kind == TmdbKind.tv && tmdb.seasonCount > 0)
+        DetailSeasonSection(tvId: tmdb.id, seasonCount: tmdb.seasonCount),
+      _RecommendSection(
+        items: tmdb?.recommendations ?? const <TmdbCard>[],
+        onTap: (TmdbCard card) => _openRecommendation(card),
+      ),
+      // 平台 / 剧照 / 结构化字段收进末尾的紧凑信息区，不打断主内容顺序。
+      _CompactInfo(
+        providers: tmdb?.providers ?? const <TmdbProvider>[],
+        stills: tmdb?.stills ?? const <TmdbImage>[],
+        tmdb: tmdb,
+        vod: _primary.vod,
+      ),
+    ];
+
+    final Widget appBar = SliverAppBar(
+      pinned: true,
+      expandedHeight: layout.shortHeight ? 264 : 320,
       backgroundColor: colorScheme.surface,
-      body: CustomScrollView(
-        slivers: <Widget>[
-          SliverAppBar(
-            pinned: true,
-            expandedHeight: 320,
-            backgroundColor: colorScheme.surface,
-            leading: GlassIconButton(
-              glyph: AppGlyphs.arrowBack,
-              tooltip: _s(context).id('detail.back'),
-              onPressed: () => Navigator.of(context).maybePop(),
+      leading: GlassIconButton(
+        glyph: AppGlyphs.arrowBack,
+        tooltip: _s(context).id('detail.back'),
+        onPressed: () => Navigator.of(context).maybePop(),
+      ),
+      actions: <Widget>[
+        if (layout.canTogglePanes)
+          IconButton(
+            tooltip: layout.twoPane ? '收起辅助双栏' : '展开辅助双栏',
+            onPressed: _toggleAuxiliary,
+            // Hero 背景是照片，纯图标会糊掉；给按钮自己一层半透明底。
+            style: IconButton.styleFrom(
+              backgroundColor: colorScheme.surface.withValues(alpha: 0.72),
+              foregroundColor: colorScheme.onSurface,
             ),
-            actions: <Widget>[
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: DetailFavoriteButton(
-                  siteKey: _hit.site.key,
-                  vod: _hit.vod,
-                  strings: (String key) => _s(context).id(key),
-                ),
-              ),
-            ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: _Hero(
-                title: tmdb?.title.isNotEmpty == true ? tmdb!.title : widget.title,
-                posterUrl: tmdb?.posterUrl.isNotEmpty == true
-                    ? tmdb!.posterUrl
-                    : _primary.vod.vodPic,
-                backdropUrl: tmdb?.backdropUrl ?? '',
-                sourcePoster: _primary.vod.vodPic,
-              ),
+            icon: Icon(
+              layout.twoPane
+                  ? Icons.view_agenda_rounded
+                  : Icons.view_column_rounded,
             ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-            sliver: SliverList.list(
-              children: <Widget>[
-                _TitleBlock(
-                  title: tmdb?.title.isNotEmpty == true ? tmdb!.title : widget.title,
-                  originalTitle: tmdb?.originalTitle ?? '',
-                  year: (tmdb?.year.isNotEmpty == true
-                      ? tmdb!.year
-                      : (widget.year.isNotEmpty
-                            ? widget.year
-                            : _primary.vod.vodYear)),
-                  genres: tmdb?.genres ?? const <String>[],
-                  area: _primary.vod.vodArea,
-                  rating: tmdb?.voteAverage ?? 0,
-                  runtimeMinutes: tmdb?.runtimeMinutes ?? 0,
-                ),
-                if (loading) ...<Widget>[
-                  const SizedBox(height: 12),
-                  _Note(text: _s(context).id('detail.matchingTmdb'), icon: AppGlyphs.sync),
-                ] else if (!configured) ...<Widget>[
-                  const SizedBox(height: 12),
-                  _Note(
-                    text: _s(context).id('detail.tmdbNotConfigured'),
-                    icon: AppGlyphs.info,
-                  ),
-                ] else if (tmdb == null) ...<Widget>[
-                  const SizedBox(height: 12),
-                  _Note(
-                    text: _s(context).id('detail.tmdbUnmatched'),
-                    icon: AppGlyphs.info,
-                  ),
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: DetailFavoriteButton(
+            siteKey: _hit.site.key,
+            vod: _hit.vod,
+            strings: (String key) => _s(context).id(key),
+          ),
+        ),
+      ],
+      // 标题落顶（P1-B2）：滚动超过 Hero 文字区后，顶栏平滑浮现片名。
+      title: Opacity(
+        opacity: ((_scrollOffset - 96) / 72).clamp(0.0, 1.0),
+        child: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTextStyle.callout.of(context, emphasized: true),
+        ),
+      ),
+      flexibleSpace: FlexibleSpaceBar(
+        collapseMode: CollapseMode.pin,
+        background: DetailHero(
+          title: title,
+          tagline: tmdb?.tagline ?? '',
+          posterUrl: tmdb?.posterUrl.isNotEmpty == true
+              ? tmdb!.posterUrl
+              : _primary.vod.vodPic,
+          backdropUrl: tmdb?.backdropUrl ?? '',
+          logoUrl: tmdb?.logoUrl ?? '',
+          sourcePoster: _primary.vod.vodPic,
+          scrollOffset: _scrollOffset,
+          height: layout.shortHeight ? 264 : 320,
+          width: MediaQuery.sizeOf(context).width,
+        ),
+      ),
+    );
+
+    if (!layout.twoPane) {
+      return Scaffold(
+        backgroundColor: colorScheme.surface,
+        body: CustomScrollView(
+          controller: _scroll,
+          slivers: <Widget>[
+            appBar,
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+              sliver: SliverList.list(
+                children: <Widget>[
+                  titleBlock,
+                  ...statusNotes,
+                  if (trailer != null) DetailTrailerCard(video: trailer),
+                  const SizedBox(height: 18),
+                  synopsis,
+                  people,
+                  episodes,
+                  ...infoBlocks,
+                  resources,
                 ],
-                const SizedBox(height: 18),
-                _Section(
-                  title: _s(context).id('detail.synopsis'),
-                  // B1：简介默认收起 4 行，可展开/收起（MM `MobileDetailScreen.java:711-713`）。
-                  child: _ExpandableText(
-                    text: _overview(tmdb),
-                    style: AppTextStyle.body.of(context).copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      height: 1.5,
-                    ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // 双栏（P1-A2）：左栏资料（含 Hero），右栏站源与选集。
+    // 右栏独立滚动，选集与换源始终在视线内，不打断阅读。
+    return Scaffold(
+      backgroundColor: colorScheme.surface,
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Expanded(
+            flex: 3,
+            child: CustomScrollView(
+              controller: _scroll,
+              slivers: <Widget>[
+                appBar,
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                  sliver: SliverList.list(
+                    children: <Widget>[
+                      titleBlock,
+                      ...statusNotes,
+                      if (trailer != null) DetailTrailerCard(video: trailer),
+                      const SizedBox(height: 18),
+                      synopsis,
+                      people,
+                      ...infoBlocks,
+                    ],
                   ),
                 ),
-                // 顺序固定（见 detail_section_order.dart）：
-                // 演员及人物 → 线路与选集 → 类型 → 制作公司 → 猜你喜欢 → 资源中心。
-                _PeopleSection(
-                  tmdb: tmdb,
-                  primary: _primary.vod,
-                  onOpenPerson: _openPerson,
-                ),
-                _Section(
-                  title: _s(context).id('detail.linesAndEpisodes'),
-                  // B1：线路与选集整体换成 EpisodeSection（正序/倒序、每 50 集分组、
-                  // 全部剧集入口、当前集标识、换线集数对应、记忆上次选集）。
-                  child: EpisodeSection(
-                    key: ValueKey<String>(_hit.site.key + _hit.vod.vodId),
-                    siteKey: _hit.site.key,
-                    vodId: _hit.vod.vodId,
-                  ),
-                ),
-                _ChipsSection(
-                  title: _s(context).id('detail.genres'),
-                  items: tmdb?.genres ?? const <String>[],
-                ),
-                _ChipsSection(
-                  title: _s(context).id('detail.companies'),
-                  items: <String>[
-                    ...?tmdb?.companies,
-                    ...?tmdb?.networks,
-                  ],
-                ),
-                _RecommendSection(
-                  items: tmdb?.recommendations ?? const <TmdbCard>[],
-                  onTap: (TmdbCard card) => _openRecommendation(card),
-                ),
-                _CollapsedSection(
-                  title: _s(context).id('detail.resources'),
-                  count: widget.hits.length,
-                  summary: ResourceCenterState().summary(
-                    sourceCount: widget.hits.length,
-                    currentSource: _hit.sourceName,
-                  ),
-                  child: _ResourceCenter(
-                    hits: widget.hits,
-                    selected: _selected,
-                    onOpen: _selectResource,
-                    showHeader: false,
-                  ),
-                ),
-                // 平台 / 剧照 / 结构化字段收进末尾的紧凑信息区，不打断主内容顺序。
-                _CompactInfo(
-                  providers: tmdb?.providers ?? const <TmdbProvider>[],
-                  stills: tmdb?.stills ?? const <TmdbImage>[],
-                  tmdb: tmdb,
-                  vod: _primary.vod,
-                ),
+              ],
+            ),
+          ),
+          VerticalDivider(
+            width: layout.gutter <= 0 ? 16 : layout.gutter,
+            thickness: 1,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+          Expanded(
+            flex: 2,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              children: <Widget>[
+                episodes,
+                resources,
               ],
             ),
           ),
@@ -223,7 +394,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   }
 
   void _openPerson(TmdbPerson person) {
-    Haptics.tap();
+    unawaited(Haptics.tap());
     showDialog<void>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
@@ -250,7 +421,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   Future<void> _openRecommendation(TmdbCard card) async {
     final String keyword = card.title.trim();
     if (keyword.isEmpty) return;
-    Haptics.tap();
+    unawaited(Haptics.tap());
     final NavigatorState navigator = Navigator.of(context);
     showDialog<void>(
       context: context,
@@ -323,116 +494,31 @@ class _ExpandableTextState extends State<_ExpandableText> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          widget.text,
-          maxLines: _expanded || !needsToggle ? null : 4,
-          overflow: _expanded || !needsToggle
-              ? TextOverflow.clip
-              : TextOverflow.ellipsis,
-          style: widget.style,
+        // P1-B4：展开/收起用高度动画过渡，不再瞬间跳变。
+        AnimatedSize(
+          duration: AppMotion.fast,
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topLeft,
+          child: Text(
+            widget.text,
+            maxLines: _expanded || !needsToggle ? null : 4,
+            overflow: _expanded || !needsToggle
+                ? TextOverflow.clip
+                : TextOverflow.ellipsis,
+            style: widget.style,
+          ),
         ),
         if (needsToggle)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: TextButton(
               onPressed: () {
-                Haptics.tap();
+                unawaited(Haptics.tap());
                 setState(() => _expanded = !_expanded);
               },
               child: Text(_expanded ? '收起' : '展开全部'),
             ),
           ),
-      ],
-    );
-  }
-}
-
-class _Hero extends StatelessWidget {
-  const _Hero({
-    required this.title,
-    required this.posterUrl,
-    required this.backdropUrl,
-    required this.sourcePoster,
-  });
-
-  final String title;
-  final String posterUrl;
-  final String backdropUrl;
-
-  /// 站源海报：TMDB 图片全链路失败时的兜底（YXI-P0-A）。
-  final String sourcePoster;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    return Stack(
-      fit: StackFit.expand,
-      children: <Widget>[
-        if (backdropUrl.isNotEmpty)
-          TmdbPicture.fromUrl(
-            url: backdropUrl,
-            fallbackUrl: sourcePoster,
-            label: '背景图',
-          )
-        else
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: <Color>[
-                  colorScheme.primaryContainer,
-                  colorScheme.surface,
-                ],
-              ),
-            ),
-          ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: <Color>[
-                colorScheme.surface.withValues(alpha: 0.10),
-                colorScheme.surface.withValues(alpha: 0.92),
-              ],
-            ),
-          ),
-        ),
-        Positioned(
-          left: 16,
-          right: 16,
-          bottom: 12,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              ClipRRect(
-                borderRadius: AppRadius.all(14),
-                child: SizedBox(
-                  width: 96,
-                  height: 140,
-                  child: TmdbPicture.fromUrl(
-                    url: posterUrl,
-                    fallbackUrl: sourcePoster,
-                    label: '海报',
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyle.title1.of(context, emphasized: true),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }
@@ -626,12 +712,7 @@ class _PeopleSection extends StatelessWidget {
                   width: 76,
                   child: Column(
                     children: <Widget>[
-                      CircleAvatar(
-                        radius: 26,
-                        child: Text(
-                          cast[index].name.characters.firstOrNull ?? '?',
-                        ),
-                      ),
+                      _CastAvatar(person: cast[index]),
                       const SizedBox(height: 6),
                       Text(
                         cast[index].name,
@@ -981,14 +1062,12 @@ class _ProvidersSection extends StatelessWidget {
                         height: 52,
                         child: provider.logoUrl.isEmpty
                             ? ColoredBox(color: colorScheme.primaryContainer)
-                            : Image.network(
-                                provider.logoUrl,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => ColoredBox(
-                                  color: colorScheme.primaryContainer,
-                                ),
+                            : TmdbPicture(
+                                urls: <String>[provider.logoUrl],
+                                label: '平台标志',
+                                showErrorLabel: false,
                               ),
-                      ),
+                    ),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -1079,14 +1158,20 @@ class _StillsSection extends StatelessWidget {
   }
 
   void _preview(BuildContext context, String url) {
-    Haptics.tap();
+    unawaited(Haptics.tap());
     showDialog<void>(
       context: context,
       builder: (BuildContext context) => Dialog(
         clipBehavior: Clip.antiAlias,
         child: InteractiveViewer(
           maxScale: 4,
-          child: Image.network(url, fit: BoxFit.contain),
+          // P1-C2：大图走同一套图片链路（缓存 + 原图档 + 显式失败态）。
+          child: TmdbPicture(
+            urls: <String>[withOriginalTmdbSize(url), url],
+            label: '剧照大图',
+            fit: BoxFit.contain,
+            showErrorLabel: false,
+          ),
         ),
       ),
     );
@@ -1177,12 +1262,10 @@ class _RecommendSection extends StatelessWidget {
                           aspectRatio: 2 / 3,
                           child: card.posterUrl.isEmpty
                               ? ColoredBox(color: colorScheme.primaryContainer)
-                              : Image.network(
-                                  card.posterUrl,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => ColoredBox(
-                                    color: colorScheme.primaryContainer,
-                                  ),
+                              : TmdbPicture(
+                                  urls: <String>[card.posterUrl],
+                                  label: '推荐海报',
+                                  showErrorLabel: false,
                                 ),
                         ),
                       ),
@@ -1201,6 +1284,36 @@ class _RecommendSection extends StatelessWidget {
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 演职员头像（P1-B6）：有真实照片用照片，没有才退回姓名首字。
+class _CastAvatar extends StatelessWidget {
+  const _CastAvatar({required this.person});
+
+  final TmdbPerson person;
+
+  @override
+  Widget build(BuildContext context) {
+    final String url = _profileUrlOf(person);
+    if (url.isEmpty) {
+      return CircleAvatar(
+        radius: 26,
+        child: Text(person.name.characters.firstOrNull ?? '?'),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(26),
+      child: SizedBox(
+        width: 52,
+        height: 52,
+        child: TmdbPicture(
+          urls: <String>[url],
+          label: '演员头像',
+          showErrorLabel: false,
         ),
       ),
     );

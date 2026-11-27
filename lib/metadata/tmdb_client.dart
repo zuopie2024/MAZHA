@@ -482,7 +482,14 @@ class TmdbClient {
       if (name.isEmpty) {
         continue;
       }
-      people.add(TmdbPerson(name: name, role: '${member['character'] ?? ''}'));
+      people.add(
+        TmdbPerson(
+          name: name,
+          role: '${member['character'] ?? ''}',
+          profilePath: '${member['profile_path'] ?? ''}',
+          id: (member['id'] as num?)?.round() ?? 0,
+        ),
+      );
     }
 
     List<String> namesOf(String key) {
@@ -789,9 +796,41 @@ class TmdbClient {
     return detail.isEmpty ? null : detail;
   }
 
+  /// TMDB **资料季**（P1-D1）：只取季名、简介、首播日、集数与季海报。
+  ///
+  /// 与站源线路/选集无关——调用方只用于展示资料，**不得**据此重排、裁剪或
+  /// 改名站源选集。
+  Future<TmdbSeasonInfo?> tvSeason(int id, int season) async {
+    final Map<String, Object?>? json = await _entityJson(
+      '/tv/$id/season/$season',
+      <String, Object?>{'language': language},
+    );
+    if (json == null) {
+      return null;
+    }
+    final String name = '${json['name'] ?? ''}'.trim();
+    final String overview = '${json['overview'] ?? ''}'.trim();
+    final String airDate = '${json['air_date'] ?? ''}'.trim();
+    final int episodes = json['episodes'] is List
+        ? (json['episodes'] as List).length
+        : 0;
+    final String posterPath = '${json['poster_path'] ?? ''}';
+    final String posterUrl = posterPath.startsWith('/')
+        ? tmdbImage(posterPath, kind: TmdbImageKind.poster)
+        : '';
+    final TmdbSeasonInfo info = TmdbSeasonInfo(
+      seasonNumber: season,
+      name: name,
+      overview: overview,
+      airDate: airDate,
+      episodeCount: episodes,
+      posterUrl: posterUrl,
+    );
+    return info.isEmpty && posterUrl.isEmpty ? null : info;
+  }
+
   /// 公司详情：名称、简介、总部、Logo。
-  Future<TmdbCompanyDetail?> company(int id) async {
-    final Map<String, Object?>? json =
+  Future<TmdbCompanyDetail?> company(int id) async {    final Map<String, Object?>? json =
         await _entityJson('/company/$id', <String, Object?>{'language': language});
     if (json == null) {
       return null;

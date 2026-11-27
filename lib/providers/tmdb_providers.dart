@@ -75,6 +75,16 @@ final tmdbInfoProvider = FutureProvider.family<TmdbInfo?, TmdbQuery>((
   return ref.watch(tmdbClientProvider).resolve(query);
 });
 
+/// TMDB **资料季**（P1-D1）：键是 `(tvId, seasonNumber)`。
+///
+/// 只影响资料展示；站源线路与选集**不读**这里的数据，切季不得改变选集。
+final tmdbSeasonProvider =
+    FutureProvider.family<TmdbSeasonInfo?, (int, int)>((ref, (int, int) key) async {
+  final String base = await ref.watch(tmdbImageBaseProvider.future);
+  TmdbImageService.activeImageBase = normalizeTmdbImageBase(base);
+  return ref.watch(tmdbClientProvider).tvSeason(key.$1, key.$2);
+});
+
 /// 发现页趋势列表（带失败分类）：`kind` ∈ {movie, tv, person}。
 final tmdbFeedProvider = FutureProvider.family<TmdbFeed<TmdbCard>, String>((
   ref,
