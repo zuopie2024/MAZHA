@@ -73,8 +73,17 @@ final tmdbImageServiceProvider = Provider<TmdbImageService>((ref) {
 /// 与 API 基址分开存储：改代理不会动元数据来源，反之亦然。
 final tmdbImageBaseProvider = FutureProvider<String>((ref) async {
   final SharedPreferences prefs = await SharedPreferences.getInstance();
-  return normalizeTmdbImageBase(prefs.getString(kTmdbImageBasePref) ?? '');
+  final String? saved = prefs.getString(kTmdbImageBasePref);
+  if (saved != null) return normalizeTmdbImageBase(saved);
+  // 偏好未写过时才看编译期默认值（验收用；正常构建为空字符串）。
+  return normalizeTmdbImageBase(_envImageBaseDefault);
 });
+
+/// 编译期图片基址默认值：`--dart-define=TMDB_IMAGE_BASE=https://…/t/p/`。
+///
+/// 仅供验收构建注入三态（错误 / 清空 / 正常），不写偏好、不改官方逻辑；
+/// 正常构建没有这个 define，取值即空字符串 → 行为与之前完全一致。
+const String _envImageBaseDefault = String.fromEnvironment('TMDB_IMAGE_BASE');
 
 /// 保存图片基址（空字符串 = 回到官方域名）。
 ///

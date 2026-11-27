@@ -5,6 +5,7 @@ import 'package:m3_catvod/catvod/quark_tv_api.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/l10n/app_language.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
+import 'package:m3_catvod/metadata/tmdb_net_probe.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
@@ -162,6 +163,34 @@ class MineView extends ConsumerWidget {
           },
         ),
         const SizedBox(height: 10),
+        // YXI-P0：图片手动探针入口（仅验收构建开启，正常构建这块不存在）。
+        // 用固定 URL 对 TMDB 图片 CDN 做一次 HEAD，落盘到 tmdb_net_probe.jsonl。
+        if (const bool.fromEnvironment('TMDB_PROBE_UI')) ...<Widget>[
+          _Row(
+            glyph: AppGlyphs.sparkle,
+            label: 'TMDB image probe (diag)',
+            trailing: 'manual',
+            onTap: () async {
+              Haptics.tap();
+              await TmdbNetProbe.probeImageManually();
+              if (!context.mounted) return;
+              final TmdbProbeEntry? last =
+                  TmdbNetProbe.entries.isEmpty ? null : TmdbNetProbe.entries.last;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    last == null
+                        ? 'probe: no record'
+                        : 'probe: ${last.layer.name} '
+                            'status=${last.status ?? '-'} '
+                            '${last.elapsedMs}ms',
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 10),
+        ],
         _Row(
           glyph: AppGlyphs.info,
           label: AppStrings.of(context).id('mine.about'),

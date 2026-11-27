@@ -1,4 +1,4 @@
-/// TMDB 网络诊断探针（YXI-P0 补充验收第二阶段）。
+﻿/// TMDB 网络诊断探针（YXI-P0 补充验收第二阶段）。
 ///
 /// 目的：让 MAZHA **自身**的 TMDB 请求在设备上留下可核对的证据，
 /// 而不是靠 `curl` / `nc` 从外部猜测。
@@ -163,8 +163,9 @@ class TmdbNetProbe {
     String? finalUrl,
     Object? error,
     String? label,
+    bool force = false,
   }) {
-    if (!enabled) return;
+    if (!enabled && !force) return;
     final TmdbProbeEntry entry = TmdbProbeEntry(
       at: DateTime.now(),
       channel: channel,
@@ -197,8 +198,12 @@ class TmdbNetProbe {
   ///
   /// 这是**观测请求**，与图片组件自身的加载互不干扰：
   /// 它不参与缓存、不参与 fallback、失败也不改变界面结果。
-  static Future<void> probeImage(String url, {String? label}) async {
-    if (!enabled) return;
+  static Future<void> probeImage(
+    String url, {
+    String? label,
+    bool force = false,
+  }) async {
+    if (!enabled && !force) return;
     final Stopwatch sw = Stopwatch()..start();
     HttpClient? client;
     try {
@@ -218,6 +223,7 @@ class TmdbNetProbe {
         elapsedMs: sw.elapsedMilliseconds,
         layer: status >= 200 && status < 400 ? TmdbProbeLayer.ok : TmdbProbeLayer.http,
         label: label,
+        force: force,
       );
     } on Object catch (error) {
       record(
@@ -227,10 +233,30 @@ class TmdbNetProbe {
         layer: layerFor(error: error),
         error: error,
         label: label,
+        force: force,
       );
     } finally {
       client?.close(force: true);
     }
+  }
+
+  /// 手动探针使用的固定图片 URL（已知有效的 TMDB 图片，w185 档）。
+  ///
+  /// 固定一个 URL 才能做 VPN 开/关 A/B 对照：两轮必须是同一目标。
+  static const String manualImageUrl =
+      'https://image.tmdb.org/t/p/w185/ajNaPmXVVMJFg9GWmu6MJzTaXdV.jpg';
+
+  /// 手动触发一次图片探针（诊断入口，需用户主动点击）。
+  ///
+  /// 与自动探针共用同一段 HEAD 逻辑，差别只有两点：
+  /// 1. 不受诊断开关限制（人主动点的就要有记录）；
+  /// 2. 不写入 `_probedImages`，不影响之后自动探针的去重判断。
+  /// 全程不写图片缓存、不经过图片组件、不改变 fallback 与请求行为。
+  static Future<void> probeImageManually({
+    String url = manualImageUrl,
+    String label = 'manual',
+  }) {
+    return probeImage(url, label: label, force: true);
   }
 
   /// 异常 → 分层。Dio 的包装异常会带底层 `SocketException` / `HandshakeException`。

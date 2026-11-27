@@ -1,4 +1,4 @@
-import 'package:flutter_test/flutter_test.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
 import 'package:m3_catvod/metadata/tmdb_net_probe.dart';
 
 void main() {
@@ -161,6 +161,51 @@ void main() {
       expect(e.errorText!.length, lessThanOrEqualTo(241));
       expect(e.errorType, contains('Exception'));
       expect(e.status, isNull);
+    });
+  });
+
+  group('手动探针', () {
+    test('固定 URL 是 https 的 TMDB 图片地址，且带 w185 档', () {
+      final Uri uri = Uri.parse(TmdbNetProbe.manualImageUrl);
+      expect(uri.scheme, 'https');
+      expect(uri.host, 'image.tmdb.org');
+      expect(uri.path, startsWith('/t/p/w185/'));
+      expect(uri.path, endsWith('.jpg'));
+    });
+
+    test('诊断开关关闭时手动记录仍然落库（人主动触发）', () {
+      TmdbNetProbe.enabled = false;
+      TmdbNetProbe.record(
+        channel: TmdbProbeChannel.image,
+        url: TmdbNetProbe.manualImageUrl,
+        layer: TmdbProbeLayer.tcp,
+        elapsedMs: 6004,
+        force: true,
+        label: 'manual',
+      );
+      final TmdbProbeEntry entry = TmdbNetProbe.entries.single;
+      expect(entry.channel, TmdbProbeChannel.image);
+      expect(entry.layer, TmdbProbeLayer.tcp);
+      expect(entry.elapsedMs, 6004);
+      expect(entry.label, 'manual');
+    });
+
+    test('没有 force 时关闭状态一条都不记', () {
+      TmdbNetProbe.enabled = false;
+      TmdbNetProbe.record(
+        channel: TmdbProbeChannel.api,
+        url: 'https://api.themoviedb.org/3/trending/movie/week',
+        layer: TmdbProbeLayer.ok,
+        status: 200,
+      );
+      expect(TmdbNetProbe.entries, isEmpty);
+    });
+
+    test('手动探针不占用自动探针的去重名额', () {
+      const String url = TmdbNetProbe.manualImageUrl;
+      // 手动路径不写 _probedImages，所以自动路径仍可对同一 URL 探测一次。
+      expect(TmdbNetProbe.shouldProbeImage(url), isTrue);
+      expect(TmdbNetProbe.shouldProbeImage(url), isFalse);
     });
   });
 }
