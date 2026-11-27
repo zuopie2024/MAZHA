@@ -77,8 +77,25 @@
   （例：`https://image.tmdb.org/t/p/w185/ajNaPmXVVMJFg9GWmu6MJzTaXdV.jpg` 778 ms）。
 - 结论：VPN 开启时，**应用自身**请求 TMDB API 与图片 CDN 均成功，不是外部探针的推测。
 
-**VPN 关闭轮**：见下节"待补"，需在设备上关闭 VPN 后再采一轮（本轮通过 HEAD 与 API 各自的
-失败/成功分层验证），不得用上一轮的 `curl` 数值冒充。
+**VPN 关闭轮**（同一构建 2124；`ip route show table all | grep -c 'dev tun0'` = **0**、
+`ping -c 2 api.themoviedb.org` = **2 transmitted, 0 received, 100% packet loss**）：
+
+- 关闭 VPN 后先尝试「不重启应用」取证：发现页数据与图片均在 Riverpod Provider 与
+  `cached_network_image` 磁盘缓存中，下拉刷新与点卡片都没有产生新请求 —— 记录数停在 39 条。
+  这一点本身是结论：**缓存会掩盖网络状态**，取证必须先让请求重新发出。
+- 强制重新请求（`am force-stop` 后重启，VPN 仍关闭）后新增 **11 条 API 记录**：
+  全部 `layer=tcp`、`status=null`、`DioException`、`elapsedMs` **6004–6009 ms**
+  （命中 `Dio BaseOptions.connectTimeout = 6s`）。涉及
+  `/3/trending/movie/week`、`/3/trending/movie/day`、`/3/discover/tv`、
+  `/3/movie/now_playing`、`/3/tv/on_the_air`、`/3/trending/all/week`、
+  `/3/watch/providers/movie?watch_region=CN|US`、`/3/trending/person/week`、`/3/trending/tv/week`。
+- 图片侧：此轮**没有**产生新的 image 记录，因为 VPN 关闭时 API 先失败 → 拿不到海报路径 →
+  发现页没有图片可探测；详情页同理不可达。图片在 VPN 关闭时是否可取，只能用系统级探针
+  （`curl` 404 / 1.33 s，见 `W25_VPN_AB_RESULT.md`）作为旁证，**标注为系统级、非应用内**。
+
+结论（应用内证据，不含外部探针）：**TMDB API 在 VPN 关闭时 100% 失败且失败发生在连接层
+（6 s 超时）；开启 VPN 时同一批接口 200、205–1030 ms。** 图片侧的应用内对照本轮未取得，
+需在拿到海报路径后、断网前预置的情况下另行取证。
 
 ## 7. 已知限制（如实记录）
 
