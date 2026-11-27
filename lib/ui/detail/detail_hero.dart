@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/metadata/tmdb_image_base.dart';
@@ -116,60 +118,74 @@ class DetailHero extends StatelessWidget {
               ),
             ),
           ),
-          if (compact)
-            // 目标图（P1-V2）：海报不单独成块，Logo + 片名直接压在背景上，
-            // 底部用作品主题色过渡到页面背景，形成整页同一色彩环境。
-            Positioned(
-              left: 20,
-              right: 20,
-              bottom: 18,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        if (logo.isNotEmpty) ...<Widget>[
-                          SizedBox(
-                            height: 54,
-                            width: 260,
-                            child: TmdbPicture(
-                              urls: <String>[
-                                withTmdbSize(logo, heroLogoSize(width)),
-                              ],
-                              label: '标志',
-                              fit: BoxFit.contain,
-                              alignment: Alignment.centerLeft,
-                              showErrorLabel: false,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                        Text(
-                          title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyle.title1.of(
-                            context,
-                            emphasized: true,
-                          ),
-                        ),
-                        if (tagline.trim().isNotEmpty) ...<Widget>[
-                          const SizedBox(height: 6),
-                          Text(
-                            tagline.trim(),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyle.callout
-                                .of(context)
-                                .copyWith(color: colorScheme.onSurfaceVariant),
-                          ),
-                        ],
+          // 轻毛玻璃：只在底部一带（96dp），把主视觉与下方内容接在一起，
+          // 不做整块厚重磨砂。
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 96,
+            child: ClipRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: <Color>[
+                        colorScheme.surface.withValues(alpha: 0.0),
+                        colorScheme.surface.withValues(alpha: 0.88),
                       ],
                     ),
                   ),
+                ),
+              ),
+            ),
+          ),
+          if (compact)
+            // 目标图（P1-V3）：Logo 是主视觉核心，水平居中并等比放大；
+            // 有 Logo 就不再重复堆片名，只有没 Logo 时才用文字兜底。
+            Positioned(
+              left: 24,
+              right: 24,
+              bottom: 26,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: <Widget>[
+                  if (logo.isNotEmpty)
+                    SizedBox(
+                      height: 96,
+                      width: width < 420 ? width - 96 : 360,
+                      child: TmdbPicture(
+                        urls: <String>[withTmdbSize(logo, heroLogoSize(width))],
+                        label: '标志',
+                        fit: BoxFit.contain,
+                        alignment: Alignment.center,
+                        showErrorLabel: false,
+                      ),
+                    )
+                  else
+                    Text(
+                      title,
+                      maxLines: 3,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyle.title1.of(context, emphasized: true),
+                    ),
+                  if (tagline.trim().isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Text(
+                      tagline.trim(),
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyle.callout
+                          .of(context)
+                          .copyWith(color: colorScheme.onSurfaceVariant),
+                    ),
+                  ],
                 ],
               ),
             )

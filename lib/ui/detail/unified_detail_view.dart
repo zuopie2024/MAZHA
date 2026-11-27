@@ -83,7 +83,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   bool _expandAuxiliary = false;
 
   /// 内容分类胶囊栏的当前页（0 资讯 / 1 选集 / 2 换源）。
-  int _tab = 0;
+  bool _episodesExpanded = false;
+  int _lineIndex = 0;
 
   /// 播放第一线路第一集：站源真实数据，直接进播放器。
   void _playFirst() {
@@ -311,14 +312,14 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       ),
     ];
 
-    // 目标图结构（P1-V2）：大面积 Hero → 出品方 → 紧凑 metadata →
-    // 核心快捷操作 → 内容分类胶囊 → 分区内容。顶栏悬浮在 Hero 上，不用 AppBar。
+    // 目标图结构（P1-V3 纠偏）：连续一页，不分 Tab、不留"更多"界面。
+    // Hero 与下方内容之间用同一份 accent 渐变 + 轻毛玻璃过渡，避免硬分割。
     final bool hasArtwork =
         (tmdb?.backdropUrl.isNotEmpty ?? false) ||
         _primary.vod.vodPic.isNotEmpty;
     final double heroHeight = !hasArtwork
-        ? (layout.shortHeight ? 240 : 300)
-        : (layout.shortHeight ? 320 : 420);
+        ? (layout.shortHeight ? 260 : 320)
+        : (layout.shortHeight ? 340 : 460);
     final double heroWidth = layout.twoPane
         ? MediaQuery.sizeOf(context).width * 0.6
         : MediaQuery.sizeOf(context).width;
@@ -339,137 +340,194 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       compact: true,
     );
 
-    final List<String> tabs = <String>[
-      _s(context).id('剧情简介'),
-      _s(context).id('选集'),
-      _s(context).id('当前来源'),
-    ];
-
-    final List<Widget> infoTab = <Widget>[synopsis, people, ...infoBlocks];
-
-    // 目标图第 6 段：总集数 + 横向单集行（左缩略图 / 中间集数标题 / 右侧播放），
-    // 数据取站源真实 vod.episodeGroups，不新建数据源。
     final List<EpisodeGroup> groups = _primary.vod.episodeGroups;
-    final EpisodeGroup? firstLine = groups.isEmpty ? null : groups.first;
+    final EpisodeGroup? firstLine = groups.isEmpty
+        ? null
+        : groups[_lineIndex.clamp(0, groups.length - 1)];
     final List<Episode> firstEpisodes =
         firstLine?.episodes ?? const <Episode>[];
-
-    final Widget episodeHeader = Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: <Widget>[
-          Text(
-            _s(context).id('线路'),
-            style: AppTextStyle.callout.of(context, emphasized: true),
-          ),
-          const SizedBox(width: 8),
-          if (firstLine != null)
-            Text(
-              firstLine.label,
-              style: AppTextStyle.caption1
-                  .of(context)
-                  .copyWith(color: colorScheme.onSurfaceVariant),
-            ),
-        ],
-      ),
-    );
-
-    final Widget episodeRows = Column(
-      children: <Widget>[
-        for (int i = 0; i < firstEpisodes.length && i < 30; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: DetailEpisodeRow(
-              index: i + 1,
-              title: firstEpisodes[i].name,
-              subtitle: _qualityLabel(firstLine?.quality.name),
-              onPlay: () {
-                if (firstLine == null) {
-                  return;
-                }
-                playSourceEpisode(
-                  context,
-                  siteKey: _hit.site.key,
-                  vod: _primary.vod,
-                  group: firstLine,
-                  episode: firstEpisodes[i],
-                );
-              },
-              onMore: () {
-                unawaited(Haptics.tap());
-                setState(() => _tab = 2);
-              },
-            ),
-          ),
-      ],
-    );
-
-    final List<Widget> episodeTab = <Widget>[
-      if (firstEpisodes.isNotEmpty) episodeHeader,
-      if (firstEpisodes.isNotEmpty) episodeRows,
-      episodes,
-    ];
-    final List<Widget> sourceTab = <Widget>[resources];
-
-    final Widget content = switch (_tab) {
-      1 => Column(children: episodeTab),
-      2 => Column(children: sourceTab),
-      _ => Column(children: infoTab),
-    };
-
-    final Widget topControls = DetailTopControls(
-      onBack: () => Navigator.of(context).maybePop(),
-      favorite: DetailFavoriteButton(
-        siteKey: _hit.site.key,
-        vod: _hit.vod,
-        strings: (String key) => _s(context).id(key),
-      ),
-      onMore: layout.canTogglePanes ? _toggleAuxiliary : null,
-    );
-
-    final Widget header = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        SizedBox(height: heroHeight, width: double.infinity, child: hero),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              DetailStudioLine(studios: tmdb?.companyRefs ?? const <TmdbRef>[]),
-              const SizedBox(height: 8),
-              titleBlock,
-              ...statusNotes,
-              if (trailer != null) ...<Widget>[
-                const SizedBox(height: 12),
-                DetailTrailerCard(video: trailer),
+    final int visibleEpisodes = _episodesExpanded
+        ? firstEpisodes.length
+        : (firstEpisodes.length > 12 ? 12 : firstEpisodes.length);
+    final Widget lineChips = groups.length > 1
+        ? Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (int i = 0; i < groups.length; i++)
+                  ChoiceChip(
+                    label: Text(groups[i].label),
+                    selected: i == _lineIndex.clamp(0, groups.length - 1),
+                    selectedColor: (_accent?.color ?? colorScheme.primary)
+                        .withValues(alpha: 0.18),
+                    onSelected: (_) {
+                      unawaited(Haptics.tap());
+                      setState(() {
+                        _lineIndex = i;
+                        _episodesExpanded = false;
+                      });
+                    },
+                  ),
               ],
-              const SizedBox(height: 14),
-              DetailQuickActions(
-                onPlay: _playFirst,
-                favoriteSlot: _RoundSlot(
-                  child: DetailFavoriteButton(
-                    siteKey: _hit.site.key,
-                    vod: _hit.vod,
-                    strings: (String key) => _s(context).id(key),
+            ),
+          )
+        : const SizedBox.shrink();
+
+    // 5) 当前来源 + 真实站源选集：同一连续区域，不需要先切页再看线路。
+    final Widget sourceAndEpisodes = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    _s(context).id('当前来源'),
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: colorScheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${_hit.site.name}'
+                    '${firstLine == null ? '' : ' · ${firstLine.label}'}',
+                    style: AppTextStyle.callout.of(context, emphasized: true),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            if (widget.hits.length > 1)
+              TextButton(
+                onPressed: _openSourcePicker,
+                child: Text(_s(context).id('当前来源')),
+              ),
+          ],
+        ),
+        if (groups.length > 1) lineChips,
+        if (firstEpisodes.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            '${firstEpisodes.length} · ${_s(context).id('选集')}',
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(color: colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 8),
+          Column(
+            children: <Widget>[
+              for (int i = 0; i < visibleEpisodes; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: DetailEpisodeRow(
+                    index: i + 1,
+                    title: firstEpisodes[i].name,
+                    subtitle: _qualityLabel(firstLine?.quality.name),
+                    onPlay: () {
+                      if (firstLine == null) {
+                        return;
+                      }
+                      playSourceEpisode(
+                        context,
+                        siteKey: _hit.site.key,
+                        vod: _primary.vod,
+                        group: firstLine,
+                        episode: firstEpisodes[i],
+                      );
+                    },
+                    onMore: _openSourcePicker,
                   ),
                 ),
-                onMore: layout.canTogglePanes ? _toggleAuxiliary : null,
-              ),
-              const SizedBox(height: 12),
-              DetailCapsuleTabs(
-                tabs: tabs,
-                index: _tab,
-                onSelect: (int index) {
-                  unawaited(Haptics.tap());
-                  setState(() => _tab = index);
-                },
-              ),
             ],
           ),
-        ),
+          if (firstEpisodes.length > visibleEpisodes)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () {
+                  unawaited(Haptics.tap());
+                  setState(() => _episodesExpanded = true);
+                },
+                child: Text(_s(context).id('查看全部集数')),
+              ),
+            ),
+        ],
+        // 资料季（TMDB 资料，与站源选集严格隔离）留在同一区域末尾。
+        if (tmdb != null && tmdb.kind == TmdbKind.tv && tmdb.seasonCount > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: DetailSeasonSection(
+              tvId: tmdb.id,
+              seasonCount: tmdb.seasonCount,
+            ),
+          ),
       ],
     );
+
+    // 6) 猜你喜欢 · 7) 制作公司，顺序固定，互不合并。
+    final Widget recommendations = _RecommendSection(
+      items: tmdb?.recommendations ?? const <TmdbCard>[],
+      onTap: (TmdbCard card) => _openRecommendation(card),
+    );
+    final Widget companies = _ChipsSection(
+      title: _s(context).id('制作公司'),
+      items: tmdb?.companies ?? const <String>[],
+    );
+
+    // 收藏只保留核心操作区的那一处（P1-V3 去重），顶栏不再放第二个入口。
+    final Widget topControls = DetailTopControls(
+      onBack: () => Navigator.of(context).maybePop(),
+      favorite: const SizedBox.shrink(),
+    );
+
+    // 一页连续排布：Hero → 作品信息（简介在胶囊之上）→ 核心操作 → 演员
+    // → 当前来源与选集 → 猜你喜欢 → 制作公司。
+    final List<Widget> pageChildren = <Widget>[
+      SizedBox(height: heroHeight, width: double.infinity, child: hero),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            DetailStudioLine(studios: tmdb?.companyRefs ?? const <TmdbRef>[]),
+            const SizedBox(height: 10),
+            synopsis,
+            const SizedBox(height: 10),
+            titleBlock,
+            ...statusNotes,
+            if (trailer != null) ...<Widget>[
+              const SizedBox(height: 10),
+              DetailTrailerCard(video: trailer),
+            ],
+            const SizedBox(height: 14),
+            DetailQuickActions(
+              onPlay: _playFirst,
+              favoriteSlot: _RoundSlot(
+                child: DetailFavoriteButton(
+                  siteKey: _hit.site.key,
+                  vod: _hit.vod,
+                  strings: (String key) => _s(context).id(key),
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
+            people,
+            const SizedBox(height: 22),
+            sourceAndEpisodes,
+            const SizedBox(height: 22),
+            recommendations,
+            const SizedBox(height: 22),
+            companies,
+            const SizedBox(height: 40),
+          ],
+        ),
+      ),
+    ];
 
     if (!layout.twoPane) {
       return _withAccent(
@@ -481,13 +539,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
               children: <Widget>[
                 CustomScrollView(
                   controller: _scroll,
-                  slivers: <Widget>[
-                    SliverToBoxAdapter(child: header),
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 40),
-                      sliver: SliverToBoxAdapter(child: content),
-                    ),
-                  ],
+                  slivers: <Widget>[SliverList.list(children: pageChildren)],
                 ),
                 Positioned(left: 0, right: 0, top: 0, child: topControls),
               ],
@@ -497,7 +549,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       );
     }
 
-    // 双栏（P1-A2）：左栏资料（含 Hero），右栏站源与选集。
+    // 双栏：左栏资料与演员，右栏当前来源与选集；同一套区块，不改内容顺序。
     return _withAccent(
       colorScheme,
       Scaffold(
@@ -513,10 +565,54 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                     CustomScrollView(
                       controller: _scroll,
                       slivers: <Widget>[
-                        SliverToBoxAdapter(child: header),
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 40),
-                          sliver: SliverToBoxAdapter(child: content),
+                        SliverList.list(
+                          children: <Widget>[
+                            SizedBox(
+                              height: heroHeight,
+                              width: double.infinity,
+                              child: hero,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  DetailStudioLine(
+                                    studios:
+                                        tmdb?.companyRefs ?? const <TmdbRef>[],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  synopsis,
+                                  const SizedBox(height: 10),
+                                  titleBlock,
+                                  ...statusNotes,
+                                  if (trailer != null) ...<Widget>[
+                                    const SizedBox(height: 10),
+                                    DetailTrailerCard(video: trailer),
+                                  ],
+                                  const SizedBox(height: 14),
+                                  DetailQuickActions(
+                                    onPlay: _playFirst,
+                                    favoriteSlot: _RoundSlot(
+                                      child: DetailFavoriteButton(
+                                        siteKey: _hit.site.key,
+                                        vod: _hit.vod,
+                                        strings: (String key) =>
+                                            _s(context).id(key),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 22),
+                                  people,
+                                  const SizedBox(height: 22),
+                                  recommendations,
+                                  const SizedBox(height: 22),
+                                  companies,
+                                  const SizedBox(height: 40),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -533,11 +629,43 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                 flex: 2,
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                  children: <Widget>[episodes, resources],
+                  children: <Widget>[sourceAndEpisodes],
                 ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// 换源：轻量菜单，不新建页面层级。
+  void _openSourcePicker() {
+    unawaited(Haptics.tap());
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: context.colorScheme.surfaceContainerLow,
+      builder: (BuildContext sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: <Widget>[
+            for (int i = 0; i < widget.hits.length; i++)
+              ListTile(
+                selected: i == _selected,
+                title: Text(widget.hits[i].site.name),
+                subtitle: widget.hits[i].vod.vodRemarks.isEmpty
+                    ? null
+                    : Text(widget.hits[i].vod.vodRemarks),
+                trailing: i == _selected
+                    ? const Icon(Icons.check_rounded, size: 18)
+                    : null,
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _selectResource(i);
+                },
+              ),
+          ],
         ),
       ),
     );
@@ -843,8 +971,7 @@ class _PeopleSection extends StatelessWidget {
           ? cast.take(6).map((p) => p.name).join(' / ')
           : fallbackActor,
     );
-    addRow(_s(context).id('detail.companies'), companies.take(3).join(' / '));
-    addRow(_s(context).id('detail.networks'), networks.take(3).join(' / '));
+    // 制作公司与播出平台在页面末尾单独成区（P1-V3 顺序要求），这里不重复。
 
     if (rows.isEmpty) {
       return const SizedBox.shrink();

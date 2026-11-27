@@ -113,9 +113,7 @@ void main() {
       expect(find.textContaining(zh), findsNothing, reason: '英文页面仍有「$zh」');
     }
     expect(
-      find.textContaining(
-        AppStrings(AppLanguage.en).id('detail.linesAndEpisodes'),
-      ),
+      find.textContaining(AppStrings(AppLanguage.en).id('当前来源')),
       findsWidgets,
     );
   });
