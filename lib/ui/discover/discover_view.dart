@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +10,7 @@ import 'package:m3_catvod/metadata/tmdb_config.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/metadata/tmdb_module.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
+import 'package:m3_catvod/ui/widgets/tmdb_picture.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
@@ -404,7 +405,7 @@ class _PosterCard extends ConsumerWidget {
                 aspectRatio: 2 / 3,
                 child: card.posterUrl.isEmpty
                     ? ColoredBox(color: colorScheme.surfaceContainerHighest)
-                    : Image.network(
+                    : TmdbPicture.network(
                         card.posterUrl,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => ColoredBox(
@@ -547,7 +548,7 @@ class _PersonTile extends StatelessWidget {
               height: 72,
               child: person.profileUrl.isEmpty
                   ? ColoredBox(color: scheme.surfaceContainerHighest)
-                  : Image.network(
+                  : TmdbPicture.network(
                       person.profileUrl,
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) =>
@@ -671,7 +672,7 @@ class _FacetSection extends ConsumerWidget {
                                       ),
                                     ),
                                   )
-                                : Image.network(
+                                : TmdbPicture.network(
                                     logo,
                                     fit: BoxFit.contain,
                                     errorBuilder: (_, _, _) => Center(

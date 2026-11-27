@@ -1,10 +1,11 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/metadata/tmdb_client.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
 import 'package:m3_catvod/metadata/tmdb_settings.dart';
 import 'package:m3_catvod/metadata/tmdb_image_base.dart';
+import 'package:m3_catvod/metadata/tmdb_net_probe.dart';
 import 'package:m3_catvod/providers/tmdb_image_providers.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
@@ -45,6 +46,9 @@ class TmdbSection extends ConsumerWidget {
     final ValueNotifier<TmdbProbeReport?> report =
         ValueNotifier<TmdbProbeReport?>(null);
     final ValueNotifier<bool> probing = ValueNotifier<bool>(false);
+    final ValueNotifier<bool> probeOn = ValueNotifier<bool>(
+      TmdbNetProbe.enabled,
+    );
 
     final String? action = await showDialog<String>(
       context: context,
@@ -99,6 +103,27 @@ class TmdbSection extends ConsumerWidget {
                   style: AppTextStyle.caption2.of(dialogContext),
                 ),
                 const SizedBox(height: 12),
+                ValueListenableBuilder<bool>(
+                  valueListenable: probeOn,
+                  builder: (BuildContext _, bool on, Widget? _) {
+                    return SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: on,
+                      title: const Text('网络诊断日志'),
+                      subtitle: Text(
+                        on
+                            ? '记录每次 TMDB API/图片请求的状态码、耗时、最终 URL 与失败分层，'
+                                  '写入 files/${TmdbNetProbe.fileName}；不含密钥。'
+                            : '关闭时零记录、零额外请求。',
+                        style: AppTextStyle.caption2.of(dialogContext),
+                      ),
+                      onChanged: (bool value) async {
+                        probeOn.value = value;
+                        await TmdbNetProbe.setEnabled(value);
+                      },
+                    );
+                  },
+                ),
                 Row(
                   children: <Widget>[
                     TextButton(
@@ -191,6 +216,7 @@ class TmdbSection extends ConsumerWidget {
     imageBaseController.dispose();
     report.dispose();
     probing.dispose();
+    probeOn.dispose();
 
     if (action == null) return;
     if (action == 'clear') {

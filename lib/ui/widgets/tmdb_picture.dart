@@ -1,4 +1,4 @@
-/// 统一 TMDB 图片加载组件（YXI-P0-A）。
+﻿/// 统一 TMDB 图片加载组件（YXI-P0-A）。
 ///
 /// 三个硬要求：
 /// 1. **走缓存**：`cached_network_image` 的磁盘 + 内存缓存，URL 即 cache key；
@@ -8,6 +8,8 @@
 ///    不再用一块纯色把真实网络错误盖掉。
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -15,6 +17,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:m3_catvod/metadata/tmdb_config.dart';
 import 'package:m3_catvod/metadata/tmdb_image_base.dart';
 import 'package:m3_catvod/metadata/tmdb_image_service.dart';
+import 'package:m3_catvod/metadata/tmdb_net_probe.dart';
 
 /// 一次图片加载的最终结果，供诊断与测试使用。
 enum TmdbPictureOutcome { cached, network, fallbackPoster, failed, empty }
@@ -95,15 +98,36 @@ class TmdbPicture extends StatefulWidget {
     );
   }
 
+  /// 轻量包装：给直接用 `Image.network` 的位置补上诊断探针，不改加载逻辑。
+  ///
+  /// 探针关闭时行为与 `Image.network` 完全一致（零额外请求）。
+  static Widget network(
+    String url, {
+    String? label,
+    BoxFit? fit,
+    Widget Function(BuildContext, Object, StackTrace?)? errorBuilder,
+  }) {
+    probeOnce(url, label: label);
+    return Image.network(url, fit: fit, errorBuilder: errorBuilder);
+  }
+
+  /// 诊断探针入口：需要时对单个图片 URL 做一次独立 HEAD。
+  static void probeOnce(String url, {String? label}) {
+    if (!TmdbNetProbe.shouldProbeImage(url)) return;
+    unawaited(TmdbNetProbe.probeImage(url, label: label));
+  }
+
   @override
-  State<TmdbPicture> createState() => _TmdbPictureState();
-}
+  State<TmdbPicture> createState() => _TmdbPictureState();}
 
 class _TmdbPictureState extends State<TmdbPicture> {
   int _index = 0;
   bool _useFallback = false;
   String? _lastReason;
   String? _lastTried;
+
+  /// 只用于诊断：从本次 URL 生效到组件报错/成功的耗时。
+  final Stopwatch _clock = Stopwatch()..start();
 
   @override
   void didUpdateWidget(covariant TmdbPicture oldWidget) {
@@ -114,6 +138,9 @@ class _TmdbPictureState extends State<TmdbPicture> {
       _useFallback = false;
       _lastReason = null;
       _lastTried = null;
+      _clock
+        ..reset()
+        ..start();
     }
   }
 
@@ -131,6 +158,15 @@ class _TmdbPictureState extends State<TmdbPicture> {
     _lastReason = _describe(error);
     debugPrint(
       'TMDB IMAGE fail url=$url label=${widget.label} reason=$_lastReason',
+    );
+    // 诊断探针（默认关闭）：记录组件侧真实失败与耗时，不改回退链。
+    TmdbNetProbe.record(
+      channel: TmdbProbeChannel.image,
+      url: url,
+      layer: TmdbNetProbe.layerFor(error: error),
+      elapsedMs: _clock.elapsedMilliseconds,
+      error: error,
+      label: widget.label,
     );
     if (_index + 1 < widget.urls.length) {
       _index += 1;
@@ -173,6 +209,11 @@ class _TmdbPictureState extends State<TmdbPicture> {
         showLabel: widget.showErrorLabel,
       );
     } else {
+      // 诊断探针（默认关闭）：同一 URL 只发一次独立 HEAD，取真实 HTTP 状态。
+      // 与组件自身的加载/缓存/回退互不干扰，失败也不影响界面结果。
+      if (TmdbNetProbe.shouldProbeImage(url)) {
+        unawaited(TmdbNetProbe.probeImage(url, label: widget.label));
+      }
       child = Image(
         image: CachedNetworkImageProvider(url),
         fit: widget.fit,

@@ -1,3 +1,5 @@
+﻿import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:m3_catvod/metadata/tmdb_card.dart';
@@ -6,6 +8,7 @@ import 'package:m3_catvod/metadata/tmdb_client.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
 import 'package:m3_catvod/metadata/tmdb_match.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
+import 'package:m3_catvod/metadata/tmdb_net_probe.dart';
 import 'package:m3_catvod/metadata/tmdb_settings.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 
@@ -26,6 +29,8 @@ final tmdbApiKeyProvider = FutureProvider<String>((ref) async {
 
 /// 按当前凭据构造客户端；保存后 `ref.invalidate(tmdbCredentialsProvider)` 即可刷新。
 final tmdbClientProvider = Provider<TmdbClient>((ref) {
+  // 探针开关在应用启动后的第一次凭据读取时加载（默认关闭）。
+  unawaited(TmdbNetProbe.load());
   final TmdbCredentials credentials =
       ref.watch(tmdbCredentialsProvider).value ??
       const TmdbCredentials();

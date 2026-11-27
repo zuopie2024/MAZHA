@@ -1,0 +1,182 @@
+{
+  "format": "mazha.backup",
+  "version": 1,
+  "createdAt": 1795147557664,
+  "deviceId": "",
+  "checksum": "0a8c6bb21855c8773989237fa9ef3b27538e5f2b1f253096392d490cd03d3b38",
+  "excluded": [
+    "quark_cookie",
+    "aliyun.session.v1",
+    "aliyun.oauth.v1",
+    "webdav.password",
+    "keystore.private"
+  ],
+  "data": {
+    "subscriptions": {
+      "urls": [
+        "http://www.xn--sss604efuw.cc/tv",
+        "http://tvbox.xn--4kq62z5rby2qupq9ub.top/",
+        "https://cdn.jsdelivr.net/gh/25175/tvyuan@master/tvbox_multi.json",
+        "https://cdn.jsdelivr.net/gh/liu673cn/box@main/m.json"
+      ],
+      "active": "https://cdn.jsdelivr.net/gh/liu673cn/box@main/m.json"
+    },
+    "singleFiles": [
+      {
+        "url": "https://cdn.jsdelivr.net/npm/axios@1.7.7/dist/axios.min.js",
+        "name": "https://cdn.jsdelivr.net/npm/axios@1.7.7/dist/axios.min.js",
+        "content": "",
+        "importedAt": "2026-11-19T10:18:35.045759"
+      }
+    ],
+    "favorites": [
+      {
+        "identity": "favorite:sub_mwn83zvk_1:玩偶:/voddetail/130955.html",
+        "siteKey": "玩偶",
+        "vodId": "/voddetail/130955.html",
+        "vodName": "四渡",
+        "vodPic": "https://gimg0.baidu.com/gimg/app=2001&n=0&g=0n&fmt=jpeg&src=img.picbf.com/upload/vod/20260802-1/ab5a8d10aa174d2eb97fc3d1d3900b1e.webp",
+        "sourceKey": "sub_mwn83zvk_1",
+        "origin": "https://cdn.jsdelivr.net/gh/liu673cn/box@main/m.json",
+        "subscriptionId": "sub_mwn83zvk_1",
+        "createdAt": 1795146281209,
+        "updatedAt": 1795146281209,
+        "rev": 1
+      }
+    ],
+    "history": [
+      {
+        "siteKey": "AppV7 | 小柚子",
+        "vodId": "550508",
+        "vodName": "走马上任",
+        "vodPic": "https://p.lztutu.com/upload/vod/20261102-1/a5525788fe45315099cd77db240eccb5.webp",
+        "flag": "独家KF",
+        "episodeName": "1",
+        "episodeUrl": "jHYjuNutKM6omCXz+unFsLfpAqGFNpV69VoV0YRi+e2LC2KAUitn4ZPFe8L+VQqgjDXt55fEV9bOddDudbtpaYiUISpUHPrt6AzWbCo64y+4/sM0b7A3aRik3H87i4d4PWqLrXmhm1c9MvMZbwJK5v8AoT/IphsP0mmtNl9FnDXa1H+dBxnp0tbViYQG/sSiTUasBf9mW0+S5SF7pDUgEGN1AHoN+5mTLmpx33NZt+ShVXUpM76gpqocNNKtkkRSliLvGLr+qwtRCrk2+nZ2uQ0Ha0T6Z8she7F+opZJdZyKoY9jV2u29elYQ0/S/9tIstrL0RFRGEvFnzluZSZdSqtS+oP11wkCk2tfJVBFFLpn5laEpHYdGKcTvGXsTWXldUr6GPkWILfF2t9JUc1spFPwpivniKpV8ahxIGgYydQGVmM2ARYY6QtoRHpb8wZO0b4imnqQNsMnicPewEfQW2qCYqYTe98uKzpQRcas2w+/eIdOgm3ccp0sVVHnYgyp60TwkY9S6Yh0ynVUVPQcXfWffj3Qqmm1ZWbnDnkCSOkLUXVZ0/xhzYo8UVWOGlbPlkI97tQb9fMtIKvPlP/PIVPDpHONniQg8+x7jg70rnC6Oiwa5ZhTzUaPJ+rxy8TXxNsgIfV9kVeNCW4AkIT4gHpRYq2MJQfQUOiQweif6rQjIVGxr603w0GrPA0QLrxPaoJiphN73y4rOlBFxqzbD3IvM9eUxbytnDyeLZLiEtABQXW3XY7ex9le4i+TAQi/",
+        "positionMs": 263139,
+        "durationMs": 1948330,
+        "updatedAt": 1794931056491,
+        "routeTrack": "UNKNOWN"
+      },
+      {
+        "siteKey": "AppV7 | 大师兄",
+        "vodId": "MDLwbU2zr5dl7OgzczEPWlxnnUEgBJJ/q4eM+U60+YIMZRAtlhh417qxYVpPoqhkF2PbWWqAnnSXx3vY5cb64jrlf9SUZOGEThJdmH4uOkE3ksPMvq2GN5Wm5JEZxrdwm6iVBRqrKAiC9cflIXd7aZ0r22ij4LoKSyyjCgd9ez9HrdCPvru7IyMonQOygv5EtqbAh9MX1MgVxUkj6qProwZlM76ep4zt/RXJAdBado0NRom8bkolY6JS+dJ/5HPuVFzPfpeVsCrY0B77cdjqQS79Gu1ZzqjI/4JysD3r7ptKcXm71gfcOlW4KPM+GBN5FlP1WqlCozKDNbHRSHbfYwcsJ+L1hZZNG7Z9wqCrK6cgiBbF8ZkbWGDV3M5S74zdssj3IPHbTG1xrudjfoJKL1o16GWFEsfkTJlw57kyd/3wnxYoFX61pt0jqlWdWWfM7i/NJGBokdt9F2K+GzcSEXueqXtiV1fyS01sxuFd+IHINgJQaTD+Mr3ahe73aO3DGi9VkfuCWL04yvHMZiz0ckBgmMaYwRnXSsH9J4fIp6EUwlQDr2hRmVcbF3gSO2h5pjh81DMUDIMeofrkQoF2hhlMKFMl6TPpIoAjH/g2v/kUoQnwoZmHMAyq7yrIL8G+/jKCAJOgRyh86V2f9v1S0DFLWdJt7ht1CdUT0yMLZTgQUrBjhmFnA8VPsnykEFE7SWUuUxPJSF8QSnAG607sU8QWRF7xib1sUGwO8STmmMK7hrGuUB4l41NNfB+ApWc36KtBp9mBjIe3Xc8Z5dO7hEU5OR7pO5dXj10ob8rXr8EWyMRbr1dLeKuNxxTrml3ulccr9D6AP3vXH/CLCc2y/2krTsxYszDO9L1euGVKwR+wO8isjCaJJFAxaqMLEr0Trq9T737HOqDzKF26fuC6Wcfnyycxpi17s6b8NH0hOOQmTxIFIJJJXTIgID2yXfd1cpCQz4npd11TjrJlE9wn4qB0aP2A80TKR7k+WnetBb+bRuC3lZlzfXXVOvSpSS/OmixgXUmBkg1Kh8h4Eti7ZlzyWJnpApPOpOUM28045+1qdZ9BoH3aCysa69YXc/DWBXPRqjRjreud0wbkZINkkdRWXmRgLorpx4hB7rBnERL+Zdee+4oB4MHAzA1Cc0vyNvrE1VG8M9lSCjS/xPlNefbsxK3fciDRHAubCBgPb3p6UWKtjCUH0FDokMHon+q0IyFRsa+tN8NBqzwNEC68T2qCYqYTe98uKzpQRcas2w9yLzPXlMW8rZw8ni2S4hLQAUF1t12O3sfZXuIvkwEIvw==",
+        "vodName": "谷雨",
+        "vodPic": "",
+        "flag": "独家1",
+        "episodeName": "第01集",
+        "episodeUrl": "MDLwbU2zr5dl7OgzczEPWlxnnUEgBJJ/q4eM+U60+YIMZRAtlhh417qxYVpPoqhkF2PbWWqAnnSXx3vY5cb64jrlf9SUZOGEThJdmH4uOkE3ksPMvq2GN5Wm5JEZxrdwm6iVBRqrKAiC9cflIXd7aZ0r22ij4LoKSyyjCgd9ez9HrdCPvru7IyMonQOygv5EtqbAh9MX1MgVxUkj6qProwZlM76ep4zt/RXJAdBado0NRom8bkolY6JS+dJ/5HPuVFzPfpeVsCrY0B77cdjqQS79Gu1ZzqjI/4JysD3r7ptKcXm71gfcOlW4KPM+GBN5FlP1WqlCozKDNbHRSHbfYwcsJ+L1hZZNG7Z9wqCrK6cgiBbF8ZkbWGDV3M5S74zdssj3IPHbTG1xrudjfoJKL1o16GWFEsfkTJlw57kyd/3wnxYoFX61pt0jqlWdWWfM7i/NJGBokdt9F2K+GzcSEXueqXtiV1fyS01sxuFd+IHINgJQaTD+Mr3ahe73aO3DGi9VkfuCWL04yvHMZiz0ckBgmMaYwRnXSsH9J4fIp6EUwlQDr2hRmVcbF3gSO2h5pjh81DMUDIMeofrkQoF2hhlMKFMl6TPpIoAjH/g2v/kUoQnwoZmHMAyq7yrIL8G+/jKCAJOgRyh86V2f9v1S0DFLWdJt7ht1CdUT0yMLZTgQUrBjhmFnA8VPsnykEFE7SWUuUxPJSF8QSnAG607sU8QWRF7xib1sUGwO8STmmMK7hrGuUB4l41NNfB+ApWc36KtBp9mBjIe3Xc8Z5dO7hEU5OR7pO5dXj10ob8rXr8EWyMRbr1dLeKuNxxTrml3ulccr9D6AP3vXH/CLCc2y/2krTsxYszDO9L1euGVKwR+wO8isjCaJJFAxaqMLEr0Trq9T737HOqDzKF26fuC6Wcfnyycxpi17s6b8NH0hOOQmTxIFIJJJXTIgID2yXfd1cpCQz4npd11TjrJlE9wn4qB0aP2A80TKR7k+WnetBb+bRuC3lZlzfXXVOvSpSS/OmixgXUmBkg1Kh8h4Eti7ZlzyWJnpApPOpOUM28045+1qdZ9BoH3aCysa69YXc/DWBXPRqjRjreud0wbkZINkkdRWXmRgLorpx4hB7rBnERL+Zdee+4oB4MHAzA1Cc0vyNvrE1VG8M9lSCjS/xPlNefbsxK3fciDRHAubCBgPb3p6UWKtjCUH0FDokMHon+q0IyFRsa+tN8NBqzwNEC68T2qCYqYTe98uKzpQRcas2w9yLzPXlMW8rZw8ni2S4hLQAUF1t12O3sfZXuIvkwEIvw==",
+        "positionMs": 151315,
+        "durationMs": 2725048,
+        "updatedAt": 1794930739255
+      },
+      {
+        "siteKey": "AppV7 | 大师兄",
+        "vodId": "1196342",
+        "vodName": "谷雨",
+        "vodPic": "https://img.alililibaba.uk/posters/e7/e7b81c50276b9c6fd0ccc68d2a1e8ef92516da1adeb12b023c4455167e0a8993.jpg",
+        "flag": "独家1",
+        "episodeName": "第01集",
+        "episodeUrl": "MDLwbU2zr5dl7OgzczEPWlxnnUEgBJJ/q4eM+U60+YIMZRAtlhh417qxYVpPoqhkF2PbWWqAnnSXx3vY5cb64jrlf9SUZOGEThJdmH4uOkE3ksPMvq2GN5Wm5JEZxrdwm6iVBRqrKAiC9cflIXd7aZ0r22ij4LoKSyyjCgd9ez9HrdCPvru7IyMonQOygv5EtqbAh9MX1MgVxUkj6qProwZlM76ep4zt/RXJAdBado0NRom8bkolY6JS+dJ/5HPuVFzPfpeVsCrY0B77cdjqQS79Gu1ZzqjI/4JysD3r7ptKcXm71gfcOlW4KPM+GBN5FlP1WqlCozKDNbHRSHbfYwcsJ+L1hZZNG7Z9wqCrK6cgiBbF8ZkbWGDV3M5S74zdssj3IPHbTG1xrudjfoJKL1o16GWFEsfkTJlw57kyd/3wnxYoFX61pt0jqlWdWWfM7i/NJGBokdt9F2K+GzcSEXueqXtiV1fyS01sxuFd+IHINgJQaTD+Mr3ahe73aO3DGi9VkfuCWL04yvHMZiz0ckBgmMaYwRnXSsH9J4fIp6EUwlQDr2hRmVcbF3gSO2h5pjh81DMUDIMeofrkQoF2hhlMKFMl6TPpIoAjH/g2v/kUoQnwoZmHMAyq7yrIL8G+/jKCAJOgRyh86V2f9v1S0DFLWdJt7ht1CdUT0yMLZTgQUrBjhmFnA8VPsnykEFE7SWUuUxPJSF8QSnAG607sU8QWRF7xib1sUGwO8STmmMK7hrGuUB4l41NNfB+ApWc36KtBp9mBjIe3Xc8Z5dO7hEU5OR7pO5dXj10ob8rXr8EWyMRbr1dLeKuNxxTrml3ulccr9D6AP3vXH/CLCc2y/2krTsxYszDO9L1euGVKwR+wO8isjCaJJFAxaqMLEr0Trq9T737HOqDzKF26fuC6Wcfnyycxpi17s6b8NH0hOOQmTxIFIJJJXTIgID2yXfd1cpCQz4npd11TjrJlE9wn4qB0aP2A80TKR7k+WnetBb+bRuC3lZlzfXXVOvSpSS/OmixgXUmBkg1Kh8h4Eti7ZlzyWJnpApPOpOUM28045+1qdZ9BoH3aCysa69YXc/DWBXPRqjRjreud0wbkZINkkdRWXmRgLorpx4hB7rBnERL+Zdee+4oB4MHAzA1Cc0vyNvrE1VG8M9lSCjS/xPlNefbsxK3fciDRHAubCBgPb3p6UWKtjCUH0FDokMHon+q0IyFRsa+tN8NBqzwNEC68T2qCYqYTe98uKzpQRcas2w9yLzPXlMW8rZw8ni2S4hLQAUF1t12O3sfZXuIvkwEIvw==",
+        "positionMs": 20202,
+        "durationMs": 2725048,
+        "updatedAt": 1794930564060,
+        "routeTrack": "UNKNOWN"
+      },
+      {
+        "siteKey": "光影",
+        "vodId": "https://v14.wsyzym3u8.com/202611/14/zYt4xRxgQ927/video/index.m3u8",
+        "vodName": "怒之杀国语",
+        "vodPic": "",
+        "flag": "wsym3u8",
+        "episodeName": "HD",
+        "episodeUrl": "https://v14.wsyzym3u8.com/202611/14/zYt4xRxgQ927/video/index.m3u8",
+        "positionMs": 1257172,
+        "durationMs": 5703133,
+        "updatedAt": 1794824722256
+      },
+      {
+        "siteKey": "光影",
+        "vodId": "150025",
+        "vodName": "怒之杀国语",
+        "vodPic": "https://img1.wsyzy.org/upload/vod/20261114-1/8ed8d42c187d5e3af2e1256802b2b103.jpg",
+        "flag": "wsym3u8",
+        "episodeName": "HD",
+        "episodeUrl": "https://v14.wsyzym3u8.com/202611/14/zYt4xRxgQ927/video/index.m3u8",
+        "positionMs": 13696,
+        "durationMs": 5703133,
+        "updatedAt": 1794823431400,
+        "routeTrack": "UNKNOWN"
+      },
+      {
+        "siteKey": "视界",
+        "vodId": "94484",
+        "vodName": "走马上任",
+        "vodPic": "https://vcover-vt-pic.puui.qpic.cn/vcover_vt_pic/0/mzc00200zsqz54y1788779388882/260",
+        "flag": "BF有广",
+        "episodeName": "第1集",
+        "episodeUrl": "https://v.fengbao14.com/video/zoumashangren/489c859b8714/index.m3u8@bfzym3u8@走马上任@1",
+        "positionMs": 254156,
+        "durationMs": 1974040,
+        "updatedAt": 1794553603001,
+        "routeTrack": "UNKNOWN"
+      }
+    ],
+    "tombstones": [],
+    "settings": {
+      "appearance_settings": {
+        "themeMode": "system",
+        "primaryColor": 4294953984,
+        "primaryColors": [
+          4278221567,
+          4291506400,
+          4294913365,
+          4294916156,
+          4294937896,
+          4294953984,
+          4281648985,
+          4287532691,
+          4283979478,
+          4278241214,
+          4281381063,
+          4288840798,
+          4294901760
+        ],
+        "colorStyle": "tinted",
+        "pureBlack": true,
+        "liquidGlass": "ultra",
+        "navigationBarStyle": "floating",
+        "tabAnimation": "slide",
+        "textScale": 1.0,
+        "fontFamily": null,
+        "sidebarBlur": false,
+        "locale": "zh",
+        "region": null,
+        "navMode": "vertical",
+        "floatNavHorizontal": true,
+        "floatNavVertical": true,
+        "navOrder": [
+          "mine",
+          "sources",
+          "discover",
+          "history",
+          "search"
+        ],
+        "discoverOrder": [
+          "movie_trending",
+          "tv_today",
+          "now_playing",
+          "on_the_air",
+          "trending_week",
+          "anime",
+          "douban_movie",
+          "douban_tv"
+        ],
+        "discoverHidden": [],
+        "navHidden": []
+      },
+      "playback_settings": {}
+    },
+    "migration": {}
+  }
+}

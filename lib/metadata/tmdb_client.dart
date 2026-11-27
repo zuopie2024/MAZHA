@@ -13,6 +13,7 @@ import 'package:m3_catvod/metadata/tmdb_diag.dart';
 import 'tmdb_config.dart';
 import 'tmdb_entities.dart';
 import 'tmdb_match.dart';
+import 'tmdb_net_probe.dart';
 import 'tmdb_settings.dart';
 import 'tmdb_module.dart';
 import 'tmdb_models.dart';
@@ -40,7 +41,71 @@ class TmdbClient {
                // 由我们自己判状态码，避免 4xx 被包装成异常后丢失状态。
                validateStatus: (int? status) => status != null && status < 500,
              ),
-           );
+           ) {
+    _attachProbe();
+  }
+
+  /// 诊断探针（YXI-P0 补充验收第二阶段）。
+  ///
+  /// 只在 [TmdbNetProbe.enabled] 时记录：**不新增请求头、不改超时、不改重试、
+  /// 不改缓存策略、不碰 validateStatus**，纯粹旁路观测。
+  void _attachProbe() {
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (RequestOptions options, RequestInterceptorHandler handler) {
+          if (TmdbNetProbe.enabled) {
+            options.extra['tmdbProbeStart'] =
+                DateTime.now().microsecondsSinceEpoch;
+          }
+          handler.next(options);
+        },
+        onResponse:
+            (Response<dynamic> response, ResponseInterceptorHandler handler) {
+              _probe(
+                response.requestOptions,
+                response.statusCode,
+                response.realUri?.toString(),
+                null,
+              );
+              handler.next(response);
+            },
+        onError: (DioException error, ErrorInterceptorHandler handler) {
+          _probe(
+            error.requestOptions,
+            error.response?.statusCode,
+            error.requestOptions.uri.toString(),
+            error,
+          );
+          handler.next(error);
+        },
+      ),
+    );
+  }
+
+  void _probe(
+    RequestOptions options,
+    int? status,
+    String? finalUrl,
+    DioException? error,
+  ) {
+    if (!TmdbNetProbe.enabled) return;
+    final Object? start = options.extra['tmdbProbeStart'];
+    final int elapsedMs = start is int
+        ? (DateTime.now().microsecondsSinceEpoch - start) ~/ 1000
+        : 0;
+    final Object? cause = error?.error ?? error;
+    TmdbNetProbe.record(
+      channel: TmdbProbeChannel.api,
+      url: options.uri.toString(),
+      finalUrl: finalUrl,
+      status: status,
+      elapsedMs: elapsedMs,
+      layer: cause == null
+          ? TmdbNetProbe.layerFor(status: status)
+          : TmdbNetProbe.layerFor(error: cause),
+      error: cause,
+    );
+  }
 
   /// v3 API Key（走 `api_key` 查询参数）。
   final String apiKey;
