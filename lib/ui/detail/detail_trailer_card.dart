@@ -5,10 +5,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
+import 'package:m3_catvod/ui/detail/detail_accent.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
-import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 
@@ -27,11 +27,13 @@ class DetailTrailerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = context.colorScheme;
+    // P1-V1：预告片入口跟随作品主题色（缺图/低饱和时即主题 primary）。
+    final Color accent = DetailAccentScope.colorOf(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: Material(
         color: SurfaceLevel.block.colorOf(colorScheme),
-        borderRadius: AppRadius.all(16),
+        borderRadius: BorderRadius.circular(22),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => _open(context),
@@ -43,13 +45,13 @@ class DetailTrailerCard extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: colorScheme.primary.withValues(alpha: 0.12),
+                    color: accent.withValues(alpha: 0.14),
                     shape: BoxShape.circle,
                   ),
                   child: GlyphIcon(
                     AppGlyphs.playPause(0),
                     size: 20,
-                    color: colorScheme.primary,
+                    color: accent,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -71,9 +73,9 @@ class DetailTrailerCard extends StatelessWidget {
                         '${video.site}${video.official ? ' · 官方' : ''} · 在系统浏览器打开',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyle.caption1.of(context).copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
+                        style: AppTextStyle.caption1
+                            .of(context)
+                            .copyWith(color: colorScheme.onSurfaceVariant),
                       ),
                     ],
                   ),
@@ -93,7 +95,9 @@ class DetailTrailerCard extends StatelessWidget {
 
   Future<void> _open(BuildContext context) async {
     unawaited(Haptics.tap());
-    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(context);
+    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(
+      context,
+    );
     void fail() {
       messenger?.showSnackBar(
         const SnackBar(content: Text('没能打开系统浏览器，可以复制链接手动打开')),

@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,6 +16,7 @@ import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/detail/detail_accent.dart';
 import 'package:m3_catvod/ui/detail/detail_actions.dart';
 import 'package:m3_catvod/ui/detail/detail_favorite_button.dart';
 import 'package:m3_catvod/ui/detail/detail_hero.dart';
@@ -79,6 +81,10 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   /// 只是**意图**：空间不允许两栏时布局仍按单栏渲染。
   bool _expandAuxiliary = false;
 
+  /// 作品主题色（P1-V1）：从海报/背景图取，缺图回落主题色。
+  DetailAccent? _accent;
+  String _accentKey = '';
+
   @override
   void initState() {
     super.initState();
@@ -92,6 +98,40 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     super.dispose();
   }
 
+  /// 只在图源/主题变化时重新取色，避免每次 build 都跑一遍。
+  void _resolveAccent(TmdbInfo? tmdb, ColorScheme scheme) {
+    final String source = (tmdb?.backdropUrl.isNotEmpty == true)
+        ? tmdb!.backdropUrl
+        : (tmdb?.posterUrl ?? '');
+    final String key =
+        '$source|${tmdb?.posterUrl ?? ''}|${scheme.brightness.name}|${scheme.primary.hashCode}';
+    if (key == _accentKey) return;
+    _accentKey = key;
+    unawaited(
+      DetailAccent.resolve(
+        posterUrl: tmdb?.posterUrl ?? '',
+        backdropUrl: tmdb?.backdropUrl ?? '',
+        fallback: scheme.primary,
+        brightness: scheme.brightness,
+      ).then((DetailAccent accent) {
+        if (!mounted || key != _accentKey) return;
+        setState(() => _accent = accent);
+      }),
+    );
+  }
+
+  /// 取色未完成时先用主题色顶上，页面不会出现无色态。
+  Widget _withAccent(ColorScheme scheme, Widget child) => DetailAccentScope(
+    accent:
+        _accent ??
+        DetailAccent(
+          color: scheme.primary,
+          fromArtwork: false,
+          degraded: 'pending',
+        ),
+    child: child,
+  );
+
   void _onScroll() {
     final double next = _scroll.hasClients ? _scroll.offset : 0;
     // 只在变化足够大时重建，避免每一帧都刷新整页。
@@ -104,8 +144,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     setState(() => _expandAuxiliary = !_expandAuxiliary);
   }
 
-  AggregateHit get _hit =>
-      _selected >= 0 && _selected < widget.hits.length
+  AggregateHit get _hit => _selected >= 0 && _selected < widget.hits.length
       ? widget.hits[_selected]
       : widget.hits.first;
 
@@ -132,6 +171,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     final bool configured =
         ref.watch(tmdbApiKeyProvider).value?.isNotEmpty ?? false;
 
+    _resolveAccent(tmdb, colorScheme);
     // P1-A3：栏数只由真实可用空间推导（LayoutDecision + FoldEnvironment）。
     final DetailLayoutSpec layout = resolveDetailLayout(
       context,
@@ -185,10 +225,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       // B1：简介默认收起 4 行，可展开/收起（MM `MobileDetailScreen.java:711-713`）。
       child: _ExpandableText(
         text: _overview(tmdb),
-        style: AppTextStyle.body.of(context).copyWith(
-          color: colorScheme.onSurfaceVariant,
-          height: 1.5,
-        ),
+        style: AppTextStyle.body
+            .of(context)
+            .copyWith(color: colorScheme.onSurfaceVariant, height: 1.5),
       ),
     );
 
@@ -311,84 +350,88 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           scrollOffset: _scrollOffset,
           height: layout.shortHeight ? 264 : 320,
           width: MediaQuery.sizeOf(context).width,
+          accent: _accent?.color,
         ),
       ),
     );
 
     if (!layout.twoPane) {
-      return Scaffold(
-        backgroundColor: colorScheme.surface,
-        body: CustomScrollView(
-          controller: _scroll,
-          slivers: <Widget>[
-            appBar,
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-              sliver: SliverList.list(
-                children: <Widget>[
-                  titleBlock,
-                  ...statusNotes,
-                  if (trailer != null) DetailTrailerCard(video: trailer),
-                  const SizedBox(height: 18),
-                  synopsis,
-                  people,
-                  episodes,
-                  ...infoBlocks,
-                  resources,
-                ],
+      return _withAccent(
+        colorScheme,
+        Scaffold(
+          backgroundColor: colorScheme.surface,
+          body: CustomScrollView(
+            controller: _scroll,
+            slivers: <Widget>[
+              appBar,
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                sliver: SliverList.list(
+                  children: <Widget>[
+                    titleBlock,
+                    ...statusNotes,
+                    if (trailer != null) DetailTrailerCard(video: trailer),
+                    const SizedBox(height: 18),
+                    synopsis,
+                    people,
+                    episodes,
+                    ...infoBlocks,
+                    resources,
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }
 
     // 双栏（P1-A2）：左栏资料（含 Hero），右栏站源与选集。
     // 右栏独立滚动，选集与换源始终在视线内，不打断阅读。
-    return Scaffold(
-      backgroundColor: colorScheme.surface,
-      body: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Expanded(
-            flex: 3,
-            child: CustomScrollView(
-              controller: _scroll,
-              slivers: <Widget>[
-                appBar,
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-                  sliver: SliverList.list(
-                    children: <Widget>[
-                      titleBlock,
-                      ...statusNotes,
-                      if (trailer != null) DetailTrailerCard(video: trailer),
-                      const SizedBox(height: 18),
-                      synopsis,
-                      people,
-                      ...infoBlocks,
-                    ],
+    return _withAccent(
+      colorScheme,
+      Scaffold(
+        backgroundColor: colorScheme.surface,
+        body: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Expanded(
+              flex: 3,
+              child: CustomScrollView(
+                controller: _scroll,
+                slivers: <Widget>[
+                  appBar,
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                    sliver: SliverList.list(
+                      children: <Widget>[
+                        titleBlock,
+                        ...statusNotes,
+                        if (trailer != null) DetailTrailerCard(video: trailer),
+                        const SizedBox(height: 18),
+                        synopsis,
+                        people,
+                        ...infoBlocks,
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          VerticalDivider(
-            width: layout.gutter <= 0 ? 16 : layout.gutter,
-            thickness: 1,
-            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-          ),
-          Expanded(
-            flex: 2,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-              children: <Widget>[
-                episodes,
-                resources,
-              ],
+            VerticalDivider(
+              width: layout.gutter <= 0 ? 16 : layout.gutter,
+              thickness: 1,
+              color: colorScheme.outlineVariant.withValues(alpha: 0.5),
             ),
-          ),
-        ],
+            Expanded(
+              flex: 2,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                children: <Widget>[episodes, resources],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -402,9 +445,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         content: Text(
           person.role.isEmpty
               ? _s(context).id('detail.cast')
-              : _s(context).idf('detail.asRole', <String, String>{
-                  'role': person.role,
-                }),
+              : _s(
+                  context,
+                ).idf('detail.asRole', <String, String>{'role': person.role}),
           style: AppTextStyle.body.of(context),
         ),
         actions: <Widget>[
@@ -550,7 +593,10 @@ class _TitleBlock extends StatelessWidget {
     final tags = <String>[
       if (year.isNotEmpty) year,
       if (area.isNotEmpty) area,
-      if (runtimeMinutes > 0) _s(context).idf('detail.minutes', <String, String>{'count': '$runtimeMinutes'}),
+      if (runtimeMinutes > 0)
+        _s(
+          context,
+        ).idf('detail.minutes', <String, String>{'count': '$runtimeMinutes'}),
       ...genres.take(3),
       if (rating > 0) 'TMDB ${rating.toStringAsFixed(1)}',
     ];
@@ -562,9 +608,9 @@ class _TitleBlock extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 6),
             child: Text(
               originalTitle,
-              style: caption.of(
-                context,
-              ).copyWith(color: colorScheme.onSurfaceVariant),
+              style: caption
+                  .of(context)
+                  .copyWith(color: colorScheme.onSurfaceVariant),
             ),
           ),
         Wrap(
@@ -575,14 +621,15 @@ class _TitleBlock extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: SurfaceLevel.block.colorOf(colorScheme),
-                  borderRadius: BorderRadius.circular(8),
+                  color: DetailAccentScope.colorOf(context)
+                      .withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   tag,
-                  style: caption.of(
-                    context,
-                  ).copyWith(color: colorScheme.onSurfaceVariant),
+                  style: caption
+                      .of(context)
+                      .copyWith(color: colorScheme.onSurfaceVariant),
                 ),
               ),
           ],
@@ -609,9 +656,9 @@ class _Note extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: AppTextStyle.caption1.of(
-              context,
-            ).copyWith(color: colorScheme.onSurfaceVariant),
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(color: colorScheme.onSurfaceVariant),
           ),
         ),
       ],
@@ -700,43 +747,47 @@ class _PeopleSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          if (cast.isNotEmpty) SizedBox(
-            height: 96,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: cast.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 14),
-              itemBuilder: (BuildContext context, int index) => GestureDetector(
-                onTap: () => onOpenPerson(cast[index]),
-                child: SizedBox(
-                  width: 76,
-                  child: Column(
-                    children: <Widget>[
-                      _CastAvatar(person: cast[index]),
-                      const SizedBox(height: 6),
-                      Text(
-                        cast[index].name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                      if (cast[index].role.isNotEmpty)
-                        Text(
-                          cast[index].role,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: context.colorScheme.onSurfaceVariant,
-                          ),
+          if (cast.isNotEmpty)
+            SizedBox(
+              height: 96,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: cast.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 14),
+                itemBuilder: (BuildContext context, int index) =>
+                    GestureDetector(
+                      onTap: () => onOpenPerson(cast[index]),
+                      child: SizedBox(
+                        width: 76,
+                        child: Column(
+                          children: <Widget>[
+                            _CastAvatar(person: cast[index]),
+                            const SizedBox(height: 6),
+                            Text(
+                              cast[index].name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
+                            if (cast[index].role.isNotEmpty)
+                              Text(
+                                cast[index].role,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      color:
+                                          context.colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                          ],
                         ),
-                    ],
-                  ),
-                ),
+                      ),
+                    ),
               ),
             ),
-          ),
           ...rows,
         ],
       ),
@@ -762,17 +813,12 @@ class _InfoRow extends StatelessWidget {
             width: 64,
             child: Text(
               label,
-              style: AppTextStyle.caption1.of(
-                context,
-              ).copyWith(color: colorScheme.onSurfaceVariant),
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(color: colorScheme.onSurfaceVariant),
             ),
           ),
-          Expanded(
-            child: Text(
-              value,
-              style: AppTextStyle.body.of(context),
-            ),
-          ),
+          Expanded(child: Text(value, style: AppTextStyle.body.of(context))),
         ],
       ),
     );
@@ -829,14 +875,17 @@ class _CollapsedSectionState extends State<_CollapsedSection> {
                       children: <Widget>[
                         Text(
                           widget.title,
-                          style: AppTextStyle.callout.of(context, emphasized: true),
+                          style: AppTextStyle.callout.of(
+                            context,
+                            emphasized: true,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           widget.summary,
-                          style: AppTextStyle.caption1.of(context).copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
+                          style: AppTextStyle.caption1
+                              .of(context)
+                              .copyWith(color: colorScheme.onSurfaceVariant),
                         ),
                       ],
                     ),
@@ -914,32 +963,32 @@ class _ResourceCenter extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         if (showHeader)
-        Row(
-          children: <Widget>[
-            Flexible(
-              child: Text(
-                _s(context).id('detail.resources'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.headline.of(context, emphasized: true),
+          Row(
+            children: <Widget>[
+              Flexible(
+                child: Text(
+                  _s(context).id('detail.resources'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyle.headline.of(context, emphasized: true),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                _s(context).idf('detail.resourceSummary', <String, String>{
-                  'resources': '${hits.length}',
-                  'sources': '$sources',
-                }),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.caption1.of(
-                  context,
-                ).copyWith(color: colorScheme.onSurfaceVariant),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  _s(context).idf('detail.resourceSummary', <String, String>{
+                    'resources': '${hits.length}',
+                    'sources': '$sources',
+                  }),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyle.caption1
+                      .of(context)
+                      .copyWith(color: colorScheme.onSurfaceVariant),
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         if (showHeader) const SizedBox(height: 10),
         for (var i = 0; i < hits.length; i++)
           Padding(
@@ -1006,9 +1055,11 @@ class _ResourceCenter extends StatelessWidget {
                               ].where((e) => e.trim().isNotEmpty).join(' · '),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTextStyle.caption1.of(
-                                context,
-                              ).copyWith(color: colorScheme.onSurfaceVariant),
+                              style: AppTextStyle.caption1
+                                  .of(context)
+                                  .copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
                             ),
                           ],
                         ),
@@ -1067,7 +1118,7 @@ class _ProvidersSection extends StatelessWidget {
                                 label: '平台标志',
                                 showErrorLabel: false,
                               ),
-                    ),
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -1200,10 +1251,18 @@ class _DetailInfoSection extends StatelessWidget {
       add(_s(context).id('detail.region'), info.countries.join(' / '));
       add(_s(context).id('detail.releaseDate'), info.releaseDate);
       if (info.kind == TmdbKind.movie) {
-        if (info.runtimeMinutes > 0) add(_s(context).id('detail.runtime'), _s(context).idf('detail.minutes', <String, String>{'count': '${info.runtimeMinutes}'}));
+        if (info.runtimeMinutes > 0)
+          add(
+            _s(context).id('detail.runtime'),
+            _s(context).idf('detail.minutes', <String, String>{
+              'count': '${info.runtimeMinutes}',
+            }),
+          );
       } else {
-        if (info.seasonCount > 0) add(_s(context).id('detail.seasons'), '${info.seasonCount}');
-        if (info.episodeCount > 0) add(_s(context).id('detail.episodeCount'), '${info.episodeCount}');
+        if (info.seasonCount > 0)
+          add(_s(context).id('detail.seasons'), '${info.seasonCount}');
+        if (info.episodeCount > 0)
+          add(_s(context).id('detail.episodeCount'), '${info.episodeCount}');
       }
     }
     add(_s(context).id('detail.sourceYear'), vod.vodYear);

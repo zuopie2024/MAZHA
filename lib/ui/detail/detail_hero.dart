@@ -40,6 +40,7 @@ class DetailHero extends StatelessWidget {
     required this.scrollOffset,
     required this.height,
     required this.width,
+    this.accent,
   });
 
   final String title;
@@ -55,9 +56,17 @@ class DetailHero extends StatelessWidget {
   final double height;
   final double width;
 
+  /// 作品主题色（P1-V1）。为 null 时用主题 primary，不猜。
+  final Color? accent;
+
+  /// 显式传入的作品色（Theme 取不到时的兜底不影响语义）。
+  Color? get accentColor => accent;
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = context.colorScheme;
+    // P1-V1：色源由详情页统一解析后传入；缺失就回落到主题色。
+    final Color accent = accentColor ?? colorScheme.primary;
     final String backdrop = backdropUrl.trim();
     final String logo = logoUrl.trim();
     final double parallax = (scrollOffset * 0.35).clamp(0.0, height * 0.5);
@@ -95,9 +104,11 @@ class DetailHero extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: <Color>[
-                  colorScheme.surface.withValues(alpha: 0.10),
-                  colorScheme.surface.withValues(alpha: 0.92),
+                  accent.withValues(alpha: 0.16),
+                  colorScheme.surface.withValues(alpha: 0.62),
+                  colorScheme.surface.withValues(alpha: 0.94),
                 ],
+                stops: const <double>[0.0, 0.55, 1.0],
               ),
             ),
           ),
@@ -135,7 +146,9 @@ class DetailHero extends StatelessWidget {
                             child: Align(
                               alignment: Alignment.centerLeft,
                               child: TmdbPicture(
-                                urls: <String>[withTmdbSize(logo, heroLogoSize(width))],
+                                urls: <String>[
+                                  withTmdbSize(logo, heroLogoSize(width)),
+                                ],
                                 label: '标志',
                                 fit: BoxFit.contain,
                                 showErrorLabel: false,
@@ -167,9 +180,11 @@ class DetailHero extends StatelessWidget {
                             tagline.trim(),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTextStyle.caption1.of(context).copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
+                            style: AppTextStyle.caption1
+                                .of(context)
+                                .copyWith(
+                                  color: accent.withValues(alpha: 0.95),
+                                ),
                           ),
                         ],
                       ],

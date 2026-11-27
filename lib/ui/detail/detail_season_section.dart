@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
+import 'package:m3_catvod/ui/detail/detail_accent.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/shape.dart';
@@ -89,9 +90,19 @@ class _DetailSeasonSectionState extends ConsumerState<DetailSeasonSection> {
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (BuildContext context, int index) {
                 final int number = index + 1;
+                final Color accent = DetailAccentScope.colorOf(context);
                 return ChoiceChip(
                   label: Text('第 $number 季'),
                   selected: number == selected,
+                  selectedColor: accent.withValues(alpha: 0.18),
+                  labelStyle: TextStyle(
+                    color: number == selected
+                        ? accent
+                        : colorScheme.onSurfaceVariant,
+                    fontWeight: number == selected
+                        ? FontWeight.w600
+                        : FontWeight.w500,
+                  ),
                   onSelected: (_) {
                     Haptics.tap();
                     setState(() => _season = number);
@@ -157,12 +168,11 @@ class _DetailSeasonSectionState extends ConsumerState<DetailSeasonSection> {
                         Text(
                           <String>[
                             if (info.airDate.isNotEmpty) info.airDate,
-                            if (info.episodeCount > 0)
-                              '${info.episodeCount} 集',
+                            if (info.episodeCount > 0) '${info.episodeCount} 集',
                           ].join(' · '),
-                          style: AppTextStyle.caption1.of(context).copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
+                          style: AppTextStyle.caption1
+                              .of(context)
+                              .copyWith(color: colorScheme.onSurfaceVariant),
                         ),
                         if (info.overview.isNotEmpty) ...<Widget>[
                           const SizedBox(height: 6),
@@ -170,10 +180,12 @@ class _DetailSeasonSectionState extends ConsumerState<DetailSeasonSection> {
                             info.overview,
                             maxLines: 4,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTextStyle.body.of(context).copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                              height: 1.45,
-                            ),
+                            style: AppTextStyle.body
+                                .of(context)
+                                .copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  height: 1.45,
+                                ),
                           ),
                         ],
                       ],
@@ -192,9 +204,9 @@ class _DetailSeasonSectionState extends ConsumerState<DetailSeasonSection> {
             ),
             child: Text(
               '选集与线路以站源为准，不随资料季变化',
-              style: AppTextStyle.caption1.of(context).copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(color: colorScheme.onSurfaceVariant),
             ),
           ),
         ],
