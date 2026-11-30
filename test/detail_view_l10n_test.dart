@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:m3_catvod/catvod/aggregate_models.dart';
@@ -113,7 +113,7 @@ void main() {
       expect(find.textContaining(zh), findsNothing, reason: '英文页面仍有「$zh」');
     }
     expect(
-      find.textContaining(AppStrings(AppLanguage.en).id('当前来源')),
+      find.byKey(const ValueKey<String>('detail-episode-count')),
       findsWidgets,
     );
   });

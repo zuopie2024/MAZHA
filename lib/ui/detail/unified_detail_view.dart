@@ -26,6 +26,7 @@ import 'package:m3_catvod/ui/detail/detail_season_section.dart';
 import 'package:m3_catvod/ui/detail/detail_trailer_card.dart';
 import 'package:m3_catvod/ui/detail/episode_selection.dart';
 import 'package:m3_catvod/ui/search/search_view.dart';
+import 'package:m3_catvod/ui/widgets/rating_badges.dart';
 import 'package:m3_catvod/ui/widgets/tmdb_picture.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
@@ -585,6 +586,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         const SizedBox(width: 8),
         Text(
           '${firstEpisodes.length}',
+          key: const ValueKey<String>('detail-episode-count'),
           style: AppTextStyle.caption1
               .of(context)
               .copyWith(color: colorScheme.onSurfaceVariant),
@@ -719,7 +721,10 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                 right: 0,
                 top: 0,
                 child: Opacity(
-                  opacity: (1 - _scrollOffset / (heroHeight - 140)).clamp(0.0, 1.0),
+                  opacity: (1 - _scrollOffset / (heroHeight - 140)).clamp(
+                    0.0,
+                    1.0,
+                  ),
                   child: topControls,
                 ),
               ),
@@ -1851,8 +1856,12 @@ class _RatingRow extends StatelessWidget {
     }
 
     final List<Widget> items = <Widget>[
+      // YXI-P2：评分改为「平台标记 + 该平台自己的分数」，不做换算、无分不渲染。
       if (rating > 0)
-        item(Icons.star_rounded, rating.toStringAsFixed(1), suffix: 'TMDB'),
+        RatingBadgeRow(
+          values: <RatingValue>[RatingValue.tmdb(rating)],
+          fontSize: 12.5,
+        ),
       if (year.isNotEmpty) item(Icons.calendar_today_rounded, year),
       if (runtimeMinutes > 0)
         item(Icons.schedule_rounded, '$runtimeMinutes', suffix: '分钟'),

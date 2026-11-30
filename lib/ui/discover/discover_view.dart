@@ -1,4 +1,4 @@
-﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +10,7 @@ import 'package:m3_catvod/metadata/tmdb_config.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/metadata/tmdb_module.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
+import 'package:m3_catvod/ui/widgets/rating_badges.dart';
 import 'package:m3_catvod/ui/widgets/tmdb_picture.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
@@ -79,9 +80,9 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
 
   /// Hero 底部渐变与页面底色共用的落点颜色。
   Color get _heroBottom => Color.alphaBlend(
-        (_palette ?? HeroPalette.neutral).primary.withValues(alpha: 0.16),
-        Theme.of(context).colorScheme.surface,
-      );
+    (_palette ?? HeroPalette.neutral).primary.withValues(alpha: 0.16),
+    Theme.of(context).colorScheme.surface,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -94,46 +95,40 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
       // 状态栏透明 + 图标亮暗跟随当前海报：暗海报用白字，亮海报用深字。
       value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness:
-            palette.primary.computeLuminance() > 0.55
-                ? Brightness.dark
-                : Brightness.light,
-        statusBarBrightness:
-            palette.primary.computeLuminance() > 0.55
-                ? Brightness.light
-                : Brightness.dark,
+        statusBarIconBrightness: palette.primary.computeLuminance() > 0.55
+            ? Brightness.dark
+            : Brightness.light,
+        statusBarBrightness: palette.primary.computeLuminance() > 0.55
+            ? Brightness.light
+            : Brightness.dark,
       ),
       child: AnimatedContainer(
-      duration: const Duration(milliseconds: 600),
-      curve: Curves.easeOutCubic,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: const <double>[0, 0.5, 1],
-          colors: <Color>[
-            _heroBottom,
-            _heroBottom,
-            colorScheme.surface,
-          ],
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const <double>[0, 0.5, 1],
+            colors: <Color>[_heroBottom, _heroBottom, colorScheme.surface],
+          ),
         ),
-      ),
-      child: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(tmdbTrendingProvider('movie'));
-          ref.invalidate(tmdbTrendingProvider('tv'));
-          ref.invalidate(tmdbTrendingProvider('person'));
-          ref.invalidate(tmdbFacetsProvider);
-        },
-        child: CustomScrollView(
-          slivers: <Widget>[
-            ...configured
-                ? _sections(context, ref)
-                : <Widget>[_unconfigured(context)],
-            const SliverToBoxAdapter(child: SizedBox(height: 40)),
-          ],
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(tmdbTrendingProvider('movie'));
+            ref.invalidate(tmdbTrendingProvider('tv'));
+            ref.invalidate(tmdbTrendingProvider('person'));
+            ref.invalidate(tmdbFacetsProvider);
+          },
+          child: CustomScrollView(
+            slivers: <Widget>[
+              ...configured
+                  ? _sections(context, ref)
+                  : <Widget>[_unconfigured(context)],
+              const SliverToBoxAdapter(child: SizedBox(height: 40)),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -158,8 +153,11 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
         ? kDiscoverModuleIds
         : settings.discoverOrder;
     final List<String> visible = order
-        .where((String id) =>
-            !settings.discoverHidden.contains(id) && TmdbModule.byId(id) != null)
+        .where(
+          (String id) =>
+              !settings.discoverHidden.contains(id) &&
+              TmdbModule.byId(id) != null,
+        )
         .toList();
     return visible.isEmpty ? <String>[kDiscoverModuleIds.first] : visible;
   }
@@ -234,9 +232,9 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
             Text(
               '${AppStrings.of(context).id('discover.tmdbIntro')}\n${AppStrings.of(context).id('discover.tmdbIntro2')}',
               textAlign: TextAlign.center,
-              style: AppTextStyle.body.of(
-                context,
-              ).copyWith(color: colorScheme.onSurfaceVariant, height: 1.6),
+              style: AppTextStyle.body
+                  .of(context)
+                  .copyWith(color: colorScheme.onSurfaceVariant, height: 1.6),
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
@@ -271,9 +269,9 @@ class _SourceTag extends StatelessWidget {
         ),
         child: Text(
           text,
-          style: AppTextStyle.caption1.of(
-            context,
-          ).copyWith(color: colorScheme.onSurfaceVariant),
+          style: AppTextStyle.caption1
+              .of(context)
+              .copyWith(color: colorScheme.onSurfaceVariant),
         ),
       ),
     );
@@ -291,27 +289,32 @@ class _HeroSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<List<TmdbHeroItem>> async =
-        ref.watch(tmdbHeroItemsProvider);
+    final AsyncValue<List<TmdbHeroItem>> async = ref.watch(
+      tmdbHeroItemsProvider,
+    );
     return async.when(
       loading: () => const _HeroSkeleton(),
       error: (Object error, _) => _Block(
         title: AppStrings.of(context).id('discover.weeklyPicks'),
-        child: _ErrorLine(text: AppStrings.of(context).idf('discover.loadFailed', <String, String>{'error': '$error'})),
+        child: _ErrorLine(
+          text: AppStrings.of(context)
+              .idf('discover.loadFailed', <String, String>{'error': '$error'}),
+        ),
       ),
       data: (List<TmdbHeroItem> items) {
         if (items.isEmpty) {
           return _Block(
             title: AppStrings.of(context).id('discover.weeklyPicks'),
-            child: _EmptyLine(text: _feedReason(ref, 'movie', AppStrings.of(context))),
+            child: _EmptyLine(
+              text: _feedReason(ref, 'movie', AppStrings.of(context)),
+            ),
           );
         }
         return ImmersiveHero(
           items: items,
           bottomColor: bottomColor,
           onPalette: onPalette,
-          onOpen: (TmdbHeroItem item) =>
-              _openWork(context, ref, item.card),
+          onOpen: (TmdbHeroItem item) => _openWork(context, ref, item.card),
         );
       },
     );
@@ -354,9 +357,14 @@ class _MovieRail extends ConsumerWidget {
       subtitle: AppStrings.of(context).id('discover.tmdbWeeklyTrend'),
       child: async.when(
         loading: () => const _RailSkeleton(),
-        error: (Object error, _) => _ErrorLine(text: AppStrings.of(context).idf('discover.loadFailed', <String, String>{'error': '$error'})),
+        error: (Object error, _) => _ErrorLine(
+          text: AppStrings.of(context)
+              .idf('discover.loadFailed', <String, String>{'error': '$error'}),
+        ),
         data: (List<TmdbCard> cards) => cards.isEmpty
-            ? _EmptyLine(text: _feedReason(this.ref, 'movie', AppStrings.of(context)))
+            ? _EmptyLine(
+                text: _feedReason(this.ref, 'movie', AppStrings.of(context)),
+              )
             : _Rail(cards: cards.take(12).toList()),
       ),
     );
@@ -421,16 +429,25 @@ class _PosterCard extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
               style: AppTextStyle.caption1.of(context, emphasized: true),
             ),
-            Text(
-              <String>[
-                if (card.year.isNotEmpty) card.year,
-                if (card.voteAverage > 0) card.voteAverage.toStringAsFixed(1),
-              ].join(' · '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyle.caption2.of(
-                context,
-              ).copyWith(color: colorScheme.onSurfaceVariant),
+            const SizedBox(height: 4),
+            Row(
+              children: <Widget>[
+                if (card.year.isNotEmpty)
+                  Text(
+                    card.year,
+                    style: AppTextStyle.caption2
+                        .of(context)
+                        .copyWith(color: colorScheme.onSurfaceVariant),
+                  ),
+                if (card.year.isNotEmpty && card.voteAverage > 0)
+                  const SizedBox(width: 8),
+                // YXI-P2：海报卡片只放得下一条评分（TMDB），与详情页同一徽标组件。
+                if (card.voteAverage > 0)
+                  RatingBadgeRow(
+                    values: <RatingValue>[RatingValue.tmdb(card.voteAverage)],
+                    fontSize: 10.5,
+                  ),
+              ],
             ),
           ],
         ),
@@ -466,9 +483,12 @@ class _DoubanPending extends StatelessWidget {
             Expanded(
               child: Text(
                 AppStrings.of(context).id('discover.doubanPending'),
-                style: AppTextStyle.caption1.of(
-                  context,
-                ).copyWith(color: context.colorScheme.onSurfaceVariant, height: 1.6),
+                style: AppTextStyle.caption1
+                    .of(context)
+                    .copyWith(
+                      color: context.colorScheme.onSurfaceVariant,
+                      height: 1.6,
+                    ),
               ),
             ),
           ],
@@ -494,9 +514,14 @@ class _PeopleRail extends ConsumerWidget {
       subtitle: AppStrings.of(context).id('discover.tmdbWeeklyTrend'),
       child: async.when(
         loading: () => const _RailSkeleton(height: 150),
-        error: (Object error, _) => _ErrorLine(text: AppStrings.of(context).idf('discover.loadFailed', <String, String>{'error': '$error'})),
+        error: (Object error, _) => _ErrorLine(
+          text: AppStrings.of(context)
+              .idf('discover.loadFailed', <String, String>{'error': '$error'}),
+        ),
         data: (List<TmdbCard> cards) => cards.isEmpty
-            ? _EmptyLine(text: _feedReason(this.ref, 'person', AppStrings.of(context)))
+            ? _EmptyLine(
+                text: _feedReason(this.ref, 'person', AppStrings.of(context)),
+              )
             : SizedBox(
                 height: 150,
                 child: ListView.separated(
@@ -567,9 +592,9 @@ class _PersonTile extends StatelessWidget {
             person.subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyle.caption2.of(context).copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+            style: AppTextStyle.caption2
+                .of(context)
+                .copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -594,10 +619,12 @@ class _FacetSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef _) {
-    final AsyncValue<TmdbProviderCatalog> providers =
-        this.ref.watch(tmdbWatchProvidersProvider);
-    final AsyncValue<List<TmdbRef>> companies =
-        this.ref.watch(tmdbCompanyRefsProvider);
+    final AsyncValue<TmdbProviderCatalog> providers = this.ref.watch(
+      tmdbWatchProvidersProvider,
+    );
+    final AsyncValue<List<TmdbRef>> companies = this.ref.watch(
+      tmdbCompanyRefsProvider,
+    );
 
     Widget rail(
       String title,
@@ -625,7 +652,8 @@ class _FacetSection extends ConsumerWidget {
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
                 itemBuilder: (BuildContext context, int index) {
                   final TmdbRef item = refs[index];
-                  final String logo = TmdbImageService(TmdbImageService.active)
+                  final String logo =
+                      TmdbImageService(TmdbImageService.active)
                           .url(item.logoPath, TmdbImageKind.logo) ??
                       '';
                   return GestureDetector(
@@ -714,8 +742,14 @@ class _FacetSection extends ConsumerWidget {
             final String want = (ref.read(appearanceProvider)).region;
             final String got = catalog?.region ?? want;
             return got == want
-                ? AppStrings.of(context).idf('discover.providersRegion', <String, String>{'region': want})
-                : AppStrings.of(context).idf('discover.providersFallback', <String, String>{'want': want, 'got': got});
+                ? AppStrings.of(context).idf(
+                    'discover.providersRegion',
+                    <String, String>{'region': want},
+                  )
+                : AppStrings.of(context).idf(
+                    'discover.providersFallback',
+                    <String, String>{'want': want, 'got': got},
+                  );
           },
           'movie',
           'with_watch_providers',
@@ -736,8 +770,7 @@ class _FacetSection extends ConsumerWidget {
     AsyncValue<List<TmdbRef>> async,
   ) {
     return async.whenData(
-      (List<TmdbRef> refs) =>
-          TmdbProviderCatalog(region: '', items: refs),
+      (List<TmdbRef> refs) => TmdbProviderCatalog(region: '', items: refs),
     );
   }
 }
@@ -763,10 +796,7 @@ class _FacetWrap extends StatelessWidget {
                 color: SurfaceLevel.card.colorOf(colorScheme),
                 borderRadius: BorderRadius.circular(999),
               ),
-              child: Text(
-                facet.name,
-                style: AppTextStyle.caption1.of(context),
-              ),
+              child: Text(facet.name, style: AppTextStyle.caption1.of(context)),
             ),
         ],
       ),
@@ -805,9 +835,11 @@ class _Block extends StatelessWidget {
                       subtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle.caption2.of(context).copyWith(
-                        color: context.colorScheme.onSurfaceVariant,
-                      ),
+                      style: AppTextStyle.caption2
+                          .of(context)
+                          .copyWith(
+                            color: context.colorScheme.onSurfaceVariant,
+                          ),
                     ),
                   ),
                 ],
@@ -833,9 +865,9 @@ class _EmptyLine extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Text(
         text,
-        style: AppTextStyle.caption1.of(
-          context,
-        ).copyWith(color: context.colorScheme.onSurfaceVariant),
+        style: AppTextStyle.caption1
+            .of(context)
+            .copyWith(color: context.colorScheme.onSurfaceVariant),
       ),
     );
   }
@@ -863,9 +895,9 @@ class _ErrorLine extends StatelessWidget {
               text,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyle.caption1.of(
-                context,
-              ).copyWith(color: context.colorScheme.error),
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(color: context.colorScheme.error),
             ),
           ),
         ],
@@ -946,17 +978,21 @@ Future<void> _openWork(
 
   if (hits.isEmpty) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(content: Text(AppStrings.of(context).idf('discover.noSourceForKeyword', <String, String>{'keyword': keyword}))),
+      SnackBar(
+        content: Text(
+          AppStrings.of(context).idf(
+            'discover.noSourceForKeyword',
+            <String, String>{'keyword': keyword},
+          ),
+        ),
+      ),
     );
     return;
   }
   await navigator.push<void>(
     MaterialPageRoute<void>(
-      builder: (_) => UnifiedDetailView(
-        title: card.title,
-        year: card.year,
-        hits: hits,
-      ),
+      builder: (_) =>
+          UnifiedDetailView(title: card.title, year: card.year, hits: hits),
     ),
   );
 }

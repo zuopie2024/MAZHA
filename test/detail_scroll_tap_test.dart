@@ -1,4 +1,4 @@
-import 'package:flutter/gestures.dart';
+﻿import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +17,10 @@ import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
 ///
 /// 这里用**真实** UnifiedDetailView + 真实 _SourcePanel/_LineChip/_EpisodeChip，
 /// 只把网络来源（detail/tmdb）替换成固定数据，验证的是真实命中与真实 setState。
+/// 选集计数（14 段布局下由「选集 + 数字」承载，用 key 定位，避免依赖分隔符文案）。
+Finder episodeCount(String value) => find.byWidgetPredicate(
+  (Widget w) => w is Text && w.key == const ValueKey<String>('detail-episode-count') && w.data == value,
+);
 void main() {
   final TvBoxSite site = TvBoxSite(
     key: '玩偶',
@@ -84,12 +88,12 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.textContaining('1 · '), findsWidgets);
+    expect(episodeCount('1'), findsWidgets);
 
     await tester.tap(find.textContaining('夸父智'));
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.textContaining('2 · '), findsWidgets, reason: '未滚动时线路芯片应能切换分组');
+    expect(episodeCount('2'), findsWidgets, reason: '未滚动时线路芯片应能切换分组');
   });
 
   testWidgets('向下滚动后：命中路径必须落在芯片上，且能切换', (WidgetTester tester) async {
@@ -124,7 +128,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(
-      find.textContaining('2 · '),
+      episodeCount('2'),
       findsOneWidget,
       reason: '滚动后线路芯片仍必须能切换分组；命中路径：$path',
     );
@@ -140,7 +144,7 @@ void main() {
     await tester.tap(find.textContaining('夸父智'), warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.textContaining('2 · '), findsOneWidget);
+    expect(episodeCount('2'), findsOneWidget);
   });
 
   testWidgets('快速连续滚动后点击', (WidgetTester tester) async {
@@ -156,7 +160,7 @@ void main() {
     await tester.tap(find.textContaining('夸父智'));
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.textContaining('2 · '), findsOneWidget);
+    expect(episodeCount('2'), findsOneWidget);
   });
 
   testWidgets('页面重新进入后点击', (WidgetTester tester) async {
@@ -179,7 +183,7 @@ void main() {
     await tester.tap(find.textContaining('夸父智'));
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.textContaining('2 · '), findsOneWidget);
+    expect(episodeCount('2'), findsOneWidget);
   });
 
   testWidgets('长内容（超长简介）下滚动后点击仍有效', (WidgetTester tester) async {
@@ -202,6 +206,6 @@ void main() {
     await tester.tap(find.textContaining('夸父智'));
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.textContaining('2 · '), findsOneWidget);
+    expect(episodeCount('2'), findsOneWidget);
   });
 }
