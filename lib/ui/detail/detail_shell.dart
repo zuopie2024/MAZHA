@@ -31,18 +31,20 @@ class DetailTintBackground extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: <Color>[
-            // 顶部整片作品色，保证「不是黑底影视模板」。
+            // P1-V4：顶部不再压重色 —— Hero 自带作品色并靠毛玻璃收口；
+            // 这里若仍是 0.85 的浓色，Hero 底边就会出现明显横向断层。
+            // 改为低浓度过渡：只让下方页面带一点作品色，不制造接缝。
             Color.alphaBlend(
-              accent.withValues(alpha: dark ? 0.55 : 0.85),
+              accent.withValues(alpha: dark ? 0.16 : 0.20),
               colorScheme.surface,
             ),
             Color.alphaBlend(
-              accent.withValues(alpha: dark ? 0.22 : 0.35),
+              accent.withValues(alpha: dark ? 0.10 : 0.12),
               colorScheme.surface,
             ),
             colorScheme.surface,
           ],
-          stops: const <double>[0.0, 0.42, 0.78],
+          stops: const <double>[0.0, 0.46, 0.86],
         ),
       ),
       child: child,

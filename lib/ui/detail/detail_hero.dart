@@ -43,6 +43,7 @@ class DetailHero extends StatelessWidget {
     required this.height,
     required this.width,
     this.accent,
+    this.fadeColor,
     this.compact = false,
   });
 
@@ -61,6 +62,9 @@ class DetailHero extends StatelessWidget {
 
   /// 作品主题色（P1-V1）。为 null 时用主题 primary，不猜。
   final Color? accent;
+
+  /// Hero 收口色：与 Hero 底边处页面底色一致，毛玻璃才不会留横向接缝。
+  final Color? fadeColor;
 
   /// 目标图形态（P1-V2）：只保留背景 + Logo + 片名，不单独摆海报卡。
   final bool compact;
@@ -112,31 +116,57 @@ class DetailHero extends StatelessWidget {
                 colors: <Color>[
                   accent.withValues(alpha: 0.10),
                   accent.withValues(alpha: 0.03),
-                  colorScheme.surface.withValues(alpha: 0.90),
+                  fadeColor ?? colorScheme.surface,
                 ],
-                stops: const <double>[0.0, 0.62, 1.0],
+                stops: const <double>[0.0, 0.58, 1.0],
               ),
             ),
           ),
-          // 轻毛玻璃：只在底部一带（96dp），把主视觉与下方内容接在一起，
-          // 不做整块厚重磨砂。
+          // 轻毛玻璃融合带（P1-V4）：不再是一条 96dp 的固定贴片。
+          // 三件事同时做，才没有矩形边缘：
+          //   1) 模糊区自身用 ShaderMask 淡入淡出（上缘无边界，下缘收进页面底色）；
+          //   2) 覆盖层纵向渐变从透明到接近不透明，延伸 200dp，跨过 Hero 底边；
+          //   3) 底色 scrim 在底部已经收到 surface，毛玻璃底部与页面同色，接缝不可见。
           Positioned(
             left: 0,
             right: 0,
-            bottom: 0,
-            height: 96,
-            child: ClipRect(
+            bottom: -24,
+            height: 224,
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (Rect bounds) {
+                return const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[
+                    Color(0x00FFFFFF),
+                    Color(0x66FFFFFF),
+                    Color(0xFFFFFFFF),
+                    Color(0xFFFFFFFF),
+                  ],
+                  stops: <double>[0.0, 0.34, 0.72, 1.0],
+                ).createShader(bounds);
+              },
               child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: <Color>[
-                        colorScheme.surface.withValues(alpha: 0.0),
-                        colorScheme.surface.withValues(alpha: 0.88),
+                        (fadeColor ?? colorScheme.surface).withValues(
+                          alpha: 0.0,
+                        ),
+                        (fadeColor ?? colorScheme.surface).withValues(
+                          alpha: 0.42,
+                        ),
+                        (fadeColor ?? colorScheme.surface).withValues(
+                          alpha: 0.86,
+                        ),
+                        fadeColor ?? colorScheme.surface,
                       ],
+                      stops: const <double>[0.0, 0.42, 0.78, 1.0],
                     ),
                   ),
                 ),

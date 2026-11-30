@@ -324,6 +324,13 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         ? MediaQuery.sizeOf(context).width * 0.6
         : MediaQuery.sizeOf(context).width;
 
+    // Hero 收口色：用页面在 Hero 底边的实际底色（accent 低浓度叠在 surface 上），
+    // 毛玻璃底部与此同色，才不会留下一条横向接缝。
+    final Color heroFade = Color.alphaBlend(
+      (_accent?.color ?? colorScheme.primary).withValues(alpha: 0.16),
+      colorScheme.surface,
+    );
+
     final Widget hero = DetailHero(
       title: title,
       tagline: tmdb?.tagline ?? '',
@@ -337,6 +344,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       height: heroHeight,
       width: heroWidth,
       accent: _accent?.color,
+      fadeColor: heroFade,
       compact: true,
     );
 
@@ -479,43 +487,108 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       items: tmdb?.companies ?? const <String>[],
     );
 
+    // 顶部信息区（P1-V4）：Logo 之下依次是 元信息胶囊 → 制作公司 → 简介标题
+    // → 简介正文 → 展开全部 → 播放。全部居中，小字号电影排版。
+    final List<String> metaLabels = <String>[
+      if (widget.year.isNotEmpty) widget.year,
+      if ((tmdb?.runtimeMinutes ?? 0) > 0) '${tmdb!.runtimeMinutes} 分钟',
+      ...?tmdb?.genres.take(3),
+      if ((tmdb?.voteAverage ?? 0) > 0)
+        'TMDB ${tmdb!.voteAverage.toStringAsFixed(1)}',
+    ];
+    final Widget metaCapsules = _MetaCapsules(labels: metaLabels);
+
+    final Widget synopsisBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: <Widget>[
+        Text(
+          _s(context).id('detail.synopsis'),
+          textAlign: TextAlign.center,
+          style: AppTextStyle.caption1
+              .of(context)
+              .copyWith(color: colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 8),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: _ExpandableText(
+            text: _overview(tmdb),
+            center: true,
+            style: AppTextStyle.callout
+                .of(context)
+                .copyWith(color: colorScheme.onSurfaceVariant, height: 1.68),
+          ),
+        ),
+      ],
+    );
+
+    final Widget quickActions = SizedBox(
+      width: double.infinity,
+      child: DetailQuickActions(
+        onPlay: _playFirst,
+        favoriteSlot: _RoundSlot(
+          child: DetailFavoriteButton(
+            siteKey: _hit.site.key,
+            vod: _hit.vod,
+            strings: (String key) => _s(context).id(key),
+          ),
+        ),
+      ),
+    );
+
+    final Widget headerColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: <Widget>[
+        metaCapsules,
+        ...statusNotes,
+        const SizedBox(height: 12),
+        DetailStudioLine(studios: tmdb?.companyRefs ?? const <TmdbRef>[]),
+        const SizedBox(height: 18),
+        synopsisBlock,
+        const SizedBox(height: 14),
+        quickActions,
+        if (trailer != null) ...<Widget>[
+          const SizedBox(height: 12),
+          DetailTrailerCard(video: trailer),
+        ],
+      ],
+    );
+
     // 收藏只保留核心操作区的那一处（P1-V3 去重），顶栏不再放第二个入口。
     final Widget topControls = DetailTopControls(
       onBack: () => Navigator.of(context).maybePop(),
       favorite: const SizedBox.shrink(),
     );
 
-    // 一页连续排布：Hero → 作品信息（简介在胶囊之上）→ 核心操作 → 演员
-    // → 当前来源与选集 → 猜你喜欢 → 制作公司。
+    // 一页连续排布：Hero（含渐变毛玻璃）→ 元信息 → 制作公司 → 简介 → 播放
+    // → 预告片 → 演员 → 当前来源与选集 → 猜你喜欢 → 制作公司明细。
     final List<Widget> pageChildren = <Widget>[
       SizedBox(height: heroHeight, width: double.infinity, child: hero),
+      // P1-V4：Hero 底边继续用同一份 heroFade 向下淡出 220dp，
+      // 让"海报 → 页面"之间没有一条水平接缝。
+      DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              heroFade,
+              heroFade.withValues(alpha: 0.55),
+              heroFade.withValues(alpha: 0.0),
+            ],
+            stops: const <double>[0.0, 0.16, 0.30],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+          child: headerColumn,
+        ),
+      ),
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        padding: const EdgeInsets.fromLTRB(16, 22, 16, 40),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            DetailStudioLine(studios: tmdb?.companyRefs ?? const <TmdbRef>[]),
-            const SizedBox(height: 10),
-            synopsis,
-            const SizedBox(height: 10),
-            titleBlock,
-            ...statusNotes,
-            if (trailer != null) ...<Widget>[
-              const SizedBox(height: 10),
-              DetailTrailerCard(video: trailer),
-            ],
-            const SizedBox(height: 14),
-            DetailQuickActions(
-              onPlay: _playFirst,
-              favoriteSlot: _RoundSlot(
-                child: DetailFavoriteButton(
-                  siteKey: _hit.site.key,
-                  vod: _hit.vod,
-                  strings: (String key) => _s(context).id(key),
-                ),
-              ),
-            ),
-            const SizedBox(height: 22),
             people,
             const SizedBox(height: 22),
             sourceAndEpisodes,
@@ -523,7 +596,14 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
             recommendations,
             const SizedBox(height: 22),
             companies,
-            const SizedBox(height: 40),
+            const SizedBox(height: 22),
+            // 平台 / 剧照 / 结构化字段仍保留在末尾，不打断顶部电影排版。
+            _CompactInfo(
+              providers: tmdb?.providers ?? const <TmdbProvider>[],
+              stills: tmdb?.stills ?? const <TmdbImage>[],
+              tmdb: tmdb,
+              vod: _primary.vod,
+            ),
           ],
         ),
       ),
@@ -573,42 +653,33 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                               child: hero,
                             ),
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                              child: headerColumn,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                22,
+                                16,
+                                40,
+                              ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
-                                  DetailStudioLine(
-                                    studios:
-                                        tmdb?.companyRefs ?? const <TmdbRef>[],
-                                  ),
-                                  const SizedBox(height: 10),
-                                  synopsis,
-                                  const SizedBox(height: 10),
-                                  titleBlock,
-                                  ...statusNotes,
-                                  if (trailer != null) ...<Widget>[
-                                    const SizedBox(height: 10),
-                                    DetailTrailerCard(video: trailer),
-                                  ],
-                                  const SizedBox(height: 14),
-                                  DetailQuickActions(
-                                    onPlay: _playFirst,
-                                    favoriteSlot: _RoundSlot(
-                                      child: DetailFavoriteButton(
-                                        siteKey: _hit.site.key,
-                                        vod: _hit.vod,
-                                        strings: (String key) =>
-                                            _s(context).id(key),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 22),
                                   people,
                                   const SizedBox(height: 22),
                                   recommendations,
                                   const SizedBox(height: 22),
                                   companies,
-                                  const SizedBox(height: 40),
+                                  const SizedBox(height: 22),
+                                  _CompactInfo(
+                                    providers:
+                                        tmdb?.providers ??
+                                        const <TmdbProvider>[],
+                                    stills: tmdb?.stills ?? const <TmdbImage>[],
+                                    tmdb: tmdb,
+                                    vod: _primary.vod,
+                                  ),
                                 ],
                               ),
                             ),
@@ -753,10 +824,17 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 }
 
 class _ExpandableText extends StatefulWidget {
-  const _ExpandableText({required this.text, required this.style});
+  const _ExpandableText({
+    required this.text,
+    required this.style,
+    this.center = false,
+  });
 
   final String text;
   final TextStyle style;
+
+  /// P1-V4：剧情简介改为小字号居中排版时，正文与「展开全部」一起居中。
+  final bool center;
 
   @override
   State<_ExpandableText> createState() => _ExpandableTextState();
@@ -770,15 +848,18 @@ class _ExpandableTextState extends State<_ExpandableText> {
     // 短简介不出现「展开」按钮，避免无意义的控件。
     final bool needsToggle = widget.text.characters.length > 60;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: widget.center
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       children: <Widget>[
         // P1-B4：展开/收起用高度动画过渡，不再瞬间跳变。
         AnimatedSize(
           duration: AppMotion.fast,
           curve: Curves.easeOutCubic,
-          alignment: Alignment.topLeft,
+          alignment: widget.center ? Alignment.topCenter : Alignment.topLeft,
           child: Text(
             widget.text,
+            textAlign: widget.center ? TextAlign.center : TextAlign.start,
             maxLines: _expanded || !needsToggle ? null : 4,
             overflow: _expanded || !needsToggle
                 ? TextOverflow.clip
@@ -798,6 +879,52 @@ class _ExpandableTextState extends State<_ExpandableText> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// 元信息胶囊组（P1-V4）：年份 / 片长 / 类型 / 评分。
+/// 位置在 Hero 的 Logo 正下方，轻盈低饱和，不用高饱和金色，也不做厚重按钮。
+class _MetaCapsules extends StatelessWidget {
+  const _MetaCapsules({required this.labels});
+
+  final List<String> labels;
+
+  @override
+  Widget build(BuildContext context) {
+    if (labels.isEmpty) return const SizedBox.shrink();
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: <Widget>[
+          for (final String label in labels)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+              decoration: BoxDecoration(
+                color: scheme.onSurface.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: scheme.onSurface.withValues(alpha: 0.10),
+                ),
+              ),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: AppTextStyle.caption1
+                    .of(context)
+                    .copyWith(
+                      color: scheme.onSurface.withValues(alpha: 0.80),
+                      height: 1.1,
+                    ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -945,8 +1072,6 @@ class _PeopleSection extends StatelessWidget {
     final directors = tmdb?.directors ?? const <String>[];
     final writers = tmdb?.writers ?? const <String>[];
     final cast = tmdb?.cast ?? const <TmdbPerson>[];
-    final companies = tmdb?.companies ?? const <String>[];
-    final networks = tmdb?.networks ?? const <String>[];
 
     // TMDB 缺失时退回站源自带的导演/演员（站源有就显示，没有就不显示）。
     final fallbackDirector = primary.vodDirector.trim();
