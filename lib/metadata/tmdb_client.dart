@@ -845,9 +845,28 @@ class TmdbClient {
     final String name = '${json['name'] ?? ''}'.trim();
     final String overview = '${json['overview'] ?? ''}'.trim();
     final String airDate = '${json['air_date'] ?? ''}'.trim();
-    final int episodes = json['episodes'] is List
-        ? (json['episodes'] as List).length
-        : 0;
+    final List<Object?> rawEpisodes = json['episodes'] is List
+        ? (json['episodes'] as List).cast<Object?>()
+        : const <Object?>[];
+    final int episodes = rawEpisodes.length;
+    final List<TmdbEpisodeAir> episodeList = <TmdbEpisodeAir>[];
+    for (final Object? raw in rawEpisodes) {
+      if (raw is! Map) continue;
+      final TmdbEpisodeAir air = _episodeAir(raw) ?? const TmdbEpisodeAir();
+      if (air.episode <= 0 && air.name.isEmpty && air.airDate.isEmpty) continue;
+      episodeList.add(
+        TmdbEpisodeAir(
+          season: air.season > 0 ? air.season : season,
+          episode: air.episode,
+          name: air.name,
+          airDate: air.airDate,
+          stillUrl: air.stillUrl,
+          overview: air.overview,
+          runtimeMinutes: (raw['runtime'] as num?)?.round() ?? 0,
+        ),
+      );
+    }
+    episodeList.sort((TmdbEpisodeAir a, TmdbEpisodeAir b) => a.episode.compareTo(b.episode));
     final String posterPath = '${json['poster_path'] ?? ''}';
     final String posterUrl = posterPath.startsWith('/')
         ? tmdbImage(posterPath, kind: TmdbImageKind.poster)
@@ -859,6 +878,7 @@ class TmdbClient {
       airDate: airDate,
       episodeCount: episodes,
       posterUrl: posterUrl,
+      episodes: episodeList,
     );
     return info.isEmpty && posterUrl.isEmpty ? null : info;
   }

@@ -323,6 +323,7 @@ class TmdbSeasonInfo {
     required this.airDate,
     required this.episodeCount,
     required this.posterUrl,
+    this.episodes = const <TmdbEpisodeAir>[],
   });
 
   final int seasonNumber;
@@ -331,6 +332,9 @@ class TmdbSeasonInfo {
   final String airDate;
   final int episodeCount;
   final String posterUrl;
+
+  /// 该季官方集列表（/tv/{id}/season/{n} 的 episodes），按集号升序。
+  final List<TmdbEpisodeAir> episodes;
 
   bool get isEmpty => name.isEmpty && overview.isEmpty && episodeCount == 0;
 }
@@ -349,6 +353,7 @@ class TmdbEpisodeAir {
     this.airDate = '',
     this.stillUrl = '',
     this.overview = '',
+    this.runtimeMinutes = 0,
   });
 
   /// 季号（TMDB `season_number`）。
@@ -364,6 +369,9 @@ class TmdbEpisodeAir {
   /// 该集缩略图（TMDB `still_path` 拼好的完整地址）；可能为空。
   final String stillUrl;
   final String overview;
+
+  /// 官方时长（分钟；TMDB 未给则为 0）。
+  final int runtimeMinutes;
 
   /// `S1E5`；季或集缺失时退回空串，由 UI 决定不显示。
   String get code => season > 0 && episode > 0 ? 'S${season}E${episode}' : '';

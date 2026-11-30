@@ -1,0 +1,794 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../common/haptics.dart';
+import '../../metadata/tmdb_models.dart';
+import '../../providers/tmdb_providers.dart';
+import '../motion.dart';
+import '../typography.dart';
+import '../widgets/tmdb_picture.dart';
+
+/// 剧集缩略图（P2D）。
+///
+/// 有真实 `still_path` 就用 TMDB 官方剧照；没有就画一个「设计过的」占位：
+/// 主题渐变 + 大号集号 + 轻量纹理，而不是纯灰方块或「未知」字样。
+/// 图片加载失败时退回同一占位，三态（有图/无图/失败）视觉一致。
+class EpisodeThumb extends StatelessWidget {
+  const EpisodeThumb({
+    super.key,
+    required this.episodeNumber,
+    this.url = '',
+    this.width = 150,
+    this.height = 84,
+    this.radius = 12,
+  });
+
+  final int episodeNumber;
+  final String url;
+  final double width;
+  final double height;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Widget placeholder = _EpisodePlaceholder(
+      number: episodeNumber,
+      height: height,
+      scheme: scheme,
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: url.isEmpty
+            ? placeholder
+            : Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  TmdbPicture.fromUrl(url: url, label: '剧集缩略图'),
+                  Positioned(
+                    left: 6,
+                    bottom: 6,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: scheme.surface.withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          '$episodeNumber',
+                          style: AppTextStyle.caption2
+                              .of(context)
+                              .copyWith(
+                                color: scheme.onSurface,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _EpisodePlaceholder extends StatelessWidget {
+  const _EpisodePlaceholder({
+    required this.number,
+    required this.height,
+    required this.scheme,
+  });
+
+  final int number;
+  final double height;
+  final ColorScheme scheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            Color.alphaBlend(
+              scheme.primary.withValues(alpha: 0.18),
+              scheme.surfaceContainerHigh,
+            ),
+            scheme.surfaceContainerHighest,
+          ],
+        ),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          Positioned(
+            right: -height * 0.25,
+            top: -height * 0.25,
+            child: Icon(
+              Icons.movie_filter_outlined,
+              size: height * 0.9,
+              color: scheme.onSurface.withValues(alpha: 0.06),
+            ),
+          ),
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  '$number',
+                  style: AppTextStyle.title2
+                      .of(context)
+                      .copyWith(
+                        color: scheme.onSurfaceVariant.withValues(alpha: 0.85),
+                        fontWeight: FontWeight.w700,
+                        height: 1.0,
+                      ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '集',
+                  style: AppTextStyle.caption2
+                      .of(context)
+                      .copyWith(
+                        color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                      ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 详情页的轻量播出入口：点开才展开播出日历抽屉（不是无操作的只读横条）。
+class DetailAirEntry extends StatelessWidget {
+  const DetailAirEntry({
+    super.key,
+    required this.next,
+    required this.onOpen,
+    this.loading = false,
+    this.failed = false,
+  });
+
+  final TmdbEpisodeAir? next;
+  final VoidCallback onOpen;
+  final bool loading;
+  final bool failed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final TmdbEpisodeAir? episode = next;
+    final String title;
+    final String subtitle;
+    if (loading) {
+      title = '正在读取官方播出安排';
+      subtitle = '来自 TMDB';
+    } else if (failed) {
+      title = '播出安排暂时取不到';
+      subtitle = '网络或 TMDB 配置有问题，点开可重试';
+    } else if (episode == null || !episode.hasAirDate) {
+      title = '暂无官方播出安排';
+      subtitle = 'TMDB 没有给出下一集日期';
+    } else {
+      title = '下一集 ${episode.code} · ${episode.airDate}';
+      subtitle = episode.name.isEmpty ? '查看完整播出日历' : episode.name;
+    }
+    return Semantics(
+      button: true,
+      label: '播出日历：$title',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () {
+          Haptics.tap();
+          onOpen();
+        },
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHigh.withValues(alpha: 0.7),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(
+                Icons.calendar_month_rounded,
+                size: 20,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyle.caption1
+                          .of(context)
+                          .copyWith(color: scheme.onSurface, height: 1.3),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyle.caption2
+                          .of(context)
+                          .copyWith(
+                            color: scheme.onSurfaceVariant,
+                            height: 1.25,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 播出日历抽屉：季切换 + 官方集列表（即将播出 / 已播出 / 暂无日期）。
+///
+/// 数据只来自 TMDB：`/tv/{id}/season/{n}` 的 `episodes`（含 `air_date`、`still_path`）。
+/// 季列表拿不到时退回 `next_episode_to_air` / `last_episode_to_air`；都没有就显示
+/// 「暂无官方播出安排」，不编日期。
+Future<void> showDetailAirCalendar(
+  BuildContext context, {
+  required int tvId,
+  required int seasonCount,
+  required TmdbEpisodeAir? next,
+  required TmdbEpisodeAir? last,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+    builder: (BuildContext _) => _AirCalendarSheet(
+      tvId: tvId,
+      seasonCount: seasonCount,
+      next: next,
+      last: last,
+    ),
+  );
+}
+
+class _AirCalendarSheet extends ConsumerStatefulWidget {
+  const _AirCalendarSheet({
+    required this.tvId,
+    required this.seasonCount,
+    required this.next,
+    required this.last,
+  });
+
+  final int tvId;
+  final int seasonCount;
+  final TmdbEpisodeAir? next;
+  final TmdbEpisodeAir? last;
+
+  @override
+  ConsumerState<_AirCalendarSheet> createState() => _AirCalendarSheetState();
+}
+
+class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
+  late int _season = (widget.next?.season ?? 0) > 0 ? widget.next!.season : 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final int seasons = widget.seasonCount > 0 ? widget.seasonCount : 1;
+    final AsyncValue<TmdbSeasonInfo?> async = ref.watch(
+      tmdbSeasonProvider((widget.tvId, _season)),
+    );
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.78,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 8, 4),
+              child: Row(
+                children: <Widget>[
+                  Text('播出日历', style: AppTextStyle.title3.of(context)),
+                  const SizedBox(width: 8),
+                  Text(
+                    'TMDB 官方',
+                    style: AppTextStyle.caption2
+                        .of(context)
+                        .copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: '关闭',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                  ),
+                ],
+              ),
+            ),
+            if (seasons > 1)
+              SizedBox(
+                height: 40,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  itemCount: seasons,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (BuildContext context, int i) {
+                    final int season = i + 1;
+                    return ChoiceChip(
+                      label: Text('第 $season 季'),
+                      selected: season == _season,
+                      onSelected: (_) {
+                        Haptics.tap();
+                        setState(() => _season = season);
+                      },
+                      selectedColor: scheme.primary.withValues(alpha: 0.18),
+                    );
+                  },
+                ),
+              ),
+            const SizedBox(height: 4),
+            Flexible(
+              child: async.when(
+                loading: () => const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 48),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                error: (Object error, StackTrace _) =>
+                    _fallback(scheme, '播出安排读取失败，可稍后重试'),
+                data: (TmdbSeasonInfo? info) {
+                  final List<TmdbEpisodeAir> episodes =
+                      info?.episodes ?? const <TmdbEpisodeAir>[];
+                  if (episodes.isEmpty) {
+                    return _fallback(scheme, '暂无官方播出安排');
+                  }
+                  return _episodeList(scheme, episodes);
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _fallback(ColorScheme scheme, String message) {
+    final List<TmdbEpisodeAir> known = <TmdbEpisodeAir>[
+      if (widget.last != null && widget.last!.episode > 0) widget.last!,
+      if (widget.next != null && widget.next!.episode > 0) widget.next!,
+    ];
+    if (known.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+        child: Text(
+          message,
+          style: AppTextStyle.caption1
+              .of(context)
+              .copyWith(color: scheme.onSurfaceVariant),
+        ),
+      );
+    }
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      children: <Widget>[
+        Text(
+          'TMDB 只提供了下列集的官方日期',
+          style: AppTextStyle.caption2
+              .of(context)
+              .copyWith(color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 8),
+        for (final TmdbEpisodeAir episode in known)
+          _AirRow(episode: episode, now: DateTime.now()),
+      ],
+    );
+  }
+
+  Widget _episodeList(ColorScheme scheme, List<TmdbEpisodeAir> episodes) {
+    final DateTime now = DateTime.now();
+    final List<TmdbEpisodeAir> aired = <TmdbEpisodeAir>[];
+    final List<TmdbEpisodeAir> upcoming = <TmdbEpisodeAir>[];
+    final List<TmdbEpisodeAir> undated = <TmdbEpisodeAir>[];
+    for (final TmdbEpisodeAir episode in episodes) {
+      if (!episode.hasAirDate) {
+        undated.add(episode);
+      } else if (episode.isUpcoming(now)) {
+        upcoming.add(episode);
+      } else {
+        aired.add(episode);
+      }
+    }
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      children: <Widget>[
+        if (upcoming.isNotEmpty) ...<Widget>[
+          _groupLabel(scheme, '即将播出', upcoming.length),
+          for (final TmdbEpisodeAir episode in upcoming)
+            _AirRow(episode: episode, now: now),
+        ],
+        if (aired.isNotEmpty) ...<Widget>[
+          _groupLabel(scheme, '已播出', aired.length),
+          for (final TmdbEpisodeAir episode in aired)
+            _AirRow(episode: episode, now: now),
+        ],
+        if (undated.isNotEmpty) ...<Widget>[
+          _groupLabel(scheme, '暂无日期', undated.length),
+          for (final TmdbEpisodeAir episode in undated)
+            _AirRow(episode: episode, now: now),
+        ],
+      ],
+    );
+  }
+
+  Widget _groupLabel(ColorScheme scheme, String label, int count) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 6),
+      child: Text(
+        '$label · $count',
+        style: AppTextStyle.caption2
+            .of(context)
+            .copyWith(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+      ),
+    );
+  }
+}
+
+class _AirRow extends StatelessWidget {
+  const _AirRow({required this.episode, required this.now});
+
+  final TmdbEpisodeAir episode;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool upcoming = episode.isUpcoming(now);
+    final String date = episode.hasAirDate ? episode.airDate : '暂无日期';
+    final String runtime = episode.runtimeMinutes > 0
+        ? ' · ${episode.runtimeMinutes} 分钟'
+        : '';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          EpisodeThumb(
+            episodeNumber: episode.episode,
+            url: episode.stillUrl,
+            width: 84,
+            height: 47,
+            radius: 8,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  '${episode.code}${episode.name.isEmpty ? '' : ' · ${episode.name}'}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyle.caption1
+                      .of(context)
+                      .copyWith(color: scheme.onSurface, height: 1.3),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$date$runtime',
+                  style: AppTextStyle.caption2
+                      .of(context)
+                      .copyWith(
+                        color: upcoming
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                      ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 「全部集数」抽屉：站源真实可播列表 + TMDB 官方季集做封面/标题辅助。
+///
+/// 映射规则（宁可空着也不错配）：站源第 i 集 ↔ 当前季第 i 集（`episode_number == i`）。
+/// 某季里站源没有对应集号时标为「站源无此集」且不可点播，不拿别的图硬套。
+Future<void> showEpisodePicker(
+  BuildContext context, {
+  required int tvId,
+  required int seasonCount,
+  required List<String> episodeNames,
+  required String lineLabel,
+  required void Function(int index) onPlay,
+  int initialSeason = 1,
+  int selectedIndex = -1,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+    builder: (BuildContext _) => _EpisodePickerSheet(
+      tvId: tvId,
+      seasonCount: seasonCount,
+      episodeNames: episodeNames,
+      lineLabel: lineLabel,
+      onPlay: onPlay,
+      initialSeason: initialSeason,
+      selectedIndex: selectedIndex,
+    ),
+  );
+}
+
+class _EpisodePickerSheet extends ConsumerStatefulWidget {
+  const _EpisodePickerSheet({
+    required this.tvId,
+    required this.seasonCount,
+    required this.episodeNames,
+    required this.lineLabel,
+    required this.onPlay,
+    required this.initialSeason,
+    required this.selectedIndex,
+  });
+
+  final int tvId;
+  final int seasonCount;
+  final List<String> episodeNames;
+  final String lineLabel;
+  final void Function(int index) onPlay;
+  final int initialSeason;
+  final int selectedIndex;
+
+  @override
+  ConsumerState<_EpisodePickerSheet> createState() =>
+      _EpisodePickerSheetState();
+}
+
+class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
+  late int _season = widget.initialSeason <= 0 ? 1 : widget.initialSeason;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final int seasons = widget.seasonCount > 0 ? widget.seasonCount : 1;
+    final AsyncValue<TmdbSeasonInfo?> async = ref.watch(
+      tmdbSeasonProvider((widget.tvId, _season)),
+    );
+    final TmdbSeasonInfo? info = async.value;
+    // 站源集数才是可播真相：TMDB 只提供封面、标题、时长。
+    final int total = widget.episodeNames.length;
+    final List<TmdbEpisodeAir> official =
+        info?.episodes ?? const <TmdbEpisodeAir>[];
+    final Map<int, TmdbEpisodeAir> byNumber = <int, TmdbEpisodeAir>{
+      for (final TmdbEpisodeAir e in official) e.episode: e,
+    };
+    final int rows = official.isEmpty ? total : official.length;
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.82,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 8, 2),
+              child: Row(
+                children: <Widget>[
+                  Text('全部集数', style: AppTextStyle.title3.of(context)),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: '关闭',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+              child: Text(
+                '${widget.lineLabel} · 站源 $total 集',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.caption2
+                    .of(context)
+                    .copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ),
+            if (seasons > 1)
+              SizedBox(
+                height: 40,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  itemCount: seasons,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (BuildContext context, int i) {
+                    final int season = i + 1;
+                    return ChoiceChip(
+                      label: Text('第 $season 季'),
+                      selected: season == _season,
+                      onSelected: (_) {
+                        Haptics.tap();
+                        setState(() => _season = season);
+                      },
+                      selectedColor: scheme.primary.withValues(alpha: 0.18),
+                    );
+                  },
+                ),
+              ),
+            const SizedBox(height: 4),
+            Flexible(
+              child: rows == 0
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+                      child: Text(
+                        '这个线路没有集数',
+                        style: AppTextStyle.caption1
+                            .of(context)
+                            .copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 28),
+                      itemCount: rows,
+                      itemBuilder: (BuildContext context, int i) {
+                        final int number = i + 1;
+                        final bool playable = number <= total;
+                        final TmdbEpisodeAir? meta = byNumber[number];
+                        final String title = playable
+                            ? widget.episodeNames[i]
+                            : (meta != null && meta.name.isNotEmpty
+                                  ? meta.name
+                                  : '第 $number 集');
+                        final bool selected =
+                            playable && i == widget.selectedIndex;
+                        return Opacity(
+                          opacity: playable ? 1 : 0.5,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: playable
+                                ? () {
+                                    Haptics.tap();
+                                    Navigator.of(context).maybePop();
+                                    widget.onPlay(i);
+                                  }
+                                : null,
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(vertical: 3),
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? scheme.primary.withValues(alpha: 0.14)
+                                    : const Color(0x00000000),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                children: <Widget>[
+                                  EpisodeThumb(
+                                    episodeNumber: number,
+                                    url: meta?.stillUrl ?? '',
+                                    width: 96,
+                                    height: 54,
+                                    radius: 8,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        Text(
+                                          '第 $number 集',
+                                          style: AppTextStyle.caption2
+                                              .of(context)
+                                              .copyWith(
+                                                color: scheme.onSurfaceVariant,
+                                              ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          playable
+                                              ? title
+                                              : '站源无此集 · ${meta?.name ?? ''}',
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTextStyle.caption1
+                                              .of(context)
+                                              .copyWith(
+                                                color: scheme.onSurface,
+                                                height: 1.3,
+                                              ),
+                                        ),
+                                        if (playable &&
+                                            (meta?.runtimeMinutes ?? 0) > 0)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 2,
+                                            ),
+                                            child: Text(
+                                              '${meta!.runtimeMinutes} 分钟',
+                                              style: AppTextStyle.caption2
+                                                  .of(context)
+                                                  .copyWith(
+                                                    color:
+                                                        scheme.onSurfaceVariant,
+                                                  ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (selected)
+                                    Icon(
+                                      Icons.play_circle_fill_rounded,
+                                      size: 22,
+                                      color: scheme.primary,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 从季数据里取某一集的官方剧照地址（没有就返回空串，交给占位）。
+String stillForEpisode(TmdbSeasonInfo? info, int episodeNumber) {
+  final List<TmdbEpisodeAir> episodes =
+      info?.episodes ?? const <TmdbEpisodeAir>[];
+  for (final TmdbEpisodeAir episode in episodes) {
+    if (episode.episode == episodeNumber) {
+      return episode.stillUrl;
+    }
+  }
+  return '';
+}

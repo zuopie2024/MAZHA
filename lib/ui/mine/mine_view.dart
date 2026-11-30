@@ -122,7 +122,6 @@ class MineView extends ConsumerWidget {
         // 抽成独立组件，避免在这一页引入中文字面量（l10n 守卫会拦）。
         const DataHubEntry(),
         const SizedBox(height: 10),
-        const WatchlistEntry(),
         const SizedBox(height: 10),
         // 观看记录与追剧并列但各自独立：一个读播放历史，一个读追剧存储。
         const HistoryEntry(),

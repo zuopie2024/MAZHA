@@ -20,6 +20,7 @@ import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/detail_accent.dart';
 import 'package:m3_catvod/ui/detail/detail_actions.dart';
 import 'package:m3_catvod/ui/detail/detail_favorite_button.dart';
+import 'package:m3_catvod/ui/detail/detail_episode_media.dart';
 import 'package:m3_catvod/ui/detail/detail_follow_capsule.dart';
 import 'package:m3_catvod/ui/detail/detail_hero.dart';
 import 'package:m3_catvod/ui/detail/detail_layout.dart';
@@ -90,6 +91,16 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   /// 内容分类胶囊栏的当前页（0 资讯 / 1 选集 / 2 换源）。
   bool _episodesExpanded = false;
   int _lineIndex = 0;
+
+  /// 最近一次点播的集下标（选集缩略图与「全部集数」抽屉的选中态）。
+  int _playingIndex = -1;
+
+  /// 选集/播出使用的 TMDB 季：优先官方「下一集」的季号，否则第 1 季。
+  int get _seasonForPicker {
+    final TmdbInfo? info = ref.read(tmdbInfoProvider(_query)).value;
+    final int season = info?.nextEpisode?.season ?? 0;
+    return season > 0 ? season : 1;
+  }
 
   /// 播放第一线路第一集：站源真实数据，直接进播放器。
   void _playFirst() {
@@ -578,15 +589,23 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       );
     }
     // 关注入口只在顶部一处；这里的横条只提供官方播出信息（不再重复追剧按钮）。
-    final Widget airBar = _canFollow(tmdb)
-        ? DetailAirBar(
+    // 播出入口：只有剧集、且 TMDB 确实给了下一集/上一集时才出现；
+    // 点开是播出日历抽屉（季详情里有官方日期才逐集列出，否则只列已知的两集）。
+    final bool hasAirData =
+        _canFollow(tmdb) &&
+        (tmdb!.nextEpisode != null || tmdb.lastEpisode != null);
+    final Widget airBar = hasAirData
+        ? DetailAirEntry(
             next: tmdb!.nextEpisode,
-            following: following,
-            onToggleFollow: () {},
-            showFollowAction: false,
             loading: loading && info.value == null,
             failed: info.hasError,
-            checked: info.hasValue,
+            onOpen: () => showDetailAirCalendar(
+              context,
+              tvId: tmdb.id,
+              seasonCount: tmdb.seasonCount,
+              next: tmdb.nextEpisode,
+              last: tmdb.lastEpisode,
+            ),
           )
         : const SizedBox.shrink();
 
@@ -644,6 +663,37 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
               .copyWith(color: colorScheme.onSurfaceVariant),
         ),
         const Spacer(),
+        TextButton(
+          onPressed: firstEpisodes.isEmpty
+              ? null
+              : () {
+                  Haptics.tap();
+                  showEpisodePicker(
+                    context,
+                    tvId: tmdb?.id ?? 0,
+                    seasonCount: tmdb?.seasonCount ?? 0,
+                    episodeNames: <String>[
+                      for (final Episode e in firstEpisodes) e.name,
+                    ],
+                    lineLabel:
+                        '${_hit.site.name}${firstLine == null ? '' : ' · ${firstLine.label}'}',
+                    initialSeason: _seasonForPicker,
+                    selectedIndex: _playingIndex,
+                    onPlay: (int index) {
+                      setState(() => _playingIndex = index);
+                      playSourceEpisode(
+                        context,
+                        siteKey: _hit.site.key,
+                        vod: _primary.vod,
+                        group: firstLine!,
+                        episode: firstEpisodes[index],
+                      );
+                    },
+                  );
+                },
+          child: const Text('全部集数'),
+        ),
+        const Spacer(),
         TextButton.icon(
           onPressed: _openSourcePicker,
           icon: const Icon(Icons.swap_horiz_rounded, size: 18),
@@ -660,6 +710,13 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     );
 
     // 07) 选集缩略图：横向连续浏览，点按即播，真实站源线路。
+    // 剧集封面：TMDB `/tv/{id}/season/{n}` 的 `still_path` 按集号一一对应；
+    // 取不到就画带集号的渐变占位，绝不复用同一张图冒充每一集。
+    final TmdbSeasonInfo? seasonInfo = tmdb == null || tmdb.kind != TmdbKind.tv
+        ? null
+        : ref
+              .watch(tmdbSeasonProvider((tmdb.id, _seasonForPicker)))
+              .value;
     final Widget episodeStrip = firstEpisodes.isEmpty
         ? const SizedBox.shrink()
         : SizedBox(
@@ -669,18 +726,58 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
               itemCount: firstEpisodes.length > 40 ? 40 : firstEpisodes.length,
               separatorBuilder: (BuildContext _, int _) =>
                   const SizedBox(width: 10),
-              itemBuilder: (BuildContext _, int i) => DetailEpisodeCard(
-                index: i + 1,
-                title: firstEpisodes[i].name,
-                subtitle: firstLine?.quality.name ?? '',
-                onPlay: () => playSourceEpisode(
-                  context,
-                  siteKey: _hit.site.key,
-                  vod: _primary.vod,
-                  group: firstLine!,
-                  episode: firstEpisodes[i],
-                ),
-              ),
+              itemBuilder: (BuildContext _, int i) {
+                final bool playing = i == _playingIndex;
+                return SizedBox(
+                  width: 150,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () {
+                      Haptics.tap();
+                      setState(() => _playingIndex = i);
+                      playSourceEpisode(
+                        context,
+                        siteKey: _hit.site.key,
+                        vod: _primary.vod,
+                        group: firstLine!,
+                        episode: firstEpisodes[i],
+                      );
+                    },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        EpisodeThumb(
+                          episodeNumber: i + 1,
+                          url: stillForEpisode(seasonInfo, i + 1),
+                          width: 150,
+                          height: 84,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          firstEpisodes[i].name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyle.caption1.of(context).copyWith(
+                            color: playing
+                                ? colorScheme.primary
+                                : colorScheme.onSurface,
+                            height: 1.25,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          firstLine?.quality.name ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyle.caption2.of(context).copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           );
 
@@ -1220,36 +1317,6 @@ class _PeopleSection extends StatelessWidget {
   }
 }
 
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          SizedBox(
-            width: 64,
-            child: Text(
-              label,
-              style: AppTextStyle.caption1
-                  .of(context)
-                  .copyWith(color: colorScheme.onSurfaceVariant),
-            ),
-          ),
-          Expanded(child: Text(value, style: AppTextStyle.body.of(context))),
-        ],
-      ),
-    );
-  }
-}
-
 /// 页内资源面板：当前选中来源的线路与选集。
 ///
 /// P3-2 纠偏：这里取代「点资源 → 打开第二个详情页」的旧链路，
@@ -1662,41 +1729,227 @@ class _DetailInfoSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<(String, String)> rows = <(String, String)>[];
-    void add(String label, String value) {
+    final List<(IconData, String, String)> workRows =
+        <(IconData, String, String)>[];
+    void addWork(IconData icon, String label, String value) {
       if (value.trim().isEmpty || value.trim() == '0') return;
-      rows.add((label, value.trim()));
+      workRows.add((icon, label, value.trim()));
     }
 
     final TmdbInfo? info = tmdb;
     if (info != null) {
-      add(_s(context).id('detail.status'), info.status);
-      add(_s(context).id('detail.originalTitle'), info.originalTitle);
-      add(_s(context).id('detail.originalLanguage'), info.originalLanguage);
-      add(_s(context).id('detail.region'), info.countries.join(' / '));
-      add(_s(context).id('detail.releaseDate'), info.releaseDate);
-      // 片长/年份/类型/评分已在 Hero 下方的评分行与元信息胶囊里，这里不重复。
-      if (info.kind != TmdbKind.movie) {
-        if (info.seasonCount > 0)
-          add(_s(context).id('detail.seasons'), '${info.seasonCount}');
-        if (info.episodeCount > 0)
-          add(_s(context).id('detail.episodeCount'), '${info.episodeCount}');
-      }
+      addWork(Icons.flag_outlined, _s(context).id('detail.status'), info.status);
+      addWork(
+        Icons.title_rounded,
+        _s(context).id('detail.originalTitle'),
+        info.originalTitle,
+      );
+      addWork(
+        Icons.translate_rounded,
+        _s(context).id('detail.originalLanguage'),
+        info.originalLanguage,
+      );
+      addWork(
+        Icons.public_rounded,
+        _s(context).id('detail.region'),
+        info.countries.join(' / '),
+      );
+      addWork(
+        Icons.event_outlined,
+        _s(context).id('detail.releaseDate'),
+        info.releaseDate,
+      );
     }
-    add(_s(context).id('detail.sourceArea'), vod.vodArea);
-    add(_s(context).id('detail.sourceRemarks'), vod.vodRemarks);
 
-    if (rows.isEmpty) return const SizedBox.shrink();
+    final List<(IconData, String, String)> sourceRows =
+        <(IconData, String, String)>[];
+    void addSource(IconData icon, String label, String value) {
+      if (value.trim().isEmpty || value.trim() == '0') return;
+      sourceRows.add((icon, label, value.trim()));
+    }
+
+    addSource(
+      Icons.location_on_outlined,
+      _s(context).id('detail.sourceArea'),
+      vod.vodArea,
+    );
+    addSource(
+      Icons.sticky_note_2_outlined,
+      _s(context).id('detail.sourceRemarks'),
+      vod.vodRemarks,
+    );
+
+    final int seasons = info != null && info.kind != TmdbKind.movie
+        ? info.seasonCount
+        : 0;
+    final int episodes = info != null && info.kind != TmdbKind.movie
+        ? info.episodeCount
+        : 0;
+    final bool hasCounts = seasons > 0 || episodes > 0;
+
+    if (workRows.isEmpty && sourceRows.isEmpty && !hasCounts) {
+      return const SizedBox.shrink();
+    }
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: _Section(
         title: _s(context).id('detail.details'),
-        child: Column(
-          children: <Widget>[
-            for (final (String, String) row in rows)
-              _InfoRow(label: row.$1, value: row.$2),
-          ],
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                if (hasCounts) ...<Widget>[
+                  Row(
+                    children: <Widget>[
+                      if (seasons > 0)
+                        _InfoStat(
+                          value: '$seasons',
+                          label: _s(context).id('detail.seasons'),
+                        ),
+                      if (seasons > 0 && episodes > 0)
+                        const SizedBox(width: 10),
+                      if (episodes > 0)
+                        _InfoStat(
+                          value: '$episodes',
+                          label: _s(context).id('detail.episodeCount'),
+                        ),
+                    ],
+                  ),
+                  if (workRows.isNotEmpty || sourceRows.isNotEmpty)
+                    const _InfoDivider(),
+                ],
+                for (final (IconData, String, String) row in workRows)
+                  _InfoLine(icon: row.$1, label: row.$2, value: row.$3),
+                if (workRows.isNotEmpty && sourceRows.isNotEmpty)
+                  const _InfoDivider(),
+                for (final (IconData, String, String) row in sourceRows)
+                  _InfoLine(icon: row.$1, label: row.$2, value: row.$3),
+              ],
+            ),
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// 详细信息里的分组分隔线：只做轻量区隔，不加卡片、不加标题。
+class _InfoDivider extends StatelessWidget {
+  const _InfoDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Divider(
+        height: 1,
+        thickness: 1,
+        color: Theme.of(
+          context,
+        ).colorScheme.outlineVariant.withValues(alpha: 0.35),
+      ),
+    );
+  }
+}
+
+/// 详细信息的一行：轻量图标 + 小号标签 + 可换行的值。
+class _InfoLine extends StatelessWidget {
+  const _InfoLine({required this.icon, required this.label, required this.value});
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Icon(
+              icon,
+              size: 15,
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.85),
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 84,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Text(
+                label,
+                style: AppTextStyle.caption2.of(context).copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.35,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              value,
+              style: AppTextStyle.caption1.of(context).copyWith(
+                color: scheme.onSurface,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 季数/集数这类短数值：小胶囊，不做成大卡片。
+class _InfoStat extends StatelessWidget {
+  const _InfoStat({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: scheme.surface.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            value,
+            style: AppTextStyle.caption1.of(context).copyWith(
+              color: scheme.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: AppTextStyle.caption2.of(context).copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }
