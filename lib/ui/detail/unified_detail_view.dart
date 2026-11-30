@@ -26,6 +26,8 @@ import 'package:m3_catvod/ui/detail/detail_season_section.dart';
 import 'package:m3_catvod/ui/detail/detail_trailer_card.dart';
 import 'package:m3_catvod/ui/detail/episode_selection.dart';
 import 'package:m3_catvod/ui/search/search_view.dart';
+import 'package:m3_catvod/data/watchlist.dart';
+import 'package:m3_catvod/ui/detail/detail_air_bar.dart';
 import 'package:m3_catvod/ui/widgets/rating_badges.dart';
 import 'package:m3_catvod/ui/widgets/tmdb_picture.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
@@ -108,10 +110,17 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   DetailAccent? _accent;
   String _accentKey = '';
 
+  /// 追剧（YXI-P2）：本页已把哪部剧的官方播出信息写回关注表，避免重复写入。
+  int? _airSyncedFor;
+
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    // 追剧状态来自本地持久化，进页面就读一次（失败也不影响详情本身）。
+    Future<void>.microtask(
+      () => ref.read(watchlistStoreProvider.notifier).load(),
+    );
   }
 
   @override
@@ -183,6 +192,32 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     if (index == _selected) return;
     unawaited(Haptics.tap());
     setState(() => _selected = index);
+  }
+
+  /// 追剧只对 TMDB 电视剧开放：电影不写关注表，也不显示入口。
+  bool _canFollow(TmdbInfo? tmdb) =>
+      tmdb != null && tmdb.kind == TmdbKind.tv && tmdb.id > 0;
+
+  /// 关注 / 取消关注：写本地 `watchlist.v1`，顺带把当前官方下一集写回去。
+  Future<void> _toggleFollow(TmdbInfo? tmdb) async {
+    if (!_canFollow(tmdb)) return;
+    unawaited(Haptics.tap());
+    final WatchlistStore store = ref.read(watchlistStoreProvider.notifier);
+    final bool following = await store.toggle(
+      tmdbId: tmdb!.id,
+      title: tmdb.title.isNotEmpty ? tmdb.title : widget.title,
+      posterUrl: tmdb.posterUrl,
+    );
+    await store.applyAir(tmdb.id, tmdb.nextEpisode);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(following ? '已追剧，可在「追剧」里看官方播出' : '已取消追剧'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
   @override
@@ -525,6 +560,35 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       ],
     );
 
+    // 05) 播出日历（YXI-P2）：只用 TMDB 官方 next_episode_to_air；
+    // 电影、无数据、未配置时都不出现在页面上（不预测、不拿站源更新时间顶替）。
+    final bool following =
+        _canFollow(tmdb) &&
+        ref
+            .watch(watchlistStoreProvider)
+            .any((FollowedShow s) => s.tmdbId == tmdb!.id);
+    if (_canFollow(tmdb) &&
+        tmdb!.kind == TmdbKind.tv &&
+        _airSyncedFor != tmdb.id) {
+      _airSyncedFor = tmdb.id;
+      // 只在关注中的剧上回写，未关注时 store 内部直接忽略。
+      Future<void>.microtask(
+        () => ref
+            .read(watchlistStoreProvider.notifier)
+            .applyAir(tmdb.id, tmdb.nextEpisode),
+      );
+    }
+    final Widget airBar = _canFollow(tmdb)
+        ? DetailAirBar(
+            next: tmdb!.nextEpisode,
+            following: following,
+            onToggleFollow: () => _toggleFollow(tmdb),
+            loading: loading && info.value == null,
+            failed: info.hasError,
+            checked: info.hasValue,
+          )
+        : const SizedBox.shrink();
+
     final Widget quickActions = SizedBox(
       width: double.infinity,
       child: DetailQuickActions(
@@ -687,17 +751,21 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              // 元信息胶囊回到 Logo 正下方：居中、全部显示（不裁剪）。
+              metaCapsules,
+              const SizedBox(height: 6),
               searchRow,
               const SizedBox(height: 16),
               synopsisCompact,
               const SizedBox(height: 10),
               ratingRow,
+              airBar,
               ...statusNotes,
             ],
           ),
         ),
       ),
-      // 05) 播出日历：MAZHA 目前没有可靠的官方播出数据源，整块隐藏不留空白。
+      // 06/07…) 选集与站源、演员、平台、类型、剧照、预告片、详细信息、猜你喜欢。
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
         child: pageChildrenBody,

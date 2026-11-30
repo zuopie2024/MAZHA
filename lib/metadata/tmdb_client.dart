@@ -245,7 +245,10 @@ class TmdbClient {
         final Response<dynamic> response = await _dio
             .get<dynamic>(
               path,
-              queryParameters: <String, Object?>{..._auth, 'language': language},
+              queryParameters: <String, Object?>{
+                ..._auth,
+                'language': language,
+              },
               options: _options,
             )
             .timeout(timeout);
@@ -334,10 +337,8 @@ class TmdbClient {
   }
 
   Future<TmdbCandidate?> _search(TmdbQuery query) async {
-    final keywords = <String>{
-      query.title.trim(),
-      query.originalTitle.trim(),
-    }..removeWhere((e) => e.isEmpty);
+    final keywords = <String>{query.title.trim(), query.originalTitle.trim()}
+      ..removeWhere((e) => e.isEmpty);
     if (keywords.isEmpty) {
       return null;
     }
@@ -423,8 +424,7 @@ class TmdbClient {
               'language': language,
               'append_to_response':
                   'credits,images,watch/providers,recommendations,videos',
-              'include_image_language':
-                  '$imageLanguage,en,null',
+              'include_image_language': '$imageLanguage,en,null',
               'watch_region': region,
             },
             options: _options,
@@ -646,6 +646,31 @@ class TmdbClient {
       videos: TmdbVideo.listOf(
         raw['videos'] is Map ? (raw['videos'] as Map)['results'] : null,
       ),
+      nextEpisode: _episodeAir(raw['next_episode_to_air']),
+      lastEpisode: _episodeAir(raw['last_episode_to_air']),
+    );
+  }
+
+  /// TMDB 官方单集播出信息（YXI-P2）：解析失败一律返回 null，不做任何推断。
+  TmdbEpisodeAir? _episodeAir(Object? raw) {
+    if (raw is! Map) return null;
+    final int season = (raw['season_number'] as num?)?.round() ?? 0;
+    final int episode = (raw['episode_number'] as num?)?.round() ?? 0;
+    final String name = '${raw['name'] ?? ''}'.trim();
+    final String airDate = '${raw['air_date'] ?? ''}'.trim();
+    final String still = '${raw['still_path'] ?? ''}'.trim();
+    if (season <= 0 && episode <= 0 && name.isEmpty && airDate.isEmpty) {
+      return null;
+    }
+    return TmdbEpisodeAir(
+      season: season,
+      episode: episode,
+      name: name,
+      airDate: airDate,
+      stillUrl: still.startsWith('/')
+          ? tmdbImage(still, kind: TmdbImageKind.still)
+          : '',
+      overview: '${raw['overview'] ?? ''}'.trim(),
     );
   }
   // ── 发现页（SOURCE-P3-3）：趋势列表与单条详情 ───────────────────────
@@ -676,8 +701,11 @@ class TmdbClient {
     };
     try {
       final Response<dynamic> response = await _dio
-          .get<dynamic>('/discover/$type',
-              queryParameters: params, options: _options)
+          .get<dynamic>(
+            '/discover/$type',
+            queryParameters: params,
+            options: _options,
+          )
           .timeout(timeout);
       final int status = response.statusCode ?? 0;
       final TmdbFailureKind result = _classifyStatus(status);
@@ -689,15 +717,18 @@ class TmdbClient {
         );
       }
       final Object? raw = response.data;
-      final List<Object?> rows =
-          raw is Map && raw['results'] is List ? raw['results'] as List : const [];
+      final List<Object?> rows = raw is Map && raw['results'] is List
+          ? raw['results'] as List
+          : const [];
       final List<TmdbCard> items = <TmdbCard>[];
       for (final Object? row in rows) {
         if (row is! Map) {
           continue;
         }
-        final TmdbCard card =
-            TmdbCard.fromJson(row.cast<String, Object?>(), type);
+        final TmdbCard card = TmdbCard.fromJson(
+          row.cast<String, Object?>(),
+          type,
+        );
         if (card.title.trim().isNotEmpty) {
           items.add(card);
         }
@@ -708,7 +739,8 @@ class TmdbClient {
         message: items.isEmpty ? '没有更多内容了' : '',
       );
     } on DioException catch (error) {
-      final bool timedOut = error.type == DioExceptionType.connectionTimeout ||
+      final bool timedOut =
+          error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.receiveTimeout ||
           error.type == DioExceptionType.sendTimeout;
       return TmdbFeed<TmdbCard>(
@@ -748,8 +780,9 @@ class TmdbClient {
         return TmdbProviderCatalog(region: want, items: const <TmdbRef>[]);
       }
       final Object? raw = response.data;
-      final List<Object?> rows =
-          raw is Map && raw['results'] is List ? raw['results'] as List : const [];
+      final List<Object?> rows = raw is Map && raw['results'] is List
+          ? raw['results'] as List
+          : const [];
       final List<TmdbRef> out = <TmdbRef>[];
       for (final Object? row in rows) {
         if (row is! Map) {
@@ -760,8 +793,9 @@ class TmdbClient {
           continue;
         }
         final Object? priorities = row['display_priorities'];
-        final int? order =
-            priorities is Map ? (priorities[want] as num?)?.round() : null;
+        final int? order = priorities is Map
+            ? (priorities[want] as num?)?.round()
+            : null;
         if (order == null || order > 40) {
           continue;
         }
@@ -830,8 +864,11 @@ class TmdbClient {
   }
 
   /// 公司详情：名称、简介、总部、Logo。
-  Future<TmdbCompanyDetail?> company(int id) async {    final Map<String, Object?>? json =
-        await _entityJson('/company/$id', <String, Object?>{'language': language});
+  Future<TmdbCompanyDetail?> company(int id) async {
+    final Map<String, Object?>? json = await _entityJson(
+      '/company/$id',
+      <String, Object?>{'language': language},
+    );
     if (json == null) {
       return null;
     }
@@ -918,8 +955,9 @@ class TmdbClient {
         );
       }
       final Object? raw = response.data;
-      final List<Object?> rows =
-          raw is Map && raw['results'] is List ? raw['results'] as List : const [];
+      final List<Object?> rows = raw is Map && raw['results'] is List
+          ? raw['results'] as List
+          : const [];
       final List<TmdbCard> items = <TmdbCard>[];
       for (final Object? row in rows) {
         if (row is! Map) {
@@ -946,8 +984,8 @@ class TmdbClient {
     } on DioException catch (error) {
       final bool timedOut =
           error.type == DioExceptionType.connectionTimeout ||
-              error.type == DioExceptionType.receiveTimeout ||
-              error.type == DioExceptionType.sendTimeout;
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout;
       return TmdbFeed<TmdbCard>(
         items: const <TmdbCard>[],
         failure: error.response != null
@@ -956,8 +994,8 @@ class TmdbClient {
         message: timedOut
             ? '连接 TMDB 超时，请检查网络后重试'
             : (error.response != null
-                ? 'TMDB 返回 ${error.response!.statusCode}，请稍后重试'
-                : '网络不可达，请检查网络后重试'),
+                  ? 'TMDB 返回 ${error.response!.statusCode}，请稍后重试'
+                  : '网络不可达，请检查网络后重试'),
       );
     } catch (error) {
       return TmdbFeed<TmdbCard>(
@@ -1077,8 +1115,8 @@ class TmdbClient {
     final String kind = mediaType == 'person'
         ? 'person'
         : (mediaType == 'tv' ? 'tv' : 'movie');
-    final String title =
-        ((json['title'] ?? json['name']) as String? ?? '').trim();
+    final String title = ((json['title'] ?? json['name']) as String? ?? '')
+        .trim();
     final String date =
         ((json['release_date'] ?? json['first_air_date']) as String? ?? '');
     final Object? vote = json['vote_average'];

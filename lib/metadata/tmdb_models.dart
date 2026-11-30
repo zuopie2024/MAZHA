@@ -3,6 +3,8 @@
 /// 只承载**真实**返回的字段：拿不到就是空串/空列表，不做占位、也不猜。
 library;
 
+import 'package:flutter/foundation.dart';
+
 import 'package:m3_catvod/metadata/tmdb_card.dart';
 
 enum TmdbKind { movie, tv }
@@ -213,6 +215,8 @@ class TmdbInfo {
     this.stills = const <TmdbImage>[],
     this.recommendations = const <TmdbCard>[],
     this.videos = const <TmdbVideo>[],
+    this.nextEpisode,
+    this.lastEpisode,
   });
 
   final int id;
@@ -259,6 +263,14 @@ class TmdbInfo {
 
   /// 官方预告片列表（已按语言/官方优先排好）。
   final List<TmdbVideo> videos;
+
+  /// TMDB 官方「下一集」播出信息（`next_episode_to_air`）；无数据为 null。
+  ///
+  /// 只来自 TMDB，不得用站源更新时间或本地播放历史填充。
+  final TmdbEpisodeAir? nextEpisode;
+
+  /// TMDB 官方「最近已播出一集」（`last_episode_to_air`）。
+  final TmdbEpisodeAir? lastEpisode;
 
   /// 最合适的预告片：官方 + 当前语言优先，其次任意官方，最后第一条。
   TmdbVideo? bestTrailer(String language) {
@@ -320,6 +332,66 @@ class TmdbSeasonInfo {
   final int episodeCount;
   final String posterUrl;
 
-  bool get isEmpty =>
-      name.isEmpty && overview.isEmpty && episodeCount == 0;
+  bool get isEmpty => name.isEmpty && overview.isEmpty && episodeCount == 0;
+}
+
+/// 一集的官方播出信息（YXI-P2 追剧）。
+///
+/// 全部字段来自 TMDB 的 `next_episode_to_air` / `last_episode_to_air`：
+/// 不推断、不预测、不拿站源更新时间顶替。`airDate` 缺失或格式异常时保持原样字符串，
+/// 由 UI 判定「无官方日期」而不是自己编一个。
+@immutable
+class TmdbEpisodeAir {
+  const TmdbEpisodeAir({
+    this.season = 0,
+    this.episode = 0,
+    this.name = '',
+    this.airDate = '',
+    this.stillUrl = '',
+    this.overview = '',
+  });
+
+  /// 季号（TMDB `season_number`）。
+  final int season;
+
+  /// 集号（TMDB `episode_number`）。
+  final int episode;
+  final String name;
+
+  /// TMDB 官方播出日期，`yyyy-MM-dd`；可能为空。
+  final String airDate;
+
+  /// 该集缩略图（TMDB `still_path` 拼好的完整地址）；可能为空。
+  final String stillUrl;
+  final String overview;
+
+  /// `S1E5`；季或集缺失时退回空串，由 UI 决定不显示。
+  String get code => season > 0 && episode > 0 ? 'S${season}E${episode}' : '';
+
+  /// 只在日期确实可解析时返回 `DateTime`（UTC 日期零点），否则 null。
+  DateTime? get airDay {
+    final RegExp pattern = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
+    final RegExpMatch? match = pattern.firstMatch(airDate.trim());
+    if (match == null) return null;
+    final int? year = int.tryParse(match.group(1)!);
+    final int? month = int.tryParse(match.group(2)!);
+    final int? day = int.tryParse(match.group(3)!);
+    if (year == null || month == null || day == null) return null;
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    final DateTime value = DateTime.utc(year, month, day);
+    if (value.year != year || value.month != month || value.day != day) {
+      return null;
+    }
+    return value;
+  }
+
+  bool get hasAirDate => airDay != null;
+
+  /// 是否还没播出（按 UTC 日期与今天比较）。
+  bool isUpcoming(DateTime now) {
+    final DateTime? day = airDay;
+    if (day == null) return false;
+    final DateTime today = DateTime.utc(now.year, now.month, now.day);
+    return day.isAfter(today) || day.isAtSameMomentAs(today);
+  }
 }

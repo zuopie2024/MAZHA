@@ -16,6 +16,7 @@ import 'package:m3_catvod/providers/subscription_providers.dart';
 import 'package:m3_catvod/ui/about/about_view.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/data/data_hub_entry.dart';
+import 'package:m3_catvod/ui/watchlist/watchlist_entry.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/settings/tmdb_section.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
@@ -119,6 +120,8 @@ class MineView extends ConsumerWidget {
         // 阶段 D 入口：收藏 / 整包备份 / 来源迁移 / WebDAV。
         // 抽成独立组件，避免在这一页引入中文字面量（l10n 守卫会拦）。
         const DataHubEntry(),
+        const SizedBox(height: 10),
+        const WatchlistEntry(),
         const SizedBox(height: 22),
         _SectionLabel(AppStrings.of(context).id('mine.preferences')),
         const SizedBox(height: 10),
