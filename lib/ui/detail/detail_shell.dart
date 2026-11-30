@@ -52,19 +52,23 @@ class DetailTintBackground extends StatelessWidget {
   }
 }
 
-/// 2) 顶部悬浮操作区：左返回，右收藏 + 更多。圆形浅色控件，没有 AppBar。
+/// 2) 顶部悬浮操作区：左返回，右搜索 / 分享。圆形浅色控件，没有 AppBar。
 class DetailTopControls extends StatelessWidget {
   const DetailTopControls({
     super.key,
     required this.onBack,
     required this.favorite,
     this.onMore,
+    this.onSearch,
+    this.onShare,
     this.foreground,
   });
 
   final VoidCallback onBack;
   final Widget favorite;
   final VoidCallback? onMore;
+  final VoidCallback? onSearch;
+  final VoidCallback? onShare;
   final Color? foreground;
 
   @override
@@ -85,6 +89,24 @@ class DetailTopControls extends StatelessWidget {
             ),
             const Spacer(),
             favorite,
+            if (onSearch != null) ...<Widget>[
+              const SizedBox(width: 8),
+              _CircleAction(
+                icon: Icons.search_rounded,
+                tooltip: '搜索',
+                foreground: fg,
+                onTap: onSearch!,
+              ),
+            ],
+            if (onShare != null) ...<Widget>[
+              const SizedBox(width: 8),
+              _CircleAction(
+                icon: Icons.ios_share_rounded,
+                tooltip: '分享',
+                foreground: fg,
+                onTap: onShare!,
+              ),
+            ],
             if (onMore != null) ...<Widget>[
               const SizedBox(width: 8),
               _CircleAction(
@@ -95,6 +117,175 @@ class DetailTopControls extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 03) 搜索片源 + 两个图标按钮：一行三个控件，不拆行、不换位。
+class DetailSearchSourceRow extends StatelessWidget {
+  const DetailSearchSourceRow({
+    super.key,
+    required this.accent,
+    required this.onSearch,
+    required this.favoriteSlot,
+    required this.onShare,
+  });
+
+  final Color accent;
+  final VoidCallback onSearch;
+
+  /// 收藏用真实控件（DetailFavoriteButton 自带状态），这里只留槽位。
+  final Widget favoriteSlot;
+  final VoidCallback onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Brightness onAccent = ThemeData.estimateBrightnessForColor(accent);
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Semantics(
+            button: true,
+            label: '搜索片源',
+            child: GestureDetector(
+              onTap: () {
+                Haptics.tap();
+                onSearch();
+              },
+              child: Container(
+                height: 46,
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Icon(
+                      Icons.search_rounded,
+                      size: 20,
+                      color: onAccent == Brightness.dark
+                          ? Colors.black87
+                          : Colors.white,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '搜索片源',
+                      style: AppTextStyle.callout
+                          .of(context, emphasized: true)
+                          .copyWith(
+                            color: onAccent == Brightness.dark
+                                ? Colors.black87
+                                : Colors.white,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        favoriteSlot,
+        const SizedBox(width: 8),
+        _CircleAction(
+          icon: Icons.ios_share_rounded,
+          tooltip: '分享',
+          foreground: scheme.onSurface,
+          onTap: onShare,
+        ),
+      ],
+    );
+  }
+}
+
+/// 07) 选集缩略图卡片：横向浏览，缩略图 + 集数 + 辅助信息，点按播放。
+class DetailEpisodeCard extends StatelessWidget {
+  const DetailEpisodeCard({
+    super.key,
+    required this.index,
+    required this.title,
+    required this.subtitle,
+    required this.onPlay,
+    this.thumbUrl = '',
+    this.active = false,
+    this.width = 150,
+  });
+
+  final int index;
+  final String title;
+  final String subtitle;
+  final VoidCallback onPlay;
+  final String thumbUrl;
+  final bool active;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: '播放 $title',
+      child: SizedBox(
+        width: width,
+        child: GestureDetector(
+          onTap: () {
+            Haptics.tap();
+            onPlay();
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      if (thumbUrl.isEmpty)
+                        ColoredBox(
+                          color: scheme.onSurface.withValues(alpha: 0.06),
+                          child: Icon(
+                            Icons.movie_outlined,
+                            size: 20,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        )
+                      else
+                        TmdbPicture.fromUrl(url: thumbUrl, label: '剧集缩略图'),
+                      if (active)
+                        ColoredBox(
+                          color: scheme.primary.withValues(alpha: 0.22),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.caption1
+                    .of(context)
+                    .copyWith(color: scheme.onSurface, height: 1.25),
+              ),
+              if (subtitle.isNotEmpty)
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyle.caption2
+                      .of(context)
+                      .copyWith(color: scheme.onSurfaceVariant, height: 1.2),
+                ),
+            ],
+          ),
         ),
       ),
     );

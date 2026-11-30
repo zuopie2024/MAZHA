@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,6 +25,7 @@ import 'package:m3_catvod/ui/detail/detail_layout.dart';
 import 'package:m3_catvod/ui/detail/detail_season_section.dart';
 import 'package:m3_catvod/ui/detail/detail_trailer_card.dart';
 import 'package:m3_catvod/ui/detail/episode_selection.dart';
+import 'package:m3_catvod/ui/search/search_view.dart';
 import 'package:m3_catvod/ui/widgets/tmdb_picture.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
@@ -536,36 +538,135 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       ),
     );
 
-    final Widget headerColumn = Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: <Widget>[
-        metaCapsules,
-        ...statusNotes,
-        const SizedBox(height: 12),
-        DetailStudioLine(studios: tmdb?.companyRefs ?? const <TmdbRef>[]),
-        const SizedBox(height: 18),
-        synopsisBlock,
-        const SizedBox(height: 14),
-        quickActions,
-        if (trailer != null) ...<Widget>[
-          const SizedBox(height: 12),
-          DetailTrailerCard(video: trailer),
-        ],
-      ],
-    );
-
-    // 收藏只保留核心操作区的那一处（P1-V3 去重），顶栏不再放第二个入口。
+    // 01) 顶部悬浮操作区（压在海报上，不用 AppBar）。
     final Widget topControls = DetailTopControls(
       onBack: () => Navigator.of(context).maybePop(),
       favorite: const SizedBox.shrink(),
+      onSearch: _openSearch,
+      onShare: _shareWork,
     );
 
-    // 一页连续排布：Hero（含渐变毛玻璃）→ 元信息 → 制作公司 → 简介 → 播放
-    // → 预告片 → 演员 → 当前来源与选集 → 猜你喜欢 → 制作公司明细。
+    // 03) 搜索片源 + 收藏 + 分享：一行三个控件，不拆行。
+    final Widget searchRow = DetailSearchSourceRow(
+      accent: _accent?.color ?? colorScheme.primary,
+      onSearch: _openSearch,
+      onShare: _shareWork,
+      favoriteSlot: _RoundSlot(
+        child: DetailFavoriteButton(
+          siteKey: _hit.site.key,
+          vod: _hit.vod,
+          strings: (String key) => _s(context).id(key),
+        ),
+      ),
+    );
+
+    // 04) 简介：小字号、紧凑、可展开，不再是页面最大视觉块。
+    final Widget synopsisCompact = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 680),
+      child: _ExpandableText(
+        text: _overview(tmdb),
+        style: AppTextStyle.caption1
+            .of(context)
+            .copyWith(color: colorScheme.onSurfaceVariant, height: 1.55),
+      ),
+    );
+
+    // 04) 评分行：图标 + 数值 + 简短文字，全部来自真实数据。
+    final Widget ratingRow = _RatingRow(
+      rating: tmdb?.voteAverage ?? 0,
+      year: widget.year.isNotEmpty ? widget.year : _primary.vod.vodYear,
+      runtimeMinutes: tmdb?.runtimeMinutes ?? 0,
+    );
+
+    // 06) 选集标题行：集数 + 线路/分组控件 + 站源按钮（当前站源名可见）。
+    final Widget episodeHeader = Row(
+      children: <Widget>[
+        Text(_s(context).id('选集'), style: AppTextStyle.headline.of(context)),
+        const SizedBox(width: 8),
+        Text(
+          '${firstEpisodes.length}',
+          style: AppTextStyle.caption1
+              .of(context)
+              .copyWith(color: colorScheme.onSurfaceVariant),
+        ),
+        const Spacer(),
+        TextButton.icon(
+          onPressed: _openSourcePicker,
+          icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+          label: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 140),
+            child: Text(
+              _hit.site.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    // 07) 选集缩略图：横向连续浏览，点按即播，真实站源线路。
+    final Widget episodeStrip = firstEpisodes.isEmpty
+        ? const SizedBox.shrink()
+        : SizedBox(
+            height: 122,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: firstEpisodes.length > 40 ? 40 : firstEpisodes.length,
+              separatorBuilder: (BuildContext _, int _) =>
+                  const SizedBox(width: 10),
+              itemBuilder: (BuildContext _, int i) => DetailEpisodeCard(
+                index: i + 1,
+                title: firstEpisodes[i].name,
+                subtitle: firstLine?.quality.name ?? '',
+                onPlay: () => playSourceEpisode(
+                  context,
+                  siteKey: _hit.site.key,
+                  vod: _primary.vod,
+                  group: firstLine!,
+                  episode: firstEpisodes[i],
+                ),
+              ),
+            ),
+          );
+
+    final Widget genresSection = _ChipsSection(
+      title: _s(context).id('detail.genres'),
+      items: tmdb?.genres ?? const <String>[],
+    );
+
+    final Widget pageChildrenBody = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        episodeHeader,
+        if (groups.length > 1) lineChips,
+        const SizedBox(height: 10),
+        episodeStrip,
+        const SizedBox(height: 24),
+        people,
+        const SizedBox(height: 24),
+        _ProvidersSection(providers: tmdb?.providers ?? const <TmdbProvider>[]),
+        companies,
+        const SizedBox(height: 24),
+        genresSection,
+        const SizedBox(height: 24),
+        _StillsSection(stills: tmdb?.stills ?? const <TmdbImage>[]),
+        if (trailer != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: DetailTrailerCard(video: trailer),
+          ),
+        const SizedBox(height: 24),
+        _DetailInfoSection(tmdb: tmdb, vod: _primary.vod),
+        const SizedBox(height: 24),
+        recommendations,
+        const SizedBox(height: 40),
+      ],
+    );
+
+    // 02) Hero → 03/04 首屏信息：同一份 heroFade 向下淡出，避免横向断层。
     final List<Widget> pageChildren = <Widget>[
       SizedBox(height: heroHeight, width: double.infinity, child: hero),
-      // P1-V4：Hero 底边继续用同一份 heroFade 向下淡出 220dp，
-      // 让"海报 → 页面"之间没有一条水平接缝。
       DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -580,127 +681,46 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-          child: headerColumn,
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 22, 16, 40),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            people,
-            const SizedBox(height: 22),
-            sourceAndEpisodes,
-            const SizedBox(height: 22),
-            recommendations,
-            const SizedBox(height: 22),
-            companies,
-            const SizedBox(height: 22),
-            // 平台 / 剧照 / 结构化字段仍保留在末尾，不打断顶部电影排版。
-            _CompactInfo(
-              providers: tmdb?.providers ?? const <TmdbProvider>[],
-              stills: tmdb?.stills ?? const <TmdbImage>[],
-              tmdb: tmdb,
-              vod: _primary.vod,
-            ),
-          ],
-        ),
-      ),
-    ];
-
-    if (!layout.twoPane) {
-      return _withAccent(
-        colorScheme,
-        Scaffold(
-          backgroundColor: colorScheme.surface,
-          body: DetailTintBackground(
-            child: Stack(
-              children: <Widget>[
-                CustomScrollView(
-                  controller: _scroll,
-                  slivers: <Widget>[SliverList.list(children: pageChildren)],
-                ),
-                Positioned(left: 0, right: 0, top: 0, child: topControls),
-              ],
-            ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              searchRow,
+              const SizedBox(height: 16),
+              synopsisCompact,
+              const SizedBox(height: 10),
+              ratingRow,
+              ...statusNotes,
+            ],
           ),
         ),
-      );
-    }
-
-    // 双栏：左栏资料与演员，右栏当前来源与选集；同一套区块，不改内容顺序。
+      ),
+      // 05) 播出日历：MAZHA 目前没有可靠的官方播出数据源，整块隐藏不留空白。
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+        child: pageChildrenBody,
+      ),
+    ];
+    // 统一一套页面结构（单栏连续纵向流），双栏不再另起一套布局：
+    // 折叠形态只影响可用宽度与正文最大宽度，不改变模块顺序。
     return _withAccent(
       colorScheme,
       Scaffold(
         backgroundColor: colorScheme.surface,
         body: DetailTintBackground(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Stack(
             children: <Widget>[
-              Expanded(
-                flex: 3,
-                child: Stack(
-                  children: <Widget>[
-                    CustomScrollView(
-                      controller: _scroll,
-                      slivers: <Widget>[
-                        SliverList.list(
-                          children: <Widget>[
-                            SizedBox(
-                              height: heroHeight,
-                              width: double.infinity,
-                              child: hero,
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                              child: headerColumn,
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                16,
-                                22,
-                                16,
-                                40,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  people,
-                                  const SizedBox(height: 22),
-                                  recommendations,
-                                  const SizedBox(height: 22),
-                                  companies,
-                                  const SizedBox(height: 22),
-                                  _CompactInfo(
-                                    providers:
-                                        tmdb?.providers ??
-                                        const <TmdbProvider>[],
-                                    stills: tmdb?.stills ?? const <TmdbImage>[],
-                                    tmdb: tmdb,
-                                    vod: _primary.vod,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    Positioned(left: 0, right: 0, top: 0, child: topControls),
-                  ],
-                ),
+              CustomScrollView(
+                controller: _scroll,
+                slivers: <Widget>[SliverList.list(children: pageChildren)],
               ),
-              VerticalDivider(
-                width: layout.gutter <= 0 ? 16 : layout.gutter,
-                thickness: 1,
-                color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-              ),
-              Expanded(
-                flex: 2,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                  children: <Widget>[sourceAndEpisodes],
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: Opacity(
+                  opacity: (1 - _scrollOffset / (heroHeight - 140)).clamp(0.0, 1.0),
+                  child: topControls,
                 ),
               ),
             ],
@@ -708,6 +728,26 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         ),
       ),
     );
+  }
+
+  /// 03) 搜索片源：进入搜索页，用真实站源关键词搜索。
+  void _openSearch() {
+    unawaited(Haptics.tap());
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (BuildContext _) => const SearchView()),
+    );
+  }
+
+  /// 03) 分享：把当前作品与站源信息复制到剪贴板（不伪造分享渠道）。
+  void _shareWork() {
+    unawaited(Haptics.tap());
+    final String text =
+        '${_primary.vod.vodName}'
+        '${widget.year.isEmpty ? '' : ' (${widget.year})'}'
+        ' · ${_hit.site.name}';
+    unawaited(Clipboard.setData(ClipboardData(text: text)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('已复制作品信息，可粘贴分享')));
   }
 
   /// 换源：轻量菜单，不新建页面层级。
@@ -1765,6 +1805,64 @@ class _RoundSlot extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Center(child: child),
+    );
+  }
+}
+
+/// 04) 评分信息行：图标 + 数值 + 简短文字，紧凑排列，不做大胶囊。
+class _RatingRow extends StatelessWidget {
+  const _RatingRow({
+    required this.rating,
+    required this.year,
+    required this.runtimeMinutes,
+  });
+
+  final double rating;
+  final String year;
+  final int runtimeMinutes;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final TextStyle label = AppTextStyle.caption1
+        .of(context)
+        .copyWith(color: scheme.onSurfaceVariant, height: 1.2);
+    final TextStyle strong = AppTextStyle.caption1
+        .of(context)
+        .copyWith(
+          color: scheme.onSurface,
+          height: 1.2,
+          fontWeight: FontWeight.w600,
+        );
+
+    Widget item(IconData icon, String value, {String? suffix}) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 15, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 4),
+          Text(value, style: strong),
+          if (suffix != null && suffix.isNotEmpty) ...<Widget>[
+            const SizedBox(width: 3),
+            Text(suffix, style: label),
+          ],
+        ],
+      );
+    }
+
+    final List<Widget> items = <Widget>[
+      if (rating > 0)
+        item(Icons.star_rounded, rating.toStringAsFixed(1), suffix: 'TMDB'),
+      if (year.isNotEmpty) item(Icons.calendar_today_rounded, year),
+      if (runtimeMinutes > 0)
+        item(Icons.schedule_rounded, '$runtimeMinutes', suffix: '分钟'),
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Wrap(
+      spacing: 16,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: items,
     );
   }
 }
