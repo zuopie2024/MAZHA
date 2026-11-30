@@ -30,6 +30,7 @@ import 'package:m3_catvod/ui/subscription/subscription_view.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/theme/theme_center_view.dart';
 import 'package:m3_catvod/ui/widgets/flowing_background.dart';
+import 'package:m3_catvod/ui/history/history_entry.dart';
 import 'package:m3_catvod/ui/widgets/pressable.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -122,6 +123,9 @@ class MineView extends ConsumerWidget {
         const DataHubEntry(),
         const SizedBox(height: 10),
         const WatchlistEntry(),
+        const SizedBox(height: 10),
+        // 观看记录与追剧并列但各自独立：一个读播放历史，一个读追剧存储。
+        const HistoryEntry(),
         const SizedBox(height: 22),
         _SectionLabel(AppStrings.of(context).id('mine.preferences')),
         const SizedBox(height: 10),
@@ -151,7 +155,9 @@ class MineView extends ConsumerWidget {
           onTap: () {
             Haptics.tap();
             Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const PlayerSettingsRoute()),
+              MaterialPageRoute<void>(
+                builder: (_) => const PlayerSettingsRoute(),
+              ),
             );
           },
         ),
@@ -213,16 +219,17 @@ class MineView extends ConsumerWidget {
               Haptics.tap();
               await TmdbNetProbe.probeImageManually();
               if (!context.mounted) return;
-              final TmdbProbeEntry? last =
-                  TmdbNetProbe.entries.isEmpty ? null : TmdbNetProbe.entries.last;
+              final TmdbProbeEntry? last = TmdbNetProbe.entries.isEmpty
+                  ? null
+                  : TmdbNetProbe.entries.last;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
                     last == null
                         ? 'probe: no record'
                         : 'probe: ${last.layer.name} '
-                            'status=${last.status ?? '-'} '
-                            '${last.elapsedMs}ms',
+                              'status=${last.status ?? '-'} '
+                              '${last.elapsedMs}ms',
                   ),
                 ),
               );
@@ -233,7 +240,8 @@ class MineView extends ConsumerWidget {
         _Row(
           glyph: AppGlyphs.info,
           label: AppStrings.of(context).id('mine.about'),
-          trailing: AppStrings.of(context).idf('mine.parseCost', <String, String>{'cost': '${cost}'}),
+          trailing: AppStrings.of(context)
+              .idf('mine.parseCost', <String, String>{'cost': '${cost}'}),
           onTap: () => _openAbout(context),
         ),
         const SizedBox(height: 18),
@@ -245,6 +253,7 @@ class MineView extends ConsumerWidget {
     // P3-3 §6：恢复历史版本的抽屉交互（模糊 + DraggableScrollableSheet + 彩纸）。
     await openAboutSheet(context);
   }
+
   /// 防止连点开出多个授权会话（ConsumerWidget 无 State，用类级标记）。
   static bool _authing = false;
 
@@ -264,7 +273,9 @@ class MineView extends ConsumerWidget {
       if (ok == true && context.mounted) {
         Haptics.success();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppStrings.of(context).id('mine.reauthorized'))),
+          SnackBar(
+            content: Text(AppStrings.of(context).id('mine.reauthorized')),
+          ),
         );
       }
     } finally {
@@ -277,9 +288,9 @@ class MineView extends ConsumerWidget {
     final QuarkTvStatus st = ref.read(quarkTvStatusProvider);
     if (st.loggedIn) {
       // 只负责导航：退出登录已下沉到网盘页内的独立操作（带二次确认）。
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const QuarkDriveView()),
-      );
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const QuarkDriveView()));
       await ref.read(quarkTvStatusProvider.notifier).reload();
       return;
     }
@@ -314,80 +325,96 @@ class _Hero extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: FlowingBackground(
-      radius: 22,
-      breathing: true,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-      colors: <Color>[cs.primary, cs.tertiary, cs.secondary],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: ready ? const Color(0xFF4ADE80) : cs.outline,
-                  shape: BoxShape.circle,
-                  boxShadow: ready
-                      ? const <BoxShadow>[
-                          BoxShadow(
-                            color: Color(0xCC4ADE80),
-                            blurRadius: 10,
-                            spreadRadius: 2,
-                          ),
-                        ]
-                      : null,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                ready ? s(AppStrings.of(context).id('mine.running')) : s(AppStrings.of(context).id('mine.pendingReady')),
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: cs.onSurface.withValues(alpha: 0.75),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              Text(
-                '$sites',
-                style: TextStyle(
-                  fontSize: 46,
-                  height: 1,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1.6,
-                  color: cs.onSurface,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 5),
-                child: Text(
-                  AppStrings.of(context).id('mine.sites'),
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: cs.onSurface.withValues(alpha: 0.7),
+        radius: 22,
+        breathing: true,
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        colors: <Color>[cs.primary, cs.tertiary, cs.secondary],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: ready ? const Color(0xFF4ADE80) : cs.outline,
+                    shape: BoxShape.circle,
+                    boxShadow: ready
+                        ? const <BoxShadow>[
+                            BoxShadow(
+                              color: Color(0xCC4ADE80),
+                              blurRadius: 10,
+                              spreadRadius: 2,
+                            ),
+                          ]
+                        : null,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: <Widget>[
-              _Metric(value: cost, label: AppStrings.of(context).id('mine.parseTime')),
-              _Metric(value: AppStrings.of(context).idf('mine.itemsCount', <String, String>{'count': '${urls}'}), label: AppStrings.of(context).id('mine.subscriptionUrl')),
-              _Metric(value: ready ? AppStrings.of(context).id('mine.statusReady') : AppStrings.of(context).id('mine.statusNotLoaded'), label: AppStrings.of(context).id('mine.kernel')),
-            ],
-          ),
-        ],
-      ),
+                const SizedBox(width: 8),
+                Text(
+                  ready
+                      ? s(AppStrings.of(context).id('mine.running'))
+                      : s(AppStrings.of(context).id('mine.pendingReady')),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface.withValues(alpha: 0.75),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: <Widget>[
+                Text(
+                  '$sites',
+                  style: TextStyle(
+                    fontSize: 46,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -1.6,
+                    color: cs.onSurface,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Text(
+                    AppStrings.of(context).id('mine.sites'),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: cs.onSurface.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: <Widget>[
+                _Metric(
+                  value: cost,
+                  label: AppStrings.of(context).id('mine.parseTime'),
+                ),
+                _Metric(
+                  value: AppStrings.of(context).idf(
+                    'mine.itemsCount',
+                    <String, String>{'count': '${urls}'},
+                  ),
+                  label: AppStrings.of(context).id('mine.subscriptionUrl'),
+                ),
+                _Metric(
+                  value: ready
+                      ? AppStrings.of(context).id('mine.statusReady')
+                      : AppStrings.of(context).id('mine.statusNotLoaded'),
+                  label: AppStrings.of(context).id('mine.kernel'),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

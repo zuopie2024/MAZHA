@@ -23,6 +23,7 @@ class DetailAirBar extends StatelessWidget {
     this.loading = false,
     this.failed = false,
     this.checked = false,
+    this.showFollowAction = true,
   });
 
   /// TMDB 官方下一集；null 表示没有（或还没拿到）。
@@ -40,6 +41,9 @@ class DetailAirBar extends StatelessWidget {
 
   /// 已经拿到过 TMDB 响应（用于区分「还没查」与「确实没有」）。
   final bool checked;
+
+  /// 为 false 时只显示播出信息，不渲染右侧追剧胶囊（关注入口在顶部操作区）。
+  final bool showFollowAction;
 
   @override
   Widget build(BuildContext context) {
@@ -122,51 +126,53 @@ class DetailAirBar extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Semantics(
-            button: true,
-            label: following ? '取消追剧' : '追剧',
-            child: InkWell(
-              borderRadius: BorderRadius.circular(999),
-              onTap: onToggleFollow,
-              child: AnimatedContainer(
-                duration: AppMotion.instant,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: following
-                      ? scheme.primary.withValues(alpha: 0.16)
-                      : scheme.onSurface.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Icon(
-                      following
-                          ? Icons.notifications_active_rounded
-                          : Icons.add_alert_rounded,
-                      size: 16,
-                      color: following
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      following ? '已追剧' : '追剧',
-                      style: text.labelMedium?.copyWith(
+          if (showFollowAction) ...<Widget>[
+            const SizedBox(width: 8),
+            Semantics(
+              button: true,
+              label: following ? '取消追剧' : '追剧',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: onToggleFollow,
+                child: AnimatedContainer(
+                  duration: AppMotion.instant,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: following
+                        ? scheme.primary.withValues(alpha: 0.16)
+                        : scheme.onSurface.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        following
+                            ? Icons.notifications_active_rounded
+                            : Icons.add_alert_rounded,
+                        size: 16,
                         color: following
                             ? scheme.primary
                             : scheme.onSurfaceVariant,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Text(
+                        following ? '已追剧' : '追剧',
+                        style: text.labelMedium?.copyWith(
+                          color: following
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

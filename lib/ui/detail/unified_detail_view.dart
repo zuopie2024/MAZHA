@@ -20,12 +20,12 @@ import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/detail_accent.dart';
 import 'package:m3_catvod/ui/detail/detail_actions.dart';
 import 'package:m3_catvod/ui/detail/detail_favorite_button.dart';
+import 'package:m3_catvod/ui/detail/detail_follow_capsule.dart';
 import 'package:m3_catvod/ui/detail/detail_hero.dart';
 import 'package:m3_catvod/ui/detail/detail_layout.dart';
 import 'package:m3_catvod/ui/detail/detail_season_section.dart';
 import 'package:m3_catvod/ui/detail/detail_trailer_card.dart';
 import 'package:m3_catvod/ui/detail/episode_selection.dart';
-import 'package:m3_catvod/ui/search/search_view.dart';
 import 'package:m3_catvod/data/watchlist.dart';
 import 'package:m3_catvod/ui/detail/detail_air_bar.dart';
 import 'package:m3_catvod/ui/widgets/rating_badges.dart';
@@ -527,12 +527,11 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 
     // 顶部信息区（P1-V4）：Logo 之下依次是 元信息胶囊 → 制作公司 → 简介标题
     // → 简介正文 → 展开全部 → 播放。全部居中，小字号电影排版。
+    // 元信息胶囊只留年份/片长/类型：评分由上面那行平台徽标负责，不重复。
     final List<String> metaLabels = <String>[
       if (widget.year.isNotEmpty) widget.year,
       if ((tmdb?.runtimeMinutes ?? 0) > 0) '${tmdb!.runtimeMinutes} 分钟',
-      ...?tmdb?.genres.take(3),
-      if ((tmdb?.voteAverage ?? 0) > 0)
-        'TMDB ${tmdb!.voteAverage.toStringAsFixed(1)}',
+      ...?tmdb?.genres.take(4),
     ];
     final Widget metaCapsules = _MetaCapsules(labels: metaLabels);
 
@@ -578,11 +577,13 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
             .applyAir(tmdb.id, tmdb.nextEpisode),
       );
     }
+    // 关注入口只在顶部一处；这里的横条只提供官方播出信息（不再重复追剧按钮）。
     final Widget airBar = _canFollow(tmdb)
         ? DetailAirBar(
             next: tmdb!.nextEpisode,
             following: following,
-            onToggleFollow: () => _toggleFollow(tmdb),
+            onToggleFollow: () {},
+            showFollowAction: false,
             loading: loading && info.value == null,
             failed: info.hasError,
             checked: info.hasValue,
@@ -603,26 +604,17 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       ),
     );
 
-    // 01) 顶部悬浮操作区（压在海报上，不用 AppBar）。
+    // 01) 顶部悬浮操作区：返回 + 追剧 + 分享。
+    // 追剧取代原收藏按钮（站源收藏仍可从「我的 → 数据与同步 → 收藏」进入，数据不动）。
+    final Widget followCapsule = DetailFollowCapsule(
+      following: following,
+      enabled: _canFollow(tmdb),
+      onTap: () => _toggleFollow(tmdb),
+    );
     final Widget topControls = DetailTopControls(
       onBack: () => Navigator.of(context).maybePop(),
-      favorite: const SizedBox.shrink(),
-      onSearch: _openSearch,
+      favorite: followCapsule,
       onShare: _shareWork,
-    );
-
-    // 03) 搜索片源 + 收藏 + 分享：一行三个控件，不拆行。
-    final Widget searchRow = DetailSearchSourceRow(
-      accent: _accent?.color ?? colorScheme.primary,
-      onSearch: _openSearch,
-      onShare: _shareWork,
-      favoriteSlot: _RoundSlot(
-        child: DetailFavoriteButton(
-          siteKey: _hit.site.key,
-          vod: _hit.vod,
-          strings: (String key) => _s(context).id(key),
-        ),
-      ),
     );
 
     // 04) 简介：小字号、紧凑、可展开，不再是页面最大视觉块。
@@ -636,12 +628,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       ),
     );
 
-    // 04) 评分行：图标 + 数值 + 简短文字，全部来自真实数据。
-    final Widget ratingRow = _RatingRow(
-      rating: tmdb?.voteAverage ?? 0,
-      year: widget.year.isNotEmpty ? widget.year : _primary.vod.vodYear,
-      runtimeMinutes: tmdb?.runtimeMinutes ?? 0,
-    );
+    // 02) 评分：紧贴 Logo 下方，只用平台徽标（单行、空间不足尾部隐藏）。
+    final Widget ratingRow = _RatingRow(rating: tmdb?.voteAverage ?? 0);
 
     // 06) 选集标题行：集数 + 线路/分组控件 + 站源按钮（当前站源名可见）。
     final Widget episodeHeader = Row(
@@ -696,11 +684,6 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
             ),
           );
 
-    final Widget genresSection = _ChipsSection(
-      title: _s(context).id('detail.genres'),
-      items: tmdb?.genres ?? const <String>[],
-    );
-
     final Widget pageChildrenBody = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -713,8 +696,6 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         const SizedBox(height: 24),
         _ProvidersSection(providers: tmdb?.providers ?? const <TmdbProvider>[]),
         companies,
-        const SizedBox(height: 24),
-        genresSection,
         const SizedBox(height: 24),
         _StillsSection(stills: tmdb?.stills ?? const <TmdbImage>[]),
         if (trailer != null)
@@ -751,14 +732,16 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              // 元信息胶囊回到 Logo 正下方：居中、全部显示（不裁剪）。
+              // 02) 评分紧贴 Logo 下方：平台徽标单行。
+              ratingRow,
+              const SizedBox(height: 10),
+              // 03) 元信息胶囊（年份/片长/类型），不与评分挤在一起。
               metaCapsules,
-              const SizedBox(height: 6),
-              searchRow,
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
+              // 04) 简介：小字号、自适应、可展开。
               synopsisCompact,
               const SizedBox(height: 10),
-              ratingRow,
+              // 05) 官方播出信息（只读；关注入口在顶部操作区）。
               airBar,
               ...statusNotes,
             ],
@@ -800,14 +783,6 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           ),
         ),
       ),
-    );
-  }
-
-  /// 03) 搜索片源：进入搜索页，用真实站源关键词搜索。
-  void _openSearch() {
-    unawaited(Haptics.tap());
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (BuildContext _) => const SearchView()),
     );
   }
 
@@ -1182,45 +1157,17 @@ class _PeopleSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final directors = tmdb?.directors ?? const <String>[];
-    final writers = tmdb?.writers ?? const <String>[];
     final cast = tmdb?.cast ?? const <TmdbPerson>[];
-
-    // TMDB 缺失时退回站源自带的导演/演员（站源有就显示，没有就不显示）。
-    final fallbackDirector = primary.vodDirector.trim();
-    final fallbackActor = primary.vodActor.trim();
-
-    final rows = <Widget>[];
-    void addRow(String label, String value) {
-      if (value.trim().isEmpty) {
-        return;
-      }
-      rows.add(_InfoRow(label: label, value: value));
-    }
-
-    addRow(
-      _s(context).id('detail.director'),
-      directors.isNotEmpty ? directors.join(' / ') : fallbackDirector,
-    );
-    addRow(_s(context).id('detail.writers'), writers.join(' / '));
-    addRow(
-      _s(context).id('detail.starring'),
-      cast.isNotEmpty
-          ? cast.take(6).map((p) => p.name).join(' / ')
-          : fallbackActor,
-    );
-    // 制作公司与播出平台在页面末尾单独成区（P1-V3 顺序要求），这里不重复。
-
-    if (rows.isEmpty) {
+    final String fallbackActor = primary.vodActor.trim();
+    final bool hasStrip = cast.isNotEmpty;
+    // 精简展示：不再堆「导演 / 编剧 / 主演」大字标签，只用头像 + 姓名（+ 角色）。
+    if (!hasStrip && fallbackActor.isEmpty) {
       return const SizedBox.shrink();
     }
     return _Section(
       title: _s(context).id('detail.people'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          if (cast.isNotEmpty)
-            SizedBox(
+      child: hasStrip
+          ? SizedBox(
               height: 96,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
@@ -1259,10 +1206,16 @@ class _PeopleSection extends StatelessWidget {
                       ),
                     ),
               ),
+            )
+          : Text(
+              fallbackActor,
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                    height: 1.5,
+                  ),
             ),
-          ...rows,
-        ],
-      ),
     );
   }
 }
@@ -1722,22 +1675,14 @@ class _DetailInfoSection extends StatelessWidget {
       add(_s(context).id('detail.originalLanguage'), info.originalLanguage);
       add(_s(context).id('detail.region'), info.countries.join(' / '));
       add(_s(context).id('detail.releaseDate'), info.releaseDate);
-      if (info.kind == TmdbKind.movie) {
-        if (info.runtimeMinutes > 0)
-          add(
-            _s(context).id('detail.runtime'),
-            _s(context).idf('detail.minutes', <String, String>{
-              'count': '${info.runtimeMinutes}',
-            }),
-          );
-      } else {
+      // 片长/年份/类型/评分已在 Hero 下方的评分行与元信息胶囊里，这里不重复。
+      if (info.kind != TmdbKind.movie) {
         if (info.seasonCount > 0)
           add(_s(context).id('detail.seasons'), '${info.seasonCount}');
         if (info.episodeCount > 0)
           add(_s(context).id('detail.episodeCount'), '${info.episodeCount}');
       }
     }
-    add(_s(context).id('detail.sourceYear'), vod.vodYear);
     add(_s(context).id('detail.sourceArea'), vod.vodArea);
     add(_s(context).id('detail.sourceRemarks'), vod.vodRemarks);
 
@@ -1882,64 +1827,19 @@ class _RoundSlot extends StatelessWidget {
   }
 }
 
-/// 04) 评分信息行：图标 + 数值 + 简短文字，紧凑排列，不做大胶囊。
+/// 02) 评分行：只用平台徽标（各源自有口径、单行、空间不足尾部隐藏）。
 class _RatingRow extends StatelessWidget {
-  const _RatingRow({
-    required this.rating,
-    required this.year,
-    required this.runtimeMinutes,
-  });
+  const _RatingRow({required this.rating});
 
   final double rating;
-  final String year;
-  final int runtimeMinutes;
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final TextStyle label = AppTextStyle.caption1
-        .of(context)
-        .copyWith(color: scheme.onSurfaceVariant, height: 1.2);
-    final TextStyle strong = AppTextStyle.caption1
-        .of(context)
-        .copyWith(
-          color: scheme.onSurface,
-          height: 1.2,
-          fontWeight: FontWeight.w600,
-        );
-
-    Widget item(IconData icon, String value, {String? suffix}) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(icon, size: 15, color: scheme.onSurfaceVariant),
-          const SizedBox(width: 4),
-          Text(value, style: strong),
-          if (suffix != null && suffix.isNotEmpty) ...<Widget>[
-            const SizedBox(width: 3),
-            Text(suffix, style: label),
-          ],
-        ],
-      );
-    }
-
-    final List<Widget> items = <Widget>[
-      // YXI-P2：评分改为「平台标记 + 该平台自己的分数」，不做换算、无分不渲染。
-      if (rating > 0)
-        RatingBadgeRow(
-          values: <RatingValue>[RatingValue.tmdb(rating)],
-          fontSize: 12.5,
-        ),
-      if (year.isNotEmpty) item(Icons.calendar_today_rounded, year),
-      if (runtimeMinutes > 0)
-        item(Icons.schedule_rounded, '$runtimeMinutes', suffix: '分钟'),
-    ];
-    if (items.isEmpty) return const SizedBox.shrink();
-    return Wrap(
-      spacing: 16,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: items,
+    if (rating <= 0) return const SizedBox.shrink();
+    return RatingBadgeRow(
+      values: <RatingValue>[RatingValue.tmdb(rating)],
+      fontSize: 12.5,
+      alignment: MainAxisAlignment.center,
     );
   }
 }
