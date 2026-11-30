@@ -2,13 +2,20 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+/// 消息的语气，决定胶囊底色的渐变配色。
+///
+/// 只影响颜色与图标，不改变调用方的业务判断：成功 / 失败仍由调用方决定。
+enum MessageTone { info, success, warning, error }
+
 /// MAZHA 全局消息反馈：顶部悬浮胶囊。
 ///
-/// 设计要点（P2E）：
-/// - 一条消息 = 一个悬浮胶囊，永远不占页面布局；
+/// 设计要点：
+/// - 一条消息 = 一个漂浮胶囊，永远不占页面布局；
 /// - 从顶部安全区滑入，退出用同一曲线反向播放，不做瞬间消失；
 /// - 同一时间只显示一条，后续消息排队等待（不叠成一摞）；
-/// - 相同文案在 [duplicateWindow] 内只保留一条，避免连续点击刷屏。
+/// - 相同文案在 [duplicateWindow] 内只保留一条，避免连点刷屏；
+/// - 背景是该语气对应的低饱和渐变，并做极缓慢的横向流动，
+///   不闪烁、不跳色，文字始终保持高对比且没有下划线。
 class AppFeedback {
   AppFeedback._();
 
@@ -39,6 +46,7 @@ class AppFeedback {
       context,
       message: message,
       icon: Icons.check_circle_rounded,
+      tone: MessageTone.success,
       actionLabel: actionLabel,
       onAction: onAction,
     );
@@ -55,6 +63,23 @@ class AppFeedback {
       context,
       message: message,
       icon: icon,
+      tone: MessageTone.info,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    );
+  }
+
+  static void warning(
+    BuildContext context,
+    String message, {
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    show(
+      context,
+      message: message,
+      icon: Icons.warning_amber_rounded,
+      tone: MessageTone.warning,
       actionLabel: actionLabel,
       onAction: onAction,
     );
@@ -70,6 +95,7 @@ class AppFeedback {
       context,
       message: message,
       icon: Icons.error_outline_rounded,
+      tone: MessageTone.error,
       actionLabel: actionLabel,
       onAction: onAction,
       duration: const Duration(seconds: 4),
@@ -80,6 +106,7 @@ class AppFeedback {
     BuildContext context, {
     required String message,
     IconData icon = Icons.check_circle_rounded,
+    MessageTone tone = MessageTone.info,
     String? actionLabel,
     VoidCallback? onAction,
     Duration duration = const Duration(seconds: 3),
@@ -103,12 +130,43 @@ class AppFeedback {
         overlay: overlay,
         message: message,
         icon: icon,
+        tone: tone,
         actionLabel: actionLabel,
         onAction: onAction,
         duration: duration,
       ),
     );
     _pump();
+  }
+
+  /// 启动提示等「同一进程只该出现一次」的场景用这个包一层。
+  ///
+  /// 只做去重记忆，不改变文案与业务含义；调用方仍需自己决定是否真的触发。
+  static final Set<String> _seenOnce = <String>{};
+
+  /// 同一个 [key] 在一个进程生命周期内只会弹一次。
+  static void once(
+    BuildContext context, {
+    required String key,
+    required String message,
+    IconData icon = Icons.info_rounded,
+    MessageTone tone = MessageTone.info,
+    String? actionLabel,
+    VoidCallback? onAction,
+    Duration duration = const Duration(seconds: 3),
+  }) {
+    if (!_seenOnce.add(key)) {
+      return;
+    }
+    show(
+      context,
+      message: message,
+      icon: icon,
+      tone: tone,
+      actionLabel: actionLabel,
+      onAction: onAction,
+      duration: duration,
+    );
   }
 
   static void _pump() {
@@ -121,6 +179,7 @@ class AppFeedback {
       builder: (BuildContext context) => _MessageCapsule(
         message: next.message,
         icon: next.icon,
+        tone: next.tone,
         actionLabel: next.actionLabel,
         onAction: next.onAction,
         duration: next.duration,
@@ -152,6 +211,7 @@ class AppFeedback {
     _entry = null;
     _lastText = '';
     _lastAt = DateTime.fromMillisecondsSinceEpoch(0);
+    _seenOnce.clear();
   }
 }
 
@@ -160,6 +220,7 @@ class _Pending {
     required this.overlay,
     required this.message,
     required this.icon,
+    required this.tone,
     required this.actionLabel,
     required this.onAction,
     required this.duration,
@@ -168,15 +229,60 @@ class _Pending {
   final OverlayState overlay;
   final String message;
   final IconData icon;
+  final MessageTone tone;
   final String? actionLabel;
   final VoidCallback? onAction;
   final Duration duration;
+}
+
+/// 每种语气的一对渐变色：低饱和、深底，保证白字读得清。
+List<Color> _palette(MessageTone tone) {
+  switch (tone) {
+    case MessageTone.success:
+      return const <Color>[
+        Color(0xFF10231B),
+        Color(0xFF1E3A2C),
+        Color(0xFF16402F),
+      ];
+    case MessageTone.warning:
+      return const <Color>[
+        Color(0xFF241B10),
+        Color(0xFF3A2A12),
+        Color(0xFF2C2410),
+      ];
+    case MessageTone.error:
+      return const <Color>[
+        Color(0xFF26141A),
+        Color(0xFF3B1A22),
+        Color(0xFF2A121B),
+      ];
+    case MessageTone.info:
+      return const <Color>[
+        Color(0xFF1B1A22),
+        Color(0xFF2A2740),
+        Color(0xFF1F2236),
+      ];
+  }
+}
+
+IconData _toneIcon(MessageTone tone) {
+  switch (tone) {
+    case MessageTone.success:
+      return Icons.check_circle_rounded;
+    case MessageTone.warning:
+      return Icons.warning_amber_rounded;
+    case MessageTone.error:
+      return Icons.error_outline_rounded;
+    case MessageTone.info:
+      return Icons.info_rounded;
+  }
 }
 
 class _MessageCapsule extends StatefulWidget {
   const _MessageCapsule({
     required this.message,
     required this.icon,
+    required this.tone,
     required this.actionLabel,
     required this.onAction,
     required this.duration,
@@ -185,6 +291,7 @@ class _MessageCapsule extends StatefulWidget {
 
   final String message;
   final IconData icon;
+  final MessageTone tone;
   final String? actionLabel;
   final VoidCallback? onAction;
   final Duration duration;
@@ -195,12 +302,19 @@ class _MessageCapsule extends StatefulWidget {
 }
 
 class _MessageCapsuleState extends State<_MessageCapsule>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
+    with TickerProviderStateMixin {
+  late final AnimationController _entrance = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 260),
     reverseDuration: const Duration(milliseconds: 200),
   );
+
+  /// 缓慢的渐变位移：14 秒一个来回，肉眼几乎察觉不到流动，不会跳色。
+  late final AnimationController _drift = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 14),
+  );
+
   Timer? _timer;
   bool _hiding = false;
 
@@ -208,14 +322,16 @@ class _MessageCapsuleState extends State<_MessageCapsule>
   void initState() {
     super.initState();
     AppFeedback._active = this;
-    _controller.forward();
+    _entrance.forward();
+    _drift.repeat(reverse: true);
     _timer = Timer(widget.duration, hideNow);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
-    _controller.dispose();
+    _entrance.dispose();
+    _drift.dispose();
     if (identical(AppFeedback._active, this)) {
       AppFeedback._active = null;
     }
@@ -228,7 +344,7 @@ class _MessageCapsuleState extends State<_MessageCapsule>
     }
     _hiding = true;
     _timer?.cancel();
-    await _controller.reverse();
+    await _entrance.reverse();
     if (!mounted) {
       return;
     }
@@ -239,10 +355,11 @@ class _MessageCapsuleState extends State<_MessageCapsule>
   Widget build(BuildContext context) {
     final EdgeInsets safe = MediaQuery.paddingOf(context);
     final CurvedAnimation curve = CurvedAnimation(
-      parent: _controller,
+      parent: _entrance,
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
+    final ThemeData theme = Theme.of(context);
     return Positioned(
       top: safe.top + 10,
       left: 16,
@@ -256,11 +373,97 @@ class _MessageCapsuleState extends State<_MessageCapsule>
           ).animate(curve),
           child: FadeTransition(
             opacity: curve,
-            child: _CapsuleBody(
-              message: widget.message,
-              icon: widget.icon,
-              actionLabel: widget.actionLabel,
-              onAction: widget.onAction,
+            child: Semantics(
+              liveRegion: true,
+              child: Material(
+                color: Colors.transparent,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: AnimatedBuilder(
+                    animation: _drift,
+                    builder: (BuildContext context, Widget? child) {
+                      final List<Color> colors = _palette(widget.tone);
+                      return DecoratedBox(
+                        // 动态渐变：三段同色系颜色缓慢横移，保持圆角胶囊轮廓。
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: colors,
+                            stops: <double>[
+                              0.0,
+                              0.45 + 0.1 * _drift.value,
+                              1.0,
+                            ],
+                            transform: _DriftTransform(_drift.value),
+                          ),
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.28),
+                              blurRadius: 18,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: child,
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(
+                            widget.icon == _toneIcon(widget.tone)
+                                ? widget.icon
+                                : widget.icon,
+                            size: 18,
+                            color: Colors.white.withValues(alpha: 0.92),
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              widget.message,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              // 明确关掉下划线：胶囊里任何文字都不画线。
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: Colors.white,
+                                fontSize: 13.5,
+                                height: 1.28,
+                                decoration: TextDecoration.none,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          if (widget.actionLabel != null) ...<Widget>[
+                            const SizedBox(width: 6),
+                            TextButton(
+                              onPressed: () {
+                                widget.onAction?.call();
+                                hideNow();
+                              },
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(48, 40),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                foregroundColor: const Color(0xFFD7C4FF),
+                                textStyle: theme.textTheme.labelLarge?.copyWith(
+                                  decoration: TextDecoration.none,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              child: Text(widget.actionLabel!),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -269,96 +472,15 @@ class _MessageCapsuleState extends State<_MessageCapsule>
   }
 }
 
-class _CapsuleBody extends StatelessWidget {
-  const _CapsuleBody({
-    required this.message,
-    required this.icon,
-    required this.actionLabel,
-    required this.onAction,
-  });
+/// 让渐变在胶囊内部缓慢横移，位移幅度很小，不产生闪烁或跳变。
+class _DriftTransform extends GradientTransform {
+  const _DriftTransform(this.progress);
 
-  final String message;
-  final IconData icon;
-  final String? actionLabel;
-  final VoidCallback? onAction;
+  final double progress;
 
   @override
-  Widget build(BuildContext context) {
-    const Color surface = Color(0xF21C1B20);
-    const Color onSurface = Color(0xFFF3EDF7);
-    return Semantics(
-      liveRegion: true,
-      label: message,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: surface,
-            borderRadius: BorderRadius.circular(999),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: const Color(0x66000000),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              actionLabel == null ? 12 : 8,
-              actionLabel == null ? 18 : 8,
-              actionLabel == null ? 12 : 8,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(icon, size: 18, color: onSurface.withValues(alpha: 0.9)),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Text(
-                    message,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: onSurface,
-                      fontSize: 13.5,
-                      height: 1.35,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                if (actionLabel != null) ...<Widget>[
-                  const SizedBox(width: 6),
-                  TextButton(
-                    onPressed: () {
-                      onAction?.call();
-                      AppFeedback.dismiss();
-                    },
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFFD7C4FF),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      minimumSize: const Size(48, 40),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Text(
-                      actionLabel!,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+  Matrix4? transform(Rect bounds, {TextDirection? textDirection}) {
+    final double shift = (progress - 0.5) * bounds.width * 0.12;
+    return Matrix4.translationValues(shift, 0, 0);
   }
 }

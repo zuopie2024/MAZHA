@@ -668,8 +668,18 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                             .copyWith(color: scheme.onSurfaceVariant),
                       ),
                     )
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 28),
+                  : GridView.builder(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: MediaQuery.sizeOf(context).width >= 760
+                            ? 3
+                            : MediaQuery.sizeOf(context).width >= 520
+                            ? 2
+                            : 1,
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                        mainAxisExtent: 104,
+                      ),
                       itemCount: rows,
                       itemBuilder: (BuildContext context, int i) {
                         final int number = i + 1;
@@ -707,8 +717,8 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                                   EpisodeThumb(
                                     episodeNumber: number,
                                     url: meta?.stillUrl ?? '',
-                                    width: 96,
-                                    height: 54,
+                                    width: 118,
+                                    height: 66,
                                     radius: 8,
                                   ),
                                   const SizedBox(width: 12),
@@ -729,7 +739,11 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                                         const SizedBox(height: 2),
                                         Text(
                                           playable
-                                              ? title
+                                              ? (meta != null &&
+                                                        meta.name.isNotEmpty &&
+                                                        meta.name != title
+                                                    ? meta.name
+                                                    : '')
                                               : '站源无此集 · ${meta?.name ?? ''}',
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,

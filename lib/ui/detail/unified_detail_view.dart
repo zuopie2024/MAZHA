@@ -498,25 +498,31 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     final Widget lineChips = groups.length > 1
         ? Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                for (int i = 0; i < groups.length; i++)
-                  ChoiceChip(
-                    label: Text(groups[i].label),
-                    selected: i == _lineIndex.clamp(0, groups.length - 1),
-                    selectedColor: (_accent?.color ?? colorScheme.primary)
-                        .withValues(alpha: 0.18),
-                    onSelected: (_) {
-                      unawaited(Haptics.tap());
-                      setState(() {
-                        _lineIndex = i;
-                        _episodesExpanded = false;
-                      });
-                    },
-                  ),
-              ],
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: <Widget>[
+                  for (int i = 0; i < groups.length; i++)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        right: i == groups.length - 1 ? 0 : 8,
+                      ),
+                      child: ChoiceChip(
+                        label: Text(groups[i].label),
+                        selected: i == _lineIndex.clamp(0, groups.length - 1),
+                        selectedColor: (_accent?.color ?? colorScheme.primary)
+                            .withValues(alpha: 0.18),
+                        onSelected: (_) {
+                          unawaited(Haptics.tap());
+                          setState(() {
+                            _lineIndex = i;
+                            _episodesExpanded = false;
+                          });
+                        },
+                      ),
+                    ),
+                ],
+              ),
             ),
           )
         : const SizedBox.shrink();
@@ -620,9 +626,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       items: tmdb?.recommendations ?? const <TmdbCard>[],
       onTap: (TmdbCard card) => _openRecommendation(card),
     );
-    final Widget companies = _ChipsSection(
+    final Widget companies = _CompanyOvals(
       title: _s(context).id('制作公司'),
-      items: tmdb?.companies ?? const <String>[],
+      refs: tmdb?.companyRefs ?? const <TmdbRef>[],
     );
 
     // 顶部信息区（P1-V4）：Logo 之下依次是 元信息胶囊 → 制作公司 → 简介标题
@@ -683,20 +689,6 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     final bool hasAirData =
         _canFollow(tmdb) &&
         (tmdb!.nextEpisode != null || tmdb.lastEpisode != null);
-    final Widget airBar = hasAirData
-        ? DetailAirEntry(
-            next: tmdb!.nextEpisode,
-            loading: loading && info.value == null,
-            failed: info.hasError,
-            onOpen: () => showDetailAirCalendar(
-              context,
-              tvId: tmdb.id,
-              seasonCount: tmdb.seasonCount,
-              next: tmdb.nextEpisode,
-              last: tmdb.lastEpisode,
-            ),
-          )
-        : const SizedBox.shrink();
 
     // P2E 主操作：Connected Icon Button Group（播放/搜索片源 · 换源 · 追剧 · 收藏）。
     // 收藏与追剧是两套数据：收藏走 favorites.v1，追剧走 watchlist.v1。
@@ -744,10 +736,25 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           onTap: () => _toggleFollow(tmdb),
         ),
         ConnectedAction(
-          icon: favorited ? Icons.star_rounded : Icons.star_border_rounded,
-          selected: favorited,
-          tooltip: favorited ? '取消收藏' : '收藏',
-          onTap: _toggleFavorite,
+          icon: Icons.calendar_month_rounded,
+          selected: hasAirData,
+          enabled: _canFollow(tmdb),
+          tooltip: '播出日历',
+          onTap: () {
+            if (tmdb == null) {
+              return;
+            }
+            unawaited(Haptics.tap());
+            unawaited(
+              showDetailAirCalendar(
+                context,
+                tvId: tmdb.id,
+                seasonCount: tmdb.seasonCount,
+                next: tmdb.nextEpisode,
+                last: tmdb.lastEpisode,
+              ),
+            );
+          },
         ),
       ],
     );
@@ -755,7 +762,12 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     // 01) 顶部悬浮操作区：返回 + 分享（追剧/收藏已并入主操作组，不重复入口）。
     final Widget topControls = DetailTopControls(
       onBack: () => Navigator.of(context).maybePop(),
-      favorite: const SizedBox.shrink(),
+      // 收藏从主操作组挪到顶栏，能力与状态都走同一个 DetailFavoriteButton。
+      favorite: DetailFavoriteButton(
+        siteKey: _hit.site.key,
+        vod: _primary.vod,
+        strings: _s(context),
+      ),
       onShare: _shareWork,
     );
 
@@ -954,19 +966,18 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               // 02) 评分紧贴 Logo 下方：平台徽标单行。
+              // 01) primary action group sits right under the hero logo.
+              primaryActions,
+              const SizedBox(height: 14),
+              // 02) ratings directly under the logo.
               ratingRow,
               const SizedBox(height: 10),
-              // 03) 元信息胶囊（年份/片长/类型），不与评分挤在一起。
+              // 03) meta capsules (year / runtime / genres).
               metaCapsules,
               const SizedBox(height: 14),
-              // 04) 简介：小字号、自适应、固定行数（不再有「展开全部」）。
+              // 04) synopsis: small type, fixed number of lines.
               synopsisCompact,
-              const SizedBox(height: 14),
-              // 05) 主操作组：播放/搜索片源 · 换源 · 追剧 · 收藏（紧密相连）。
-              primaryActions,
-              const SizedBox(height: 10),
-              // 06) 官方播出信息（只读入口，点开是播出日历抽屉）。
-              airBar,
+              const SizedBox(height: 6),
               ...statusNotes,
             ],
           ),
@@ -1977,12 +1988,10 @@ class _DetailInfoSection extends StatelessWidget {
                   if (workRows.isNotEmpty || sourceRows.isNotEmpty)
                     const _InfoDivider(),
                 ],
-                for (final (IconData, String, String) row in workRows)
-                  _InfoLine(icon: row.$1, label: row.$2, value: row.$3),
+                _InfoGrid(rows: workRows),
                 if (workRows.isNotEmpty && sourceRows.isNotEmpty)
                   const _InfoDivider(),
-                for (final (IconData, String, String) row in sourceRows)
-                  _InfoLine(icon: row.$1, label: row.$2, value: row.$3),
+                _InfoGrid(rows: sourceRows),
               ],
             ),
           ),
@@ -2180,8 +2189,8 @@ class _CastAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String url = _profileUrlOf(person);
-    const double w = 76;
-    const double h = 48;
+    const double w = 52;
+    const double h = 68;
     final BorderRadius oval = BorderRadius.circular(h / 2);
     if (url.isEmpty) {
       return Container(
@@ -2254,6 +2263,144 @@ class _RatingRow extends StatelessWidget {
       values: <RatingValue>[RatingValue.tmdb(rating)],
       fontSize: 12.5,
       alignment: MainAxisAlignment.center,
+    );
+  }
+}
+
+class _CompanyOvals extends StatelessWidget {
+  const _CompanyOvals({required this.title, required this.refs});
+
+  final String title;
+  final List<TmdbRef> refs;
+
+  @override
+  Widget build(BuildContext context) {
+    if (refs.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return _Section(
+      title: title,
+      child: SizedBox(
+        height: 44,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: refs.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 10),
+          itemBuilder: (BuildContext context, int index) {
+            final TmdbRef ref = refs[index];
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.45),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (ref.hasLogo) ...<Widget>[
+                    SizedBox(
+                      width: 40,
+                      height: 20,
+                      child: TmdbPicture(
+                        urls: TmdbImageService(
+                          TmdbImageService.active,
+                          imageBase: TmdbImageService.activeImageBase,
+                        ).candidates(ref.logoPath, TmdbImageKind.logo),
+                        label: 'company logo',
+                        fit: BoxFit.contain,
+                        showErrorLabel: false,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(ref.name, style: AppTextStyle.caption1.of(context)),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// 详细信息按窗口宽度分列：字段横排，窄窗口自动回落单列。
+class _InfoGrid extends StatelessWidget {
+  const _InfoGrid({required this.rows});
+
+  final List<(IconData, String, String)> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    if (rows.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double width = constraints.maxWidth;
+        final int columns = width >= 720
+            ? 3
+            : width >= 460
+            ? 2
+            : 1;
+        const double gap = 12;
+        final double cellWidth = (width - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: 10,
+          children: <Widget>[
+            for (final (IconData, String, String) row in rows)
+              SizedBox(
+                width: cellWidth,
+                child: _InfoCell(icon: row.$1, label: row.$2, value: row.$3),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _InfoCell extends StatelessWidget {
+  const _InfoCell({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Icon(icon, size: 13, color: scheme.onSurfaceVariant),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.caption2
+                    .of(context)
+                    .copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(value, style: AppTextStyle.caption1.of(context)),
+      ],
     );
   }
 }

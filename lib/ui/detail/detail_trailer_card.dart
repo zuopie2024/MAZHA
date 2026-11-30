@@ -1,24 +1,26 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/services.dart';
 
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/ui/detail/detail_accent.dart';
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/feedback/message_capsule.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 
-/// 预告片入口（P1-D2）。
+/// 预告片入口（P2F 调整）。
 ///
-/// 决策二：
-/// - **只做系统外链**，不内嵌播放、不占播放器；
-/// - 必须显示有效预告片的来源与平台（`YouTube`）与官方标记；
-/// - 没有有效预告片时由调用方整块不渲染（本组件只负责「有就画」）；
-/// - 打开失败要给出可理解的反馈，而不是静默失败。
+/// 规则：
+/// - **不再唤起任何第三方播放器/浏览器**，避免把用户甩出应用；
+/// - TMDB 的预告片是 YouTube 页面地址，不是可直连的媒体流，应用内播放器播不了，
+///   因此点击后只在应用内展示「不可在应用内播放」的说明，并允许复制原始链接；
+/// - 数据本身完整保留（名称、平台、官方标记、原始链接）；
+/// - 没有有效预告片时由调用方整块不渲染（本组件只负责「有就画」）。
 class DetailTrailerCard extends StatelessWidget {
   const DetailTrailerCard({super.key, required this.video});
 
@@ -27,7 +29,7 @@ class DetailTrailerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = context.colorScheme;
-    // P1-V1：预告片入口跟随作品主题色（缺图/低饱和时即主题 primary）。
+    // 预告片入口跟随作品主题色（缺图/低饱和时即主题 primary）。
     final Color accent = DetailAccentScope.colorOf(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
@@ -70,7 +72,7 @@ class DetailTrailerCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${video.site}${video.official ? ' · 官方' : ''} · 在系统浏览器打开',
+                        '${video.site}${video.official ? ' · 官方' : ''} · 应用内暂不支持播放',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyle.caption1
@@ -95,25 +97,69 @@ class DetailTrailerCard extends StatelessWidget {
 
   Future<void> _open(BuildContext context) async {
     unawaited(Haptics.tap());
-    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(
-      context,
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: scheme.surfaceContainerLow,
+      builder: (BuildContext sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                video.name.isEmpty ? '预告片' : video.name,
+                style: AppTextStyle.headline.of(sheetContext),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '来源 ${video.site}${video.official ? ' · 官方' : ''}',
+                style: AppTextStyle.caption1
+                    .of(sheetContext)
+                    .copyWith(color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '这条预告片是 ${video.site} 的页面地址，'
+                '应用内播放器只能播放站源给出的直连媒体流，所以这里没法直接播。'
+                '原始链接会完整保留，可以复制后自行处理。',
+                style: AppTextStyle.caption1
+                    .of(sheetContext)
+                    .copyWith(color: scheme.onSurfaceVariant, height: 1.6),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: FilledButton.tonal(
+                      onPressed: () async {
+                        await Clipboard.setData(
+                          ClipboardData(text: video.watchUrl),
+                        );
+                        if (!sheetContext.mounted) {
+                          return;
+                        }
+                        AppFeedback.success(context, '已复制预告片链接');
+                        Navigator.of(sheetContext).pop();
+                      },
+                      child: const Text('复制链接'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      child: const Text('关闭'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
-    void fail() {
-      messenger?.showSnackBar(
-        const SnackBar(content: Text('没能打开系统浏览器，可以复制链接手动打开')),
-      );
-    }
-
-    try {
-      final bool opened = await launchUrl(
-        Uri.parse(video.watchUrl),
-        mode: LaunchMode.externalApplication,
-      );
-      if (!opened) {
-        fail();
-      }
-    } catch (_) {
-      fail();
-    }
   }
 }
