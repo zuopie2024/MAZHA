@@ -6,6 +6,7 @@ import '../../metadata/tmdb_models.dart';
 import '../../providers/tmdb_providers.dart';
 import '../motion.dart';
 import '../typography.dart';
+import '../widgets/connected_button_group.dart';
 import '../widgets/tmdb_picture.dart';
 
 /// 剧集缩略图（P2D）。
@@ -334,25 +335,24 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
               ),
             ),
             if (seasons > 1)
-              SizedBox(
-                height: 40,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  itemCount: seasons,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (BuildContext context, int i) {
-                    final int season = i + 1;
-                    return ChoiceChip(
-                      label: Text('第 $season 季'),
-                      selected: season == _season,
-                      onSelected: (_) {
-                        Haptics.tap();
-                        setState(() => _season = season);
-                      },
-                      selectedColor: scheme.primary.withValues(alpha: 0.18),
-                    );
-                  },
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: ConnectedButtonGroup(
+                  height: 40,
+                  showLabels: true,
+                  actions: <ConnectedAction>[
+                    for (int i = 0; i < seasons; i++)
+                      ConnectedAction(
+                        icon: Icons.calendar_month_rounded,
+                        label: '第 ${i + 1} 季',
+                        tooltip: '第 ${i + 1} 季',
+                        selected: (i + 1) == _season,
+                        onTap: () {
+                          Haptics.tap();
+                          setState(() => _season = i + 1);
+                        },
+                      ),
+                  ],
                 ),
               ),
             const SizedBox(height: 4),
@@ -636,25 +636,24 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
               ),
             ),
             if (seasons > 1)
-              SizedBox(
-                height: 40,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  itemCount: seasons,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (BuildContext context, int i) {
-                    final int season = i + 1;
-                    return ChoiceChip(
-                      label: Text('第 $season 季'),
-                      selected: season == _season,
-                      onSelected: (_) {
-                        Haptics.tap();
-                        setState(() => _season = season);
-                      },
-                      selectedColor: scheme.primary.withValues(alpha: 0.18),
-                    );
-                  },
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: ConnectedButtonGroup(
+                  height: 40,
+                  showLabels: true,
+                  actions: <ConnectedAction>[
+                    for (int i = 0; i < seasons; i++)
+                      ConnectedAction(
+                        icon: Icons.calendar_month_rounded,
+                        label: '第 ${i + 1} 季',
+                        tooltip: '第 ${i + 1} 季',
+                        selected: (i + 1) == _season,
+                        onTap: () {
+                          Haptics.tap();
+                          setState(() => _season = i + 1);
+                        },
+                      ),
+                  ],
                 ),
               ),
             const SizedBox(height: 4),

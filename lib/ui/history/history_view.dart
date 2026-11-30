@@ -25,6 +25,33 @@ class HistoryView extends ConsumerStatefulWidget {
   ConsumerState<HistoryView> createState() => _HistoryViewState();
 }
 
+/// 把「按集存储」的观看历史折叠成「按作品一行」（P2E）。
+///
+/// 底层数据不变：`WatchRecord` 仍然按集存（续播需要集粒度、需要 episodeUrl），
+/// 这里只在展示层按 `sourceKey|siteKey|vodId` 取 `updatedAt` 最新的一条，
+/// 因此同一部剧不会在列表里刷出一长串仅集数不同的行，且不是用去重掩盖写入错误。
+List<WatchRecord> collapseHistoryByWork(List<WatchRecord> records) {
+  final Map<String, WatchRecord> latest = <String, WatchRecord>{};
+  for (final WatchRecord record in records) {
+    // 站源同一作品的不同线路/不同集会带不同 siteKey 甚至不同 vodId，
+    // 折叠时按「来源 + 作品名」认同一部作品；没有名字才退回 vodId。
+    final String source = record.sourceKey.isEmpty
+        ? record.siteKey
+        : record.sourceKey;
+    final String name = record.vodName.trim();
+    final String workKey = '$source|${name.isEmpty ? record.vodId : name}';
+    final WatchRecord? previous = latest[workKey];
+    if (previous == null || record.updatedAt >= previous.updatedAt) {
+      latest[workKey] = record;
+    }
+  }
+  final List<WatchRecord> out = latest.values.toList(growable: false);
+  out.sort(
+    (WatchRecord a, WatchRecord b) => b.updatedAt.compareTo(a.updatedAt),
+  );
+  return out;
+}
+
 class _HistoryViewState extends ConsumerState<HistoryView> {
   /// 同时只允许一条记录处于「删除已露出」状态。
   String? _openKey;
@@ -34,7 +61,10 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
 
   @override
   Widget build(BuildContext context) {
-    final List<WatchRecord> records = ref.watch(visibleWatchHistoryProvider);
+    // 展示用列表按作品折叠；写入与存储仍是按集的原始记录，不动数据结构。
+    final List<WatchRecord> records = collapseHistoryByWork(
+      ref.watch(visibleWatchHistoryProvider),
+    );
     final WatchHistoryNotifier notifier = ref.read(
       watchHistoryProvider.notifier,
     );
@@ -80,10 +110,17 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
             ],
           ),
         ),
+        // 两个分区常驻同一个位置（IndexedStack）：切换不重建根布局、不掉滚动位置，
+        // 内容多少只影响内容区自身，不会把顶部切换条顶来顶去。
         Expanded(
-          child: _tab == 1
-              ? const WatchlistPane()
-              : _historyBody(records, notifier),
+          child: IndexedStack(
+            index: _tab,
+            sizing: StackFit.expand,
+            children: <Widget>[
+              _historyBody(records, notifier),
+              const WatchlistPane(),
+            ],
+          ),
         ),
       ],
     );

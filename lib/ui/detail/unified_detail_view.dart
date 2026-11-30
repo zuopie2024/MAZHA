@@ -29,6 +29,11 @@ import 'package:m3_catvod/ui/detail/detail_trailer_card.dart';
 import 'package:m3_catvod/ui/detail/episode_selection.dart';
 import 'package:m3_catvod/data/watchlist.dart';
 import 'package:m3_catvod/ui/detail/detail_air_bar.dart';
+import 'package:m3_catvod/data/favorite_scope.dart';
+import 'package:m3_catvod/data/favorites.dart';
+import 'package:m3_catvod/data/subscription_ids.dart';
+import 'package:m3_catvod/ui/feedback/message_capsule.dart';
+import 'package:m3_catvod/ui/widgets/connected_button_group.dart';
 import 'package:m3_catvod/ui/widgets/rating_badges.dart';
 import 'package:m3_catvod/ui/widgets/tmdb_picture.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
@@ -221,14 +226,98 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     );
     await store.applyAir(tmdb.id, tmdb.nextEpisode);
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(following ? '已追剧，可在「追剧」里看官方播出' : '已取消追剧'),
-          behavior: SnackBarBehavior.floating,
-        ),
+    AppFeedback.show(
+      context,
+      message: following ? '已追剧，可在「追剧」里看官方播出' : '已取消追剧',
+      icon: following
+          ? Icons.notifications_active_rounded
+          : Icons.notifications_off_outlined,
+    );
+  }
+
+  /// 详情页主操作：有可播放集时直接起播，否则按作品名去站源里搜片源。
+  Future<void> _primaryAction(TmdbInfo? tmdb) async {
+    unawaited(Haptics.tap());
+    final List<EpisodeGroup> groups = _primary.vod.episodeGroups;
+    final bool playable = groups.isNotEmpty && groups.first.episodes.isNotEmpty;
+    if (playable) {
+      _playFirst();
+      return;
+    }
+    await _searchSources(tmdb);
+  }
+
+  /// 搜索片源：用作品名在当前 active subscription 的站源里聚合搜索。
+  ///
+  /// 与「猜你喜欢」走同一条真实链路（`aggregateSearchProvider`），
+  /// 拿到结果就带着 hits 打开同一部作品的详情，让用户直接换源起播；
+  /// 没拿到就给出可重试的顶部消息，不假装成功。
+  Future<void> _searchSources(TmdbInfo? tmdb) async {
+    final String keyword = (tmdb?.title.isNotEmpty ?? false)
+        ? tmdb!.title
+        : widget.title;
+    if (keyword.trim().isEmpty) return;
+    final NavigatorState navigator = Navigator.of(context);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) =>
+          const Center(child: CircularProgressIndicator()),
+    );
+    List<AggregateHit> hits;
+    try {
+      hits = await ref.read(aggregateSearchProvider(keyword).future);
+    } catch (_) {
+      hits = const <AggregateHit>[];
+    }
+    if (!mounted) return;
+    navigator.pop();
+    if (hits.isEmpty) {
+      AppFeedback.error(
+        context,
+        '没搜到「$keyword」的可播放片源',
+        actionLabel: '重试',
+        onAction: () => _searchSources(tmdb),
       );
+      return;
+    }
+    AppFeedback.success(context, '找到 ${hits.length} 个片源');
+    navigator.push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => UnifiedDetailView(
+          title: widget.title,
+          year: widget.year,
+          hits: hits,
+        ),
+      ),
+    );
+  }
+
+  /// 收藏：与追剧是两套数据，这里只动 `favorites.v1`。
+  Future<void> _toggleFavorite() async {
+    unawaited(Haptics.tap());
+    final String activeUrl = ref.read(activeSourceProvider).value?.url ?? '';
+    final FavoriteScope scope = resolveFavoriteScope(
+      siteKey: _hit.site.key,
+      records: ref.read(subscriptionIdsProvider),
+      activeUrl: activeUrl,
+    );
+    final FavoriteToggle result = await ref
+        .read(favoritesProvider.notifier)
+        .toggle(
+          siteKey: _hit.site.key,
+          vodId: _hit.vod.vodId,
+          vodName: _hit.vod.vodName,
+          vodPic: _hit.vod.vodPic,
+          subscriptionId: scope.subscriptionId,
+        );
+    if (!mounted) return;
+    final bool added = result == FavoriteToggle.added;
+    AppFeedback.show(
+      context,
+      message: added ? '已收藏' : '已取消收藏',
+      icon: added ? Icons.star_rounded : Icons.star_border_rounded,
+    );
   }
 
   @override
@@ -609,38 +698,73 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           )
         : const SizedBox.shrink();
 
-    final Widget quickActions = SizedBox(
-      width: double.infinity,
-      child: DetailQuickActions(
-        onPlay: _playFirst,
-        favoriteSlot: _RoundSlot(
-          child: DetailFavoriteButton(
-            siteKey: _hit.site.key,
-            vod: _hit.vod,
-            strings: (String key) => _s(context).id(key),
-          ),
+    // P2E 主操作：Connected Icon Button Group（播放/搜索片源 · 换源 · 追剧 · 收藏）。
+    // 收藏与追剧是两套数据：收藏走 favorites.v1，追剧走 watchlist.v1。
+    final FavoriteScope favoriteScope = resolveFavoriteScope(
+      siteKey: _hit.site.key,
+      records: ref.watch(subscriptionIdsProvider),
+      activeUrl: ref.watch(activeSourceProvider).value?.url ?? '',
+    );
+    final String favoriteIdentity = FavoritesStore.identityOf(
+      siteKey: _hit.site.key,
+      vodId: _hit.vod.vodId,
+      subscriptionId: favoriteScope.subscriptionId,
+    );
+    final bool favorited = ref
+        .watch(favoritesProvider)
+        .any((Favorite f) => f.identity == favoriteIdentity);
+    final bool playable = firstEpisodes.isNotEmpty;
+    final Widget primaryActions = ConnectedButtonGroup(
+      height: 48,
+      showLabels: true,
+      actions: <ConnectedAction>[
+        ConnectedAction(
+          icon: playable ? Icons.play_arrow_rounded : Icons.search_rounded,
+          label: playable ? _s(context).id('播放') : '搜索片源',
+          flex: 2,
+          tooltip: playable ? '立即播放' : '搜索片源',
+          onTap: () => _primaryAction(tmdb),
         ),
-      ),
+        ConnectedAction(
+          icon: Icons.swap_horiz_rounded,
+          selected: widget.hits.length > 1,
+          tooltip: '换源（${widget.hits.length}）',
+          onTap: () {
+            unawaited(Haptics.tap());
+            _openSourcePicker();
+          },
+        ),
+        ConnectedAction(
+          icon: following
+              ? Icons.notifications_active_rounded
+              : Icons.add_alert_rounded,
+          selected: following,
+          enabled: _canFollow(tmdb),
+          tooltip: following ? '取消追剧' : '追剧',
+          onTap: () => _toggleFollow(tmdb),
+        ),
+        ConnectedAction(
+          icon: favorited ? Icons.star_rounded : Icons.star_border_rounded,
+          selected: favorited,
+          tooltip: favorited ? '取消收藏' : '收藏',
+          onTap: _toggleFavorite,
+        ),
+      ],
     );
 
-    // 01) 顶部悬浮操作区：返回 + 追剧 + 分享。
-    // 追剧取代原收藏按钮（站源收藏仍可从「我的 → 数据与同步 → 收藏」进入，数据不动）。
-    final Widget followCapsule = DetailFollowCapsule(
-      following: following,
-      enabled: _canFollow(tmdb),
-      onTap: () => _toggleFollow(tmdb),
-    );
+    // 01) 顶部悬浮操作区：返回 + 分享（追剧/收藏已并入主操作组，不重复入口）。
     final Widget topControls = DetailTopControls(
       onBack: () => Navigator.of(context).maybePop(),
-      favorite: followCapsule,
+      favorite: const SizedBox.shrink(),
       onShare: _shareWork,
     );
 
     // 04) 简介：小字号、紧凑、可展开，不再是页面最大视觉块。
     final Widget synopsisCompact = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 680),
-      child: _ExpandableText(
+      child: _ClampedText(
         text: _overview(tmdb),
+        maxLines: 4,
         style: AppTextStyle.caption1
             .of(context)
             .copyWith(color: colorScheme.onSurfaceVariant, height: 1.55),
@@ -714,9 +838,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     // 取不到就画带集号的渐变占位，绝不复用同一张图冒充每一集。
     final TmdbSeasonInfo? seasonInfo = tmdb == null || tmdb.kind != TmdbKind.tv
         ? null
-        : ref
-              .watch(tmdbSeasonProvider((tmdb.id, _seasonForPicker)))
-              .value;
+        : ref.watch(tmdbSeasonProvider((tmdb.id, _seasonForPicker))).value;
     final Widget episodeStrip = firstEpisodes.isEmpty
         ? const SizedBox.shrink()
         : SizedBox(
@@ -757,21 +879,23 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                           firstEpisodes[i].name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTextStyle.caption1.of(context).copyWith(
-                            color: playing
-                                ? colorScheme.primary
-                                : colorScheme.onSurface,
-                            height: 1.25,
-                          ),
+                          style: AppTextStyle.caption1
+                              .of(context)
+                              .copyWith(
+                                color: playing
+                                    ? colorScheme.primary
+                                    : colorScheme.onSurface,
+                                height: 1.25,
+                              ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           firstLine?.quality.name ?? '',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTextStyle.caption2.of(context).copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
+                          style: AppTextStyle.caption2
+                              .of(context)
+                              .copyWith(color: colorScheme.onSurfaceVariant),
                         ),
                       ],
                     ),
@@ -835,10 +959,13 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
               // 03) 元信息胶囊（年份/片长/类型），不与评分挤在一起。
               metaCapsules,
               const SizedBox(height: 14),
-              // 04) 简介：小字号、自适应、可展开。
+              // 04) 简介：小字号、自适应、固定行数（不再有「展开全部」）。
               synopsisCompact,
+              const SizedBox(height: 14),
+              // 05) 主操作组：播放/搜索片源 · 换源 · 追剧 · 收藏（紧密相连）。
+              primaryActions,
               const SizedBox(height: 10),
-              // 05) 官方播出信息（只读；关注入口在顶部操作区）。
+              // 06) 官方播出信息（只读入口，点开是播出日历抽屉）。
               airBar,
               ...statusNotes,
             ],
@@ -1006,6 +1133,27 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     }
     return _s(context).id('detail.noSynopsis');
   }
+}
+
+/// 固定行数的正文（P2E）：不提供「展开全部」，超出直接省略。
+class _ClampedText extends StatelessWidget {
+  const _ClampedText({
+    required this.text,
+    required this.style,
+    this.maxLines = 4,
+  });
+
+  final String text;
+  final TextStyle style;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    maxLines: maxLines,
+    overflow: TextOverflow.ellipsis,
+    style: style,
+  );
 }
 
 class _ExpandableText extends StatefulWidget {
@@ -1738,7 +1886,11 @@ class _DetailInfoSection extends StatelessWidget {
 
     final TmdbInfo? info = tmdb;
     if (info != null) {
-      addWork(Icons.flag_outlined, _s(context).id('detail.status'), info.status);
+      addWork(
+        Icons.flag_outlined,
+        _s(context).id('detail.status'),
+        info.status,
+      );
       addWork(
         Icons.title_rounded,
         _s(context).id('detail.originalTitle'),
@@ -1851,9 +2003,8 @@ class _InfoDivider extends StatelessWidget {
       child: Divider(
         height: 1,
         thickness: 1,
-        color: Theme.of(
-          context,
-        ).colorScheme.outlineVariant.withValues(alpha: 0.35),
+        color: Theme.of(context).colorScheme.outlineVariant
+            .withValues(alpha: 0.35),
       ),
     );
   }
@@ -1861,7 +2012,11 @@ class _InfoDivider extends StatelessWidget {
 
 /// 详细信息的一行：轻量图标 + 小号标签 + 可换行的值。
 class _InfoLine extends StatelessWidget {
-  const _InfoLine({required this.icon, required this.label, required this.value});
+  const _InfoLine({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   final IconData icon;
   final String label;
@@ -1890,10 +2045,9 @@ class _InfoLine extends StatelessWidget {
               padding: const EdgeInsets.only(top: 1),
               child: Text(
                 label,
-                style: AppTextStyle.caption2.of(context).copyWith(
-                  color: scheme.onSurfaceVariant,
-                  height: 1.35,
-                ),
+                style: AppTextStyle.caption2
+                    .of(context)
+                    .copyWith(color: scheme.onSurfaceVariant, height: 1.35),
               ),
             ),
           ),
@@ -1901,10 +2055,9 @@ class _InfoLine extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: AppTextStyle.caption1.of(context).copyWith(
-                color: scheme.onSurface,
-                height: 1.4,
-              ),
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(color: scheme.onSurface, height: 1.4),
             ),
           ),
         ],
@@ -1937,17 +2090,16 @@ class _InfoStat extends StatelessWidget {
         children: <Widget>[
           Text(
             value,
-            style: AppTextStyle.caption1.of(context).copyWith(
-              color: scheme.onSurface,
-              fontWeight: FontWeight.w600,
-            ),
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(color: scheme.onSurface, fontWeight: FontWeight.w600),
           ),
           const SizedBox(width: 5),
           Text(
             label,
-            style: AppTextStyle.caption2.of(context).copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+            style: AppTextStyle.caption2
+                .of(context)
+                .copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -2028,17 +2180,26 @@ class _CastAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String url = _profileUrlOf(person);
+    const double w = 76;
+    const double h = 48;
+    final BorderRadius oval = BorderRadius.circular(h / 2);
     if (url.isEmpty) {
-      return CircleAvatar(
-        radius: 26,
+      return Container(
+        width: w,
+        height: h,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: oval,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        ),
         child: Text(person.name.characters.firstOrNull ?? '?'),
       );
     }
     return ClipRRect(
-      borderRadius: BorderRadius.circular(26),
+      borderRadius: oval,
       child: SizedBox(
-        width: 52,
-        height: 52,
+        width: w,
+        height: h,
         child: TmdbPicture(
           urls: <String>[url],
           label: '演员头像',

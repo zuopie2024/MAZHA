@@ -159,14 +159,17 @@ class DetailHero extends StatelessWidget {
                           alpha: 0.0,
                         ),
                         (fadeColor ?? colorScheme.surface).withValues(
-                          alpha: 0.42,
+                          alpha: 0.28,
                         ),
                         (fadeColor ?? colorScheme.surface).withValues(
-                          alpha: 0.86,
+                          alpha: 0.68,
+                        ),
+                        (fadeColor ?? colorScheme.surface).withValues(
+                          alpha: 0.92,
                         ),
                         fadeColor ?? colorScheme.surface,
                       ],
-                      stops: const <double>[0.0, 0.42, 0.78, 1.0],
+                      stops: const <double>[0.0, 0.30, 0.62, 0.86, 1.0],
                     ),
                   ),
                 ),

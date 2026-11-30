@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
@@ -69,7 +70,6 @@ class ImmersiveHero extends StatefulWidget {
 }
 
 class _ImmersiveHeroState extends State<ImmersiveHero> {
-
   final HeroPaletteStore _palettes = HeroPaletteStore();
 
   int _index = 0;
@@ -80,19 +80,19 @@ class _ImmersiveHeroState extends State<ImmersiveHero> {
 
   /// 顶部压暗强度：亮海报 0.42，暗海报 0.26。
   double get _topScrim {
-    final double lum = (_palette ?? HeroPalette.neutral).primary.computeLuminance();
+    final double lum = (_palette ?? HeroPalette.neutral).primary
+        .computeLuminance();
     return lum > 0.55 ? 0.42 : 0.26;
   }
 
-  TmdbHeroItem get _current => widget.items[_index.clamp(0, widget.items.length - 1)];
+  TmdbHeroItem get _current =>
+      widget.items[_index.clamp(0, widget.items.length - 1)];
 
   @override
   void initState() {
     super.initState();
-    _gate = HeroIdleGate(
-      delay: widget.idleBeforeTrailer,
-      onIdle: _onIdle,
-    )..start();
+    _gate = HeroIdleGate(delay: widget.idleBeforeTrailer, onIdle: _onIdle)
+      ..start();
     _restartAuto();
     _loadPalette(_current);
   }
@@ -228,24 +228,24 @@ class _ImmersiveHeroState extends State<ImmersiveHero> {
             // 1 背景：真实 backdrop，切换时淡入淡出，加载失败保留底色。
             Positioned.fill(
               child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 420),
-              switchInCurve: Curves.easeOut,
-              switchOutCurve: Curves.easeIn,
-              layoutBuilder: (Widget? current, List<Widget> previous) =>
-                  Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  for (final Widget child in previous) child,
-                  if (current != null) current,
-                ],
-              ),
-              child: _Backdrop(
-                key: ValueKey<String>('bg-${item.card.id}'),
-                url: (item.info?.backdropUrl.isNotEmpty ?? false)
-                    ? item.info!.backdropUrl
-                    : item.card.backdropUrl,
-                fallback: _palette?.primary ?? HeroPalette.neutral.primary,
-              ),
+                duration: const Duration(milliseconds: 420),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                layoutBuilder: (Widget? current, List<Widget> previous) =>
+                    Stack(
+                      fit: StackFit.expand,
+                      children: <Widget>[
+                        for (final Widget child in previous) child,
+                        if (current != null) current,
+                      ],
+                    ),
+                child: _Backdrop(
+                  key: ValueKey<String>('bg-${item.card.id}'),
+                  url: (item.info?.backdropUrl.isNotEmpty ?? false)
+                      ? item.info!.backdropUrl
+                      : item.card.backdropUrl,
+                  fallback: _palette?.primary ?? HeroPalette.neutral.primary,
+                ),
               ),
             ),
             // 2 顶部压暗，保证状态栏/标题区可读。
@@ -259,12 +259,8 @@ class _ImmersiveHeroState extends State<ImmersiveHero> {
                   stops: const <double>[0, 0.09, 0.22],
                   colors: <Color>[
                     // 亮海报多压一点暗、暗海报只压一点点，保证状态栏白字始终可读。
-                    Color(0x00000000).withValues(
-                      alpha: _topScrim,
-                    ),
-                    Color(0x00000000).withValues(
-                      alpha: _topScrim * 0.3,
-                    ),
+                    Color(0x00000000).withValues(alpha: _topScrim),
+                    Color(0x00000000).withValues(alpha: _topScrim * 0.3),
                     const Color(0x00000000),
                   ],
                 ),
@@ -300,6 +296,13 @@ class _ImmersiveHeroState extends State<ImmersiveHero> {
                   ),
                 ),
               ),
+            // 3.5 P2E：内容层下面垫一条真正的背景模糊带（不是纯色假玻璃）。
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _HeroGlassBand(color: pageColor),
+            ),
             // 4 内容
             Positioned(
               left: 20,
@@ -311,25 +314,33 @@ class _ImmersiveHeroState extends State<ImmersiveHero> {
                 children: <Widget>[
                   if (info?.logoUrl.isNotEmpty ?? false)
                     ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 84, maxWidth: 300),
+                      constraints: const BoxConstraints(
+                        maxHeight: 84,
+                        maxWidth: 300,
+                      ),
                       child: Image.network(
                         info!.logoUrl,
                         fit: BoxFit.contain,
                         alignment: Alignment.centerLeft,
-                        errorBuilder: (_, _, _) => _HeroTitle(text: item.card.title),
+                        errorBuilder: (_, _, _) =>
+                            _HeroTitle(text: item.card.title),
                       ),
                     )
                   else
                     _HeroTitle(text: item.card.title),
                   const SizedBox(height: 10),
                   _MetaRow(item: item, info: info),
-                  if ((info?.overview ?? item.card.overview).trim().isNotEmpty) ...<Widget>[
+                  if ((info?.overview ?? item.card.overview)
+                      .trim()
+                      .isNotEmpty) ...<Widget>[
                     const SizedBox(height: 10),
                     Text(
                       (info?.overview ?? item.card.overview).trim(),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle.caption1.of(context).copyWith(
+                      style: AppTextStyle.caption1
+                          .of(context)
+                          .copyWith(
                             color: Colors.white.withValues(alpha: 0.86),
                             height: 1.45,
                             fontSize: 13.5,
@@ -353,7 +364,8 @@ class _ImmersiveHeroState extends State<ImmersiveHero> {
                           ),
                         ),
                       const Spacer(),
-                      if (info?.bestTrailer(AppLanguageCode.of(context)) != null)
+                      if (info?.bestTrailer(AppLanguageCode.of(context)) !=
+                          null)
                         _TrailerChip(available: true, onTap: _touch),
                     ],
                   ),
@@ -391,17 +403,18 @@ class _Backdrop extends StatelessWidget {
       fit: BoxFit.cover,
       alignment: const Alignment(0, -0.35),
       // 图片没到之前保留上一帧底色，不出现白块。
-      frameBuilder: (
-        BuildContext context,
-        Widget child,
-        int? frame,
-        bool wasSynchronouslyLoaded,
-      ) {
-        if (wasSynchronouslyLoaded || frame != null) {
-          return child;
-        }
-        return ColoredBox(color: fallback);
-      },
+      frameBuilder:
+          (
+            BuildContext context,
+            Widget child,
+            int? frame,
+            bool wasSynchronouslyLoaded,
+          ) {
+            if (wasSynchronouslyLoaded || frame != null) {
+              return child;
+            }
+            return ColoredBox(color: fallback);
+          },
       errorBuilder: (_, _, _) => ColoredBox(color: fallback),
     );
   }
@@ -445,7 +458,8 @@ class _MetaRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final List<String> bits = <String>[
-      if (info != null && info!.genres.isNotEmpty) info!.genres.take(2).join(' / '),
+      if (info != null && info!.genres.isNotEmpty)
+        info!.genres.take(2).join(' / '),
       if ((info?.releaseDate ?? '').isNotEmpty) info!.releaseDate,
       if (info != null && info!.voteAverage > 0)
         '★ ${info!.voteAverage.toStringAsFixed(1)}',
@@ -458,7 +472,9 @@ class _MetaRow extends StatelessWidget {
       bits.join('  ·  '),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: AppTextStyle.caption1.of(context).copyWith(
+      style: AppTextStyle.caption1
+          .of(context)
+          .copyWith(
             color: Colors.white.withValues(alpha: 0.88),
             letterSpacing: 0.2,
           ),
@@ -488,21 +504,60 @@ class _TrailerChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Icon(
-              available ? Icons.play_arrow_rounded : Icons.play_disabled_rounded,
+              available
+                  ? Icons.play_arrow_rounded
+                  : Icons.play_disabled_rounded,
               size: 14,
               color: Colors.white.withValues(alpha: 0.9),
             ),
             const SizedBox(width: 4),
             Text(
               available
-                        ? AppStrings.of(context).id('discover.trailer')
-                        : AppStrings.of(context).id('discover.noTrailer'),
+                  ? AppStrings.of(context).id('discover.trailer')
+                  : AppStrings.of(context).id('discover.noTrailer'),
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.9),
                 fontSize: 11,
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 发现页 Hero 底部：真实背景模糊 + 纵向渐隐蒙版（P2E）。
+///
+/// 用 ShaderMask(dstIn) 把 BackdropFilter 的矩形擦成上下渐隐，
+/// 因此不会出现一块带硬边的「毛玻璃卡片」，也不会把整张海报糊掉。
+class _HeroGlassBand extends StatelessWidget {
+  const _HeroGlassBand({required this.color, this.height = 196});
+
+  final Color color;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: SizedBox(
+        height: height,
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (Rect bounds) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              Color(0x00FFFFFF),
+              Color(0xB0FFFFFF),
+              Color(0xFFFFFFFF),
+            ],
+            stops: <double>[0.0, 0.55, 1.0],
+          ).createShader(bounds),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: ColoredBox(color: color.withValues(alpha: 0.26)),
+          ),
         ),
       ),
     );

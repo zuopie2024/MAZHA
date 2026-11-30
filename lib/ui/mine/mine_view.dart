@@ -1,4 +1,4 @@
-﻿import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart';
 import 'package:m3_catvod/catvod/quark_tv_api.dart';
@@ -30,7 +30,6 @@ import 'package:m3_catvod/ui/subscription/subscription_view.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/theme/theme_center_view.dart';
 import 'package:m3_catvod/ui/widgets/flowing_background.dart';
-import 'package:m3_catvod/ui/history/history_entry.dart';
 import 'package:m3_catvod/ui/widgets/pressable.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -121,10 +120,6 @@ class MineView extends ConsumerWidget {
         // 阶段 D 入口：收藏 / 整包备份 / 来源迁移 / WebDAV。
         // 抽成独立组件，避免在这一页引入中文字面量（l10n 守卫会拦）。
         const DataHubEntry(),
-        const SizedBox(height: 10),
-        const SizedBox(height: 10),
-        // 观看记录与追剧并列但各自独立：一个读播放历史，一个读追剧存储。
-        const HistoryEntry(),
         const SizedBox(height: 22),
         _SectionLabel(AppStrings.of(context).id('mine.preferences')),
         const SizedBox(height: 10),
