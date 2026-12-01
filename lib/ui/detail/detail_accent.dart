@@ -28,6 +28,27 @@ class DetailAccent {
   /// 是否被降级处理过（低饱和混色 / 深色提亮）。用于诊断与自测断言。
   final String degraded;
 
+  /// 同一作品色系里的辅助色（更亮一档、略降饱和）：用于毛玻璃高光与渐变中段。
+  ///
+  /// 它不是独立取色结果，而是主色的确定性派生 —— 这样「同作品一次取色」
+  /// 就能得到整套配色，不需要为同一张海报反复解码取色。
+  Color get secondary {
+    final HSLColor hsl = HSLColor.fromColor(color);
+    return hsl
+        .withSaturation((hsl.saturation * 0.86).clamp(0.0, 1.0))
+        .withLightness((hsl.lightness + 0.14).clamp(0.0, 1.0))
+        .toColor();
+  }
+
+  /// 同一作品色系里的暗部色：用于页面底部压暗与毛玻璃收口，避免底部发白。
+  Color get shadow {
+    final HSLColor hsl = HSLColor.fromColor(color);
+    return hsl
+        .withSaturation((hsl.saturation * 0.95).clamp(0.0, 1.0))
+        .withLightness((hsl.lightness * 0.58).clamp(0.05, 1.0))
+        .toColor();
+  }
+
   static const double _kMinSaturation = 0.12;
   static const double _kMinDarkLuminance = 0.20;
 
@@ -50,7 +71,11 @@ class DetailAccent {
     double lightness = hsl.lightness;
     if (saturation < 0.04) {
       // 近乎无彩（灰白海报）：取不到"作品色"，回落主题色比硬提饱和诚实。
-      return DetailAccent(color: fallback, fromArtwork: false, degraded: 'achromatic');
+      return DetailAccent(
+        color: fallback,
+        fromArtwork: false,
+        degraded: 'achromatic',
+      );
     }
     if (saturation < _kMinSaturation) {
       // 低饱和但有色相：保色相提饱和，避免整页发灰或串成主题绿。

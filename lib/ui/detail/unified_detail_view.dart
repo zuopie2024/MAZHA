@@ -8,6 +8,7 @@ import 'package:m3_catvod/catvod/aggregate_models.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/vod_ref.dart';
 import 'package:m3_catvod/common/haptics.dart';
+import 'package:m3_catvod/common/poster_palette.dart';
 import 'package:m3_catvod/metadata/tmdb_match.dart';
 import 'package:m3_catvod/metadata/tmdb_card.dart';
 import 'package:m3_catvod/metadata/tmdb_config.dart';
@@ -147,18 +148,42 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   }
 
   /// 只在图源/主题变化时重新取色，避免每次 build 都跑一遍。
+  ///
+  /// P2H 修正：
+  /// 1) 站源海报（`vodPic`）也参与取色 —— P2G 只认 TMDB 图，没有 TMDB 的作品
+  ///    永远拿不到作品色，全页就退化成主题色；
+  /// 2) 缓存命中时同步 setState，首帧就带作品色，不做一次「先主题色再跳色」；
+  /// 3) key 里带上图片地址，异步结果回来时若 key 已变直接丢弃，避免污染新作品。
   void _resolveAccent(TmdbInfo? tmdb, ColorScheme scheme) {
-    final String source = (tmdb?.backdropUrl.isNotEmpty == true)
-        ? tmdb!.backdropUrl
-        : (tmdb?.posterUrl ?? '');
+    final String poster = (tmdb?.posterUrl.isNotEmpty ?? false)
+        ? tmdb!.posterUrl
+        : _primary.vod.vodPic;
+    final String backdrop = tmdb?.backdropUrl ?? '';
+    final String source = backdrop.isNotEmpty
+        ? backdrop
+        : (poster.isNotEmpty ? poster : _primary.vod.vodPic);
     final String key =
-        '$source|${tmdb?.posterUrl ?? ''}|${scheme.brightness.name}|${scheme.primary.hashCode}';
+        '$source|$poster|${scheme.brightness.name}|${scheme.primary.hashCode}';
     if (key == _accentKey) return;
     _accentKey = key;
+
+    final Color? cached = source.isEmpty ? null : PosterPalette.cached(source);
+    if (cached != null) {
+      final DetailAccent ready = DetailAccent.fromSeed(
+        cached,
+        fallback: scheme.primary,
+        brightness: scheme.brightness,
+      );
+      if (ready.color != _accent?.color) {
+        setState(() => _accent = ready);
+      }
+      return;
+    }
+
     unawaited(
       DetailAccent.resolve(
-        posterUrl: tmdb?.posterUrl ?? '',
-        backdropUrl: tmdb?.backdropUrl ?? '',
+        posterUrl: poster,
+        backdropUrl: backdrop,
         fallback: scheme.primary,
         brightness: scheme.brightness,
       ).then((DetailAccent accent) {
@@ -502,112 +527,54 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           )
         : const SizedBox.shrink();
 
-    // 5) 当前来源 + 真实站源选集：同一连续区域，不需要先切页再看线路。
-    final Widget sourceAndEpisodes = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        // P2G-G：站源 -> 季 -> 查看集数，同一相连组；没有季数据时整段隐藏、不留空位。
-        ConnectedButtonGroup(
-          height: 44,
-          showLabels: true,
-          actions: <ConnectedAction>[
+    // P2H：站源 → 季 → 查看集数 收成**右侧紧凑相连组**。
+    // 它不再是整行的功能区：高度 36、按内容宽度排布、右对齐，
+    // 集数与季都只从这里进（页面其它位置不再有第二个入口）。
+    final Widget sourceGroup = Align(
+      alignment: Alignment.centerRight,
+      child: ConnectedButtonGroup(
+        height: 36,
+        showLabels: true,
+        compact: true,
+        actions: <ConnectedAction>[
+          ConnectedAction(
+            icon: Icons.swap_horiz_rounded,
+            label: _hit.site.name,
+            selected: widget.hits.length > 1,
+            tooltip: widget.hits.length > 1 ? '切换站源' : _hit.site.name,
+            onTap: () {
+              if (widget.hits.length <= 1) {
+                return;
+              }
+              unawaited(Haptics.tap());
+              _openSourcePicker();
+            },
+          ),
+          if ((tmdb?.seasonCount ?? 0) > 1)
             ConnectedAction(
-              icon: Icons.swap_horiz_rounded,
-              label: _hit.site.name,
-              selected: widget.hits.length > 1,
-              flex: 2,
-              tooltip: widget.hits.length > 1 ? '切换站源' : _hit.site.name,
+              icon: Icons.video_library_outlined,
+              label: '第 $_seasonForPicker 季',
+              tooltip: '切换季',
               onTap: () {
-                if (widget.hits.length <= 1) {
-                  return;
-                }
-                unawaited(Haptics.tap());
-                _openSourcePicker();
-              },
-            ),
-            if ((tmdb?.seasonCount ?? 0) > 1)
-              ConnectedAction(
-                icon: Icons.video_library_outlined,
-                label: '第 $_seasonForPicker 季',
-                tooltip: '切换季',
-                onTap: () {
-                  unawaited(Haptics.tap());
-                  _openEpisodePicker(tmdb, firstEpisodes, firstLine);
-                },
-              ),
-            ConnectedAction(
-              icon: Icons.list_alt_rounded,
-              label: _s(context).id('查看集数'),
-              enabled: firstEpisodes.isNotEmpty,
-              tooltip: _s(context).id('查看集数'),
-              onTap: () {
-                if (firstEpisodes.isEmpty) {
-                  return;
-                }
                 unawaited(Haptics.tap());
                 _openEpisodePicker(tmdb, firstEpisodes, firstLine);
               },
             ),
-          ],
-        ),
-        if (groups.length > 1) lineChips,
-        if (firstEpisodes.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 6),
-          Text(
-            '${firstEpisodes.length} · ${_s(context).id('选集')}',
-            style: AppTextStyle.caption1
-                .of(context)
-                .copyWith(color: colorScheme.onSurfaceVariant),
+          ConnectedAction(
+            icon: Icons.list_alt_rounded,
+            label: _s(context).id('查看集数'),
+            enabled: firstEpisodes.isNotEmpty,
+            tooltip: _s(context).id('查看集数'),
+            onTap: () {
+              if (firstEpisodes.isEmpty) {
+                return;
+              }
+              unawaited(Haptics.tap());
+              _openEpisodePicker(tmdb, firstEpisodes, firstLine);
+            },
           ),
-          const SizedBox(height: 8),
-          Column(
-            children: <Widget>[
-              for (int i = 0; i < visibleEpisodes; i++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: DetailEpisodeRow(
-                    index: i + 1,
-                    title: firstEpisodes[i].name,
-                    subtitle: _qualityLabel(firstLine?.quality.name),
-                    onPlay: () {
-                      if (firstLine == null) {
-                        return;
-                      }
-                      playSourceEpisode(
-                        context,
-                        siteKey: _hit.site.key,
-                        vod: _primary.vod,
-                        group: firstLine,
-                        episode: firstEpisodes[i],
-                      );
-                    },
-                    onMore: _openSourcePicker,
-                  ),
-                ),
-            ],
-          ),
-          if (firstEpisodes.length > visibleEpisodes)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () {
-                  unawaited(Haptics.tap());
-                  setState(() => _episodesExpanded = true);
-                },
-                child: Text(_s(context).id('查看全部集数')),
-              ),
-            ),
         ],
-        // 资料季（TMDB 资料，与站源选集严格隔离）留在同一区域末尾。
-        if (tmdb != null && tmdb.kind == TmdbKind.tv && tmdb.seasonCount > 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: DetailSeasonSection(
-              tvId: tmdb.id,
-              seasonCount: tmdb.seasonCount,
-            ),
-          ),
-      ],
+      ),
     );
 
     // 6) 猜你喜欢 · 7) 制作公司，顺序固定，互不合并。
@@ -861,14 +828,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     final Widget pageChildrenBody = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        // P2G-G：站源 -> 季 -> 查看集数（同一相连组），随后才是选集标题与缩略图。
-        sourceAndEpisodes,
-        const SizedBox(height: 12),
-        episodeHeader,
-        if (groups.length > 1) lineChips,
-        const SizedBox(height: 10),
-        episodeStrip,
-        const SizedBox(height: 24),
+        // P2H：集数/季/站源的唯一入口已上移到右侧紧凑组，
+        // 这里不再重复「选集」标题、线路 chips 与缩略图行。
         people,
         const SizedBox(height: 24),
         _ProvidersSection(providers: tmdb?.providers ?? const <TmdbProvider>[]),
@@ -914,6 +875,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
               metaCapsules,
               const SizedBox(height: 12),
               primaryActions,
+              const SizedBox(height: 10),
+              sourceGroup,
               const SizedBox(height: 12),
               ratingRow,
               const SizedBox(height: 12),
@@ -2162,16 +2125,16 @@ class _CastAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String url = _profileUrlOf(person);
+    // P2H：恢复 P2F 的纵向椭圆（52×68），形状不旋转，人脸保持正向。
     const double w = 52;
     const double h = 68;
-    const double extent = 72; // 旋转 45° 后的外接圆，留出安全间距
+    final BorderRadius oval = BorderRadius.circular(h / 2);
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return SizedBox(
-      width: extent,
-      height: extent,
-      child: ClipPath(
-        // P2G-F：只旋转"裁剪形状"，照片本身保持正向，不拉伸、不整图旋转。
-        clipper: const _RotatedOvalClipper(width: w, height: h, turns: 0.125),
+      width: w,
+      height: h,
+      child: ClipRRect(
+        borderRadius: oval,
         child: url.isEmpty
             ? ColoredBox(
                 color: scheme.surfaceContainerHighest,
@@ -2190,40 +2153,6 @@ class _CastAvatar extends StatelessWidget {
       ),
     );
   }
-}
-
-/// 旋转椭圆裁剪器：形状按 [turns] 旋转，图片内容不旋转。
-class _RotatedOvalClipper extends CustomClipper<Path> {
-  const _RotatedOvalClipper({
-    required this.width,
-    required this.height,
-    required this.turns,
-  });
-
-  final double width;
-  final double height;
-  final double turns;
-
-  @override
-  Path getClip(Size size) {
-    final Rect oval = Rect.fromCenter(
-      center: Offset(size.width / 2, size.height / 2),
-      width: width,
-      height: height,
-    );
-    final Path path = Path()..addOval(oval);
-    final Matrix4 rotation = Matrix4.identity()
-      ..translateByDouble(size.width / 2, size.height / 2, 0, 1)
-      ..rotateZ(turns * 2 * 3.141592653589793)
-      ..translateByDouble(-size.width / 2, -size.height / 2, 0, 1);
-    return path.transform(rotation.storage);
-  }
-
-  @override
-  bool shouldReclip(_RotatedOvalClipper oldClipper) =>
-      oldClipper.width != width ||
-      oldClipper.height != height ||
-      oldClipper.turns != turns;
 }
 
 /// 把真实控件（收藏按钮）放进与胶囊同高的圆角槽位里，视觉连续，

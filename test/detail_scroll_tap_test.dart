@@ -1,4 +1,4 @@
-﻿import 'package:flutter/gestures.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,12 +15,12 @@ import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
 /// 真机现象（APK 2064 四渡 / 2067 小鞋子）：未滚动时能点开线路与选集，
 /// 向下滚动之后同一批芯片点击无任何反应（无 PLAYER page create、无 pan.detect）。
 ///
-/// 这里用**真实** UnifiedDetailView + 真实 _SourcePanel/_LineChip/_EpisodeChip，
-/// 只把网络来源（detail/tmdb）替换成固定数据，验证的是真实命中与真实 setState。
-/// 选集计数（14 段布局下由「选集 + 数字」承载，用 key 定位，避免依赖分隔符文案）。
-Finder episodeCount(String value) => find.byWidgetPredicate(
-  (Widget w) => w is Text && w.key == const ValueKey<String>('detail-episode-count') && w.data == value,
-);
+/// 这里用**真实** UnifiedDetailView，只把网络来源（detail/tmdb）替换成固定数据，
+/// 验证的是真实命中与真实打开抽屉。
+///
+/// P2H 起详情页删除线路芯片与独立选集区，集数入口只剩右侧紧凑组的「查看集数」，
+/// 因此回归目标改为同一个可点击控件：滚动/重进后点它必须能打开「全部集数」抽屉。
+Finder viewEpisodes() => find.text('查看集数').first;
 void main() {
   final TvBoxSite site = TvBoxSite(
     key: '玩偶',
@@ -61,16 +61,7 @@ void main() {
     );
   }
 
-  /// 线路芯片：只匹配 ChoiceChip 内的文字。
-  /// P2G 起站源相连组里也会出现站点名，直接用 textContaining 会命中两个 widget。
-  Finder lineChip(String text) => find
-      .descendant(
-        of: find.byType(ChoiceChip),
-        matching: find.textContaining(text),
-      )
-      .first;
-
-  /// 目标芯片中心（按当前帧布局计算，不猜坐标）。
+  /// 目标控件中心（按当前帧布局计算，不猜坐标）。
   Offset centerOf(WidgetTester tester, String text) {
     return tester.getCenter(find.textContaining(text).first);
   }
@@ -82,36 +73,45 @@ void main() {
     // P2G 起不再有「选集」分类页，线路芯片就在主页面流里。
   }
 
-  testWidgets('未滚动：点线路芯片会切换（1 集 → 2 集）', (WidgetTester tester) async {
+  testWidgets('未滚动：点「查看集数」打开全部集数抽屉', (WidgetTester tester) async {
     final Vod vod = buildVod();
     await pumpDetail(tester, vod);
     await tester.scrollUntilVisible(
-      lineChip('夸父智'),
-      200,
+      viewEpisodes(),
+      -200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(episodeCount('1'), findsWidgets);
+    expect(viewEpisodes(), findsOneWidget);
 
-    await tester.tap(lineChip('夸父智'));
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(viewEpisodes());
+    await tester.pump(const Duration(milliseconds: 400));
 
-    expect(episodeCount('2'), findsWidgets, reason: '未滚动时线路芯片应能切换分组');
+    expect(find.text('全部集数'), findsOneWidget, reason: '未滚动时「查看集数」应能打开抽屉');
   });
 
-  testWidgets('向下滚动后：命中路径必须落在芯片上，且能切换', (WidgetTester tester) async {
+  testWidgets('向下滚动后：命中路径必须落在控件上，且能打开抽屉', (WidgetTester tester) async {
     final Vod vod = buildVod();
     await pumpDetail(tester, vod);
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -420));
     await tester.pumpAndSettle();
 
-    final Finder chip = lineChip('夸父智');
-    expect(chip, findsWidgets, reason: '滚动后芯片仍应在树里');
+    final Finder target = viewEpisodes();
+    if (target.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        viewEpisodes(),
+        -300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
 
-    // 真实命中路径：不是「看起来在」，而是 hit test 真的打到芯片。
-    final Offset center = tester.getCenter(chip);
+    expect(target, findsWidgets, reason: '滚动后控件仍应在树里');
+
+    // 真实命中路径：不是「看起来在」，而是 hit test 真的打到控件。
+    final Offset center = tester.getCenter(target);
     final HitTestResult result = tester.hitTestOnBinding(center);
     final List<String> path = result.path
         .map((HitTestEntry entry) => entry.target.runtimeType.toString())
@@ -128,13 +128,13 @@ void main() {
       reason: '命中路径里必须出现手势/指针监听节点，实际路径：$path',
     );
 
-    await tester.tap(chip);
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(target);
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(
-      episodeCount('2'),
+      find.text('全部集数'),
       findsOneWidget,
-      reason: '滚动后线路芯片仍必须能切换分组；命中路径：$path',
+      reason: '滚动后「查看集数」仍必须能打开抽屉；命中路径：$path',
     );
   });
 
@@ -144,11 +144,17 @@ void main() {
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -420));
     await tester.pump();
+    await tester.scrollUntilVisible(
+      viewEpisodes(),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
 
-    await tester.tap(lineChip('夸父智'), warnIfMissed: false);
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(viewEpisodes(), warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 400));
 
-    expect(episodeCount('2'), findsOneWidget);
+    expect(find.text('全部集数'), findsOneWidget);
   });
 
   testWidgets('快速连续滚动后点击', (WidgetTester tester) async {
@@ -160,11 +166,17 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
     }
     await tester.pumpAndSettle();
-
-    await tester.tap(lineChip('夸父智'));
+    await tester.scrollUntilVisible(
+      viewEpisodes(),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(episodeCount('2'), findsOneWidget);
+    await tester.tap(viewEpisodes());
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('全部集数'), findsOneWidget);
   });
 
   testWidgets('页面重新进入后点击', (WidgetTester tester) async {
@@ -178,16 +190,16 @@ void main() {
     await tester.pump();
     await pumpDetail(tester, vod);
     await tester.scrollUntilVisible(
-      lineChip('夸父智'),
-      200,
+      viewEpisodes(),
+      -200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump(const Duration(milliseconds: 50));
 
-    await tester.tap(lineChip('夸父智'));
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(viewEpisodes());
+    await tester.pump(const Duration(milliseconds: 400));
 
-    expect(episodeCount('2'), findsOneWidget);
+    expect(find.text('全部集数'), findsOneWidget);
   });
 
   testWidgets('长内容（超长简介）下滚动后点击仍有效', (WidgetTester tester) async {
@@ -197,19 +209,18 @@ void main() {
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -420));
     await tester.pumpAndSettle();
 
-    final Finder chip = lineChip('夸父智');
-    if (chip.evaluate().isEmpty) {
+    if (viewEpisodes().evaluate().isEmpty) {
       await tester.scrollUntilVisible(
-        lineChip('夸父智'),
-        300,
+        viewEpisodes(),
+        -300,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pump(const Duration(milliseconds: 50));
     }
 
-    await tester.tap(lineChip('夸父智'));
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(viewEpisodes());
+    await tester.pump(const Duration(milliseconds: 400));
 
-    expect(episodeCount('2'), findsOneWidget);
+    expect(find.text('全部集数'), findsOneWidget);
   });
 }

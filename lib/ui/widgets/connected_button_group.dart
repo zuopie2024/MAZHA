@@ -36,11 +36,16 @@ class ConnectedButtonGroup extends StatelessWidget {
     required this.actions,
     this.height = 48,
     this.showLabels = false,
+    this.compact = false,
   });
 
   final List<ConnectedAction> actions;
   final double height;
   final bool showLabels;
+
+  /// 紧凑形态：整体按内容宽度排布（`MainAxisSize.min`），不占满父级宽度。
+  /// 用于详情页右侧的「站源 → 季 → 查看集数」，明显小于主操作组。
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -51,20 +56,31 @@ class ConnectedButtonGroup extends StatelessWidget {
     return Semantics(
       container: true,
       child: Row(
+        mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
         children: <Widget>[
           for (int i = 0; i < actions.length; i++) ...<Widget>[
             if (i > 0) const SizedBox(width: 2),
-            Expanded(
-              flex: actions[i].flex,
-              child: _Segment(
+            if (compact)
+              _Segment(
                 action: actions[i],
                 height: height,
                 first: i == 0,
                 last: i == actions.length - 1,
                 showLabel: showLabels,
                 scheme: scheme,
+              )
+            else
+              Expanded(
+                flex: actions[i].flex,
+                child: _Segment(
+                  action: actions[i],
+                  height: height,
+                  first: i == 0,
+                  last: i == actions.length - 1,
+                  showLabel: showLabels,
+                  scheme: scheme,
+                ),
               ),
-            ),
           ],
         ],
       ),

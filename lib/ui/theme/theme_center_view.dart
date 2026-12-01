@@ -5,6 +5,7 @@ import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/theme/theme_style.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
+import 'package:m3_catvod/ui/widgets/connected_button_group.dart';
 import 'package:m3_catvod/ui/widgets/segmented_capsule.dart';
 import 'package:m3_catvod/ui/theme/color_editor_dialog.dart';
 import 'package:m3_catvod/ui/theme/theme_preview.dart';
@@ -72,16 +73,35 @@ class ThemeCenterView extends ConsumerWidget {
           _Section(
             title: AppStrings.of(context).id('appearance.appearanceMode'),
             glyph: AppGlyphs.sun,
-            child: CapsuleSegmented<ThemeMode>(
-              values: const <ThemeMode>[
-                ThemeMode.system,
-                ThemeMode.light,
-                ThemeMode.dark,
+            child: ConnectedButtonGroup(
+              height: 44,
+              showLabels: true,
+              actions: <ConnectedAction>[
+                ConnectedAction(
+                  icon: Icons.light_mode_rounded,
+                  label: AppStrings.of(context).id('appearance.modeLight'),
+                  selected: settings.themeMode == ThemeMode.light,
+                  onTap: () => ref
+                      .read(appearanceProvider.notifier)
+                      .setThemeMode(ThemeMode.light),
+                ),
+                ConnectedAction(
+                  icon: Icons.dark_mode_rounded,
+                  label: AppStrings.of(context).id('appearance.modeDark'),
+                  selected: settings.themeMode == ThemeMode.dark,
+                  onTap: () => ref
+                      .read(appearanceProvider.notifier)
+                      .setThemeMode(ThemeMode.dark),
+                ),
+                ConnectedAction(
+                  icon: Icons.brightness_auto_rounded,
+                  label: AppStrings.of(context).id('appearance.modeAuto'),
+                  selected: settings.themeMode == ThemeMode.system,
+                  onTap: () => ref
+                      .read(appearanceProvider.notifier)
+                      .setThemeMode(ThemeMode.system),
+                ),
               ],
-              labels: <String>[AppStrings.of(context).id('appearance.modeAuto'), AppStrings.of(context).id('appearance.modeLight'), AppStrings.of(context).id('appearance.modeDark')],
-              selected: settings.themeMode,
-              onChanged: (ThemeMode value) =>
-                  ref.read(appearanceProvider.notifier).setThemeMode(value),
             ),
           ),
           const SizedBox(height: 16),

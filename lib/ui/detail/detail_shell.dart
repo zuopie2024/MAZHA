@@ -23,28 +23,36 @@ class DetailTintBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = context.colorScheme;
-    final Color accent = DetailAccentScope.colorOf(context);
+    final DetailAccent accent =
+        DetailAccentScope.maybeOf(context) ??
+        DetailAccent(
+          color: colorScheme.primary,
+          fromArtwork: false,
+          degraded: 'pending',
+        );
     final bool dark = colorScheme.brightness == Brightness.dark;
+    // P2H：整页氛围色必须由作品色驱动，而不是只在顶部窄带里染一层。
+    // 三段：作品主色（顶部，Hero 收口处最浓）→ 辅助色（中段过渡）→ 暗部色（底部压暗）。
+    final Color surface = colorScheme.surface;
+    final Color top = Color.alphaBlend(
+      accent.color.withValues(alpha: dark ? 0.34 : 0.24),
+      surface,
+    );
+    final Color mid = Color.alphaBlend(
+      accent.secondary.withValues(alpha: dark ? 0.18 : 0.13),
+      surface,
+    );
+    final Color bottom = Color.alphaBlend(
+      accent.shadow.withValues(alpha: dark ? 0.10 : 0.06),
+      surface,
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: <Color>[
-            // P1-V4：顶部不再压重色 —— Hero 自带作品色并靠毛玻璃收口；
-            // 这里若仍是 0.85 的浓色，Hero 底边就会出现明显横向断层。
-            // 改为低浓度过渡：只让下方页面带一点作品色，不制造接缝。
-            Color.alphaBlend(
-              accent.withValues(alpha: dark ? 0.16 : 0.20),
-              colorScheme.surface,
-            ),
-            Color.alphaBlend(
-              accent.withValues(alpha: dark ? 0.10 : 0.12),
-              colorScheme.surface,
-            ),
-            colorScheme.surface,
-          ],
-          stops: const <double>[0.0, 0.46, 0.86],
+          colors: <Color>[top, mid, bottom],
+          stops: const <double>[0.0, 0.42, 1.0],
         ),
       ),
       child: child,
