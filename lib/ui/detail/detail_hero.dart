@@ -77,6 +77,13 @@ class DetailHero extends StatelessWidget {
     final ColorScheme colorScheme = context.colorScheme;
     // P1-V1：色源由详情页统一解析后传入；缺失就回落到主题色。
     final Color accent = accentColor ?? colorScheme.primary;
+    final Color surfaceBase = fadeColor ?? colorScheme.surface;
+    // P2I：毛玻璃本身也吃海报主色——只把页面底色当基底，混入一层 accent，
+    // 让模糊带在暖/冷海报下呈现不同的渗色，而不是永远一块灰白玻璃。
+    final Color glassTint = Color.alphaBlend(
+      accent.withValues(alpha: 0.10),
+      surfaceBase,
+    );
     final String backdrop = backdropUrl.trim();
     final String logo = logoUrl.trim();
     final double parallax = (scrollOffset * 0.35).clamp(0.0, height * 0.5);
@@ -122,7 +129,7 @@ class DetailHero extends StatelessWidget {
                 colors: <Color>[
                   accent.withValues(alpha: 0.10),
                   accent.withValues(alpha: 0.03),
-                  fadeColor ?? colorScheme.surface,
+                  surfaceBase,
                 ],
                 stops: const <double>[0.0, 0.58, 1.0],
               ),
@@ -161,19 +168,11 @@ class DetailHero extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: <Color>[
-                        (fadeColor ?? colorScheme.surface).withValues(
-                          alpha: 0.0,
-                        ),
-                        (fadeColor ?? colorScheme.surface).withValues(
-                          alpha: 0.28,
-                        ),
-                        (fadeColor ?? colorScheme.surface).withValues(
-                          alpha: 0.68,
-                        ),
-                        (fadeColor ?? colorScheme.surface).withValues(
-                          alpha: 0.92,
-                        ),
-                        fadeColor ?? colorScheme.surface,
+                        glassTint.withValues(alpha: 0.0),
+                        glassTint.withValues(alpha: 0.28),
+                        glassTint.withValues(alpha: 0.68),
+                        glassTint.withValues(alpha: 0.92),
+                        glassTint,
                       ],
                       stops: const <double>[0.0, 0.30, 0.62, 0.86, 1.0],
                     ),

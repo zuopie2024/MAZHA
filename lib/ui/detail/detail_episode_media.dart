@@ -261,6 +261,7 @@ Future<void> showDetailAirCalendar(
   required int seasonCount,
   required TmdbEpisodeAir? next,
   required TmdbEpisodeAir? last,
+  Color? accent,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -272,6 +273,7 @@ Future<void> showDetailAirCalendar(
       seasonCount: seasonCount,
       next: next,
       last: last,
+      accent: accent,
     ),
   );
 }
@@ -282,7 +284,11 @@ class _AirCalendarSheet extends ConsumerStatefulWidget {
     required this.seasonCount,
     required this.next,
     required this.last,
+    this.accent,
   });
+
+  /// 当前作品海报的动态主色：抽屉内的选中态/日期高亮跟随它。
+  final Color? accent;
 
   final int tvId;
   final int seasonCount;
@@ -298,7 +304,10 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final ColorScheme base = Theme.of(context).colorScheme;
+    final ColorScheme scheme = widget.accent == null
+        ? base
+        : base.copyWith(primary: widget.accent);
     final int seasons = widget.seasonCount > 0 ? widget.seasonCount : 1;
     final AsyncValue<TmdbSeasonInfo?> async = ref.watch(
       tmdbSeasonProvider((widget.tvId, _season)),
@@ -573,6 +582,7 @@ Future<void> showEpisodePicker(
   required void Function(int index) onPlay,
   int initialSeason = 1,
   int selectedIndex = -1,
+  Color? accent,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -587,6 +597,7 @@ Future<void> showEpisodePicker(
       onPlay: onPlay,
       initialSeason: initialSeason,
       selectedIndex: selectedIndex,
+      accent: accent,
     ),
   );
 }
@@ -600,7 +611,11 @@ class _EpisodePickerSheet extends ConsumerStatefulWidget {
     required this.onPlay,
     required this.initialSeason,
     required this.selectedIndex,
+    this.accent,
   });
+
+  /// 当前作品海报的动态主色：抽屉内的选中态跟随它。
+  final Color? accent;
 
   final int tvId;
   final int seasonCount;
@@ -620,7 +635,10 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final ColorScheme base = Theme.of(context).colorScheme;
+    final ColorScheme scheme = widget.accent == null
+        ? base
+        : base.copyWith(primary: widget.accent);
     final int seasons = widget.seasonCount > 0 ? widget.seasonCount : 1;
     final AsyncValue<TmdbSeasonInfo?> async = ref.watch(
       tmdbSeasonProvider((widget.tvId, _season)),

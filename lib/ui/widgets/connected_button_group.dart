@@ -37,6 +37,10 @@ class ConnectedButtonGroup extends StatelessWidget {
     this.height = 48,
     this.showLabels = false,
     this.compact = false,
+    this.accent,
+    this.selectedFill,
+    this.unselectedFill,
+    this.outline,
   });
 
   final List<ConnectedAction> actions;
@@ -46,6 +50,19 @@ class ConnectedButtonGroup extends StatelessWidget {
   /// 紧凑形态：整体按内容宽度排布（`MainAxisSize.min`），不占满父级宽度。
   /// 用于详情页右侧的「站源 → 季 → 查看集数」，明显小于主操作组。
   final bool compact;
+
+  /// P2I：详情页海报动态主色。给了就用作品色做选中态与图标，
+  /// 不给则回落到主题色（其它页面行为不变）。
+  final Color? accent;
+
+  /// 选中态实底（带透明度已混好）。
+  final Color? selectedFill;
+
+  /// 未选中段底色。
+  final Color? unselectedFill;
+
+  /// 段描边色。
+  final Color? outline;
 
   @override
   Widget build(BuildContext context) {
@@ -96,6 +113,10 @@ class _Segment extends StatelessWidget {
     required this.last,
     required this.showLabel,
     required this.scheme,
+    this.accent,
+    this.selectedFill,
+    this.unselectedFill,
+    this.outline,
   });
 
   final ConnectedAction action;
@@ -104,6 +125,10 @@ class _Segment extends StatelessWidget {
   final bool last;
   final bool showLabel;
   final ColorScheme scheme;
+  final Color? accent;
+  final Color? selectedFill;
+  final Color? unselectedFill;
+  final Color? outline;
 
   @override
   Widget build(BuildContext context) {
@@ -156,7 +181,13 @@ class _Segment extends StatelessWidget {
         height: height,
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(color: bg, borderRadius: radius),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: radius,
+          border: outline == null
+              ? null
+              : Border.all(color: outline!, width: 1),
+        ),
         child: content,
       ),
     );

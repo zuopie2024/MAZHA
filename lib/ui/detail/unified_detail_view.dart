@@ -19,6 +19,7 @@ import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/detail_accent.dart';
+import 'package:m3_catvod/ui/detail/detail_dynamic_colors.dart';
 import 'package:m3_catvod/ui/detail/detail_actions.dart';
 import 'package:m3_catvod/ui/detail/detail_favorite_button.dart';
 import 'package:m3_catvod/ui/detail/detail_episode_media.dart';
@@ -194,16 +195,29 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   }
 
   /// 取色未完成时先用主题色顶上，页面不会出现无色态。
-  Widget _withAccent(ColorScheme scheme, Widget child) => DetailAccentScope(
-    accent:
+  ///
+  /// P2I：同时派生出整页动态配色表 [DetailDynamicColors]，背景、Hero 交接、
+  /// 毛玻璃、操作组、选集选中态、抽屉与评分行都从这一份表取色。
+  Widget _withAccent(ColorScheme scheme, Widget child) {
+    final DetailAccent accent =
         _accent ??
         DetailAccent(
           color: scheme.primary,
           fromArtwork: false,
           degraded: 'pending',
+        );
+    return DetailAccentScope(
+      accent: accent,
+      child: DetailDynamicScope(
+        colors: DetailDynamicColors.from(
+          accent: accent,
+          scheme: scheme,
+          brightness: scheme.brightness,
         ),
-    child: child,
-  );
+        child: child,
+      ),
+    );
+  }
 
   void _onScroll() {
     final double next = _scroll.hasClients ? _scroll.offset : 0;
@@ -323,6 +337,17 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = context.colorScheme;
+    final DetailDynamicColors dyn = DetailDynamicColors.from(
+      accent:
+          _accent ??
+          DetailAccent(
+            color: colorScheme.primary,
+            fromArtwork: false,
+            degraded: 'pending',
+          ),
+      scheme: colorScheme,
+      brightness: colorScheme.brightness,
+    );
     final AsyncValue<TmdbInfo?> info = ref.watch(tmdbInfoProvider(_query));
     final TmdbInfo? tmdb = info.value;
     final bool loading = info.isLoading;
@@ -527,54 +552,56 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           )
         : const SizedBox.shrink();
 
-    // P2H：站源 → 季 → 查看集数 收成**右侧紧凑相连组**。
-    // 它不再是整行的功能区：高度 36、按内容宽度排布、右对齐，
-    // 集数与季都只从这里进（页面其它位置不再有第二个入口）。
-    final Widget sourceGroup = Align(
-      alignment: Alignment.centerRight,
-      child: ConnectedButtonGroup(
-        height: 36,
-        showLabels: true,
-        compact: true,
-        actions: <ConnectedAction>[
+    // P2I：站源 → 季 → 全部集数，作为**选集标题行右侧**的紧凑相连组。
+    // 高度 34、按内容宽度排布；无季时季段完全隐藏；窄屏时站源名截断，避免与标题抢位。
+    final String sourceLabel = _hit.site.name.length > 10
+        ? '${_hit.site.name.substring(0, 10)}…'
+        : _hit.site.name;
+    final Widget episodeActions = ConnectedButtonGroup(
+      height: 34,
+      showLabels: true,
+      compact: true,
+      accent: dyn.accent,
+      selectedFill: dyn.accentFill,
+      outline: dyn.outline,
+      actions: <ConnectedAction>[
+        ConnectedAction(
+          icon: Icons.swap_horiz_rounded,
+          label: sourceLabel,
+          selected: widget.hits.length > 1,
+          tooltip: widget.hits.length > 1 ? '切换站源' : _hit.site.name,
+          onTap: () {
+            if (widget.hits.length <= 1) {
+              return;
+            }
+            unawaited(Haptics.tap());
+            _openSourcePicker();
+          },
+        ),
+        if ((tmdb?.seasonCount ?? 0) > 1)
           ConnectedAction(
-            icon: Icons.swap_horiz_rounded,
-            label: _hit.site.name,
-            selected: widget.hits.length > 1,
-            tooltip: widget.hits.length > 1 ? '切换站源' : _hit.site.name,
+            icon: Icons.video_library_outlined,
+            label: '第 $_seasonForPicker 季',
+            tooltip: '切换季',
             onTap: () {
-              if (widget.hits.length <= 1) {
-                return;
-              }
-              unawaited(Haptics.tap());
-              _openSourcePicker();
-            },
-          ),
-          if ((tmdb?.seasonCount ?? 0) > 1)
-            ConnectedAction(
-              icon: Icons.video_library_outlined,
-              label: '第 $_seasonForPicker 季',
-              tooltip: '切换季',
-              onTap: () {
-                unawaited(Haptics.tap());
-                _openEpisodePicker(tmdb, firstEpisodes, firstLine);
-              },
-            ),
-          ConnectedAction(
-            icon: Icons.list_alt_rounded,
-            label: _s(context).id('查看集数'),
-            enabled: firstEpisodes.isNotEmpty,
-            tooltip: _s(context).id('查看集数'),
-            onTap: () {
-              if (firstEpisodes.isEmpty) {
-                return;
-              }
               unawaited(Haptics.tap());
               _openEpisodePicker(tmdb, firstEpisodes, firstLine);
             },
           ),
-        ],
-      ),
+        ConnectedAction(
+          icon: Icons.list_alt_rounded,
+          label: _s(context).id('查看集数'),
+          enabled: firstEpisodes.isNotEmpty,
+          tooltip: _s(context).id('查看集数'),
+          onTap: () {
+            if (firstEpisodes.isEmpty) {
+              return;
+            }
+            unawaited(Haptics.tap());
+            _openEpisodePicker(tmdb, firstEpisodes, firstLine);
+          },
+        ),
+      ],
     );
 
     // 6) 猜你喜欢 · 7) 制作公司，顺序固定，互不合并。
@@ -665,6 +692,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     final Widget primaryActions = ConnectedButtonGroup(
       height: 48,
       showLabels: true,
+      accent: dyn.accent,
+      selectedFill: dyn.accentFill,
+      outline: dyn.outline,
       actions: <ConnectedAction>[
         ConnectedAction(
           icon: playable ? Icons.play_arrow_rounded : Icons.search_rounded,
@@ -708,6 +738,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                 seasonCount: tmdb.seasonCount,
                 next: tmdb.nextEpisode,
                 last: tmdb.lastEpisode,
+                accent: dyn.accent,
               ),
             );
           },
@@ -738,7 +769,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     // 02) 评分：紧贴 Logo 下方，只用平台徽标（单行、空间不足尾部隐藏）。
     final Widget ratingRow = _RatingRow(rating: tmdb?.voteAverage ?? 0);
 
-    // 06) 选集标题行：只保留标题与集数；站源与「查看集数」已并入上方相连组，不重复入口。
+    // 06) 选集标题行：左侧「选集 + 集数」，右侧紧凑相连组（站源 → 季 → 全部集数）。
+    // 三个入口只在这里出现一次；无季时季段完全隐藏，不留空位。
     final Widget episodeHeader = Row(
       children: <Widget>[
         Text(_s(context).id('选集'), style: AppTextStyle.headline.of(context)),
@@ -750,6 +782,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
               .of(context)
               .copyWith(color: colorScheme.onSurfaceVariant),
         ),
+        const Spacer(),
+        episodeActions,
       ],
     );
 
@@ -788,11 +822,24 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        EpisodeThumb(
-                          episodeNumber: i + 1,
-                          url: stillForEpisode(seasonInfo, i + 1),
-                          width: 150,
-                          height: 84,
+                        // 选中集：用当前海报的强调色描边 + 轻微高亮，未选中保持中性。
+                        Container(
+                          padding: EdgeInsets.all(playing ? 2 : 0),
+                          decoration: playing
+                              ? BoxDecoration(
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: dyn.accent,
+                                    width: 2,
+                                  ),
+                                )
+                              : null,
+                          child: EpisodeThumb(
+                            episodeNumber: i + 1,
+                            url: stillForEpisode(seasonInfo, i + 1),
+                            width: playing ? 146 : 150,
+                            height: 84,
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -803,8 +850,11 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                               .of(context)
                               .copyWith(
                                 color: playing
-                                    ? colorScheme.primary
+                                    ? dyn.accent
                                     : colorScheme.onSurface,
+                                fontWeight: playing
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
                                 height: 1.25,
                               ),
                         ),
@@ -828,8 +878,11 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     final Widget pageChildrenBody = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        // P2H：集数/季/站源的唯一入口已上移到右侧紧凑组，
-        // 这里不再重复「选集」标题、线路 chips 与缩略图行。
+        // P2I：恢复横向实时缩略图选集；站源/季/全部集数挂在标题行右侧。
+        episodeHeader,
+        const SizedBox(height: 10),
+        episodeStrip,
+        const SizedBox(height: 24),
         people,
         const SizedBox(height: 24),
         _ProvidersSection(providers: tmdb?.providers ?? const <TmdbProvider>[]),
@@ -875,8 +928,6 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
               metaCapsules,
               const SizedBox(height: 12),
               primaryActions,
-              const SizedBox(height: 10),
-              sourceGroup,
               const SizedBox(height: 12),
               ratingRow,
               const SizedBox(height: 12),
@@ -957,6 +1008,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       lineLabel: '${_hit.site.name}${group == null ? '' : ' · ${group.label}'}',
       initialSeason: _seasonForPicker,
       selectedIndex: _playingIndex,
+      accent: DetailDynamicScope.maybeOf(context)?.accent,
       onPlay: (int index) {
         setState(() => _playingIndex = index);
         playSourceEpisode(
@@ -1676,6 +1728,7 @@ class _ProvidersSection extends StatelessWidget {
   Widget build(BuildContext context) {
     if (providers.isEmpty) return const SizedBox.shrink();
     final ColorScheme colorScheme = context.colorScheme;
+    final DetailDynamicColors dyn = DetailDynamicScope.of(context);
     final TextTheme text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
@@ -2062,6 +2115,7 @@ class _RecommendSection extends StatelessWidget {
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
     final ColorScheme colorScheme = context.colorScheme;
+    final DetailDynamicColors dyn = DetailDynamicScope.of(context);
     final TextTheme text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
