@@ -1,0 +1,4 @@
+﻿2026-12-02T07:00:32.331417 JS_PROBE site=虎牙js ok=true fetches=0 action=home detail=home 有返回
+2026-12-02T07:00:32.331435 JS_PROBE site=斗鱼js ok=true fetches=0 action=home detail=home 有返回
+2026-12-02T07:00:32.331437 JS_PROBE site=dr_兔小贝 ok=true fetches=0 action=home detail=home 有返回
+2026-12-02T07:00:32.331440 JS_PROBE site=file_axios_min ok=false fetches=0 action=homeVod detail=homeContent 报错：{"__error":"缺少方法：homeContent"}

@@ -81,7 +81,9 @@ void main() {
       );
       expect(result.ok, isTrue);
       expect(result.action, 'home');
-      expect(engine.actions, <String>['homeContent', 'home']);
+      // 首页命中后，因为这次没走网络（fetches == 0），探针会顺带打一次
+      // searchContent 去验证「Dart 补取 + 重放」；结论仍算首页那条。
+      expect(engine.actions, <String>['homeContent', 'home', 'searchContent']);
     });
 
     test('全部动作都空 → 失败并说明返回空', () async {

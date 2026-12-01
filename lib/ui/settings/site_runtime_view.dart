@@ -6,6 +6,7 @@ import 'package:m3_catvod/catvod/js/js_script_cache.dart';
 import 'package:m3_catvod/catvod/js/js_site_probe.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
+import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/catvod/runtime_capability.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/ui/typography.dart';
@@ -73,20 +74,29 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
     return KernelRouteClient.instance.routes();
   }
 
-  /// 默认实现：拿订阅里第一个 JS 站源，走 6h 脚本缓存 + 进程内 QuickJS 跑一次首页。
+  /// 默认实现：把订阅里的 JS 站源逐个跑一遍（最多 8 个），
+  /// 走 6h 脚本缓存 + 进程内 QuickJS，`req()` 缺响应时由 Dart 侧补取后重放。
   Future<JsSiteProbeResult?> _nativeJsProbe() async {
     final TvBoxConfig? config = ref.read(subscriptionProvider).value;
     if (config == null) {
       return null;
     }
-    final TvBoxSite? site = firstJsSite(config);
-    if (site == null) {
+    final List<TvBoxSite> sites = jsSites(config);
+    if (sites.isEmpty) {
       return null;
     }
-    return probeJsSite(
-      site: site,
+    final JsProbeBatch batch = await probeJsSites(
+      sites: sites,
       cache: JsScriptCache(fetcher: HttpJsScriptFetcher()),
     );
+    for (final JsSiteProbeResult r in batch.results) {
+      // 每个站源的结论都落一行日志：真机上据此判断谁跑通、谁取过网络。
+      sourceLog(
+        'JS_PROBE site=${r.siteKey} ok=${r.ok} fetches=${r.httpFetches} '
+        'action=${r.action} detail=${r.detail}',
+      );
+    }
+    return batch.best;
   }
 
   Future<void> _probe() async {
@@ -228,8 +238,12 @@ class _JsProbeCard extends StatelessWidget {
     } else if (r == null) {
       body = '这份订阅里没有 JS 站源（api 不是 .js / js: 形态），无需探针。';
     } else if (r.ok) {
+      // 取回次数 > 0 说明脚本真的发过网络请求，且是 Dart 侧补取后重放成功的。
+      final String http = r.httpFetches > 0
+          ? '（Dart 侧补取并重放 ${r.httpFetches} 次）'
+          : '';
       body =
-          '${r.siteKey} 已由 Dart 侧 QuickJS 执行成功：${r.action} 返回${r.preview.isEmpty ? '空' : '：${r.preview}'}';
+          '${r.siteKey} 已由 Dart 侧 QuickJS 执行成功：${r.action} 返回${r.preview.isEmpty ? '空' : '：${r.preview}'}$http';
     } else {
       body = '${r.siteKey} 在 Dart 侧跑不起来：${r.detail}';
     }

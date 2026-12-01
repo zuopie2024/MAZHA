@@ -1,0 +1,93 @@
+# P4 收口第四片：`req()` 网络重放（Dart 补取 → 回灌 → 重放）
+
+## 1. 问题
+
+进程内 QuickJS 没有同步网络能力：
+
+- `flutter_js-0.8.7/lib/flutter_js.dart:62` 只有 `MethodChannel('io.abner.flutter_js')`，`evaluate` 走 `invokeMethod("evaluate")`，是异步的；
+- `evaluateAsync` 直接 `throw UnimplementedError()`；
+- 蜘蛛脚本里的 `req(url)` 却是同步语义（drpy / 海阔规则全按同步写）。
+
+上游 MisaTV 的做法是另装同签名原生模块 `com.fongmi.runtime.quickjs`，由它在 QuickJS 里注册同步 HTTP 宿主函数。MAZHA 没有这个模块，所以换一条路：**先把缺口记下来，回到 Dart 侧真发请求，再把响应回灌进脚本，重放一遍**。
+
+## 2. 机制
+
+JS 侧（`kHostStubScript` 追加）：
+
+```js
+var __m3HttpCache = {};
+var __m3HttpMissing = [];
+function __m3HttpKey(method, url, body) { ... }   // "GET url" / "POST url #body"
+function __m3HttpSeed(key, body) { __m3HttpCache[key] = body; }
+function __m3HttpTakeMissing() { var out = __m3HttpMissing; __m3HttpMissing = []; return out; }
+function req(url, options, postType) {
+  var key = __m3HttpKey(...);
+  var hit = __m3HttpCache[key];
+  if (typeof hit === 'string') { return hit; }
+  __m3HttpMissing.push(key);
+  throw new Error('__M3_HTTP_MISSING__ ' + key);
+}
+```
+
+Dart 侧（`lib/catvod/js/js_spider_engine.dart`）：
+
+- `void seedHttp(String key, String body)` — 把取回的正文塞回 JS 缓存；
+- `Future<String> invokeWithHttp(String action, List<Object?> args, {required JsHttpFetcher fetcher, int maxRounds = 6})`
+  1. 调 `invoke`；
+  2. 结果里含 `__M3_HTTP_MISSING__`（或抛出的 `JsSpiderException` 消息含该标记）→ 从 JS 取缺口列表；
+  3. 逐个 `fetcher(request)` → `seedHttp` → 重放；
+  4. 轮次用尽抛 `网络重放 N 轮仍未拿到 …`；缺口解析失败抛 `请求缺口无法解析：…`。
+
+配套两个修正：
+
+1. **`invoke` 的返回不再被二次转义**：改成 `JSON.stringify({v: __m3Call(...)})` 再 `jsonDecode` 取 `v`。旧实现只剥最外层引号，蜘蛛返回 `{"raw":"[\"a\"]"}` 会变成非法 JSON。
+2. 新增 `class JsHttpRequest { key, method, url, body; factory JsHttpRequest.fromKey(...); bool get isPost }` 与 `typedef JsHttpFetcher = Future<String> Function(JsHttpRequest request)`。
+
+生产取回器 `dioJsHttpFetch`（`lib/catvod/js/js_site_probe.dart` 尾部）：Dio `connect 12s / receive 18s / send 12s`、`followRedirects`、`maxRedirects 4`、`ResponseType.bytes`、`validateStatus: (_) => true`；POST 时 `data: request.body`；`utf8.decode(bytes, allowMalformed: true)`。
+
+## 3. 接线
+
+- `probeJsSite(..., JsHttpFetcher? httpFetcher)`：内部计数 `fetches`，每次补取 +1，结论用 `JsSiteProbeResult.httpFetches` 带出。
+- 首页可能只是静态分类表（不碰网络）。这时探针再打一次 `searchContent`（`_probeSearchStage`）：搜索必然过 `req()`，能把重放这条路真跑一遍；跑不通就返回 null，首页结论照旧。
+- `jsSites(config, {limit = 8})` + `probeJsSites(...)` + `class JsProbeBatch { total, okCount, fetchTotal, best }`：诊断页改为**逐个 JS 站源**跑，`best` 优先「跑通且取过网络」，其次「跑通」，最后「第一条失败」。
+- 诊断页卡片（`_JsProbeCard`）：成功时若 `httpFetches > 0` 追加「（Dart 侧补取并重放 N 次）」；每个站源另落一行日志 `JS_PROBE site=… ok=… fetches=… action=… detail=…`。
+
+## 4. 测试
+
+`test/p4_js_http_replay_test.dart`（真实 QuickJS + 临时目录脚本缓存，**6 passed**）：
+
+1. 缺响应 → 取回 → 重放拿到真实结果（`home['raw'] == '["a","b"]'`、`home['len'] == 9`）；
+2. POST + body 原样带出（`/detail/42`、`body=id=42`）；
+3. 同一执行里重复 URL 只请求一次（`calls.length == 1`）；
+4. fetcher 抛 `SocketException` 如实冒泡；
+5. 每轮换新 URL 时 `maxRounds: 3` 抛「网络重放 3 轮」且 `calls.length == 3`；
+6. `seedHttp` 预置后不再取回。
+
+`test/p4_js_site_probe_test.dart` 的「第一个动作为空会继续试下一个，命中即停」按新行为更新期望动作序列为 `['homeContent', 'home', 'searchContent']`（第二段是刻意加的联网验证，结论仍算首页那条）。
+
+## 5. 真机
+
+APK **2257** `39,962,136 B` / `SHA256 455C9E7F710E07D2350FBD55625CEB9EFEFE268A9694F47BF6B547EE317662D3`（2254→2255→2256→2257 为接线与站源遍历的连续迭代）。
+
+诊断页四个 JS 站源的日志（`docs/evidence/upstream_p4/p4_8_js_probe_log_2257.txt`）：
+
+```
+JS_PROBE site=虎牙js        ok=true  fetches=0 action=home     detail=home 有返回
+JS_PROBE site=斗鱼js        ok=true  fetches=0 action=home     detail=home 有返回
+JS_PROBE site=dr_兔小贝      ok=true  fetches=0 action=home     detail=home 有返回
+JS_PROBE site=file_axios_min ok=false fetches=0 action=homeVod  detail=homeContent 报错：{"__error":"缺少方法：homeContent"}
+```
+
+页面卡片（`docs/evidence/upstream_p4/p4_7_js_probe_after_http_replay_2257.png`）与上一片一致：`虎牙js 已由 Dart 侧 QuickJS 执行成功：home 返回：{"class":[]}`，没有「补取 N 次」后缀 —— 符合日志，这几个站源的首页/搜索这段路没有真的发过网络请求。
+
+## 6. 结论
+
+| 项 | 结论 |
+| --- | --- |
+| `req()` 缺口记录 → Dart 取回 → 回灌 → 重放 | PASS（真实 QuickJS 6 条用例，含 POST body、去重、轮次上限、异常透传） |
+| `invoke` 返回不再二次转义 | PASS（`{v: …}` 包一层） |
+| 探针把补取次数带进结论与页面 | PASS（`httpFetches` + 卡片后缀 + `JS_PROBE` 日志） |
+| 真机上「确实发生过补取」的证据 | **PARTIAL** —— 本机订阅的 4 个 JS 站源在首页与搜索阶段都不发网络（`fetches=0`），重放分支今天没机会在真机跑 |
+| 用重放结果驱动真实内容列表（分类/详情/播放） | NOT TESTED —— 收藏库、搜索、详情仍走 Dart/原生内核链路，重放目前只服务探针 |
+
+下一步（若继续 P4）：把这套 `invokeWithHttp` 接到真实的「JS 站源搜索/分类」入口上，那时 `fetches` 会真的非零，也才有条件验证「重放拿到的数据能变成列表」。

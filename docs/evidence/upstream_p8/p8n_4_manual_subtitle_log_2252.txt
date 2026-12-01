@@ -1,3 +1,4 @@
 ﻿2026-12-02T05:49:03.126976 SUBTITLE fail code=subtitle-no-result detail=kw=为了继承200亿，我把超市玩疯了
 2026-12-02T05:58:55.705711 SUBTITLE fail code=subtitle-no-result detail=kw=婆婆不护短，亲手揭穿丈夫谎言
 2026-12-02T06:01:25.905821 SUBTITLE manual lang=英文 cues=1668 fallback=false truncated=false
+2026-12-02T06:01:25.905821 SUBTITLE manual lang=英文 cues=1668 fallback=false truncated=false

@@ -13,6 +13,9 @@
 /// 它**不**伪造成功：动作全都抛错/返回空，就如实给出失败原因与最后一个动作名。
 library;
 
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
 import 'package:m3_catvod/catvod/js/js_script_cache.dart';
 import 'package:m3_catvod/catvod/js/js_spider_engine.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
@@ -27,6 +30,7 @@ class JsSiteProbeResult {
     this.scriptBytes = 0,
     this.preview = '',
     this.hostReady = false,
+    this.httpFetches = 0,
   });
 
   /// 站源 key（`TvBoxSite.key`）。
@@ -49,6 +53,10 @@ class JsSiteProbeResult {
 
   /// 探针跑到结论时，宿主库（cheerio / CryptoJS / 海阔 DSL）是否已装载。
   final bool hostReady;
+
+  /// 真实 HTTP 取回次数（脚本调 req 时由 Dart 侧补取，
+  /// 见 JsSpiderEngine.invokeWithHttp）。
+  final int httpFetches;
 
   /// 页面直接显示的一行。
   String get summaryLine {
@@ -79,6 +87,7 @@ Future<JsSiteProbeResult> probeJsSite({
   List<String> actions = kJsHomeActions,
   int timeoutSeconds = 15,
   bool loadHostLibs = true,
+  JsHttpFetcher? httpFetcher,
 }) async {
   final String siteKey = site.key;
   final String api = _scriptUrlOf(site);
@@ -126,12 +135,24 @@ Future<JsSiteProbeResult> probeJsSite({
 
   String lastAction = '';
   String lastError = '';
+  int fetches = 0;
+  // `req()` 缺响应时由 Dart 侧补取：这里数清补了几次，页面据此显示「真跑过网络」。
+  final JsHttpFetcher base = httpFetcher ?? dioJsHttpFetch;
+  Future<String> fetch(JsHttpRequest request) {
+    fetches++;
+    return base(request);
+  }
+
   // 「返回空」不是原因，脚本自己报的 __error / 抛错才是；保留第一条真原因给上层看。
   String firstRealError = '';
   for (final String action in actions) {
     lastAction = action;
     try {
-      final String raw = engine.invoke(action, const <Object?>[]);
+      final String raw = await engine.invokeWithHttp(
+        action,
+        const <Object?>[],
+        fetcher: fetch,
+      );
       final String text = raw.trim();
       if (text.isEmpty) {
         lastError = '$action 返回空';
@@ -144,6 +165,20 @@ Future<JsSiteProbeResult> probeJsSite({
         }
         continue;
       }
+      // 首页本来就可能是静态分类表（不碰网络）。这时再打一次搜索：
+      // 搜索必然要走 `req()`，能把「Dart 补取 + 重放」这段路真跑一遍。
+      if (fetches == 0) {
+        final JsSiteProbeResult? searched = await _probeSearchStage(
+          engine: engine,
+          siteKey: siteKey,
+          fetch: fetch,
+          fetchCount: () => fetches,
+          scriptChars: api.length,
+        );
+        if (searched != null) {
+          return searched;
+        }
+      }
       return JsSiteProbeResult(
         siteKey: siteKey,
         ok: true,
@@ -152,6 +187,7 @@ Future<JsSiteProbeResult> probeJsSite({
         scriptBytes: api.length,
         preview: _truncate(text),
         hostReady: engine.hostReady,
+        httpFetches: fetches,
       );
     } on JsSpiderException catch (error) {
       lastError = '$action 抛错：${error.message}';
@@ -174,7 +210,42 @@ Future<JsSiteProbeResult> probeJsSite({
     ok: false,
     action: lastAction,
     detail: detail,
+    httpFetches: fetches,
   );
+}
+
+/// 首页是静态分类表时再打一次搜索：搜索必然过 `req()`，
+/// 能把「Dart 补取 + 重放」这段路真跑一遍。跑不通就返回 null（首页结论照旧）。
+Future<JsSiteProbeResult?> _probeSearchStage({
+  required JsSpiderEngine engine,
+  required String siteKey,
+  required JsHttpFetcher fetch,
+  required int Function() fetchCount,
+  required int scriptChars,
+}) async {
+  try {
+    final String raw = await engine.invokeWithHttp('searchContent', <Object?>[
+      '测试',
+    ], fetcher: fetch);
+    final String text = raw.trim();
+    if (fetchCount() == 0) {
+      // 搜索也没走网络：说明脚本自己带了数据，重放这条路今天没机会验证。
+      return null;
+    }
+    return JsSiteProbeResult(
+      siteKey: siteKey,
+      ok: true,
+      action: 'searchContent',
+      detail: 'searchContent 有返回',
+      scriptBytes: scriptChars,
+      preview: _truncate(text.isEmpty ? '（返回空）' : text),
+      hostReady: engine.hostReady,
+      httpFetches: fetchCount(),
+    );
+  } on Object {
+    // 搜索失败不影响首页结论：这条第二段只是「顺带验证网络重放」。
+    return null;
+  }
 }
 
 /// 从一个配置里挑出第一个 JS 站源（没有就返回 null）。
@@ -185,6 +256,78 @@ TvBoxSite? firstJsSite(TvBoxConfig config) {
     }
   }
   return null;
+}
+
+/// 配置里**所有**可执行的 JS 站源（探针会逐个试，避免只盯第一个）。
+///
+/// [limit] 防止订阅里 JS 站源过多时探针拖太久：默认最多 8 个。
+List<TvBoxSite> jsSites(TvBoxConfig config, {int limit = 8}) {
+  final List<TvBoxSite> out = <TvBoxSite>[];
+  for (final TvBoxSite site in config.sites) {
+    if (_scriptUrlOf(site).isEmpty) {
+      continue;
+    }
+    out.add(site);
+    if (out.length >= limit) {
+      break;
+    }
+  }
+  return out;
+}
+
+/// 批量探针结论：逐个 JS 站源跑一遍，挑一个最能说明问题的结果给页面。
+class JsProbeBatch {
+  const JsProbeBatch(this.results);
+
+  final List<JsSiteProbeResult> results;
+
+  int get total => results.length;
+  int get okCount => results.where((JsSiteProbeResult r) => r.ok).length;
+  int get fetchTotal =>
+      results.fold(0, (int sum, JsSiteProbeResult r) => sum + r.httpFetches);
+
+  /// 展示优先级：跑通且真取过网络 > 跑通 > 第一条失败。
+  JsSiteProbeResult? get best {
+    if (results.isEmpty) {
+      return null;
+    }
+    for (final JsSiteProbeResult r in results) {
+      if (r.ok && r.httpFetches > 0) {
+        return r;
+      }
+    }
+    for (final JsSiteProbeResult r in results) {
+      if (r.ok) {
+        return r;
+      }
+    }
+    return results.first;
+  }
+}
+
+/// 遍历 [jsSites] 里的每个站源跑探针（每个都独立装载宿主库与脚本）。
+Future<JsProbeBatch> probeJsSites({
+  required List<TvBoxSite> sites,
+  required JsScriptCache cache,
+  JsEngineFactory? engineFactory,
+  int timeoutSeconds = 15,
+  bool loadHostLibs = true,
+  JsHttpFetcher? httpFetcher,
+}) async {
+  final List<JsSiteProbeResult> results = <JsSiteProbeResult>[];
+  for (final TvBoxSite site in sites) {
+    results.add(
+      await probeJsSite(
+        site: site,
+        cache: cache,
+        engineFactory: engineFactory,
+        timeoutSeconds: timeoutSeconds,
+        loadHostLibs: loadHostLibs,
+        httpFetcher: httpFetcher,
+      ),
+    );
+  }
+  return JsProbeBatch(results);
 }
 
 /// `js:./x.js` / `js_xxx` / `./libs/js/drpy2.min.js` 三种写法统一取出脚本地址。
@@ -209,4 +352,29 @@ String _truncate(String text, {int limit = 120}) {
     return oneLine;
   }
   return '${oneLine.substring(0, limit)}…';
+}
+
+/// 生产用的同步取回器：脚本的 req() 缺响应时由它真去拉一次。
+///
+/// 只取正文、不解码业务语义；4xx/5xx 也照样返回正文（蜘蛛自己会判断），
+/// 网络异常则如实抛出，让上层看到失败。
+Future<String> dioJsHttpFetch(JsHttpRequest request) async {
+  final Dio dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 12),
+      receiveTimeout: const Duration(seconds: 18),
+      sendTimeout: const Duration(seconds: 12),
+      followRedirects: true,
+      maxRedirects: 4,
+      responseType: ResponseType.bytes,
+      validateStatus: (int? _) => true,
+    ),
+  );
+  final Response<List<int>> response = await dio.request<List<int>>(
+    request.url,
+    data: request.isPost ? request.body : null,
+    options: Options(method: request.method),
+  );
+  final List<int> bytes = response.data ?? const <int>[];
+  return utf8.decode(bytes, allowMalformed: true);
 }
