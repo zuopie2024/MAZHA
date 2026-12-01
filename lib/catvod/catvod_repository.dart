@@ -921,6 +921,7 @@ class CatVodRepository {
     required String siteKey,
     required String flag,
     required String id,
+    bool forceProxy = false,
   }) => _dispatch(siteKey, 'PLAY', () async {
     // E-W1：先认网盘，再决定用哪个解析器。
     // 顺序很关键 —— 分享链接（`https://pan.baidu.com/s/…`、
@@ -953,7 +954,7 @@ class CatVodRepository {
     if (id.startsWith('http://') || id.startsWith('https://')) {
       // C3：网盘（夸克自有盘 / 阿里云盘）取到的 CDN 直链本身就是媒体地址。
       // 过去这里会把直链当成站点 id 再交给内核，内核里没有这个站点 → 必然失败。
-      return _directMediaContent(id);
+      return _directMediaContent(id, forceProxy: forceProxy);
     }
     if (_looksLikeUnsupportedPan(id)) {
       // 第 7 项归位：这些网盘的扫码/解析只存在于第三方 jar 内部，MAZHA 未接入。
@@ -980,10 +981,20 @@ class CatVodRepository {
       'keys=${content.header.keys.join('|')}',
     );
     if (content.parse == 0 || url.isEmpty) {
-      return _finalizePlayback(content, url, refresh: MediaRefreshSource.siteSource);
+      return _finalizePlayback(
+        content,
+        url,
+        refresh: MediaRefreshSource.siteSource,
+        forceProxy: forceProxy,
+      );
     }
     if (_looksLikeMedia(url)) {
-      return _finalizePlayback(content, url, refresh: MediaRefreshSource.siteSource);
+      return _finalizePlayback(
+        content,
+        url,
+        refresh: MediaRefreshSource.siteSource,
+        forceProxy: forceProxy,
+      );
     }
     // parse=1：地址是播放页，用原生 WebView 嗅探真实媒体流
     final media = await _api.sniff(url, timeoutMs: 15000);
@@ -1003,6 +1014,7 @@ class CatVodRepository {
       content.withResolvedUrl(media),
       media,
       refresh: MediaRefreshSource.siteSource,
+      forceProxy: forceProxy,
     );
   });
 
@@ -1010,10 +1022,11 @@ class CatVodRepository {
   ///
   /// 阿里云盘「取直链后播」这条链路过去会把 CDN 地址当成站点 id 再丢给内核，
   /// 内核里没有这个站点，等于必失败。这里按 scheme 拦下：http(s) 就是地址本身。
-  PlayerContent _directMediaContent(String url) {
+  PlayerContent _directMediaContent(String url, {bool forceProxy = false}) {
     final MediaTransportPlan plan = MediaPlanBuilder.build(
       url: url,
       refresh: MediaRefreshSource.panAuthorization,
+      forceProxy: forceProxy,
     );
     sourceLog('SOURCE_03_C media.direct ${plan.summary()}');
     return PlayerContent(parse: 0, url: url, transport: plan);
@@ -1027,6 +1040,7 @@ class CatVodRepository {
   Future<PlayerContent> _finalizePlayback(
     PlayerContent content,
     String url, {
+    bool forceProxy = false,
     required MediaRefreshSource refresh,
   }) async {
     final _MediaProbe probe = await _probeMedia(url);
@@ -1036,6 +1050,7 @@ class CatVodRepository {
       refresh: refresh,
       contentLength: probe.contentLength,
       mimeHint: probe.mime,
+      forceProxy: forceProxy,
     ).withProbe(
       supportsRange: probe.supportsRange,
       contentLength: probe.contentLength,

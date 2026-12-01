@@ -19,6 +19,7 @@ class _ThrowingRepository extends CatVodRepository {
     required String siteKey,
     required String flag,
     required String id,
+    bool forceProxy = false,
   }) async {
     playerCalls++;
     throw error;

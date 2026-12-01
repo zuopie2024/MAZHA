@@ -1,60 +1,84 @@
-# P8 第二片：播放失败分类 + 播放期采样会话（判定层闭合）
+# P8 第二片（更正版）：去掉重复的失败分类层，补齐「直链低速 → 壳内取流」的可落点
 
-第一片交付了「低速才换核内取流」的静态策略（`drive_slow_switch.dart`、`auto_line_switch.dart`），本片把**失败**与**采样**两块补齐，使「下一步接进播放页」只剩接线动作。
+## 1. 先承认一个错误
 
-## 1. `lib/catvod/playback_failure.dart`
+上一版 `feat(p8b)` 里我新建了 `lib/catvod/playback_failure.dart`，定义了自己的
+`PlaybackFailureKind` / `PlaybackFailure` / `RecoveryPlan`。**这是重复造层**：
 
-上游没有单独的失败分类文件，这套分支散在 MisaTV `lib/ui/player/*.dart` 与 `lib/services/player/external_players.dart` 的降级路径里。抽出后播放页只上报 `onFailure(Object)`，不判断。
+- 仓库里早就有 `lib/catvod/playback_recovery.dart`（390 行），而且**已经接进播放页**
+  （`lib/ui/player/player_view.dart:429 _onPlaybackError` 调
+  `classifyPlaybackFailure(raw:)` → `RecoveryPlanner().plan(...)`）。
+- 既有实现比我的更完整：`unauthorized / forbidden / notFound / gone / network /
+  timeout / rangeInvalid / format / decoder / cancelled / unknown` 十一种类型，
+  带 `RecoveryBudget`（刷新 2 次、重解析 2 次、换线 2 次、20 秒窗口）与
+  「只有换线允许自动执行」的硬约束。
+- 我的版本只有 9 种类型、没有预算、没有人工线路固定判定。留着它只会让下一个人
+  面对两套同名 `PlaybackFailure`。
+
+**已删除**：`lib/catvod/playback_failure.dart`、`test/p8b_playback_failure_test.dart`
+（13 条测试），并把 `playback_guard.dart` 里指向旧文件的注释改成指向
+`playback_recovery.dart`。
+
+## 2. 真正缺的那一环：时间域低速采样
+
+`video_player` 不给字节计数，但给 `bufferedPosition`。所以「直链撑不住」在
+播放页唯一可观测的形式是：**缓冲前沿每秒只前进 x 秒，而播放每秒要跑
+`playbackSpeed` 秒**。
+
+`lib/catvod/playback_guard.dart` 新增：
 
 ```dart
-enum PlaybackFailureKind { network, timeout, dns, forbidden, notFound, codec, unsupported, driveRate, unknown }
-enum PlaybackRecovery { retrySame, switchLine, switchToChunk, switchKernel, giveUp }
+PlaybackGuardAction recordBufferedAdvance({
+  required Duration buffered,     // 缓冲前沿绝对值
+  required Duration elapsed,
+  required bool buffering,
+  double playbackSpeed = 1,
+  required bool isDriveCdn,
+  required bool isJarSpider,
+  required bool alreadyRetried,
+  double lowSpeedRatio = 0.6,     // gain/wall/speed 低于 0.6 判为低速
+});
 ```
 
-| 失败 | 恢复动作 | 理由 |
-| --- | --- | --- |
-| network / timeout | `retrySame` | 抖动与超时换线反而更糟，原地重试一次 |
-| dns / forbidden / notFound | `switchLine` | 源侧问题（域名不可达、403 防盗链、文件没了），换线最有效 |
-| codec / unsupported | `switchKernel` | 当前内核解不了，MPV 往往可以 |
-| driveRate | `switchToChunk` | 网盘直链低速，换壳内 `/chunk` |
+语义细节（都进了测试）：
 
-**判定顺序是刻意的**：先 HTTP 语义（401/403/`防盗链`、404/410）→ 系统级（DNS、超时、socket）→ 解码/容器关键词。否则 `SocketException: Connection reset ... 403 Forbidden` 会先命中 `socketexception` 而被判成网络错误，于是反复原地重试一个已被拒绝的地址。
+- 首次调用只登记基准，不判定；
+- 前沿回退（拖动、换集）**不当作低速**，只重置窗口；
+- 前沿完全不动（硬卡住）按增益 0 计，仍走同一套「连续 3 个低速 + 3 个缓冲 + 样本 ≥ 4」；
+- 与字节路径共用计数与阈值，但**不混喂**：字节路径喂 `_smoother`，时间域路径不碰它。
 
-`PlaybackFailure.recoveryAfterRepeated(int repeats)`：同类失败**第 2 次起**把 `retrySame` 升级为 `switchLine`，其它动作不变（不把「换内核」重复成别的动作）。
+## 3. 让「换壳内取流」有真实落点
 
-## 2. `lib/catvod/playback_guard.dart`
+原来 `MediaPlanBuilder.build` 的 `needsProxy` 只由「有请求头 / HLS / DASH」决定，
+网盘 CDN 直链永远直连 —— 判定出「该换壳内 `/chunk`」也没有地方可去。现在：
 
-把「采样 → 平滑 → 是否换路」封成会话对象，播放页只要在已有的进度回调里喂增量：
+- `MediaPlanBuilder.build(..., bool forceProxy = false)`：强制代理时 `proxyReason`
+  记为 `direct-low-speed`（区别于 `needs-headers` / `hls-rewrite` / `dash-rewrite`）。
+- `CatVodRepository.player(..., bool forceProxy = false)` →
+  `_finalizePlayback(..., forceProxy:)` / `_directMediaContent(..., forceProxy:)` →
+  `MediaPlanBuilder.build(forceProxy:)` 全链路透传。
 
-```dart
-guard.recordSample(
-  bytes: bytesSinceLast, elapsed: sinceLast, buffering: isBuffering,
-  isDriveCdn: ..., isJarSpider: ..., alreadyRetried: ...,
-);
-// → PlaybackGuardAction.none | switchToChunk
-```
+默认 `false`，所以现有播放行为**零变化**（全量测试数字可证）。
 
-- 窗口未满 `sampleInterval`（2s）只累计，不计样本；
-- `elapsed <= 0` 直接忽略（避免除零）；
-- 中途恢复高速会把「连续低速/连续缓冲」计数清零，但**样本总数是累计量** —— 因此打断后重新累计到 3 个低速样本即可触发（与上游策略语义一致，这里已写成测试断言）；
-- `reset()` 清空全部计数与平滑器，切线路/切集时调用，避免上一路的低速样本污染下一路；
-- `PlaybackGuardSnapshot.of(guard)` 给日志/诊断页用。
+## 4. 验证
 
-## 3. 验证
-
-- `test/p8b_playback_failure_test.dart` **13 passed**：HTTP 语义优先（含 `SocketException ... 403` 的陷阱用例）、DNS/超时/网络、codec/unsupported/unknown、九种映射、detail 透传、重复失败升级、`switchKernel` 不因重复变形。
-- `test/p8b_playback_guard_test.dart` **11 passed**：窗口未满、高码率不换、低速+缓冲第 4 样本触发、低速不缓冲不换、非网盘/非 jar/已重试三条护栏、中途高速打断计数、reset、EWMA 平滑、`elapsed=0`。
-- 合计 **24 passed**；全量 `flutter test --no-pub` **1226 passed / 18 failed**（18 条为仓库既存失败）；`flutter analyze lib --no-pub` **0 error**。
-
-## 4. 产物
-
-- 提交：`feat(p8b): playback failure classification + sampling guard session`
-- APK：本轮**仍不构建** —— 两个文件都是纯 Dart 判定，播放页尚未调用，构建不产生任何可验证的 UI/行为差异。
+- 新增 `test/p8b_buffered_advance_test.dart` **8 passed**（基准登记、0.1 倍速增长触发、
+  同步增长不触发、硬卡住触发、回退不误判、三条护栏、`elapsed=0`、`reset` 清基准）。
+- `test/p8b_playback_guard_test.dart` **11 passed**（字节路径不变）。
+- 签名变更炸出的两处 fake repo 已补参数：`test/pan_provider_test.dart:30/44`、
+  `test/provider_retry_policy_test.dart:22`（否则 `_RepoThrows.player` 少命名参数，
+  两个文件整体 `loading ... [E]`）。
+- 全量 `flutter test --no-pub`：**1221 passed / 18 failed**（18 条与基线完全一致；
+  1226 − 13（删掉的重复测试）+ 8（新增）= 1221，数字自洽）。
+- `flutter analyze lib --no-pub`：**0 error**。
 
 ## 5. 如实标注
 
-- **PASS**：分类与恢复动作、采样与换路判定全部有单测锁定，边界（除零、打断、护栏）都覆盖。
-- **未接入 / NOT TESTED**：判定层还没有被播放页调用 —— `lib/ui/player/**` 是受保护目录，接线必须一次做对并真机验证两条路径：
-  1. 网盘直链低速 → 换壳内 `/chunk`；
-  2. 播放失败（403/404/解码）→ 换线或换内核。
-  这两条**尚未在真机发生**，本轮不声称已生效。
+- **PASS**：重复层已清除；时间域低速采样与三条护栏有 8 条单测；
+  `forceProxy` 全链路可透传且默认关闭（零行为变化）。
+- **未接入 / NOT TESTED**：播放页还没有把 `recordBufferedAdvance` 接上采样回调，
+  也没有把 `switchToChunk` 映射到一次 `forceProxy: true` 的重取。原因是
+  `PlayerQuery` 是 record 类型（`typedef PlayerQuery = ({String siteKey, String flag, String id})`），
+  要带 `forceProxy` 必须改这个类型的所有构造与 `ref.invalidate` 点，属于一次独立的
+  小步改动。真机「网盘直链持续低速 → 换 `/chunk`」仍未发生。
+- 本轮**不构建 APK**：改动是纯判定/管道层且默认关闭，构建不产生可验证差异。

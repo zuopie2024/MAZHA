@@ -163,10 +163,13 @@ class MediaPlanBuilder {
     DateTime? expiresAt,
     String mimeHint = '',
     String singleFlightKey = '',
+    bool forceProxy = false,
   }) {
     final MediaKind kind = detectKind(url: url, mimeHint: mimeHint);
-    final bool needsProxy =
-        headers.isNotEmpty || kind == MediaKind.hls || kind == MediaKind.dash;
+    final bool needsProxy = forceProxy ||
+        headers.isNotEmpty ||
+        kind == MediaKind.hls ||
+        kind == MediaKind.dash;
 
     String reason = '';
     if (needsProxy) {
@@ -174,8 +177,12 @@ class MediaPlanBuilder {
         reason = 'needs-headers';
       } else if (kind == MediaKind.hls) {
         reason = 'hls-rewrite';
-      } else {
+      } else if (kind == MediaKind.dash) {
         reason = 'dash-rewrite';
+      } else {
+        // 凭据/协议都不需要代理，是「直链持续低速」把它推上代理的：
+        // 壳内 serve host 的 /chunk 能补 Range、能续传，比直链稳。
+        reason = 'direct-low-speed';
       }
     }
 

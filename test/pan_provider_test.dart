@@ -27,6 +27,7 @@ class _RepoThrows extends CatVodRepository {
     required String siteKey,
     required String flag,
     required String id,
+    bool forceProxy = false,
   }) async {
     throw error;
   }
@@ -40,6 +41,7 @@ class _RepoOk extends CatVodRepository {
     required String siteKey,
     required String flag,
     required String id,
+    bool forceProxy = false,
   }) async => const PlayerContent(
     parse: 0,
     url: 'https://cdn.example.com/a.mp4',
