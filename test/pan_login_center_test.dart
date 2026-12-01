@@ -14,6 +14,10 @@ void main() {
       expect(panLoginKindOf('aliyun', PanQrEngine.webView), PanLoginKind.aliyun);
     });
 
+    test('WebView 引擎的百度映射到百度登录体（P9 新增）', () {
+      expect(panLoginKindOf('baidu', PanQrEngine.webView), PanLoginKind.baidu);
+    });
+
     test('没有引擎的一律不出现（避免假入口）', () {
       expect(panLoginKindOf('baidu', PanQrEngine.none), PanLoginKind.none);
       expect(panLoginKindOf('pan115', PanQrEngine.none), PanLoginKind.none);
@@ -27,14 +31,15 @@ void main() {
   });
 
   group('PanQrRegistry.usable 与展示层一致', () {
-    test('默认注册表里只有夸克与阿里可用', () {
+    test('默认注册表里夸克 / 阿里 / 百度都可用（P9 起百度有协议）', () {
       final PanQrRegistry registry = PanQrRegistry();
       final List<String> ids = registry.usable
           .map((PanQrProvider provider) => provider.id)
           .toList();
       expect(ids.contains('quark'), isTrue);
       expect(ids.contains('aliyun'), isTrue);
-      expect(ids.length, 2);
+      expect(ids.contains('baidu'), isTrue);
+      expect(ids.length, 3);
     });
 
     test('不可用能力不进 usable（不出现点不动的入口）', () {

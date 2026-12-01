@@ -38,16 +38,17 @@ void main() {
       expect(aliyun.capability, isNot(PanQrCapability.nativeQr));
     });
 
-    test('P0A-3 注册表：两家都在，且都可用', () {
+    test('P0A-3 注册表：夸克 / 阿里 / 百度都在，且都可用', () {
       final ProviderContainer container = ProviderContainer();
       addTearDown(container.dispose);
 
       final PanQrRegistry registry = container.read(panQrRegistryProvider);
       expect(registry.byId('quark'), isNotNull);
       expect(registry.byId('aliyun'), isNotNull);
+      expect(registry.byId('baidu'), isNotNull);
       expect(
         registry.usable.map((PanQrProvider p) => p.id).toSet(),
-        <String>{'quark', 'aliyun'},
+        <String>{'quark', 'aliyun', 'baidu'},
       );
     });
   });

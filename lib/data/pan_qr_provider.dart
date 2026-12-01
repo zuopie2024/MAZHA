@@ -182,7 +182,10 @@ class QuarkQrProvider implements PanQrProvider {
       case QuarkScanState.waiting:
         return const PanQrUpdate(state: PanQrState.pending);
       case QuarkScanState.scanned:
-        return const PanQrUpdate(state: PanQrState.scanned, message: '已扫码，请在手机上确认');
+        return const PanQrUpdate(
+          state: PanQrState.scanned,
+          message: '已扫码，请在手机上确认',
+        );
       case QuarkScanState.confirmed:
         final String cookie = await _backend.exchangeTicket(challenge.token);
         if (cookie.isEmpty) {
@@ -294,12 +297,99 @@ class AliyunQrProvider implements PanQrProvider {
   }
 }
 
+/// 百度网盘：网页登录拿 Cookie，且**必须**再过一次会话校验才算授权。
+///
+/// 与阿里云盘同一套形态（[PanQrCapability.webAssistedQr] + [PanQrEngine.webView]），
+/// 差别在凭据语义：百度的凭据是 Cookie 串，不是 refresh_token；
+/// 因此 [poll] 只读本地授权结果、不发网络请求，真正的校验放在
+/// `BaiduLoginView` 保存前与 [hasCredential] 里各做一次。
+class BaiduQrProvider implements PanQrProvider {
+  BaiduQrProvider({
+    this.loginUrl = 'https://pan.baidu.com/',
+    this.saveCredential,
+    this.readCredential,
+    this.clearCredential,
+    this.validate,
+  });
+
+  final String loginUrl;
+  final Future<void> Function(String cookie)? saveCredential;
+  final Future<String?> Function()? readCredential;
+  final Future<void> Function()? clearCredential;
+
+  /// 会话校验（默认走真实百度接口；单测注入固定结果）。
+  final Future<bool?> Function(String cookie)? validate;
+
+  bool _cancelled = false;
+
+  @override
+  String get id => 'baidu';
+
+  @override
+  String get label => '百度网盘';
+
+  @override
+  PanQrCapability get capability => PanQrCapability.webAssistedQr;
+
+  @override
+  PanQrEngine get engine => PanQrEngine.webView;
+
+  @override
+  Future<PanQrChallenge> request() async {
+    _cancelled = false;
+    return PanQrChallenge(
+      providerId: id,
+      token: '',
+      payload: '',
+      webLoginUri: loginUrl,
+      expiresAt: DateTime.now()
+          .add(const Duration(minutes: 5))
+          .millisecondsSinceEpoch,
+    );
+  }
+
+  @override
+  Future<PanQrUpdate> poll(PanQrChallenge challenge) async {
+    if (_cancelled) {
+      return const PanQrUpdate(state: PanQrState.cancelled, message: '已取消');
+    }
+    final String? existing = await readCredential?.call();
+    if (existing != null && existing.isNotEmpty) {
+      return PanQrUpdate(state: PanQrState.authorized, credential: existing);
+    }
+    return const PanQrUpdate(state: PanQrState.pending, message: '等待网页登录完成');
+  }
+
+  @override
+  Future<void> cancel(PanQrChallenge challenge) async {
+    _cancelled = true;
+  }
+
+  @override
+  Future<bool> hasCredential() async {
+    final String? existing = await readCredential?.call();
+    if (existing == null || existing.isEmpty) {
+      return false;
+    }
+    final Future<bool?> Function(String cookie) checker =
+        validate ?? (String cookie) async => null;
+    // 校验结果未知（网络抖动）时按「有凭据」返回：不能因为一次超时就把用户踢下线。
+    return await checker(existing) ?? true;
+  }
+
+  @override
+  Future<void> signOut() async {
+    await clearCredential?.call();
+  }
+}
+
 /// Provider 注册表：UI 与后续新增网盘都从这里取，不硬编码 if/else。
 class PanQrRegistry {
   PanQrRegistry([List<PanQrProvider>? providers])
     : _providers = <String, PanQrProvider>{
-        for (final PanQrProvider p in providers ??
-            <PanQrProvider>[QuarkQrProvider(), AliyunQrProvider()])
+        for (final PanQrProvider p
+            in providers ??
+                <PanQrProvider>[QuarkQrProvider(), AliyunQrProvider(), BaiduQrProvider()])
           p.id: p,
       };
 

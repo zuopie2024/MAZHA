@@ -1,7 +1,8 @@
 /// 网盘账号相关文案（七语）。
 ///
 /// 只覆盖「网盘账号管理」这一屏，属于第 7 项归位新增的最小文案集。
-const Map<String, Map<String, String>> kPanStrings = <String, Map<String, String>>{
+const Map<String, Map<String, String>>
+kPanStrings = <String, Map<String, String>>{
   'pan.title': <String, String>{
     'zh': '网盘账号',
     'en': 'Cloud drive accounts',
@@ -128,6 +129,15 @@ const Map<String, Map<String, String>> kPanStrings = <String, Map<String, String
     'ko': '알리바바 클라우드 드라이브',
     'ru': 'Alibaba Cloud Drive',
   },
+  'pan.baidu': <String, String>{
+    'zh': '百度网盘',
+    'en': 'Baidu Netdisk',
+    'es': 'Baidu Netdisk',
+    'fr': 'Baidu Netdisk',
+    'ja': 'Baiduネットディスク',
+    'ko': '바이두 넷디스크',
+    'ru': 'Baidu Netdisk',
+  },
   'pan.yunToken': <String, String>{
     'zh': '导入 refresh_token',
     'en': 'Import refresh_token',
@@ -177,7 +187,8 @@ const Map<String, Map<String, String>> kPanStrings = <String, Map<String, String
     'zh': '先导入 refresh_token 才能列目录与取直链',
     'en': 'Import a refresh_token first to list files and resolve a link',
     'es': 'Importa un refresh_token para listar archivos y obtener el enlace',
-    'fr': 'Importez un refresh_token pour lister les fichiers et obtenir le lien',
+    'fr':
+        'Importez un refresh_token pour lister les fichiers et obtenir le lien',
     'ja': '先に refresh_token を取り込むと一覧と直リンクを取得できます',
     'ko': '먼저 refresh_token을 가져와야 목록과 직링크를 얻을 수 있습니다',
     'ru': 'Сначала импортируйте refresh_token, чтобы получить список и ссылку',
@@ -261,11 +272,13 @@ const Map<String, Map<String, String>> kPanStrings = <String, Map<String, String
     'fr': 'Le refresh_token est chiffré dans le magasin sécurisé du système',
     'ja': 'refresh_token はシステムの安全なストレージ（Keystore）に暗号化保存されます',
     'ko': 'refresh_token은 시스템 보안 저장소(Keystore)에 암호화되어 저장됩니다',
-    'ru': 'refresh_token хранится в зашифрованном системном хранилище (Keystore)',
+    'ru':
+        'refresh_token хранится в зашифрованном системном хранилище (Keystore)',
   },
   'pan.yunObfuscated': <String, String>{
     'zh': '本版未引入 Keystore 加密组件，令牌只做混淆保存',
-    'en': 'This build has no Keystore component, so the token is only obfuscated',
+    'en':
+        'This build has no Keystore component, so the token is only obfuscated',
     'es': 'Esta versión no incluye Keystore: el token solo se ofusca',
     'fr': 'Cette version n’embarque pas Keystore : le jeton est seulement obscurci',
     'ja': 'この版は Keystore を含まないため、トークンは難読化のみで保存されます',

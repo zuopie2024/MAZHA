@@ -1,4 +1,4 @@
-﻿/// 统一网盘登录入口（YXI-P0-C）。
+/// 统一网盘登录入口（YXI-P0-C）。
 ///
 /// 设计边界（很重要）：
 /// - 这里统一的是**展示层**：一个抽屉、一套选择器、一套状态提示；
@@ -17,19 +17,28 @@ import 'package:m3_catvod/data/pan_qr_provider.dart';
 import 'package:m3_catvod/data/pan_qr_wiring.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/ui/pan/aliyun_qr_login_view.dart';
+import 'package:m3_catvod/ui/pan/baidu_login_view.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_drawer.dart';
 import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
 
 /// 登录体的种类：决定抽屉里放哪一个自有登录协议（互不复用）。
-enum PanLoginKind { quark, aliyun, none }
+enum PanLoginKind { quark, aliyun, baidu, none }
 
 /// 由注册表条目映射到登录体种类（纯函数，单测直接覆盖）。
 PanLoginKind panLoginKindOf(String id, PanQrEngine engine) {
   switch (engine) {
     case PanQrEngine.native:
-      return (id == 'quark' || id == 'uc') ? PanLoginKind.quark : PanLoginKind.none;
+      return (id == 'quark' || id == 'uc')
+          ? PanLoginKind.quark
+          : PanLoginKind.none;
     case PanQrEngine.webView:
-      return id == 'aliyun' ? PanLoginKind.aliyun : PanLoginKind.none;
+      if (id == 'aliyun') {
+        return PanLoginKind.aliyun;
+      }
+      if (id == 'baidu') {
+        return PanLoginKind.baidu;
+      }
+      return PanLoginKind.none;
     case PanQrEngine.none:
       return PanLoginKind.none;
   }
@@ -86,6 +95,16 @@ List<PanLoginEntry> buildPanLoginEntries(
           ),
         );
         break;
+      case PanLoginKind.baidu:
+        entries.add(
+          PanLoginEntry(
+            id: provider.id,
+            label: strings.id('pan.baidu'),
+            icon: Icons.cloud_outlined,
+            body: const BaiduLoginView(),
+          ),
+        );
+        break;
       case PanLoginKind.none:
         break;
     }
@@ -132,7 +151,9 @@ class _PanLoginCenterBodyState extends ConsumerState<_PanLoginCenterBody> {
 
   @override
   Widget build(BuildContext context) {
-    final List<PanQrProvider> providers = ref.watch(panQrRegistryProvider).usable;
+    final List<PanQrProvider> providers = ref
+        .watch(panQrRegistryProvider)
+        .usable;
     final List<PanLoginEntry> entries = buildPanLoginEntries(
       providers,
       strings: widget.strings,
