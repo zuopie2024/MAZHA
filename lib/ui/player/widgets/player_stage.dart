@@ -1526,6 +1526,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
           autoNext: playback.autoNext,
           loopCurrent: playback.loopCurrent,
           subtitleCount: widget.subtitleCues?.length ?? 0,
+          subtitleFontScale: ref.watch(subtitleSettingsProvider).fontScale,
+          subtitleDelayMs: ref.watch(subtitleSettingsProvider).delayMs,
           onVolumeChanged: (double v) {
             // 面板里拖音量：立即生效，同时同步手势音量的基准值。
             _volume = v.clamp(0.0, 1.0);
@@ -1559,6 +1561,23 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     }
     if (result.openVideoTracks) {
       await _openTracks(audio: false);
+    }
+    // 字幕字号/延迟（P8m）：面板只回传增量，累加、钳制、落盘都在这里。
+    final double? fontDelta = result.subtitleFontDelta;
+    if (fontDelta != null) {
+      final notifier = ref.read(subtitleSettingsProvider.notifier);
+      final double current = ref.read(subtitleSettingsProvider).fontScale;
+      final double next = clampSubtitleFontScale(current + fontDelta);
+      await notifier.setFontScale(next);
+      sourceLog('SOURCE_03_B player.subtitle font=${next.toStringAsFixed(1)}');
+    }
+    final int? delayDelta = result.subtitleDelayDelta;
+    if (delayDelta != null) {
+      final notifier = ref.read(subtitleSettingsProvider.notifier);
+      final int current = ref.read(subtitleSettingsProvider).delayMs;
+      final int next = clampSubtitleDelay(current + delayDelta);
+      await notifier.setDelay(next);
+      sourceLog('SOURCE_03_B player.subtitle delay=${next}ms');
     }
   }
 

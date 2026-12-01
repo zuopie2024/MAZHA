@@ -29,6 +29,8 @@ class PlayerMorePanel extends StatelessWidget {
     required this.autoNext,
     required this.loopCurrent,
     this.subtitleCount = 0,
+    this.subtitleFontScale = 1,
+    this.subtitleDelayMs = 0,
   });
 
   final PlayerAspectMode aspectMode;
@@ -64,6 +66,10 @@ class PlayerMorePanel extends StatelessWidget {
 
   /// 已取到的外挂字幕条数（P8k）：0 表示这次没开或没取到，面板照实说。
   final int subtitleCount;
+
+  /// 当前字幕字号与延迟（P8m）：面板显示真实值，点一下就把增量带回播放页。
+  final double subtitleFontScale;
+  final int subtitleDelayMs;
 
   static const List<double> _speeds = <double>[0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 
@@ -265,6 +271,56 @@ class PlayerMorePanel extends StatelessWidget {
                                   'player.p78',
                                 ),
                         ),
+                        // 字幕字号/延迟（P8m）：在播放页就能调，不必退出去翻设置。
+                        // 显示的是当前真实值，点 − / + 只回传增量，累加与钳制在播放页做。
+                        _StepperRow(
+                          tokens: tokens,
+                          icon: Icons.text_fields_rounded,
+                          label: playerString(
+                            AppStrings.of(context),
+                            'player.p79',
+                          ),
+                          value: '${subtitleFontScale.toStringAsFixed(1)}×',
+                          onDecrease: () => Navigator.of(context)
+                              .pop<_MoreResult>(
+                                const _MoreResult.subtitleFont(-0.1),
+                              ),
+                          onIncrease: () => Navigator.of(context)
+                              .pop<_MoreResult>(
+                                const _MoreResult.subtitleFont(0.1),
+                              ),
+                        ),
+                        _StepperRow(
+                          tokens: tokens,
+                          icon: Icons.sync_rounded,
+                          label: playerString(
+                            AppStrings.of(context),
+                            'player.p80',
+                          ),
+                          value: subtitleDelayMs == 0
+                              ? playerString(
+                                  AppStrings.of(context),
+                                  'player.p81',
+                                )
+                              : playerStringf(
+                                  AppStrings.of(context),
+                                  subtitleDelayMs > 0
+                                      ? 'player.p82'
+                                      : 'player.p83',
+                                  <String, String>{
+                                    'seconds': (subtitleDelayMs.abs() / 1000)
+                                        .toStringAsFixed(1),
+                                  },
+                                ),
+                          onDecrease: () => Navigator.of(context)
+                              .pop<_MoreResult>(
+                                const _MoreResult.subtitleDelay(-500),
+                              ),
+                          onIncrease: () => Navigator.of(context)
+                              .pop<_MoreResult>(
+                                const _MoreResult.subtitleDelay(500),
+                              ),
+                        ),
                         _InfoRow(
                           tokens: tokens,
                           label: playerString(
@@ -330,6 +386,8 @@ class _MoreResult {
     this.toggleLoop = false,
     this.toggleAutoNext = false,
     this.openVideoTracks = false,
+    this.subtitleFontDelta,
+    this.subtitleDelayDelta,
   });
 
   const _MoreResult.speed(double value) : this._(speed: value);
@@ -341,10 +399,19 @@ class _MoreResult {
   /// 视频轨入口（P8l）：HUD 只有音轨一个位置，视频轨从「更多」进。
   const _MoreResult.openVideoTracks() : this._(openVideoTracks: true);
 
+  /// 字幕字号/延迟的增量（P8m）：播放页负责累加、钳制、落盘。
+  const _MoreResult.subtitleFont(double delta)
+    : this._(subtitleFontDelta: delta);
+
+  const _MoreResult.subtitleDelay(int delta)
+    : this._(subtitleDelayDelta: delta);
+
   final double? speed;
   final bool toggleLoop;
   final bool toggleAutoNext;
   final bool openVideoTracks;
+  final double? subtitleFontDelta;
+  final int? subtitleDelayDelta;
 }
 
 class _MoreCloseButton extends StatelessWidget {
@@ -508,6 +575,112 @@ class _ActionRow extends StatelessWidget {
                     ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 步进行（P8m）：左侧标签 + 当前真实值，右侧 − / + 各回传一个增量。
+///
+/// 面板不自己累加、不自己钳制 —— 值属于播放页的字幕设置，这里只负责问一次。
+class _StepperRow extends StatelessWidget {
+  const _StepperRow({
+    required this.tokens,
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onDecrease,
+    required this.onIncrease,
+  });
+
+  final PlayerTokens tokens;
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onDecrease;
+  final VoidCallback onIncrease;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      margin: const EdgeInsets.symmetric(vertical: 3),
+      decoration: ShapeDecoration(
+        color: tokens.onPanel.withValues(alpha: 0.05),
+        shape: AppShape.all(PlayerMetrics.radiusControl),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(icon, size: 18, color: tokens.onPanel.withValues(alpha: 1.0)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: AppTextStyle.body
+                  .of(context)
+                  .copyWith(color: tokens.onPanel.withValues(alpha: 1.0)),
+            ),
+          ),
+          Text(
+            value,
+            style: AppTextStyle.caption2
+                .of(context)
+                .copyWith(color: tokens.onPanelMuted.withValues(alpha: 1.0)),
+          ),
+          const SizedBox(width: 6),
+          _StepperButton(
+            tokens: tokens,
+            icon: Icons.remove_rounded,
+            semanticLabel: '$label −',
+            onTap: onDecrease,
+          ),
+          const SizedBox(width: 4),
+          _StepperButton(
+            tokens: tokens,
+            icon: Icons.add_rounded,
+            semanticLabel: '$label +',
+            onTap: onIncrease,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepperButton extends StatelessWidget {
+  const _StepperButton({
+    required this.tokens,
+    required this.icon,
+    required this.semanticLabel,
+    required this.onTap,
+  });
+
+  final PlayerTokens tokens;
+  final IconData icon;
+  final String semanticLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      child: InkWell(
+        onTap: () {
+          Haptics.tap();
+          onTap();
+        },
+        borderRadius: AppRadius.all(14),
+        child: SizedBox(
+          width: 28,
+          height: 28,
+          child: Icon(
+            icon,
+            size: 18,
+            color: tokens.onPanel.withValues(alpha: 0.9),
           ),
         ),
       ),

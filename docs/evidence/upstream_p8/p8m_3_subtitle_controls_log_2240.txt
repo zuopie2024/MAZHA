@@ -1,0 +1,3 @@
+﻿2026-12-02T02:29:59.830241 SOURCE_03_B player.subtitle font=1.1
+2026-12-02T02:30:55.216246 SOURCE_03_B player.subtitle delay=500ms
+2026-12-02T02:31:06.220533 SOURCE_03_B player.subtitle delay=1000ms
