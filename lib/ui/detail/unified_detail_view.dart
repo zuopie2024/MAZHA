@@ -11,6 +11,7 @@ import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/vod_ref.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/common/poster_palette.dart';
+import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/metadata/tmdb_match.dart';
 import 'package:m3_catvod/metadata/tmdb_card.dart';
 import 'package:m3_catvod/metadata/tmdb_config.dart';
@@ -434,6 +435,41 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   }
 
   /// 收藏：与追剧是两套数据，这里只动 `favorites.v1`。
+  ///
+  /// P10 第四片把它接回详情页：收藏页（`FavoritesView`）需要有地方产生条目，
+  /// 而 P2G-C3 把顶栏的收藏入口整体下架后，全仓再没有写入路径。这里只放一个
+  /// 图标位（不占主按钮的宽度），身份按 `resolveFavoriteScope` 的订阅作用域算，
+  /// 与数据 hub、备份、墓碑用的是同一个 `FavoritesStore.identityOf`。
+  Future<void> _toggleFavorite() async {
+    unawaited(Haptics.tap());
+    final AggregateHit hit = _hit;
+    final FavoriteScope scope = resolveFavoriteScope(
+      siteKey: hit.site.key,
+      records: ref.read(subscriptionIdsProvider),
+      activeUrl: ref.read(activeSourceProvider).value?.url ?? '',
+    );
+    final FavoritesStore store = ref.read(favoritesProvider.notifier);
+    final FavoriteToggle result = await store.toggle(
+      siteKey: hit.site.key,
+      vodId: hit.vod.vodId,
+      vodName: hit.vod.vodName.isNotEmpty ? hit.vod.vodName : widget.title,
+      vodPic: hit.vod.vodPic,
+      subscriptionId: scope.subscriptionId,
+      origin: scope.origin,
+    );
+    if (!mounted) return;
+    sourceLog(
+      'DETAIL favorite result=$result site=${hit.site.key} '
+      'vod=${hit.vod.vodId} scope=${scope.subscriptionId.isEmpty ? 'none' : 'sub'}',
+    );
+    AppFeedback.show(
+      context,
+      message: result == FavoriteToggle.added ? '已收藏，可在「收藏」里回看' : '已取消收藏',
+      icon: result == FavoriteToggle.added
+          ? Icons.favorite_rounded
+          : Icons.favorite_border_rounded,
+    );
+  }
 
   /// P2K.1：详情页动态语义色统一从海报取色派生。
   ///
@@ -799,7 +835,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       vodId: _hit.vod.vodId,
       subscriptionId: favoriteScope.subscriptionId,
     );
-    final bool favoritedUnused = ref
+    final bool favorited = ref
         .watch(favoritesProvider)
         .any((Favorite f) => f.identity == favoriteIdentity);
     final bool playable = firstEpisodes.isNotEmpty;
@@ -859,6 +895,14 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           enabled: _canFollow(tmdb),
           tooltip: following ? '取消追剧' : '追剧',
           onTap: () => _toggleFollow(tmdb),
+        ),
+        ConnectedAction(
+          icon: favorited
+              ? Icons.favorite_rounded
+              : Icons.favorite_border_rounded,
+          selected: favorited,
+          tooltip: favorited ? '取消收藏' : '收藏',
+          onTap: _toggleFavorite,
         ),
         ConnectedAction(
           icon: Icons.calendar_month_rounded,
