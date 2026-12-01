@@ -26,6 +26,7 @@ class JsSiteProbeResult {
     this.action = '',
     this.scriptBytes = 0,
     this.preview = '',
+    this.hostReady = false,
   });
 
   /// 站源 key（`TvBoxSite.key`）。
@@ -46,6 +47,9 @@ class JsSiteProbeResult {
   /// 返回值前若干字符，便于判断「返回了但不是数据」。
   final String preview;
 
+  /// 探针跑到结论时，宿主库（cheerio / CryptoJS / 海阔 DSL）是否已装载。
+  final bool hostReady;
+
   /// 页面直接显示的一行。
   String get summaryLine {
     if (ok) {
@@ -64,12 +68,17 @@ const List<String> kJsHomeActions = <String>['homeContent', 'home', 'homeVod'];
 /// 对一个 JS 站源跑一次首页探针。
 ///
 /// [ext] 是站源 `ext` 原文（drpy 的规则常放在这里，脚本 `init(ext)` 会读它）。
+///
+/// [loadHostLibs] 决定是否先装载宿主库（cheerio / CryptoJS / 海阔规则 DSL）。
+/// 真实蜘蛛脚本基本都依赖它们（`pdfh` 等），所以默认开；关掉可用于定位
+/// 「到底是宿主库缺失，还是脚本自身有问题」。
 Future<JsSiteProbeResult> probeJsSite({
   required TvBoxSite site,
   required JsScriptCache cache,
   JsEngineFactory? engineFactory,
   List<String> actions = kJsHomeActions,
   int timeoutSeconds = 15,
+  bool loadHostLibs = true,
 }) async {
   final String siteKey = site.key;
   final String api = _scriptUrlOf(site);
@@ -83,6 +92,10 @@ Future<JsSiteProbeResult> probeJsSite({
 
   final JsSpiderEngine engine = (engineFactory ?? JsSpiderEngine.new)();
   try {
+    if (loadHostLibs) {
+      // 宿主库是「运行环境」，必须先于站点脚本装载：脚本在 init 阶段就会调 pdfh。
+      await engine.loadHostLibs();
+    }
     await engine.open(
       cache,
       api,
@@ -99,12 +112,14 @@ Future<JsSiteProbeResult> probeJsSite({
     return JsSiteProbeResult(
       siteKey: siteKey,
       ok: false,
+      hostReady: engine.hostReady,
       detail: '脚本加载失败：${error.message}',
     );
   } on Object catch (error) {
     return JsSiteProbeResult(
       siteKey: siteKey,
       ok: false,
+      hostReady: engine.hostReady,
       detail: '脚本加载异常：$error',
     );
   }
@@ -136,6 +151,7 @@ Future<JsSiteProbeResult> probeJsSite({
         detail: '$action 有返回',
         scriptBytes: api.length,
         preview: _truncate(text),
+        hostReady: engine.hostReady,
       );
     } on JsSpiderException catch (error) {
       lastError = '$action 抛错：${error.message}';

@@ -1,6 +1,8 @@
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_js/flutter_js.dart';
 
 import 'esm_transform.dart';
+import 'js_host_libs.dart';
 import 'js_script_cache.dart';
 
 /// TVBox JS 蜘蛛的执行引擎（移植自 MisaTV `js_spider_worker.dart` 的执行约定）。
@@ -21,6 +23,7 @@ class JsSpiderEngine {
   final String _moduleName;
   JavascriptRuntime? _runtime;
   bool _ready = false;
+  bool _hostLoaded = false;
 
   bool get isReady => _ready;
 
@@ -35,10 +38,7 @@ class JsSpiderEngine {
     String? ext,
     int timeoutSeconds = 15,
   }) async {
-    final String source = await cache.load(
-      api,
-      timeoutSeconds: timeoutSeconds,
-    );
+    final String source = await cache.load(api, timeoutSeconds: timeoutSeconds);
     load(source, ext: ext);
   }
 
@@ -53,6 +53,82 @@ class JsSpiderEngine {
     }
     _ready = true;
     return null;
+  }
+
+  /// 装载宿主库（cheerio / CryptoJS / 海阔规则 DSL）。
+  ///
+  /// 与上游 `js_bootstrap.dart` 的差别只有装载方式：上游靠 `require('cheerio.min.js')`
+  /// 走「同步回调宿主」的桥，而 flutter_js 的 `sendMessage` 没有返回值，所以这里改成
+  /// **Dart 侧读源码 → base64 传入 → 在 QuickJS 里按 CJS 执行 → 挂全局名**。
+  ///
+  /// 幂等：重复调用只会重装一次（`_hostLoaded`）。
+  Future<void> loadHostLibs({bool force = false}) async {
+    if (_hostLoaded && !force) {
+      return;
+    }
+    final JavascriptRuntime js = _ensureRuntime();
+    final JsEvalResult boot = js.evaluate(kBase64BootstrapScript);
+    if (boot.isError) {
+      throw JsSpiderException('宿主库引导脚本失败：${boot.stringResult}');
+    }
+    final String cheerio = await rootBundle.loadString(
+      'assets/js_lib/cheerio.min.js',
+    );
+    final String crypto = await rootBundle.loadString(
+      'assets/js_lib/crypto-js.js',
+    );
+    _evalOrThrow(
+      js,
+      buildHostModuleScript(
+        // cheerio 在 assets 里是 ESM/UMD 混合体，先过同一套 ESM→CJS 变换，
+        // 否则 QuickJS 会直接报 `unsupported keyword: export`。
+        source: transformToCjs(cheerio, '__CHEERIO__'),
+        moduleId: '__CHEERIO__',
+        globalName: '__CHEERIO__',
+      ),
+      '装载 cheerio 失败',
+    );
+    _evalOrThrow(
+      js,
+      buildHostModuleScript(
+        source: transformToCjs(crypto, '__CRYPTOJS__'),
+        moduleId: '__CRYPTOJS__',
+        globalName: '__CRYPTOJS__',
+      ),
+      '装载 CryptoJS 失败',
+    );
+    _evalOrThrow(js, kHostDslScriptSource, '装载海阔规则 DSL 失败');
+    _hostLoaded = true;
+  }
+
+  /// 宿主库是否已装载（探针页据此显示「宿主库已接入」）。
+  bool get hostReady => _hostLoaded;
+
+  /// 求值一个表达式并把结果按字符串取出。
+  ///
+  /// 用来验证宿主库（`pdfh` / `pd` / `pdfa` 等全局函数）是否真的可用——
+  /// 这些函数挂在 `globalThis` 上、不属于站点脚本的 `module.exports`，
+  /// 不能走 [invoke]。
+  String evaluateToString(String expression) {
+    final JavascriptRuntime js = _ensureRuntime();
+    final JsEvalResult result = js.evaluate(
+      'JSON.stringify(String(($expression)))',
+    );
+    if (result.isError) {
+      throw JsSpiderException('求值失败：${result.stringResult}');
+    }
+    final String raw = result.stringResult;
+    if (raw.length >= 2 && raw.startsWith('"') && raw.endsWith('"')) {
+      return raw.substring(1, raw.length - 1);
+    }
+    return raw;
+  }
+
+  void _evalOrThrow(JavascriptRuntime js, String script, String what) {
+    final JsEvalResult result = js.evaluate(script);
+    if (result.isError) {
+      throw JsSpiderException('$what：${result.stringResult}');
+    }
   }
 
   /// 调一个导出函数；`args` 会被 jsonEncode 成 JS 字面量。
@@ -83,6 +159,7 @@ class JsSpiderEngine {
     _runtime?.dispose();
     _runtime = null;
     _ready = false;
+    _hostLoaded = false;
   }
 
   JavascriptRuntime _ensureRuntime() {

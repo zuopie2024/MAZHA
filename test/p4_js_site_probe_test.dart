@@ -60,6 +60,8 @@ void main() {
         site: _site(ext: './rule.json'),
         cache: _cache(),
         engineFactory: () => engine,
+        // 这些用例用 _FakeEngine 只验证编排逻辑；宿主库装载有 p4_host_dsl_test 覆盖。
+        loadHostLibs: false,
       );
       expect(result.ok, isTrue);
       expect(result.action, 'homeContent');
@@ -74,6 +76,8 @@ void main() {
         site: _site(),
         cache: _cache(),
         engineFactory: () => engine,
+        // 这些用例用 _FakeEngine 只验证编排逻辑；宿主库装载有 p4_host_dsl_test 覆盖。
+        loadHostLibs: false,
       );
       expect(result.ok, isTrue);
       expect(result.action, 'home');
@@ -86,6 +90,8 @@ void main() {
         site: _site(),
         cache: _cache(),
         engineFactory: () => engine,
+        // 这些用例用 _FakeEngine 只验证编排逻辑；宿主库装载有 p4_host_dsl_test 覆盖。
+        loadHostLibs: false,
       );
       expect(result.ok, isFalse);
       expect(result.action, 'homeVod');
@@ -101,6 +107,8 @@ void main() {
         site: _site(),
         cache: _cache(),
         engineFactory: () => engine,
+        // 这些用例用 _FakeEngine 只验证编排逻辑；宿主库装载有 p4_host_dsl_test 覆盖。
+        loadHostLibs: false,
       );
       expect(result.ok, isFalse);
       expect(result.detail, contains('报错'));
@@ -112,6 +120,8 @@ void main() {
         site: _site(),
         cache: _cache(),
         engineFactory: () => engine,
+        // 这些用例用 _FakeEngine 只验证编排逻辑；宿主库装载有 p4_host_dsl_test 覆盖。
+        loadHostLibs: false,
       );
       expect(result.ok, isFalse);
       expect(result.detail, contains('脚本加载失败'));
@@ -124,6 +134,8 @@ void main() {
         site: _site(api: 'https://x.test/api.php/provide/vod/'),
         cache: _cache(),
         engineFactory: () => engine,
+        // 这些用例用 _FakeEngine 只验证编排逻辑；宿主库装载有 p4_host_dsl_test 覆盖。
+        loadHostLibs: false,
       );
       expect(result.ok, isFalse);
       expect(result.detail, contains('api 为空'));

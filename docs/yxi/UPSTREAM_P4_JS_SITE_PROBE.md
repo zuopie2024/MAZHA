@@ -103,3 +103,55 @@ ReferenceError: 'pdfh' is not defined
 - **下一步（P4 收口第三片）**：按上游 `assets/js_lib/{net,pdfh,utils}.js` 的约定注入宿主模块，
   优先 `pdfh/pd/pdfl`（纯解析、可在 Dart 侧用一个轻量 DOM 选择器实现），再做 `req`；
   每接一个模块就把本探针的结论从「跑不起来」推到「homeContent 有返回」。
+
+## 7. P4 收口第三片：宿主库装载（本页的后续）
+
+上游 `js_bootstrap.dart` 靠 `require('cheerio.min.js')` 走「同步回调宿主」的桥取库，
+而 flutter_js 0.8.7 的 `sendMessage` 是**单向**的（`lib/javascript_runtime.dart` 只
+`evaluate("DART_TO_QUICKJS_CHANNEL_sendMessage(...)")`，没有返回值），照搬必然拿不到库。
+
+改为「Dart 读源码 → base64 传入 → QuickJS 里按 CJS 执行 → 挂全局名」：
+
+| 环节 | 实现 |
+| --- | --- |
+| 传源码 | `buildHostModuleScript({source, moduleId, globalName})`，`base64Encode(utf8.encode(source))` + `new Function("module","exports","require",src)` |
+| 解码 | `kBase64BootstrapScript` 自实现 base64→UTF-8（QuickJS 没有 `atob`/`decodeURIComponent` 之外的工具，这里用 `decodeURIComponent('%XX')` 还原） |
+| ESM | cheerio 在 assets 里是 ESM/UMD 混合体，先过同一套 `transformToCjs`，否则 `SyntaxError: unsupported keyword: export` |
+| 取库 | 结果挂 `globalThis.__CHEERIO__ / __CRYPTOJS__`，DSL 里按这两个名字取 |
+| DSL | `kHostDslScriptSource` 移植上游 `parseInfo / hikerToJq / selectOne / selectChain / parseDomForUrl / parseDomForArray / parseDomForList` 与 `pdfh / pd / pdfa / pdfla`，并**无条件覆盖**引擎桩里的 `joinUrl`（桩版只做字符串拼接，会把 `/vod/1` 拼成 `<base>/vod/1`） |
+
+与上游的**唯一语义差异**（有意为之）：`pdfla(html, '.list a', 'Text', 'href')` 里的
+`href` 是当前元素的属性名，上游把它当 CSS 选择器去找 `<href>` 标签，结果恒为空；
+本移植把它识别成「取当前元素属性」。真机上这条链因此能给出非空链接。
+
+`JsSpiderEngine` 相应新增 `_hostLoaded` / `loadHostLibs({bool force})` / `hostReady` /
+`evaluateToString(expr)`；`probeJsSite(..., bool loadHostLibs = true)` 在打开站点脚本
+**之前**装载宿主库（脚本在 `init` 阶段就会调 `pdfh`），并把 `hostReady` 带进结论。
+
+测试 `test/p4_host_dsl_test.dart` **12 passed**（真实 QuickJS）：`hostReady`、
+装载幂等、`pdfh &&Text`、`:eq(1)/:eq(-1)`、`pd` 拼绝对/根/相对 URL、`pdfa.length`、
+`pdfla` 标题+链接、`CryptoJS.MD5("abc")=900150983cd24fb0d6963f7d28e17f72`、
+`joinUrl` 三态、缺库时抛出 `JsSpiderException` 而不是静默空、base64 不内插源码。
+`p4_js_site_probe_test` 的 8 条改为 `loadHostLibs: false`（它们用 `_FakeEngine` 只验编排）。
+
+> Windows 主机上跑这些用例要把 flutter_js 的
+> `windows/shared/quickjs_c_bridge.dll` 加进 `PATH`，否则报 `error code: 126`。
+
+真机 APK **2249**（`39,913,916 B` / `SHA256 152B0C8F95D5D9578C99A88DB4886F9011413003DD14405B501DC1A76E90697C`）：
+
+```
+Dart JS 引擎探针
+虎牙js 已由 Dart 侧 QuickJS 执行成功：home 返回：{"class":[]}
+```
+
+即：宿主库在 Android 上装载成功、drpy 脚本初始化通过、`home` 真的被调用并返回了
+JSON（`{"class":[]}` 是空分类表，属于脚本自身的数据口径，不是执行失败）。
+
+证据：`docs/evidence/upstream_p4/p4_6_host_libs_js_home_ok_2249.png`。
+
+结论更新：
+- **PASS**：宿主库（cheerio + CryptoJS + 海阔 DSL）在真机 QuickJS 里可用，12 条真运行时单测；
+- **PASS**：`pdfh` 缺失这条阻塞已消除，探针从「跑不起来」变成「执行成功」；
+- **PARTIAL**：`home` 返回空分类（站点自身口径），且 `req/http` 仍未接入 —— 需要网络的
+  动作（`homeContent` 拉远程配置、`category` 拉列表）还没验证；
+- **NOT TESTED**：带网络的真实取数（`homeVod` / `category` / `detail`）。

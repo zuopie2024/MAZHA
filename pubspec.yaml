@@ -53,6 +53,10 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/
+    # P9k：drpy / TVBox JS 蜘蛛依赖的宿主库（cheerio 做 HTML 选择器，
+    # crypto-js 做摘要与加解密）。两库上游均为 MIT，随包分发无附加约束；
+    # 这里只提供源码，由 lib/catvod/js/js_host_libs.dart 在 QuickJS 里按 CJS 装载。
+    - assets/js_lib/
   shaders:
     - shaders/liquid_glass.frag
   fonts:
