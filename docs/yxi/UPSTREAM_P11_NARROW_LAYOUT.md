@@ -203,3 +203,20 @@ FRAME_STATS slow[2] build=6.8ms raster=2.9ms total=171.9ms
 - PASS：启动长帧已被定性为 raster 侧（数据留档 `p11_9_first_frame_breakdown_2225.txt`）。
 - PARTIAL：271ms / 217ms 长帧**尚未降低**；错峰方案证伪。
 - 下一步方向（按优先级）：①首屏是否必须同帧画满两行（可先画一行 + 占位）；②Impeller 首帧管线预热；③封面 fadeIn 与骨架渐变叠加的画层数。三条都能用同一套 `FRAME_STATS` 数据判断真假，不再靠感觉。
+### 9.4 第二个被证伪的假设：封面 fadeIn
+
+`lib/ui/widgets/vod_image.dart:76` 的 `fadeInDuration: 160ms` 会在这 160ms 内每帧多一层
+不透明度合成。改成 `Duration.zero` 后同一路径复测：
+
+| 指标 | 基线（2225） | 去掉 fadeIn（2227） |
+| --- | --- | --- |
+| first_frame raster | 51.0ms | **105.1ms** |
+| 最坏帧 total | 217.1ms | **247.9ms** |
+
+同样没有改善（首帧 raster 反而翻倍）。**结论**：启动光栅化开销不是「图层数 / 图片并发数」
+能解释的，两个最直观的假设（错峰挂载、去掉淡入）都被同一套 `FRAME_STATS` 数据否掉，
+两处改动均已 `git checkout` 回退，仓库里只留打点与结论。
+
+诚实结论：**启动首帧 ~50–105ms、最坏帧 ~217–290ms 的抖动仍未消除**，它属于
+Impeller 首帧管线 + 首屏内容量的组合成本；要真正解决需要改首屏内容策略（例如首帧只画
+一行 + 其余延后一帧），这会改变视觉呈现，需产品确认后再做，因此本阶段标记 PARTIAL。
