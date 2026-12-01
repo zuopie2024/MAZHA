@@ -221,6 +221,31 @@ class PlayerMorePanel extends StatelessWidget {
                           tokens: tokens,
                         ),
                         const SizedBox(height: 4),
+                        // 视频轨（P8l）：与音轨同一套面板，但 HUD 只有一个位置，
+                        // 所以入口放在这里；面板自己读内核真实轨道，不猜。
+                        _ActionRow(
+                          tokens: tokens,
+                          icon: Icons.video_settings_rounded,
+                          label: playerString(
+                            AppStrings.of(context),
+                            'player.p69',
+                          ),
+                          value: tracks.video.isEmpty
+                              ? playerString(
+                                  AppStrings.of(context),
+                                  'player.p59',
+                                )
+                              : playerStringf(
+                                  AppStrings.of(context),
+                                  'player.p60',
+                                  <String, String>{
+                                    'count': '${tracks.video.length}',
+                                  },
+                                ),
+                          onTap: () => Navigator.of(context).pop<_MoreResult>(
+                            const _MoreResult.openVideoTracks(),
+                          ),
+                        ),
                         // 字幕（P8k）：外挂字幕已接入，这里显示真实条数/未开启，
                         // 不再沿用「内核无字幕轨接口 · 未接入」的过期说法。
                         _InfoRow(
@@ -304,6 +329,7 @@ class _MoreResult {
     this.speed,
     this.toggleLoop = false,
     this.toggleAutoNext = false,
+    this.openVideoTracks = false,
   });
 
   const _MoreResult.speed(double value) : this._(speed: value);
@@ -312,9 +338,13 @@ class _MoreResult {
 
   const _MoreResult.toggleAutoNext() : this._(toggleAutoNext: true);
 
+  /// 视频轨入口（P8l）：HUD 只有音轨一个位置，视频轨从「更多」进。
+  const _MoreResult.openVideoTracks() : this._(openVideoTracks: true);
+
   final double? speed;
   final bool toggleLoop;
   final bool toggleAutoNext;
+  final bool openVideoTracks;
 }
 
 class _MoreCloseButton extends StatelessWidget {

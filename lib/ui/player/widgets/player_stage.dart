@@ -1243,7 +1243,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         onRefreshSession: widget.onRefreshSession,
         onRetry: widget.onRetry,
         onReparse: widget.onReparse,
-        onOpenAudioTracks: _openTracks,
+        onOpenAudioTracks: () => unawaited(_openTracks()),
         onToggleLock: () {
           unawaited(Haptics.select());
           setState(() => _locked = !_locked);
@@ -1370,7 +1370,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
             onReplay: _replay,
             onRetry: widget.onRetry,
             onReparse: widget.onReparse,
-            onOpenAudioTracks: _openTracks,
+            onOpenAudioTracks: () => unawaited(_openTracks()),
           ),
     );
   }
@@ -1447,7 +1447,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   ///
   /// 面板自己读内核真实轨道、自己调切换接口；这里只负责打开，不做任何猜测。
   /// 轨道读不到/内核不支持时，面板显示真实原因（不是"点了没反应"）。
-  Future<void> _openTracks() async {
+  Future<void> _openTracks({bool audio = true}) async {
     unawaited(Haptics.tap());
     _hideTimer?.cancel();
     if (_showControls) {
@@ -1455,16 +1455,17 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     }
     final VideoPlayerController? controller = _facade.controller;
     sourceLog(
-      'SOURCE_03_B player.tracks open hasController=${controller != null}',
+      'SOURCE_03_B player.tracks open hasController=${controller != null} '
+      'kind=${audio ? 'audio' : 'video'}',
     );
     await Navigator.of(context).push<void>(
       _sidePanelRoute(
         fromLeft: false,
         builder: (_) => PlayerTrackSheet(
           controller: controller,
-          audio: true,
+          audio: audio,
           sourceLabel: widget.flag,
-          subtitleSection: _subtitleStatusSection(context),
+          subtitleSection: audio ? _subtitleStatusSection(context) : null,
         ),
       ),
     );
@@ -1555,6 +1556,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       final bool next = !ref.read(playbackSettingsProvider).autoNext;
       notifier.setAutoNext(next);
       sourceLog('SOURCE_03_B player.autonext set=$next');
+    }
+    if (result.openVideoTracks) {
+      await _openTracks(audio: false);
     }
   }
 

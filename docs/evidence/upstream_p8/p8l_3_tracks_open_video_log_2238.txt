@@ -1,0 +1,4 @@
+﻿2026-12-02T02:05:51.868034 SOURCE_03_B player.tracks open hasController=true kind=video
+2026-12-02T02:05:51.882216 SOURCE_03_B player.tracks kind=video count=1 supported=true error=
+2026-12-02T02:08:11.603114 SOURCE_03_B player.tracks open hasController=true kind=video
+2026-12-02T02:08:11.613044 SOURCE_03_B player.tracks kind=video count=1 supported=true error=
