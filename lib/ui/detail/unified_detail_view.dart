@@ -17,7 +17,8 @@ import 'package:m3_catvod/metadata/tmdb_card.dart';
 import 'package:m3_catvod/metadata/tmdb_config.dart';
 import 'package:m3_catvod/metadata/tmdb_image_base.dart';
 import 'package:m3_catvod/metadata/tmdb_image_service.dart';
-import 'package:m3_catvod/catvod/episode_align.dart';
+import 'package:m3_catvod/catvod/episode_align_season.dart';
+import 'package:m3_catvod/catvod/episode_normalizer.dart';
 import 'package:m3_catvod/catvod/position_key.dart';
 import 'package:m3_catvod/providers/playback_providers.dart';
 import 'package:m3_catvod/metadata/douban_client.dart';
@@ -257,9 +258,10 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   void _selectResource(int index) {
     if (index == _selected) return;
     unawaited(Haptics.tap());
-    // P5b：换源前记下「当前看的是第几集」，换源后按真实集号重新定位，
-    // 不按「第几条」硬对，也不生成新源里不存在的集。
+    // P5b/P5c：换源前记下「当前看的是第几季第几集」，换源后按真实季+集号重新定位，
+    // 不按「第几条」硬对，也不生成新源里不存在的集，更不会把第 2 季换成第 1 季。
     final int? watched = _currentEpisodeNumber;
+    final int? watchedSeason = _currentSeason;
     setState(() => _selected = index);
     if (watched == null) return;
     final List<Episode> episodes = _episodesOf(widget.hits[index]);
@@ -267,13 +269,25 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     final List<String> names = <String>[
       for (final Episode e in episodes) e.name,
     ];
-    final int? aligned = alignedEpisodeIndex(names, watched);
+    final int? aligned = alignedSeasonEpisodeIndex(
+      names,
+      season: watchedSeason,
+      episode: watched,
+    );
     if (aligned == null) {
       AppFeedback.info(context, '新源里没有第 $watched 集，选集保持未选中');
       return;
     }
     setState(() => _playingIndex = aligned);
     AppFeedback.info(context, '已切源并定位到第 $watched 集');
+  }
+
+  /// 当前选集的季号（集名里没有季信息时返回 null）。
+  int? get _currentSeason {
+    if (_playingIndex < 0) return null;
+    final List<Episode> episodes = _episodesOf(_primary);
+    if (_playingIndex >= episodes.length) return null;
+    return normalizeEpisodeInfo(episodes[_playingIndex].name).season;
   }
 
   /// 当前选集对应的真实集号（没点过集时返回 null）。
