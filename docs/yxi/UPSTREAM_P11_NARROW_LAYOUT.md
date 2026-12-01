@@ -167,3 +167,39 @@ Janky frames: 0 (0.00%)
 - 改动：`lib/diag/frame_stats.dart`（新增）、`lib/main.dart`（一行启动，受编译开关控制）、`test/p11_frame_stats_test.dart`（新增）
 - APK **2223**（带帧统计开关的诊断包）：`39,352,018 B` / `SHA-256 CFC996151859DB5B75E594CC2FB6AFAAF606ABC5CDF5407A36B93D05A8B2EA60` / `versionCode=2223`，装机 Success
 - 取证后已 `wm size reset` / `wm density reset`
+## 9. 第四片：启动长帧到底卡在哪（把 271ms 拆开）
+
+上一片只知道「启动有一记长帧」。这一片先加拆分，再按数据决定修法，**不猜**。
+
+### 9.1 新数据：长帧卡在光栅化，不在布局
+
+`FrameStats` 增加 `first_frame` 与 `slow[i]` 两行（build / raster / total 分开）：
+
+```
+FRAME_STATS first_frame build=0.0ms raster=51.0ms total=63.0ms since_start=255ms
+FRAME_STATS slow[1] build=0.4ms raster=148.8ms total=217.1ms
+FRAME_STATS slow[2] build=6.8ms raster=2.9ms total=171.9ms
+```
+
+结论明确：最坏那帧 `build=0.4ms`、`raster=148.8ms` —— **布局几乎不花时间，卡在光栅化**。
+所以「优化 widget 结构 / 减少 rebuild」对这个问题无效，改了也只会是假优化。
+
+### 9.2 一次按数据的尝试，以及它为什么被回退
+
+按「首屏十几张封面同帧出图 → 光栅化排队」的假设，做了 `ImageLoadGate`（同时最多 4 张
+`VodImage` 真正挂载，其余先显示骨架），真机复测：
+
+| 指标 | 改前 | 错峰后 |
+| --- | --- | --- |
+| first_frame raster | 51.0ms | **106.7ms** |
+| 最坏帧 total | 217.1ms | **290.7ms** |
+
+**变差**。说明瓶颈不是并发图片数量（骨架本身也要画渐变），假设被证伪 ——
+`git checkout` 回退 `vod_image.dart`、删除 `image_load_gate.dart` 与其测试，
+工作区只保留**证明有效**的那部分（拆分打点）。
+
+### 9.3 当前状态与下一步
+
+- PASS：启动长帧已被定性为 raster 侧（数据留档 `p11_9_first_frame_breakdown_2225.txt`）。
+- PARTIAL：271ms / 217ms 长帧**尚未降低**；错峰方案证伪。
+- 下一步方向（按优先级）：①首屏是否必须同帧画满两行（可先画一行 + 占位）；②Impeller 首帧管线预热；③封面 fadeIn 与骨架渐变叠加的画层数。三条都能用同一套 `FRAME_STATS` 数据判断真假，不再靠感觉。

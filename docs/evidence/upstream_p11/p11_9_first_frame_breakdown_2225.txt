@@ -1,0 +1,21 @@
+# APK 2225：启动长帧拆分（--dart-define=M3_FRAME_STATS=true）
+
+## 首帧与慢帧明细（竖屏 1856x2160 @420dpi）
+2026-12-01T23:20:19.849372 FRAME_STATS start window=3000ms
+2026-12-01T23:20:20.105148 FRAME_STATS first_frame build=0.0ms raster=51.0ms total=63.0ms vsync_overhead=0.0ms since_start=255ms
+2026-12-01T23:20:23.093895 FRAME_STATS frames=334 p50=4.2ms p90=5.2ms p99=50.1ms worst=217.1ms janky=4(1.2%)
+2026-12-01T23:20:23.093910 FRAME_STATS slow[0] build=0.0ms raster=51.0ms total=63.0ms
+2026-12-01T23:20:23.093914 FRAME_STATS slow[1] build=0.4ms raster=148.8ms total=217.1ms
+2026-12-01T23:20:23.093916 FRAME_STATS slow[2] build=6.8ms raster=2.9ms total=171.9ms
+2026-12-01T23:20:23.093918 FRAME_STATS slow[3] build=0.3ms raster=1.9ms total=50.1ms
+2026-12-01T23:20:26.120716 FRAME_STATS frames=356 p50=3.3ms p90=7.4ms p99=16.3ms worst=23.6ms janky=0(0.0%)
+2026-12-01T23:20:29.177079 FRAME_STATS frames=357 p50=4.9ms p90=7.7ms p99=18.1ms worst=40.4ms janky=1(0.3%)
+
+## 一次失败尝试（未合入，已回退）
+把封面挂载错峰到同时 4 张（ImageLoadGate）后：
+2026-12-01T23:26:23.103342 FRAME_STATS first_frame build=0.0ms raster=106.7ms total=132.2ms vsync_overhead=0.0ms since_start=310ms
+2026-12-01T23:26:26.108167 FRAME_STATS frames=332 p50=3.3ms p90=4.8ms p99=48.6ms worst=290.7ms janky=4(1.2%)
+2026-12-01T23:26:26.108209 FRAME_STATS slow[1] build=6.9ms raster=152.3ms total=290.7ms
+
+首帧 raster 51.0ms → 106.7ms、最坏帧 217.1ms → 290.7ms，**变差**，
+说明启动光栅化瓶颈不是「并发图片数量」，错峰方案已 git checkout 回退。
