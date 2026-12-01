@@ -647,6 +647,25 @@ kPlayerOptionStrings = <String, Map<String, String>>{
     'ko': '꺼짐(설정 → 재생 → 자동 자막)',
     'ru': 'Выкл. (Настройки → Воспроизведение → Автосубтитры)',
   },
+  // P8n：手动挑字幕源（面板里的一行入口 + 检索面板本身）。
+  'player.p84': <String, String>{
+    'zh': '字幕来源',
+    'en': 'Subtitle source',
+    'es': 'Fuente de subtítulos',
+    'fr': 'Source des sous-titres',
+    'ja': '字幕ソース',
+    'ko': '자막 소스',
+    'ru': 'Источник субтитров',
+  },
+  'player.p85': <String, String>{
+    'zh': '手动挑选',
+    'en': 'Pick manually',
+    'es': 'Elegir a mano',
+    'fr': 'Choisir à la main',
+    'ja': '手動で選ぶ',
+    'ko': '직접 선택',
+    'ru': 'Выбрать вручную',
+  },
   // 选集抽屉内与本批同源、但首轮 74 条清单未覆盖的文案（非重复 key，单独追加）。
   'player.p70': <String, String>{
     'zh': '选集',

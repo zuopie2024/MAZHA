@@ -64,6 +64,10 @@ import 'package:video_player/video_player.dart';
 
 import '../../l10n/app_strings.dart';
 import 'panels/track_text.dart';
+import 'widgets/subtitle_picker.dart';
+
+import 'package:m3_catvod/ui/feedback/message_capsule.dart';
+
 import 'controller/player_hud_actions.dart';
 import '../../l10n/player_option_strings.dart';
 
@@ -401,6 +405,41 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       sourceLog('SUBTITLE fail code=${error.code} detail=${error.detail}');
     } catch (error) {
       sourceLog('SUBTITLE fail $error');
+    }
+  }
+
+  /// P8n：用户在字幕来源页选了一条候选字幕，这里负责下载、解码、生效。
+  ///
+  /// 与自动取字幕的区别只有来源：这里用的是用户明确点选的那一条，
+  /// 不再按语言偏好重排；失败照样只记日志 + 提示，不静默装作成功。
+  Future<void> _applySubtitleOffer(SubtitleOffer offer) async {
+    final SubtitleService service = ref.read(subtitleServiceProvider);
+    try {
+      final SubtitleTrack track = await service.load(offer);
+      if (!mounted) {
+        return;
+      }
+      setState(() => _subtitle = track);
+      sourceLog(
+        'SUBTITLE manual lang=${track.language} cues=${track.cues.length} '
+        'fallback=${track.usedFallbackDecode} truncated=${track.truncated}',
+      );
+      AppFeedback.info(
+        context,
+        '已切换字幕：${track.language.isEmpty ? '未标注语言' : track.language}',
+      );
+    } on SubtitleException catch (error) {
+      sourceLog(
+        'SUBTITLE manual fail code=${error.code} detail=${error.detail}',
+      );
+      if (mounted) {
+        AppFeedback.info(context, '这条字幕下载失败：${error.code}');
+      }
+    } catch (error) {
+      sourceLog('SUBTITLE manual fail $error');
+      if (mounted) {
+        AppFeedback.info(context, '这条字幕加载失败');
+      }
     }
   }
 
@@ -795,6 +834,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
               subtitleCues: _subtitle?.cues,
               subtitleFontScale: ref.watch(subtitleSettingsProvider).fontScale,
               subtitleDelayMs: ref.watch(subtitleSettingsProvider).delayMs,
+              subtitleQuery: widget.subtitleQuery,
+              onPickSubtitle: _applySubtitleOffer,
               initialPosition: initialPosition,
               vod: widget.vod,
               mediaInfo: PlayerMediaInfo(

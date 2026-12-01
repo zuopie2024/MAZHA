@@ -271,6 +271,23 @@ class PlayerMorePanel extends StatelessWidget {
                                   'player.p78',
                                 ),
                         ),
+                        // 字幕来源（P8n）：自动取不到时可以手动检索并挑一条。
+                        // 与上面那行信息分开——这里只负责「换一条字幕」。
+                        _ActionRow(
+                          tokens: tokens,
+                          icon: Icons.subtitles_rounded,
+                          label: playerString(
+                            AppStrings.of(context),
+                            'player.p84',
+                          ),
+                          value: playerString(
+                            AppStrings.of(context),
+                            'player.p85',
+                          ),
+                          onTap: () => Navigator.of(context).pop<_MoreResult>(
+                            const _MoreResult.openSubtitlePicker(),
+                          ),
+                        ),
                         // 字幕字号/延迟（P8m）：在播放页就能调，不必退出去翻设置。
                         // 显示的是当前真实值，点 − / + 只回传增量，累加与钳制在播放页做。
                         _StepperRow(
@@ -386,6 +403,7 @@ class _MoreResult {
     this.toggleLoop = false,
     this.toggleAutoNext = false,
     this.openVideoTracks = false,
+    this.openSubtitlePicker = false,
     this.subtitleFontDelta,
     this.subtitleDelayDelta,
   });
@@ -399,6 +417,9 @@ class _MoreResult {
   /// 视频轨入口（P8l）：HUD 只有音轨一个位置，视频轨从「更多」进。
   const _MoreResult.openVideoTracks() : this._(openVideoTracks: true);
 
+  /// 字幕来源入口（P8n）：打开字幕检索面板，手动挑一条外挂字幕。
+  const _MoreResult.openSubtitlePicker() : this._(openSubtitlePicker: true);
+
   /// 字幕字号/延迟的增量（P8m）：播放页负责累加、钳制、落盘。
   const _MoreResult.subtitleFont(double delta)
     : this._(subtitleFontDelta: delta);
@@ -410,6 +431,7 @@ class _MoreResult {
   final bool toggleLoop;
   final bool toggleAutoNext;
   final bool openVideoTracks;
+  final bool openSubtitlePicker;
   final double? subtitleFontDelta;
   final int? subtitleDelayDelta;
 }

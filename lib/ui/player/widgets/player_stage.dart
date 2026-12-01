@@ -28,6 +28,7 @@ class PlayerStage extends ConsumerStatefulWidget {
     this.subtitleCues,
     this.subtitleFontScale = 1,
     this.subtitleDelayMs = 0,
+    this.subtitleQuery = '',
     required this.onSwitchEpisode,
     required this.onBack,
     required this.onRetry,
@@ -37,6 +38,7 @@ class PlayerStage extends ConsumerStatefulWidget {
     this.episodeUrl,
     this.route,
     this.onFacadeReady,
+    this.onPickSubtitle,
   });
 
   final String siteKey;
@@ -76,6 +78,9 @@ class PlayerStage extends ConsumerStatefulWidget {
 
   final double subtitleFontScale;
 
+  /// 字幕来源（P8n）：TMDB 原始片名，检索页用它当默认检索词。
+  final String subtitleQuery;
+
   /// 正数表示字幕延后出现（用户手动修音画不同步）。
   final int subtitleDelayMs;
   final void Function(String flag, Episode episode) onSwitchEpisode;
@@ -94,6 +99,9 @@ class PlayerStage extends ConsumerStatefulWidget {
   /// 只在文本**变化**时回调一次，页面不需要自己去重。
   final ValueChanged<String>? onPlaybackError;
   final ValueChanged<PlayerFacade>? onFacadeReady;
+
+  /// 字幕来源（P8n）：用户在检索页选中一条候选后回调播放页，由页面下载并生效。
+  final Future<void> Function(SubtitleOffer offer)? onPickSubtitle;
 
   @override
   ConsumerState<PlayerStage> createState() => PlayerStageState();
@@ -1471,6 +1479,41 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     );
   }
 
+  /// 字幕来源（P8n）：打开检索页，选中一条就交给播放页下载生效。
+  ///
+  /// 检索词优先级与自动取字幕一致：用户填的检索词 > TMDB 原始片名 > 片名；
+  /// 页面自己再搜一次，这里只负责把「当前最可能搜到的词」带过去。
+  Future<void> _openSubtitlePicker() async {
+    final Future<void> Function(SubtitleOffer offer)? onPick =
+        widget.onPickSubtitle;
+    if (onPick == null) {
+      return;
+    }
+    final SubtitleSettings prefs = ref.read(subtitleSettingsProvider);
+    final List<String> candidates = subtitleSearchCandidates(
+      widget.vodName,
+      originalTitle: widget.subtitleQuery,
+      query: prefs.query,
+    );
+    final String initial = candidates.isEmpty
+        ? widget.vodName
+        : candidates.first;
+    sourceLog('SOURCE_03_B player.subtitle picker kw=$initial');
+    final SubtitleOffer? offer = await Navigator.of(context)
+        .push<SubtitleOffer>(
+          MaterialPageRoute<SubtitleOffer>(
+            builder: (_) => SubtitlePicker(
+              service: ref.read(subtitleServiceProvider),
+              initialQuery: initial,
+            ),
+          ),
+        );
+    if (!mounted || offer == null) {
+      return;
+    }
+    await onPick(offer);
+  }
+
   /// 音轨面板底部的字幕状态行（P8i 预留的挂载点，终于在 P8j 接上）。
   ///
   /// 只说事实：有轨道就报条数与来源，没有就告诉用户去哪里开，不做假开关。
@@ -1561,6 +1604,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     }
     if (result.openVideoTracks) {
       await _openTracks(audio: false);
+    }
+    // 字幕来源（P8n）：面板只说「去挑一条」，下载与生效在这里做。
+    if (result.openSubtitlePicker) {
+      await _openSubtitlePicker();
     }
     // 字幕字号/延迟（P8m）：面板只回传增量，累加、钳制、落盘都在这里。
     final double? fontDelta = result.subtitleFontDelta;
