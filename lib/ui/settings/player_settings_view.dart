@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/common/haptics.dart';
+import 'package:m3_catvod/catvod/subtitle/subtitle_settings.dart';
 import 'package:m3_catvod/providers/playback_providers.dart';
+import 'package:m3_catvod/providers/subtitle_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/cat_glyphs.dart';
@@ -131,6 +133,8 @@ class _PlayerSettingsBody extends ConsumerWidget {
                 onChanged: notifier.setHardwareDecode,
               ),
               const SizedBox(height: 20),
+              subtitleSection(context, ref, switchRow),
+              const SizedBox(height: 20),
               Text(
                 '播放器内核：Android Media3 ExoPlayer（FlClash 同源 Flutter video_player 封装）',
                 style: AppTextStyle.caption1
@@ -143,4 +147,132 @@ class _PlayerSettingsBody extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// 字幕设置段（P8h）：开关 / 语言优先级 / 字号 / 延迟。
+///
+/// 单独抽成函数是为了让 `_PlayerSettingsBody` 的 build 保持可读；
+/// 所有改动都走 [subtitleSettingsProvider]，落盘由 notifier 负责。
+Widget subtitleSection(
+  BuildContext context,
+  WidgetRef ref,
+  Widget Function({
+    required Glyph glyph,
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  })
+  switchRow,
+) {
+  final ColorScheme colorScheme = context.colorScheme;
+  final SubtitleSettings settings = ref.watch(subtitleSettingsProvider);
+  final SubtitleNotifier notifier = ref.read(subtitleSettingsProvider.notifier);
+
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      Text('字幕', style: AppTextStyle.callout.of(context, emphasized: true)),
+      const SizedBox(height: 8),
+      switchRow(
+        glyph: AppGlyphs.language,
+        title: '自动取字幕',
+        subtitle: '按片名从字幕源取一次中文/英文字幕，取不到不影响播放',
+        value: settings.enabled,
+        onChanged: notifier.setEnabled,
+      ),
+      const SizedBox(height: 10),
+      Material(
+        color: SurfaceLevel.card.colorOf(colorScheme),
+        borderRadius: AppRadius.all(16),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                '语言优先级',
+                style: AppTextStyle.callout.of(context, emphasized: true),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  for (final SubtitleLanguagePreference option
+                      in SubtitleLanguagePreference.values)
+                    ChoiceChip(
+                      label: Text(option.label),
+                      selected: settings.language == option,
+                      onSelected: (_) {
+                        Haptics.tap();
+                        notifier.setLanguage(option);
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: <Widget>[
+                  Text(
+                    '字号',
+                    style: AppTextStyle.callout.of(context, emphasized: true),
+                  ),
+                  Expanded(
+                    child: Slider(
+                      value: settings.fontScale,
+                      min: kSubtitleMinFontScale,
+                      max: kSubtitleMaxFontScale,
+                      divisions: 11,
+                      label: '${settings.fontScale.toStringAsFixed(1)}×',
+                      onChanged: notifier.setFontScale,
+                    ),
+                  ),
+                  Text(
+                    '${settings.fontScale.toStringAsFixed(1)}×',
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: colorScheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+              Row(
+                children: <Widget>[
+                  Text(
+                    '延迟',
+                    style: AppTextStyle.callout.of(context, emphasized: true),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    settings.delayMs == 0
+                        ? '同步'
+                        : '${settings.delayMs > 0 ? '+' : ''}'
+                              '${(settings.delayMs / 1000).toStringAsFixed(1)} 秒',
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: colorScheme.onSurfaceVariant),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () {
+                      Haptics.tap();
+                      notifier.setDelay(settings.delayMs - 500);
+                    },
+                    child: const Text('提前 0.5s'),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      Haptics.tap();
+                      notifier.setDelay(settings.delayMs + 500);
+                    },
+                    child: const Text('延后 0.5s'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
 }

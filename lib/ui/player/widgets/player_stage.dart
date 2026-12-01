@@ -25,6 +25,9 @@ class PlayerStage extends ConsumerStatefulWidget {
     this.mediaInfo,
     this.tint,
     required this.onPositionChanged,
+    this.subtitleCues,
+    this.subtitleFontScale = 1,
+    this.subtitleDelayMs = 0,
     required this.onSwitchEpisode,
     required this.onBack,
     required this.onRetry,
@@ -66,6 +69,15 @@ class PlayerStage extends ConsumerStatefulWidget {
   /// 这次播放的路由身份（站点/轨道/指纹/线路），由页面对齐后传入，舞台只读。
   final RouteContext? route;
   final void Function(int positionMs, int durationMs) onPositionChanged;
+
+  /// 字幕轨道（P8h）：为空表示这一集没有字幕，不渲染任何东西。
+  /// 位置由 stage 自己的 snapshot 提供，player_view 只负责把轨道取回来。
+  final List<SubtitleCue>? subtitleCues;
+
+  final double subtitleFontScale;
+
+  /// 正数表示字幕延后出现（用户手动修音画不同步）。
+  final int subtitleDelayMs;
   final void Function(String flag, Episode episode) onSwitchEpisode;
   final VoidCallback onBack;
 
@@ -168,7 +180,12 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   /// 批量历史的取消令牌：切线路后旧结果不再写回。
   int _watchMapToken = 0;
 
-  static const List<String> _aspectLabels = <String>['自适应', '16:9', '4:3', '充满'];
+  static const List<String> _aspectLabels = <String>[
+    '自适应',
+    '16:9',
+    '4:3',
+    '充满',
+  ];
 
   static int _indexOfAspect(PlayerAspectMode mode) => switch (mode) {
     PlayerAspectMode.auto => 0,
@@ -184,8 +201,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     _ => PlayerAspectMode.auto,
   };
 
-  String get _layoutTitle =>
-      widget.vodName.isEmpty ? widget.episodeName : '${widget.vodName} · ${widget.episodeName}';
+  String get _layoutTitle => widget.vodName.isEmpty
+      ? widget.episodeName
+      : '${widget.vodName} · ${widget.episodeName}';
 
   /// B 态次级信息：真实集名 + 真实线路 + 真实观看状态（没有就不写）。
   String get _layoutSubtitle {
@@ -262,11 +280,13 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     // 这是纯观测通道：不改系统设置、不重建播放器；通道不存在时保持 unknown。
     unawaited(_watchPosture());
     // 记住展开态宽度（合盖回退判断要用）；读到后若与首帧不同就重建一次。
-    unawaited(PlayerFoldMemory.ensureLoaded().then((_) {
-      if (mounted) {
-        setState(() {});
-      }
-    }));
+    unawaited(
+      PlayerFoldMemory.ensureLoaded().then((_) {
+        if (mounted) {
+          setState(() {});
+        }
+      }),
+    );
 
     // 起播前留痕：init 迟迟不返回时，区分「一直在等首包」还是「已经 ready 但画面卡」。
     final startedAt = DateTime.now();
@@ -275,63 +295,70 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         t.cancel();
         return;
       }
-      debugPrint('PLAYER wait t=${DateTime.now().difference(startedAt).inSeconds}s');
+      debugPrint(
+        'PLAYER wait t=${DateTime.now().difference(startedAt).inSeconds}s',
+      );
     });
 
-    _facade.initialize().then((_) {
-      _wait?.cancel();
-      final PlayerSnapshot v = _facade.snapshot.value;
-      debugPrint('PLAYER init ok dur=${v.duration} size=${v.sizeLabel} aspect=${v.aspectRatio}');
-      // P2-08B1：起播成功的真实坐标（时长/分辨率），失败另有 playback_error。
-      PlaybackDiag.instance.emit(
-        DiagEvent.playerInitialized,
-        stage: DiagStage.playback,
-        outcome: DiagOutcome.success,
-        payload: <String, Object?>{
-          'ms': DateTime.now().difference(startedAt).inMilliseconds,
-          'dur_ms': v.duration.inMilliseconds,
-          'width': v.size?.width.round() ?? 0,
-          'height': v.size?.height.round() ?? 0,
-        },
-      );
-      _logState('after-init');
-      _startDiag();
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _ready = true;
-        _mediaAspect = v.aspectRatio;
-        _videoSize = v.size;
-        _mediaDuration = v.duration;
-      });
-      if (widget.initialPosition > 0) {
-        _facade.seekTo(Duration(milliseconds: widget.initialPosition));
-      }
-      if (widget.autoPlay) {
-        _facade.play();
-      }
-      _scheduleHide();
-    }).catchError((Object e, StackTrace s) {
-      debugPrint('PLAYER init failed: $e');
-      debugPrint('PLAYER init detail $s');
-      final DiagErrorSummary diagError = DiagErrorSummary.of(e);
-      PlaybackDiag.instance.emit(
-        DiagEvent.playbackError,
-        stage: DiagStage.playback,
-        outcome: DiagOutcome.failed,
-        payload: <String, Object?>{
-          'cls': diagError.cls,
-          'code': diagError.code,
-          'msg_digest': diagError.digest,
-          'stage_name': 'stage_init',
-        },
-      );
-      _wait?.cancel();
-      if (mounted) {
-        setState(() => _ready = false);
-      }
-    });
+    _facade
+        .initialize()
+        .then((_) {
+          _wait?.cancel();
+          final PlayerSnapshot v = _facade.snapshot.value;
+          debugPrint(
+            'PLAYER init ok dur=${v.duration} size=${v.sizeLabel} aspect=${v.aspectRatio}',
+          );
+          // P2-08B1：起播成功的真实坐标（时长/分辨率），失败另有 playback_error。
+          PlaybackDiag.instance.emit(
+            DiagEvent.playerInitialized,
+            stage: DiagStage.playback,
+            outcome: DiagOutcome.success,
+            payload: <String, Object?>{
+              'ms': DateTime.now().difference(startedAt).inMilliseconds,
+              'dur_ms': v.duration.inMilliseconds,
+              'width': v.size?.width.round() ?? 0,
+              'height': v.size?.height.round() ?? 0,
+            },
+          );
+          _logState('after-init');
+          _startDiag();
+          if (!mounted) {
+            return;
+          }
+          setState(() {
+            _ready = true;
+            _mediaAspect = v.aspectRatio;
+            _videoSize = v.size;
+            _mediaDuration = v.duration;
+          });
+          if (widget.initialPosition > 0) {
+            _facade.seekTo(Duration(milliseconds: widget.initialPosition));
+          }
+          if (widget.autoPlay) {
+            _facade.play();
+          }
+          _scheduleHide();
+        })
+        .catchError((Object e, StackTrace s) {
+          debugPrint('PLAYER init failed: $e');
+          debugPrint('PLAYER init detail $s');
+          final DiagErrorSummary diagError = DiagErrorSummary.of(e);
+          PlaybackDiag.instance.emit(
+            DiagEvent.playbackError,
+            stage: DiagStage.playback,
+            outcome: DiagOutcome.failed,
+            payload: <String, Object?>{
+              'cls': diagError.cls,
+              'code': diagError.code,
+              'msg_digest': diagError.digest,
+              'stage_name': 'stage_init',
+            },
+          );
+          _wait?.cancel();
+          if (mounted) {
+            setState(() => _ready = false);
+          }
+        });
   }
 
   /// 唯一的「节流保存」入口：读快照，不额外监听 controller。
@@ -350,7 +377,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     final String errorText = s.errorDescription;
     final String previousError = _errorText;
     if (phase != _phase || errorText != _errorText) {
-      debugPrint('PLAYER phase ${_phase.name} -> ${phase.name} err=${errorText.isEmpty ? '-' : errorText}');
+      debugPrint(
+        'PLAYER phase ${_phase.name} -> ${phase.name} err=${errorText.isEmpty ? '-' : errorText}',
+      );
       if (phase == PlayerPhase.playing && _phase != PlayerPhase.playing) {
         sourceLog(
           'SOURCE_03_B media3.ready pos=${s.position.inMilliseconds} '
@@ -400,7 +429,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         }
         return;
       }
-      final bool changed = posMs != _savedPositionMs || durMs != _savedDurationMs;
+      final bool changed =
+          posMs != _savedPositionMs || durMs != _savedDurationMs;
       // 暂停/缓冲时位置不动：同一位置只留一次 dup 痕迹，之后不再重复落库。
       if (!changed && _dupLogged) {
         return;
@@ -437,7 +467,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       episodeUrl: widget.episodeId,
     );
     if (!mounted || token != _watchToken) {
-      debugPrint('PLAYER watch dropped token=$token now=$_watchToken mounted=$mounted');
+      debugPrint(
+        'PLAYER watch dropped token=$token now=$_watchToken mounted=$mounted',
+      );
       return;
     }
     _watch = info;
@@ -486,14 +518,15 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     final HingeAxis axis = hinge == null
         ? HingeAxis.none
         : (hinge.orientation.toUpperCase().contains('VERTICAL')
-            ? HingeAxis.vertical
-            : HingeAxis.horizontal);
+              ? HingeAxis.vertical
+              : HingeAxis.horizontal);
     // 最大窗口尺寸 / 屏幕归属也会影响分类（合盖回退判断），变化时同样要重建。
     final Size? maxWindow = (snap.maxPx.width > 0 && snap.maxPx.height > 0)
         ? Size(snap.maxPx.width / dpr, snap.maxPx.height / dpr)
         : _maxWindowSize;
     final bool? onLargest = snap.onLargestDisplay;
-    final bool changed = posture != _posture ||
+    final bool changed =
+        posture != _posture ||
         rect != _hingeRect ||
         axis != _hingeAxis ||
         maxWindow != _maxWindowSize ||
@@ -515,8 +548,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         'disp=${snap.displayId} onLargest=${snap.onLargestDisplay} '
         'displays=${snap.displays.length} '
         'hinge=${hinge == null ? '-' : '${hinge.type}/${hinge.state}/'
-            '${hinge.orientation} bounds=[${hinge.left},${hinge.top},'
-            '${hinge.right},${hinge.bottom}]'}',
+                  '${hinge.orientation} bounds=[${hinge.left},${hinge.top},'
+                  '${hinge.right},${hinge.bottom}]'}',
       );
       setState(() {});
     }
@@ -775,12 +808,15 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       FoldProbeHub.instance.detach(identityHashCode(this));
     }
     // P3-2：退出播放页恢复竖屏（应用默认竖屏）。
-    SystemChrome.setPreferredOrientations(
-      const <DeviceOrientation>[DeviceOrientation.portraitUp],
-    );
+    SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
+      DeviceOrientation.portraitUp,
+    ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     final PlayerSnapshot s = _facade.snapshot.value;
-    widget.onPositionChanged(s.position.inMilliseconds, s.duration.inMilliseconds);
+    widget.onPositionChanged(
+      s.position.inMilliseconds,
+      s.duration.inMilliseconds,
+    );
     _hideTimer?.cancel();
     _orientation.removeListener(_onOrientationChanged);
     _orientation.dispose();
@@ -853,7 +889,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     final PlayerWindowInfo window = PlayerWindowInfo.of(
       size: mq.size,
       orientation: mq.orientation,
-      folds: <Rect>[for (final DisplayFeature f in mq.displayFeatures) f.bounds],
+      folds: <Rect>[
+        for (final DisplayFeature f in mq.displayFeatures) f.bounds,
+      ],
       physicalSize: physical,
       source: wholeView ? 'fullscreen' : 'inset',
       // UI-2C-4-R1：四态分类只信物理姿态；MediaQuery 的 displayFeatures
@@ -880,8 +918,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       debugPrint('PLAYER window ${window.tag}');
     }
     // 记住「展开态有多宽」：合盖时系统不给 FoldingFeature，只能靠这条回退。
-    final bool expandedNow = _posture == PlayerPhysicalPosture.flat ||
-        _onLargestDisplay == true;
+    final bool expandedNow =
+        _posture == PlayerPhysicalPosture.flat || _onLargestDisplay == true;
     if (expandedNow) {
       final double widthDp = mq.size.width;
       final double shortestDp = mq.size.shortestSide;
@@ -890,9 +928,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       final bool wider = known == null || widthDp > known + 0.5;
       final bool longer = knownShort == null || shortestDp > knownShort + 0.5;
       if (wider || longer) {
-        unawaited(
-          PlayerFoldMemory.remember(widthDp, shortestDp: shortestDp),
-        );
+        unawaited(PlayerFoldMemory.remember(widthDp, shortestDp: shortestDp));
       }
     }
     // 侧栏 / 全屏日志要打印真实档位，因此无条件缓存最近一次窗口信息。
@@ -905,34 +941,49 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     // 手势层只包住视频画面（见 `_withGestures`）：信息区 / 面板入口的按钮
     // 不能被页级手势吞掉，否则点「选集 / 线路 / 更多」只会切换控制层显隐。
     final Widget staged = AnimatedSwitcher(
-        // 窗口 A/B/C/D 切换：只做一次短淡入，不缩放整幅画面，
-        // 避免「换窗口时画面跳一下」；播放会话由 stage 持有，天然不重建。
-        duration: PlayerMotion.window,
-        switchInCurve: PlayerMotion.curveEnter,
-        switchOutCurve: PlayerMotion.curveExit,
-        layoutBuilder: (Widget? current, List<Widget> previous) => Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            ...previous,
-            ?current,
-          ],
-        ),
-        child: KeyedSubtree(
-          key: ValueKey<String>(window.layout.name),
-          child: switch (window.layout) {
-            // A（合盖唯一布局）与 B（展开横屏、侧栏放不下）共用同一套 Cinema 沉浸层。
-            PlayerLayoutState.foldedCinema => _cinematicStage(window),
-            PlayerLayoutState.expandedCinema => _cinematicStage(window),
-            PlayerLayoutState.expandedSplit => _splitStage(window),
-            PlayerLayoutState.expandedPortrait => _portraitStage(window),
-          },
-        ),
+      // 窗口 A/B/C/D 切换：只做一次短淡入，不缩放整幅画面，
+      // 避免「换窗口时画面跳一下」；播放会话由 stage 持有，天然不重建。
+      duration: PlayerMotion.window,
+      switchInCurve: PlayerMotion.curveEnter,
+      switchOutCurve: PlayerMotion.curveExit,
+      layoutBuilder: (Widget? current, List<Widget> previous) => Stack(
+        fit: StackFit.expand,
+        children: <Widget>[...previous, ?current],
+      ),
+      child: KeyedSubtree(
+        key: ValueKey<String>(window.layout.name),
+        child: switch (window.layout) {
+          // A（合盖唯一布局）与 B（展开横屏、侧栏放不下）共用同一套 Cinema 沉浸层。
+          PlayerLayoutState.foldedCinema => _cinematicStage(window),
+          PlayerLayoutState.expandedCinema => _cinematicStage(window),
+          PlayerLayoutState.expandedSplit => _splitStage(window),
+          PlayerLayoutState.expandedPortrait => _portraitStage(window),
+        },
+      ),
     );
     // 亮度/音量反馈叠在布局之上：只读本次手势数值，不参与布局与命中。
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
         staged,
+        // 字幕叠在画面之上、亮度/音量 HUD 之下：只读 snapshot，不改播放状态。
+        if (widget.subtitleCues?.isNotEmpty ?? false)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ValueListenableBuilder<PlayerSnapshot>(
+                valueListenable: _facade.snapshot,
+                builder:
+                    (BuildContext context, PlayerSnapshot snap, Widget? _) =>
+                        SubtitleOverlay(
+                          cues: widget.subtitleCues!,
+                          positionMs:
+                              snap.position.inMilliseconds +
+                              widget.subtitleDelayMs,
+                          fontScale: widget.subtitleFontScale,
+                        ),
+              ),
+            ),
+          ),
         if (_levelHudKind != null)
           Positioned(
             left: _levelHudKind == _PlayerLevelKind.brightness ? 24 : null,
@@ -1002,8 +1053,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
             _levelHudValue = _volume;
           }
           // 交互动画：拖动期间常显（数值随手指连续变化），停手 1.2s 后淡出。
-          _levelHudKind =
-              isLeft ? _PlayerLevelKind.brightness : _PlayerLevelKind.volume;
+          _levelHudKind = isLeft
+              ? _PlayerLevelKind.brightness
+              : _PlayerLevelKind.volume;
           _levelHudTimer?.cancel();
           _levelHudTimer = Timer(const Duration(milliseconds: 1200), () {
             if (mounted) {
@@ -1023,114 +1075,114 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   Widget _legacyStack(BuildContext context) {
     final bool glass = LiquidGlassScope.of(context);
     final Widget stack = Stack(
-        fit: StackFit.expand,
-        children: [
-          PlayerVideoSurface(
-            controller: _facade.controller,
-            aspectMode: _facade.aspectMode.value,
-            mediaAspect: _mediaAspect,
-            videoSize: _videoSize,
-            ready: _ready,
-            brightness: _brightness,
-          ),
-          if (_showControls)
-            ValueListenableBuilder<PlayerAspectMode>(
-              valueListenable: _facade.aspectMode,
-              builder: (context, mode, _) => PlayerTopControls(
-                title: _layoutTitle,
-                flag: widget.flag,
-                aspectLabels: _aspectLabels,
-                aspectIndex: _indexOfAspect(mode),
-                locked: _locked,
-                hasVod: widget.vod != null,
-                onBack: widget.onBack,
-                onAspectSelected: _setAspect,
-                onOpenMore: () {
-                  unawaited(_openMore());
-                },
-                onToggleLock: () {
-                  Haptics.select();
-                  setState(() => _locked = !_locked);
-                  if (!_locked) {
-                    _scheduleHide();
-                  }
-                },
-                onOpenEpisodes: _openLibrary,
-              ),
-            ),
-          // 拖动预览
-          if (_seekPreview != null)
-            Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                decoration: ShapeDecoration(
-                  color: PlayerTokens.of(context).panelSurfaceStrong,
-                  shape: AppShape.all(14),
-                ),
-                child: Text(
-                  '${_formatDuration(_seekPreview!)} / -${_formatDuration(_mediaDuration - _seekPreview!)}',
-                  style: AppTextStyle.title3.of(context, emphasized: true).copyWith(
-                    color: PlayerTokens.of(context).onPanel,
-                  ),
-                ),
-              ),
-            ),
-          // 播放结束：只提供「重播」，不实现自动下一集（本阶段禁止）。
-          if (_phase == PlayerPhase.ended)
-            PlayerEndedView(
+      fit: StackFit.expand,
+      children: [
+        PlayerVideoSurface(
+          controller: _facade.controller,
+          aspectMode: _facade.aspectMode.value,
+          mediaAspect: _mediaAspect,
+          videoSize: _videoSize,
+          ready: _ready,
+          brightness: _brightness,
+        ),
+        if (_showControls)
+          ValueListenableBuilder<PlayerAspectMode>(
+            valueListenable: _facade.aspectMode,
+            builder: (context, mode, _) => PlayerTopControls(
               title: _layoutTitle,
-              onReplay: () {
-                unawaited(Haptics.tap());
-                _facade.seekTo(Duration.zero);
-                _facade.play();
+              flag: widget.flag,
+              aspectLabels: _aspectLabels,
+              aspectIndex: _indexOfAspect(mode),
+              locked: _locked,
+              hasVod: widget.vod != null,
+              onBack: widget.onBack,
+              onAspectSelected: _setAspect,
+              onOpenMore: () {
+                unawaited(_openMore());
               },
+              onToggleLock: () {
+                Haptics.select();
+                setState(() => _locked = !_locked);
+                if (!_locked) {
+                  _scheduleHide();
+                }
+              },
+              onOpenEpisodes: _openLibrary,
             ),
-          // 底部控制条：只有这里随播放进度重建
-          if (_showControls && _ready)
-            PositionedDirectional(
-              start: 12,
-              end: 12,
-              bottom: 12,
-              child: ValueListenableBuilder<PlayerSnapshot>(
-                valueListenable: _facade.snapshot,
-                builder: (context, snapshot, _) => PlayerBottomControls(
-                  position: _seekPreview ?? snapshot.position,
-                  duration: snapshot.duration,
-                  buffer: snapshot.bufferFraction,
-                  isPlaying: snapshot.isPlaying,
-                  speed: snapshot.playbackSpeed,
-                  glass: glass,
-                  onSeek: (value) {
-                    unawaited(Haptics.tap());
-                    _facade.seekTo(value);
-                  },
-                  onSpeedSelected: _setSpeed,
-                  onTogglePlay: _togglePlay,
-                  onToggleFullscreen: _toggleFullscreen,
-                ),
+          ),
+        // 拖动预览
+        if (_seekPreview != null)
+          Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              decoration: ShapeDecoration(
+                color: PlayerTokens.of(context).panelSurfaceStrong,
+                shape: AppShape.all(14),
+              ),
+              child: Text(
+                '${_formatDuration(_seekPreview!)} / -${_formatDuration(_mediaDuration - _seekPreview!)}',
+                style: AppTextStyle.title3
+                    .of(context, emphasized: true)
+                    .copyWith(color: PlayerTokens.of(context).onPanel),
               ),
             ),
-          // 持续缓冲：来自真实 isBuffering，位置避开顶部控制条
-          if (_phase == PlayerPhase.buffering && _ready)
-            const PositionedDirectional(
-              top: 76,
-              end: 16,
-              child: PlayerBufferingPill(),
+          ),
+        // 播放结束：只提供「重播」，不实现自动下一集（本阶段禁止）。
+        if (_phase == PlayerPhase.ended)
+          PlayerEndedView(
+            title: _layoutTitle,
+            onReplay: () {
+              unawaited(Haptics.tap());
+              _facade.seekTo(Duration.zero);
+              _facade.play();
+            },
+          ),
+        // 底部控制条：只有这里随播放进度重建
+        if (_showControls && _ready)
+          PositionedDirectional(
+            start: 12,
+            end: 12,
+            bottom: 12,
+            child: ValueListenableBuilder<PlayerSnapshot>(
+              valueListenable: _facade.snapshot,
+              builder: (context, snapshot, _) => PlayerBottomControls(
+                position: _seekPreview ?? snapshot.position,
+                duration: snapshot.duration,
+                buffer: snapshot.bufferFraction,
+                isPlaying: snapshot.isPlaying,
+                speed: snapshot.playbackSpeed,
+                glass: glass,
+                onSeek: (value) {
+                  unawaited(Haptics.tap());
+                  _facade.seekTo(value);
+                },
+                onSpeedSelected: _setSpeed,
+                onTogglePlay: _togglePlay,
+                onToggleFullscreen: _toggleFullscreen,
+              ),
             ),
-          // 运行时错误：真实 errorDescription；为空时不显示任何伪造文案。
-          // 用卡片形态，保留顶栏——失败了还能换线路/选集再试。
-          if (_phase == PlayerPhase.failed)
-            PlayerErrorView(
-              message: _errorText,
-              onBack: widget.onBack,
-              dense: true,
-              actionLabel: '重试',
-              onAction: widget.onRetry,
-              secondaryActionLabel: '重新解析',
-              onSecondaryAction: widget.onReparse,
-            ),
-        ],
-      );
+          ),
+        // 持续缓冲：来自真实 isBuffering，位置避开顶部控制条
+        if (_phase == PlayerPhase.buffering && _ready)
+          const PositionedDirectional(
+            top: 76,
+            end: 16,
+            child: PlayerBufferingPill(),
+          ),
+        // 运行时错误：真实 errorDescription；为空时不显示任何伪造文案。
+        // 用卡片形态，保留顶栏——失败了还能换线路/选集再试。
+        if (_phase == PlayerPhase.failed)
+          PlayerErrorView(
+            message: _errorText,
+            onBack: widget.onBack,
+            dense: true,
+            actionLabel: '重试',
+            onAction: widget.onRetry,
+            secondaryActionLabel: '重新解析',
+            onSecondaryAction: widget.onReparse,
+          ),
+      ],
+    );
     return stack;
   }
 
@@ -1224,64 +1276,65 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       valueListenable: _facade.aspectMode,
       builder: (BuildContext context, PlayerAspectMode mode, _) =>
           PlayerPortraitLayout(
-        window: window,
-        video: _withGestures(
-          PlayerVideoSurface(
-            controller: _facade.controller,
-            aspectMode: mode,
-            mediaAspect: _mediaAspect,
-            videoSize: _videoSize,
+            window: window,
+            video: _withGestures(
+              PlayerVideoSurface(
+                controller: _facade.controller,
+                aspectMode: mode,
+                mediaAspect: _mediaAspect,
+                videoSize: _videoSize,
+                ready: _ready,
+                brightness: _brightness,
+              ),
+            ),
+            aspectRatio: _effectiveAspect,
+            snapshot: _facade.snapshot,
+            preview: _seekPreview,
+            aspectLabel: _aspectLabels[_indexOfAspect(mode)],
+            title: widget.vodName,
+            subtitle: _layoutSubtitle,
+            synopsis: _synopsis,
+            mediaInfo: widget.mediaInfo,
+            groups: _groups,
+            flag: widget.flag,
+            currentEpisodeId: widget.episodeId,
+            watches: _episodeWatches,
+            controlsVisible: _showControls,
+            locked: _locked,
+            hasPrev: _hasPrev,
+            onPrev: _playPrev,
+            onRefreshSession: widget.onRefreshSession,
             ready: _ready,
-            brightness: _brightness,
+            phase: _phase,
+            errorText: _errorText,
+            onBack: widget.onBack,
+            onTogglePlay: _togglePlay,
+            onSeekRelative: _seekRelative,
+            onPreview: (Duration target) =>
+                setState(() => _seekPreview = target),
+            onSeek: _commitSeek,
+            onSpeedSelected: _setSpeed,
+            onCycleAspect: _cycleAspect,
+            onToggleControls: () {
+              if (_locked) {
+                setState(() => _showControls = !_showControls);
+                return;
+              }
+              setState(() => _showControls = !_showControls);
+              _scheduleHide();
+            },
+            onSelectEpisode: _onGridSelect,
+            onFlagSelected: _switchLine,
+            onOpenLibrary: _openLibrary,
+            onOpenMore: _openMore,
+            onToggleFullscreen: _toggleFullscreen,
+            hasNext: _hasNext,
+            onNext: _playNext,
+            onToggleLock: _toggleLock,
+            onReplay: _replay,
+            onRetry: widget.onRetry,
+            onReparse: widget.onReparse,
           ),
-        ),
-        aspectRatio: _effectiveAspect,
-        snapshot: _facade.snapshot,
-        preview: _seekPreview,
-        aspectLabel: _aspectLabels[_indexOfAspect(mode)],
-        title: widget.vodName,
-        subtitle: _layoutSubtitle,
-        synopsis: _synopsis,
-        mediaInfo: widget.mediaInfo,
-        groups: _groups,
-        flag: widget.flag,
-        currentEpisodeId: widget.episodeId,
-        watches: _episodeWatches,
-        controlsVisible: _showControls,
-        locked: _locked,
-        hasPrev: _hasPrev,
-        onPrev: _playPrev,
-        onRefreshSession: widget.onRefreshSession,
-        ready: _ready,
-        phase: _phase,
-        errorText: _errorText,
-        onBack: widget.onBack,
-        onTogglePlay: _togglePlay,
-        onSeekRelative: _seekRelative,
-        onPreview: (Duration target) => setState(() => _seekPreview = target),
-        onSeek: _commitSeek,
-        onSpeedSelected: _setSpeed,
-        onCycleAspect: _cycleAspect,
-        onToggleControls: () {
-          if (_locked) {
-            setState(() => _showControls = !_showControls);
-            return;
-          }
-          setState(() => _showControls = !_showControls);
-          _scheduleHide();
-        },
-        onSelectEpisode: _onGridSelect,
-        onFlagSelected: _switchLine,
-        onOpenLibrary: _openLibrary,
-        onOpenMore: _openMore,
-        onToggleFullscreen: _toggleFullscreen,
-        hasNext: _hasNext,
-        onNext: _playNext,
-        onToggleLock: _toggleLock,
-        onReplay: _replay,
-        onRetry: widget.onRetry,
-        onReparse: widget.onReparse,
-      ),
     );
   }
 
@@ -1376,7 +1429,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
           duration: snap.duration,
           mediaAspect: _mediaAspect,
           buffered: snap.bufferFraction,
-          orientationLabel: orientationLabelOf(_orientation.policy, AppStrings.of(context)),
+          orientationLabel: orientationLabelOf(
+            _orientation.policy,
+            AppStrings.of(context),
+          ),
           folded: _lastWindow?.layout == PlayerLayoutState.foldedCinema,
           locked: _locked,
           tracks: tracks,
@@ -1390,7 +1446,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
             // 面板里拖音量：立即生效，同时同步手势音量的基准值。
             _volume = v.clamp(0.0, 1.0);
             _facade.setVolume(_volume);
-            sourceLog('SOURCE_03_B player.volume value=${_volume.toStringAsFixed(2)}');
+            sourceLog(
+              'SOURCE_03_B player.volume value=${_volume.toStringAsFixed(2)}',
+            );
           },
         ),
       ),
@@ -1415,24 +1473,17 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       notifier.setAutoNext(next);
       sourceLog('SOURCE_03_B player.autonext set=$next');
     }
-
   }
 
   /// 音轨 / 视频轨面板：读内核真实轨道，点选即切换（不重建播放器）。
   /// 结束态的「下一集」/面板里的「下一集」：只在真实存在时被调用。
   /// 当前线路里真实的下一集（按 episodeId 定位，不猜不拼）。
-  Episode? get _nextEpisode => PlaybackSequencer.nextEpisode(
-    _groups,
-    widget.flag,
-    widget.episodeId,
-  );
+  Episode? get _nextEpisode =>
+      PlaybackSequencer.nextEpisode(_groups, widget.flag, widget.episodeId);
 
   /// 当前线路里真实的上一集；第一集 / 定位失败时为 null。
-  Episode? get _prevEpisode => PlaybackSequencer.previousEpisode(
-    _groups,
-    widget.flag,
-    widget.episodeId,
-  );
+  Episode? get _prevEpisode =>
+      PlaybackSequencer.previousEpisode(_groups, widget.flag, widget.episodeId);
 
   bool get _hasNext => _nextEpisode != null;
 
@@ -1545,7 +1596,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
   /// 比例循环切换（顶栏胶囊用）：自适应 → 16:9 → 4:3 → 充满 → 自适应。
   void _cycleAspect() {
-    final int next = (_indexOfAspect(_facade.aspectMode.value) + 1) % _aspectLabels.length;
+    final int next =
+        (_indexOfAspect(_facade.aspectMode.value) + 1) % _aspectLabels.length;
     _setAspect(next);
   }
 }
@@ -1592,8 +1644,8 @@ class _PlayerLevelHud extends StatelessWidget {
               isBrightness
                   ? Icons.light_mode_rounded
                   : (percent == 0
-                      ? Icons.volume_off_rounded
-                      : Icons.volume_up_rounded),
+                        ? Icons.volume_off_rounded
+                        : Icons.volume_up_rounded),
               size: 20,
               color: tokens.onPanel,
             ),
@@ -1605,9 +1657,7 @@ class _PlayerLevelHud extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: <Widget>[
-                    ColoredBox(
-                      color: tokens.onPanel.withValues(alpha: 0.16),
-                    ),
+                    ColoredBox(color: tokens.onPanel.withValues(alpha: 0.16)),
                     FractionallySizedBox(
                       alignment: AlignmentDirectional.centerStart,
                       widthFactor: level,

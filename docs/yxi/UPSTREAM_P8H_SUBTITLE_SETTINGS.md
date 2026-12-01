@@ -1,0 +1,82 @@
+# P8h：字幕设置 + 播放页自动取一次字幕
+
+承接 P8d/P8e/P8f/P8g（解析引擎 → 站点解析 → 获取流水线 → 叠加图层）。这一片把
+「能不能取到」变成「用户能开、能调、能看见」，并把入口放在**设置页**而不是播放器 HUD。
+
+## 1. 为什么不塞进 HUD
+
+`lib/ui/player/controller/player_hud_actions.dart` 明确写着「六项固定顺序，不允许调用方重排」，
+现有测试也断言恰好 6 条。硬塞第 7 项会破坏播放器 HUD 规范，属"为了加功能改坏既有约束"。
+三个方案对比后选 **设置页独立入口**：
+
+| 方案 | 结论 |
+| --- | --- |
+| HUD 加第 7 项 | 违反既有固定顺序约束，测试会红 |
+| 塞进选集面板 | 语义不符（选集不是字幕） |
+| 设置页独立入口 | 与「记住播放进度/硬解优先」同层，最贴合现有信息架构 |
+
+## 2. 新增文件
+
+- `lib/catvod/subtitle/subtitle_settings.dart`
+  - `enum SubtitleLanguagePreference { auto, simplified, traditional, english }` + `label`
+  - `int? rankOf(String offerLabel)`：字幕站的语言标签（简中/繁中/中文/英文）换算成排序权重。
+    **不接受就是 `null`**——宁可不显示，也不塞一部英文片的中文字幕。
+  - `SubtitleSettings { bool enabled = false, language, double fontScale = 1, int delayMs = 0 }`
+    + `copyWith`（内部 clamp）/`toJson`/`fromJson`/`fromRaw`（坏 JSON 只回落默认值）
+  - `clampSubtitleFontScale`（0.7–1.8，NaN/Infinity → 1）、`clampSubtitleDelay`（±30000ms）
+  - `String subtitleSearchKeyword(String vodName)`：去书名号/清晰度标签/季标记，只去装饰不改字
+- `lib/catvod/subtitle/subtitle_http.dart`
+  - `HttpSubtitleFetcher`：Dio + 桌面 UA + `Accept-Language`，`validateStatus: (_) => true`
+    （HTTP 码交给业务层判断），只把 `text/*`、`application/octet-stream`、空 content-type 当正文
+  - 超过 `maxBytes`（3MB）→ `SubtitleResponse(tooLarge: true)`；`DioException` 归一成 `status: 0`
+    ——**不让 Dio 的异常类型泄漏到业务层**
+- `lib/providers/subtitle_providers.dart`
+  - `SubtitleNotifier`（SharedPreferences 键 `subtitle_settings`）+ `subtitleSettingsProvider`
+  - `subtitleServiceProvider` 用真实 `HttpSubtitleFetcher`
+
+## 3. 接线
+
+- 设置页 `lib/ui/settings/player_settings_view.dart` 新增 `subtitleSection(...)`：
+  「自动取字幕」开关（默认关——字幕要联网，不替用户做主）、语言优先级四 chip、
+  字号滑块（0.7–1.8×）、延迟行（同步 / ±X.X 秒 + 提前 0.5s、延后 0.5s）。
+- `lib/main.dart` 启动时 `await subtitleSettingsProvider.notifier.load();`。
+- `lib/ui/player/player_view.dart`
+  - `_loadSubtitle()`：只取一次（`_subtitleTried`），关键词走 `subtitleSearchKeyword`，
+    成败都只写日志（`SUBTITLE ok/none/fail …`），**不弹窗、不阻塞起播**。
+  - 触发点：`_bindPlaybackGuard(facade)` 末尾 `unawaited(_loadSubtitle());`
+    （播放器就绪后取，不在 initState 抢网络）。
+  - `PlayerStage` 新增 `subtitleCues / subtitleFontScale / subtitleDelayMs`，
+    在画面之上、亮度/音量 HUD 之下插 `IgnorePointer(SubtitleOverlay(...))`，只读 snapshot。
+  - `player_stage.dart` 是 `part of`，不能有 import —— 依赖全部加在 `player_view.dart`。
+
+## 4. 测试
+
+| 文件 | 条数 | 覆盖 |
+| --- | --- | --- |
+| `test/p8d_subtitle_text_test.dart` | 15 | 时间码/三种格式/编码回退/取词 |
+| `test/p8e_subtitlecat_test.dart` | 13 | 真实页面解析/语言优选/相关性 |
+| `test/p8f_subtitle_service_test.dart` | 10 | 检索→详情→下载、错误码分流、截断 |
+| `test/p8g_subtitle_overlay_test.dart` | 6 | 命中/空档/左闭右开/字号钳制 |
+| `test/p8h_subtitle_settings_test.dart` | **16** | 语言排序、clamp、JSON 往返、pickPreferredOffer、检索词归一 |
+
+全量：**1358 passed / 18 failed**（18 条为仓库既存失败，与基线同集）；`flutter analyze lib --no-pub` **0 error**。
+
+## 5. 真机
+
+设备 SM-W9025（1856×2160 / 420dpi），APK **2231**（`39,426,182 B` /
+`SHA-256 0261E1784F9BECC2615D6D97E30E657616005281941B6419D5749B5F6165CDCD`）：
+
+1. 我的 → 播放设置 → 「字幕」段完整可见（截图 `p8h_1_subtitle_settings_2229.png`）。
+2. 打开「自动取字幕」→ 播放《多喜一家人》→ 设备日志：
+   `SUBTITLE fail code=subtitle-no-result detail=kw=多喜一家人`
+   —— 走完了「开关 → 检索 → 无候选」全链路，**只记日志、播放不受影响**
+   （截图 `p8h_3_playback_unaffected_2231.png`，日志 `p8h_2_subtitle_no_result_log_2231.txt`）。
+
+## 6. 如实标注
+
+- **字幕叠加的画面效果 = PARTIAL**：本机订阅里的作品名都是中文，SubtitleCat 只按拉丁片名索引
+  （实测 `《指环王力量之戒》`/`多喜一家人`/`核潜密令` 检索均为 0 命中，而 `Inception`/`FBI`/
+  `The Rings of Power` 有 40–120 条），因此设备上没走到"字幕出现"这一步；
+  叠加层本身由 `p8g` 的 6 条组件测试覆盖（命中显示、空档隐藏、字号/延迟换算）。
+- 未做：手动搜索/切换字幕、双字幕、字幕样式（描边/背景透明度）自定义、内嵌字幕轨提取。
+- 语言标签依赖字幕站自报，同名不同改版仍可能取到不匹配的字幕；取不到就是取不到，不做模糊兜底。

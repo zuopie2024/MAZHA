@@ -9,6 +9,10 @@ import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/line_ranker.dart';
 import 'package:m3_catvod/catvod/pan_identity.dart';
 import 'package:m3_catvod/catvod/position_key.dart';
+import 'package:m3_catvod/catvod/subtitle/subtitle_service.dart';
+import 'package:m3_catvod/catvod/subtitle/subtitle_settings.dart';
+import 'package:m3_catvod/catvod/subtitle/subtitle_text.dart';
+import 'package:m3_catvod/ui/player/widgets/subtitle_overlay.dart';
 import 'package:m3_catvod/catvod/pending_playback.dart';
 import 'package:m3_catvod/catvod/playback_guard.dart';
 import 'package:m3_catvod/catvod/playback_recovery.dart';
@@ -26,6 +30,7 @@ import 'package:m3_catvod/dev/fold_probe/fold_test_page.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/playback_providers.dart';
+import 'package:m3_catvod/providers/subtitle_providers.dart';
 import 'package:m3_catvod/ui/immersive.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/cat_glyphs.dart';
@@ -321,6 +326,12 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   /// 避免代理本身不畅时来回跳；换集/换线路由 [_switchTo] 重置。
   bool _forceProxy = false;
 
+  /// P8h：字幕轨道。为空表示这一集没有字幕（或用户关掉了）。
+  SubtitleTrack? _subtitle;
+
+  /// 只尝试一次，失败不反复重试（字幕取不到不该拖慢播放）。
+  bool _subtitleTried = false;
+
   /// 直链低速采样会话（只看时间域：缓冲前沿增长 vs 播放速度）。
   PlaybackGuard? _guard;
   Stopwatch? _guardClock;
@@ -335,6 +346,48 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       widget.siteKey == 'aliyun' ||
       panCanonicalId(_episodeId) != null;
 
+  /// P8h：按用户偏好自动取一次字幕。
+  ///
+  /// 三条纪律：只在开启时取、失败只记日志不弹窗、不阻塞起播（异步且不 await 播放）。
+  Future<void> _loadSubtitle() async {
+    if (_subtitleTried) {
+      return;
+    }
+    _subtitleTried = true;
+    final SubtitleSettings prefs = ref.read(subtitleSettingsProvider);
+    final String keyword = subtitleSearchKeyword(widget.vodName);
+    if (!prefs.enabled || keyword.isEmpty) {
+      return;
+    }
+    final SubtitleService service = ref.read(subtitleServiceProvider);
+    try {
+      final List<SubtitleOffer> offers = await service.search(keyword);
+      final SubtitleOffer? offer = pickPreferredOffer<SubtitleOffer>(
+        offers,
+        labelOf: (SubtitleOffer o) => o.language,
+        downloadsOf: (SubtitleOffer o) => o.downloads ?? 0,
+        preference: prefs.language,
+      );
+      if (offer == null) {
+        sourceLog('SUBTITLE none kw=$keyword offers=${offers.length}');
+        return;
+      }
+      final SubtitleTrack track = await service.load(offer);
+      if (!mounted) {
+        return;
+      }
+      setState(() => _subtitle = track);
+      sourceLog(
+        'SUBTITLE ok lang=${track.language} cues=${track.cues.length} '
+        'fallback=${track.usedFallbackDecode} truncated=${track.truncated}',
+      );
+    } on SubtitleException catch (error) {
+      sourceLog('SUBTITLE fail code=${error.code} detail=${error.detail}');
+    } catch (error) {
+      sourceLog('SUBTITLE fail $error');
+    }
+  }
+
   void _bindPlaybackGuard(PlayerFacade facade) {
     _guardClock?.stop();
     _guardClock = Stopwatch()..start();
@@ -347,6 +400,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     void onTick() => _onGuardTick(facade);
     facade.snapshot.addListener(onTick);
     _guardListener = () => facade.snapshot.removeListener(onTick);
+    // P8h：播放器就绪后才去取字幕，取不到不影响播放。
+    unawaited(_loadSubtitle());
   }
 
   /// 每 ≥500ms 采一次：缓冲前沿涨了多少、播放器是否在缓冲。
@@ -721,6 +776,9 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
               episodeId: saveEpisodeId,
               episodeUrl: _episodeUrl,
               autoPlay: settings.autoPlay,
+              subtitleCues: _subtitle?.cues,
+              subtitleFontScale: ref.watch(subtitleSettingsProvider).fontScale,
+              subtitleDelayMs: ref.watch(subtitleSettingsProvider).delayMs,
               initialPosition: initialPosition,
               vod: widget.vod,
               mediaInfo: PlayerMediaInfo(
