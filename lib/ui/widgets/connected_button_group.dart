@@ -18,6 +18,7 @@ class ConnectedAction {
     this.flex = 1,
     this.tooltip,
     this.danger = false,
+    this.primary = false,
   });
 
   final IconData icon;
@@ -28,6 +29,10 @@ class ConnectedAction {
   final int flex;
   final String? tooltip;
   final bool danger;
+
+  /// 主操作段：整组里最该被第一眼看到的那一个（播放 / 搜索片源）。
+  /// 用实心强调底 + 高对比前景，不参与「选中 / 未选中」语义。
+  final bool primary;
 }
 
 class ConnectedButtonGroup extends StatelessWidget {
@@ -42,6 +47,12 @@ class ConnectedButtonGroup extends StatelessWidget {
     this.unselectedFill,
     this.unselectedFg,
     this.outline,
+    this.primaryFill,
+    this.onPrimaryFill,
+    this.idleFill,
+    this.idleFg,
+    this.selectedEmphasis,
+    this.onSelectedEmphasis,
   });
 
   final List<ConnectedAction> actions;
@@ -68,6 +79,14 @@ class ConnectedButtonGroup extends StatelessWidget {
   /// 段描边色。
   final Color? outline;
 
+  // P2K.2：可读性优先的三档交互色（主操作段 / 未选中段 / 选中段）。
+  final Color? primaryFill;
+  final Color? onPrimaryFill;
+  final Color? idleFill;
+  final Color? idleFg;
+  final Color? selectedEmphasis;
+  final Color? onSelectedEmphasis;
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
@@ -89,6 +108,12 @@ class ConnectedButtonGroup extends StatelessWidget {
       unselectedFill: unselectedFill,
       unselectedFg: unselectedFg,
       outline: outline,
+      primaryFill: primaryFill,
+      onPrimaryFill: onPrimaryFill,
+      idleFill: idleFill,
+      idleFg: idleFg,
+      selectedEmphasis: selectedEmphasis,
+      onSelectedEmphasis: onSelectedEmphasis,
     );
     return Semantics(
       container: true,
@@ -108,6 +133,20 @@ class ConnectedButtonGroup extends StatelessWidget {
   }
 }
 
+Color _onFill(Color bg) {
+  const Color light = Color(0xFFFFFFFF);
+  const Color dark = Color(0xFF14131A);
+  double ratio(Color fg) {
+    final double a = fg.computeLuminance();
+    final double b = bg.computeLuminance();
+    final double hi = a > b ? a : b;
+    final double lo = a > b ? b : a;
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  return ratio(light) >= ratio(dark) ? light : dark;
+}
+
 class _Segment extends StatelessWidget {
   const _Segment({
     required this.action,
@@ -121,6 +160,12 @@ class _Segment extends StatelessWidget {
     this.unselectedFill,
     this.unselectedFg,
     this.outline,
+    this.primaryFill,
+    this.onPrimaryFill,
+    this.idleFill,
+    this.idleFg,
+    this.selectedEmphasis,
+    this.onSelectedEmphasis,
   });
 
   final ConnectedAction action;
@@ -134,20 +179,35 @@ class _Segment extends StatelessWidget {
   final Color? unselectedFill;
   final Color? unselectedFg;
   final Color? outline;
+  final Color? primaryFill;
+  final Color? onPrimaryFill;
+  final Color? idleFill;
+  final Color? idleFg;
+  final Color? selectedEmphasis;
+  final Color? onSelectedEmphasis;
 
   @override
   Widget build(BuildContext context) {
     final bool on = action.selected && action.enabled;
+    final bool strong = action.primary && action.enabled;
+    // 三档：主操作段（实心强调）> 选中段（实心强调）> 未选中段（独立表面）。
     final Color fg = !action.enabled
         ? scheme.onSurface.withValues(alpha: 0.32)
         : action.danger
         ? scheme.error
+        : strong
+        ? (onPrimaryFill ?? _onFill(primaryFill ?? accent ?? scheme.primary))
         : on
-        ? (accent ?? scheme.primary)
-        : (unselectedFg ?? scheme.onSurface.withValues(alpha: 0.82));
-    final Color bg = on
-        ? (selectedFill ?? scheme.primary.withValues(alpha: 0.16))
-        : (unselectedFill ?? scheme.surfaceContainerHigh.withValues(alpha: 0.62));
+        ? (onSelectedEmphasis ??
+              _onFill(selectedEmphasis ?? accent ?? scheme.primary))
+        : (idleFg ?? unselectedFg ?? scheme.onSurface);
+    final Color bg = !action.enabled
+        ? scheme.onSurface.withValues(alpha: 0.10)
+        : strong
+        ? (primaryFill ?? accent ?? scheme.primary)
+        : on
+        ? (selectedEmphasis ?? selectedFill ?? accent ?? scheme.primary)
+        : (idleFill ?? unselectedFill ?? scheme.surfaceContainerHigh);
     final Radius outer = Radius.circular(height / 2);
     const Radius inner = Radius.circular(12);
     final BorderRadius radius = BorderRadius.only(

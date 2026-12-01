@@ -57,6 +57,11 @@ class DetailDynamicColors {
     required this.focus,
     required this.pressed,
     required this.disabled,
+    required this.onButtonPrimary,
+    required this.segmentIdle,
+    required this.onSegmentIdle,
+    required this.segmentSelected,
+    required this.onSegmentSelected,
   });
 
   /// 主色：选中态、强调图标、日期高亮。
@@ -171,6 +176,23 @@ class DetailDynamicColors {
   /// 禁用态前景 / 表面。
   final Color disabled;
 
+  // ── P2K.2：可读性优先的交互色（都经过对比度校验，不是 accent 直涂） ──
+
+  /// 主按钮实底之上的前景色（对 [buttonPrimary] 对比 ≥ 4.5）。
+  final Color onButtonPrimary;
+
+  /// 相连组未选中段的表面（与页面底色明度差 ≥ 0.05）。
+  final Color segmentIdle;
+
+  /// 相连组未选中段的前景。
+  final Color onSegmentIdle;
+
+  /// 相连组选中段实底（与页面底色明度差 ≥ 0.12）。
+  final Color segmentSelected;
+
+  /// 相连组选中段前景（对 [segmentSelected] 对比 ≥ 4.5）。
+  final Color onSegmentSelected;
+
   /// 由一次取色结果派生整套表：同作品只算一次，不重复解码海报。
   factory DetailDynamicColors.from({
     required DetailAccent accent,
@@ -207,7 +229,25 @@ class DetailDynamicColors {
       mix(accent.secondary, dark ? 0.10 : 0.07),
     );
 
+    // 交互色：先把种子色推到「离页面够远」，再挑对比更高的前景。
+    final Color primaryFill = _emphasis(base, pageTop, dark: dark);
+    final Color onPrimaryFill = _onEmphasis(primaryFill);
+    final Color segSelected = _emphasis(
+      base,
+      pageTop,
+      dark: dark,
+      midTone: true,
+    );
+    final Color onSegSelected = _onEmphasis(segSelected);
+    final Color segIdle = _idleSurface(base, pageTop, dark: dark);
+    final Color onSegIdle = _onEmphasis(segIdle);
+
     return DetailDynamicColors(
+      onButtonPrimary: onPrimaryFill,
+      segmentIdle: segIdle,
+      onSegmentIdle: onSegIdle,
+      segmentSelected: segSelected,
+      onSegmentSelected: onSegSelected,
       pageTop: pageTop,
       pageMid: pageMid,
       pageBottom: pageBottom,
@@ -233,11 +273,11 @@ class DetailDynamicColors {
       surface: surface,
       surfaceElevated: surfaceElevated,
       surfaceSecondary: surfaceSecondary,
-      buttonPrimary: fill,
+      buttonPrimary: primaryFill,
       buttonSecondary: subtle,
       buttonOutline: mix(base, dark ? 0.40 : 0.32),
       chipBackground: mix(base, dark ? 0.13 : 0.09),
-      selectedBackground: fill,
+      selectedBackground: segSelected,
       selectedOutline: base,
       thumbnailPlaceholder: mix(accent.secondary, dark ? 0.30 : 0.24),
       thumbnailPlaceholderDeep: mix(accent.shadow, dark ? 0.34 : 0.26),
@@ -260,6 +300,68 @@ class DetailDynamicColors {
       pressed: Color.alphaBlend(base.withValues(alpha: 0.24), surfaceBase),
       disabled: scheme.onSurface.withValues(alpha: 0.38),
     );
+  }
+
+  /// 相对亮度对比比（WCAG）。
+  static double _contrast(Color a, Color b) {
+    final double la = a.computeLuminance();
+    final double lb = b.computeLuminance();
+    final double hi = la > lb ? la : lb;
+    final double lo = la > lb ? lb : la;
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  /// 在给定实底上取对比更高的前景（白或近黑）。
+  static Color _onEmphasis(Color bg) {
+    const Color light = Color(0xFFFFFFFF);
+    const Color dark = Color(0xFF14131A);
+    return _contrast(light, bg) >= _contrast(dark, bg) ? light : dark;
+  }
+
+  /// 把海报色推到「实心强调」：与页面底明度差 ≥ 0.12，且自身前景对比 ≥ 4.5。
+  /// 海报色偏淡或偏灰时自动加深/提亮，绝不直接拿 0.2x 透明度糊过去。
+  static Color _emphasis(
+    Color seed,
+    Color page, {
+    required bool dark,
+    bool midTone = false,
+  }) {
+    final HSLColor hsl = HSLColor.fromColor(seed);
+    final double sat = hsl.saturation.clamp(0.42, 0.95);
+    // midTone：选中段用「中等明度实心」，与主按钮的深实心拉开层次，
+    // 但依然是明确填充，不是淡色差。
+    double l = midTone
+        ? (dark ? hsl.lightness.clamp(0.62, 0.76) : hsl.lightness.clamp(0.46, 0.58))
+        : (dark ? hsl.lightness.clamp(0.58, 0.78) : hsl.lightness.clamp(0.26, 0.38));
+    Color out = HSLColor.fromAHSL(1, hsl.hue, sat, l).toColor();
+    for (int i = 0; i < 30; i++) {
+      final bool far =
+          (out.computeLuminance() - page.computeLuminance()).abs() >= 0.12;
+      final bool readable = _contrast(_onEmphasis(out), out) >= 4.5;
+      if (far && readable) break;
+      l = dark ? (l + 0.015).clamp(0.30, 0.94) : (l - 0.015).clamp(0.08, 0.66);
+      out = HSLColor.fromAHSL(1, hsl.hue, sat, l).toColor();
+    }
+    return out;
+  }
+
+  /// 未选中段表面：带海报色倾向，但必须与页面底色拉开明度差（≥ 0.05）。
+  static Color _idleSurface(Color seed, Color page, {required bool dark}) {
+    Color out = Color.alphaBlend(
+      seed.withValues(alpha: dark ? 0.26 : 0.18),
+      page,
+    );
+    for (int i = 0; i < 20; i++) {
+      if ((out.computeLuminance() - page.computeLuminance()).abs() >= 0.05) {
+        break;
+      }
+      out = Color.alphaBlend(
+        (dark ? const Color(0xFFFFFFFF) : const Color(0xFF000000))
+            .withValues(alpha: 0.06),
+        out,
+      );
+    }
+    return out;
   }
 
   /// 兜底表：没有 Scope 时按主题色派生，保证任何调用点都不会崩。
