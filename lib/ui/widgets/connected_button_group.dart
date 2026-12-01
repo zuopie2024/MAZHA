@@ -40,6 +40,7 @@ class ConnectedButtonGroup extends StatelessWidget {
     this.accent,
     this.selectedFill,
     this.unselectedFill,
+    this.unselectedFg,
     this.outline,
   });
 
@@ -61,6 +62,9 @@ class ConnectedButtonGroup extends StatelessWidget {
   /// 未选中段底色。
   final Color? unselectedFill;
 
+  /// 未选中段的前景色（图标与文字）。
+  final Color? unselectedFg;
+
   /// 段描边色。
   final Color? outline;
 
@@ -70,6 +74,22 @@ class ConnectedButtonGroup extends StatelessWidget {
     if (actions.isEmpty) {
       return const SizedBox.shrink();
     }
+    // P2K.1：把本组收到的语义色透传给每一段。P2K 版本把这四个参数收下却
+    // 没有继续往下传，导致 `_Segment` 永远回落到 `scheme.primary` /
+    // `surfaceContainerHigh` —— 详情页按钮与相连组因此一直是主题紫灰色。
+    _Segment segmentAt(int i) => _Segment(
+      action: actions[i],
+      height: height,
+      first: i == 0,
+      last: i == actions.length - 1,
+      showLabel: showLabels,
+      scheme: scheme,
+      accent: accent,
+      selectedFill: selectedFill,
+      unselectedFill: unselectedFill,
+      unselectedFg: unselectedFg,
+      outline: outline,
+    );
     return Semantics(
       container: true,
       child: Row(
@@ -78,26 +98,9 @@ class ConnectedButtonGroup extends StatelessWidget {
           for (int i = 0; i < actions.length; i++) ...<Widget>[
             if (i > 0) const SizedBox(width: 2),
             if (compact)
-              _Segment(
-                action: actions[i],
-                height: height,
-                first: i == 0,
-                last: i == actions.length - 1,
-                showLabel: showLabels,
-                scheme: scheme,
-              )
+              segmentAt(i)
             else
-              Expanded(
-                flex: actions[i].flex,
-                child: _Segment(
-                  action: actions[i],
-                  height: height,
-                  first: i == 0,
-                  last: i == actions.length - 1,
-                  showLabel: showLabels,
-                  scheme: scheme,
-                ),
-              ),
+              Expanded(flex: actions[i].flex, child: segmentAt(i)),
           ],
         ],
       ),
@@ -116,6 +119,7 @@ class _Segment extends StatelessWidget {
     this.accent,
     this.selectedFill,
     this.unselectedFill,
+    this.unselectedFg,
     this.outline,
   });
 
@@ -128,6 +132,7 @@ class _Segment extends StatelessWidget {
   final Color? accent;
   final Color? selectedFill;
   final Color? unselectedFill;
+  final Color? unselectedFg;
   final Color? outline;
 
   @override
@@ -138,11 +143,11 @@ class _Segment extends StatelessWidget {
         : action.danger
         ? scheme.error
         : on
-        ? scheme.primary
-        : scheme.onSurface.withValues(alpha: 0.82);
+        ? (accent ?? scheme.primary)
+        : (unselectedFg ?? scheme.onSurface.withValues(alpha: 0.82));
     final Color bg = on
-        ? scheme.primary.withValues(alpha: 0.16)
-        : scheme.surfaceContainerHigh.withValues(alpha: 0.62);
+        ? (selectedFill ?? scheme.primary.withValues(alpha: 0.16))
+        : (unselectedFill ?? scheme.surfaceContainerHigh.withValues(alpha: 0.62));
     final Radius outer = Radius.circular(height / 2);
     const Radius inner = Radius.circular(12);
     final BorderRadius radius = BorderRadius.only(

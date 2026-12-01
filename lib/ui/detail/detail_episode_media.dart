@@ -5,7 +5,6 @@ import '../../common/haptics.dart';
 import '../../metadata/tmdb_models.dart';
 import '../../providers/tmdb_providers.dart';
 import 'detail_dynamic_colors.dart';
-import '../motion.dart';
 import '../typography.dart';
 import '../widgets/connected_button_group.dart';
 import '../widgets/tmdb_picture.dart';
@@ -211,7 +210,7 @@ class DetailAirEntry extends StatelessWidget {
               Icon(
                 Icons.calendar_month_rounded,
                 size: 20,
-                color: scheme.onSurfaceVariant,
+                color: DetailDynamicScope.of(context).iconSecondary,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -223,21 +222,20 @@ class DetailAirEntry extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle.caption1
-                          .of(context)
-                          .copyWith(color: scheme.onSurface, height: 1.3),
+                      style: AppTextStyle.caption1.of(context).copyWith(
+                        color: DetailDynamicScope.of(context).textPrimary,
+                        height: 1.3,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle.caption2
-                          .of(context)
-                          .copyWith(
-                            color: scheme.onSurfaceVariant,
-                            height: 1.25,
-                          ),
+                      style: AppTextStyle.caption2.of(context).copyWith(
+                        color: DetailDynamicScope.of(context).textSecondary,
+                        height: 1.25,
+                      ),
                     ),
                   ],
                 ),
@@ -245,7 +243,7 @@ class DetailAirEntry extends StatelessWidget {
               Icon(
                 Icons.chevron_right_rounded,
                 size: 20,
-                color: scheme.onSurfaceVariant,
+                color: DetailDynamicScope.of(context).iconSecondary,
               ),
             ],
           ),
@@ -272,6 +270,8 @@ Future<void> showDetailAirCalendar(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
+    // P2K.1：M3 BottomSheet 会默认叠 surfaceTint（Material You 主色），
+    // 不关掉的话动态底色会被主题色罩成绿/紫，看起来像「没接动态色」。
     backgroundColor:
         (colors ?? DetailDynamicColors.fallback(Theme.of(context).colorScheme))
             .surfaceElevated,
@@ -314,9 +314,6 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
     final ColorScheme base = Theme.of(context).colorScheme;
     final DetailDynamicColors dyn =
         widget.colors ?? DetailDynamicColors.fallback(base);
-    final ColorScheme scheme = widget.colors == null
-        ? base
-        : base.copyWith(primary: widget.colors!.accent);
     final int seasons = widget.seasonCount > 0 ? widget.seasonCount : 1;
     final AsyncValue<TmdbSeasonInfo?> async = ref.watch(
       tmdbSeasonProvider((widget.tvId, _season)),
@@ -341,11 +338,12 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
                     'TMDB 官方',
                     style: AppTextStyle.caption2
                         .of(context)
-                        .copyWith(color: scheme.onSurfaceVariant),
+                        .copyWith(color: dyn.textSecondary),
                   ),
                   const Spacer(),
                   IconButton(
                     tooltip: '关闭',
+                    color: dyn.iconSecondary,
                     onPressed: () => Navigator.of(context).maybePop(),
                     icon: const Icon(Icons.close_rounded, size: 20),
                   ),
@@ -358,6 +356,11 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
                 child: ConnectedButtonGroup(
                   height: 40,
                   showLabels: true,
+                  accent: dyn.accent,
+                  selectedFill: dyn.accentFill,
+                  unselectedFill: dyn.surface,
+                  unselectedFg: dyn.textSecondary,
+                  outline: dyn.outline,
                   actions: <ConnectedAction>[
                     for (int i = 0; i < seasons; i++)
                       ConnectedAction(
@@ -376,19 +379,21 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
             const SizedBox(height: 4),
             Flexible(
               child: async.when(
-                loading: () => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 48),
-                  child: Center(child: CircularProgressIndicator()),
+                loading: () => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 48),
+                  child: Center(
+                    child: CircularProgressIndicator(color: dyn.accent),
+                  ),
                 ),
                 error: (Object error, StackTrace _) =>
-                    _fallback(scheme, '播出安排读取失败，可稍后重试'),
+                    _fallback(dyn, '播出安排读取失败，可稍后重试'),
                 data: (TmdbSeasonInfo? info) {
                   final List<TmdbEpisodeAir> episodes =
                       info?.episodes ?? const <TmdbEpisodeAir>[];
                   if (episodes.isEmpty) {
-                    return _fallback(scheme, '暂无官方播出安排');
+                    return _fallback(dyn, '暂无官方播出安排');
                   }
-                  return _episodeList(scheme, episodes);
+                  return _episodeList(dyn, episodes);
                 },
               ),
             ),
@@ -398,7 +403,7 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
     );
   }
 
-  Widget _fallback(ColorScheme scheme, String message) {
+  Widget _fallback(DetailDynamicColors dyn, String message) {
     final List<TmdbEpisodeAir> known = <TmdbEpisodeAir>[
       if (widget.last != null && widget.last!.episode > 0) widget.last!,
       if (widget.next != null && widget.next!.episode > 0) widget.next!,
@@ -410,7 +415,7 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
           message,
           style: AppTextStyle.caption1
               .of(context)
-              .copyWith(color: scheme.onSurfaceVariant),
+              .copyWith(color: dyn.textSecondary),
         ),
       );
     }
@@ -422,15 +427,15 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
           'TMDB 只提供了下列集的官方日期',
           style: AppTextStyle.caption2
               .of(context)
-              .copyWith(color: scheme.onSurfaceVariant),
+              .copyWith(color: dyn.textSecondary),
         ),
         const SizedBox(height: 8),
-        _AirGrid(episodes: known, now: DateTime.now()),
+        _AirGrid(episodes: known, now: DateTime.now(), colors: dyn),
       ],
     );
   }
 
-  Widget _episodeList(ColorScheme scheme, List<TmdbEpisodeAir> episodes) {
+  Widget _episodeList(DetailDynamicColors dyn, List<TmdbEpisodeAir> episodes) {
     final DateTime now = DateTime.now();
     final List<TmdbEpisodeAir> aired = <TmdbEpisodeAir>[];
     final List<TmdbEpisodeAir> upcoming = <TmdbEpisodeAir>[];
@@ -449,32 +454,30 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: <Widget>[
         if (upcoming.isNotEmpty) ...<Widget>[
-          _groupLabel(scheme, '即将播出', upcoming.length),
-          _AirGrid(episodes: upcoming, now: now),
+          _groupLabel(dyn, '即将播出', upcoming.length),
+          _AirGrid(episodes: upcoming, now: now, colors: dyn),
         ],
         if (aired.isNotEmpty) ...<Widget>[
-          _groupLabel(scheme, '已播出', aired.length),
-          _AirGrid(episodes: aired, now: now),
+          _groupLabel(dyn, '已播出', aired.length),
+          _AirGrid(episodes: aired, now: now, colors: dyn),
         ],
         if (undated.isNotEmpty) ...<Widget>[
-          _groupLabel(scheme, '暂无日期', undated.length),
-          _AirGrid(episodes: undated, now: now),
+          _groupLabel(dyn, '暂无日期', undated.length),
+          _AirGrid(episodes: undated, now: now, colors: dyn),
         ],
       ],
     );
   }
 
-  Widget _groupLabel(ColorScheme scheme, String label, int count) {
+  Widget _groupLabel(DetailDynamicColors dyn, String label, int count) {
     return Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 6),
       child: Text(
         '$label · $count',
-        style: AppTextStyle.caption2
-            .of(context)
-            .copyWith(
-              color: scheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-            ),
+        style: AppTextStyle.caption2.of(context).copyWith(
+          color: dyn.textSecondary,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -484,10 +487,15 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
 ///
 /// 日期缺失的集只标「暂无日期」，不补造日期；即将播出用主色日期强调。
 class _AirGrid extends StatelessWidget {
-  const _AirGrid({required this.episodes, required this.now});
+  const _AirGrid({
+    required this.episodes,
+    required this.now,
+    required this.colors,
+  });
 
   final List<TmdbEpisodeAir> episodes;
   final DateTime now;
+  final DetailDynamicColors colors;
 
   @override
   Widget build(BuildContext context) {
@@ -511,7 +519,11 @@ class _AirGrid extends StatelessWidget {
           ),
           itemCount: episodes.length,
           itemBuilder: (BuildContext context, int index) {
-            return _AirTile(episode: episodes[index], now: now);
+            return _AirTile(
+              episode: episodes[index],
+              now: now,
+              colors: colors,
+            );
           },
         );
       },
@@ -520,14 +532,18 @@ class _AirGrid extends StatelessWidget {
 }
 
 class _AirTile extends StatelessWidget {
-  const _AirTile({required this.episode, required this.now});
+  const _AirTile({
+    required this.episode,
+    required this.now,
+    required this.colors,
+  });
 
   final TmdbEpisodeAir episode;
   final DateTime now;
+  final DetailDynamicColors colors;
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     final bool upcoming = episode.isUpcoming(now);
     final String date = episode.hasAirDate ? episode.airDate : '暂无日期';
     final String runtime = episode.runtimeMinutes > 0
@@ -542,6 +558,7 @@ class _AirTile extends StatelessWidget {
           width: 118,
           height: 66,
           radius: 10,
+          colors: colors,
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -555,7 +572,7 @@ class _AirTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyle.caption1
                     .of(context)
-                    .copyWith(color: scheme.onSurface, height: 1.26),
+                    .copyWith(color: colors.textPrimary, height: 1.26),
               ),
               const SizedBox(height: 3),
               Text(
@@ -566,8 +583,8 @@ class _AirTile extends StatelessWidget {
                     .of(context)
                     .copyWith(
                       color: upcoming
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant,
+                          ? colors.thumbnailSelected
+                          : colors.textSecondary,
                     ),
               ),
             ],
@@ -597,6 +614,8 @@ Future<void> showEpisodePicker(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
+    // P2K.1：M3 BottomSheet 会默认叠 surfaceTint（Material You 主色），
+    // 不关掉的话动态底色会被主题色罩成绿/紫，看起来像「没接动态色」。
     backgroundColor:
         (colors ?? DetailDynamicColors.fallback(Theme.of(context).colorScheme))
             .surfaceElevated,
@@ -649,9 +668,6 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
     final ColorScheme base = Theme.of(context).colorScheme;
     final DetailDynamicColors dyn =
         widget.colors ?? DetailDynamicColors.fallback(base);
-    final ColorScheme scheme = widget.colors == null
-        ? base
-        : base.copyWith(primary: widget.colors!.accent);
     final int seasons = widget.seasonCount > 0 ? widget.seasonCount : 1;
     final AsyncValue<TmdbSeasonInfo?> async = ref.watch(
       tmdbSeasonProvider((widget.tvId, _season)),
@@ -679,10 +695,16 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
               padding: const EdgeInsets.fromLTRB(20, 0, 8, 2),
               child: Row(
                 children: <Widget>[
-                  Text('全部集数', style: AppTextStyle.title3.of(context)),
+                  Text(
+                    '全部集数',
+                    style: AppTextStyle.title3
+                        .of(context)
+                        .copyWith(color: dyn.textPrimary),
+                  ),
                   const Spacer(),
                   IconButton(
                     tooltip: '关闭',
+                    color: dyn.iconSecondary,
                     onPressed: () => Navigator.of(context).maybePop(),
                     icon: const Icon(Icons.close_rounded, size: 20),
                   ),
@@ -697,7 +719,7 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyle.caption2
                     .of(context)
-                    .copyWith(color: scheme.onSurfaceVariant),
+                    .copyWith(color: dyn.textSecondary),
               ),
             ),
             if (seasons > 1)
@@ -706,6 +728,11 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                 child: ConnectedButtonGroup(
                   height: 40,
                   showLabels: true,
+                  accent: dyn.accent,
+                  selectedFill: dyn.accentFill,
+                  unselectedFill: dyn.surface,
+                  unselectedFg: dyn.textSecondary,
+                  outline: dyn.outline,
                   actions: <ConnectedAction>[
                     for (int i = 0; i < seasons; i++)
                       ConnectedAction(
@@ -730,7 +757,7 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                         '这个线路没有集数',
                         style: AppTextStyle.caption1
                             .of(context)
-                            .copyWith(color: scheme.onSurfaceVariant),
+                            .copyWith(color: dyn.textMuted),
                       ),
                     )
                   : GridView.builder(
@@ -776,7 +803,7 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                                     ? dyn.thumbnailSelected.withValues(
                                         alpha: 0.14,
                                       )
-                                    : const Color(0x00000000),
+                                    : dyn.surface,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Row(
@@ -787,6 +814,7 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                                     width: 118,
                                     height: 66,
                                     radius: 8,
+                                    colors: dyn,
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
@@ -800,7 +828,7 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                                           style: AppTextStyle.caption2
                                               .of(context)
                                               .copyWith(
-                                                color: scheme.onSurfaceVariant,
+                                                color: dyn.textMuted,
                                               ),
                                         ),
                                         const SizedBox(height: 2),
@@ -817,7 +845,7 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                                           style: AppTextStyle.caption1
                                               .of(context)
                                               .copyWith(
-                                                color: scheme.onSurface,
+                                                color: dyn.textPrimary,
                                                 height: 1.3,
                                               ),
                                         ),
@@ -832,8 +860,7 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                                               style: AppTextStyle.caption2
                                                   .of(context)
                                                   .copyWith(
-                                                    color:
-                                                        scheme.onSurfaceVariant,
+                                                    color: dyn.textMuted,
                                                   ),
                                             ),
                                           ),

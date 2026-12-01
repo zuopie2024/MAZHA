@@ -29,7 +29,6 @@ class DetailTintBackground extends StatelessWidget {
     final DetailDynamicColors dyn =
         DetailDynamicScope.maybeOf(context) ??
         DetailDynamicColors.fallback(colorScheme);
-    final bool dark = colorScheme.brightness == Brightness.dark;
     // P2H：整页氛围色必须由作品色驱动，而不是只在顶部窄带里染一层。
     // 三段：作品主色（顶部，Hero 收口处最浓）→ 辅助色（中段过渡）→ 暗部色（底部压暗）。
     final Color top = dyn.pageTop;
@@ -73,7 +72,11 @@ class DetailTopControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = context.colorScheme;
-    final Color fg = foreground ?? colorScheme.onSurface;
+    // P2K.1：顶栏圆钮的图标用海报动态图标色，不再吃主题 onSurface。
+    final Color fg =
+        foreground ??
+        DetailDynamicScope.maybeOf(context)?.iconPrimary ??
+        colorScheme.onSurface;
     return SafeArea(
       bottom: false,
       child: Padding(
@@ -248,18 +251,27 @@ class DetailEpisodeCard extends StatelessWidget {
                     children: <Widget>[
                       if (thumbUrl.isEmpty)
                         ColoredBox(
-                          color: scheme.onSurface.withValues(alpha: 0.06),
+                          color:
+                              DetailDynamicScope.maybeOf(context)
+                                  ?.thumbnailPlaceholder ??
+                              scheme.onSurface.withValues(alpha: 0.06),
                           child: Icon(
                             Icons.movie_outlined,
                             size: 20,
-                            color: scheme.onSurfaceVariant,
+                            color:
+                                DetailDynamicScope.maybeOf(context)?.iconPrimary ??
+                                scheme.onSurfaceVariant,
                           ),
                         )
                       else
                         TmdbPicture.fromUrl(url: thumbUrl, label: '剧集缩略图'),
                       if (active)
                         ColoredBox(
-                          color: scheme.primary.withValues(alpha: 0.22),
+                          color:
+                              (DetailDynamicScope.maybeOf(context)
+                                      ?.thumbnailSelected ??
+                                  scheme.primary)
+                              .withValues(alpha: 0.22),
                         ),
                     ],
                   ),
@@ -270,18 +282,24 @@ class DetailEpisodeCard extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.caption1
-                    .of(context)
-                    .copyWith(color: scheme.onSurface, height: 1.25),
+                style: AppTextStyle.caption1.of(context).copyWith(
+                  color:
+                      DetailDynamicScope.maybeOf(context)?.textPrimary ??
+                      scheme.onSurface,
+                  height: 1.25,
+                ),
               ),
               if (subtitle.isNotEmpty)
                 Text(
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle.caption2
-                      .of(context)
-                      .copyWith(color: scheme.onSurfaceVariant, height: 1.2),
+                  style: AppTextStyle.caption2.of(context).copyWith(
+                    color:
+                        DetailDynamicScope.maybeOf(context)?.textSecondary ??
+                        scheme.onSurfaceVariant,
+                    height: 1.2,
+                  ),
                 ),
             ],
           ),
@@ -449,11 +467,16 @@ class _SoftPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = context.colorScheme;
-    final Color accent = DetailAccentScope.colorOf(context);
+    // P2K.1：胶囊段用动态语义色（选中实底 / 未选中弱底 / 前景 / 描边）。
+    final DetailDynamicColors? dyn = DetailDynamicScope.maybeOf(context);
+    final Color accent = dyn?.accent ?? DetailAccentScope.colorOf(context);
     final Color bg = active
-        ? accent.withValues(alpha: 0.20)
-        : colorScheme.onSurface.withValues(alpha: 0.08);
-    final Color fg = active ? accent : colorScheme.onSurface;
+        ? (dyn?.accentFill ?? accent.withValues(alpha: 0.20))
+        : (dyn?.chipBackground ??
+              colorScheme.onSurface.withValues(alpha: 0.08));
+    final Color fg = active
+        ? accent
+        : (dyn?.textPrimary ?? colorScheme.onSurface);
     return Semantics(
       button: true,
       label: label ?? '更多',
@@ -502,8 +525,10 @@ class DetailCapsuleTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = context.colorScheme;
-    final Color accent = DetailAccentScope.colorOf(context);
+    // P2K.1：分组胶囊用动态语义色（选中实底 + onAccent，未选中弱底 + 次文字）。
+    final DetailDynamicColors dyn =
+        DetailDynamicScope.maybeOf(context) ??
+        DetailDynamicColors.fallback(context.colorScheme);
     return SizedBox(
       height: 40,
       child: ListView.separated(
@@ -523,19 +548,14 @@ class DetailCapsuleTabs extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 18),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: selected
-                    ? colorScheme.onSurface.withValues(alpha: 0.92)
-                    : colorScheme.onSurface.withValues(alpha: 0.07),
+                color: selected ? dyn.accent : dyn.chipBackground,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
                 tabs[i],
-                style: AppTextStyle.callout
-                    .of(context, emphasized: selected)
+                style: AppTextStyle.callout.of(context, emphasized: selected)
                     .copyWith(
-                      color: selected
-                          ? colorScheme.surface
-                          : colorScheme.onSurface,
+                      color: selected ? dyn.onAccent : dyn.textSecondary,
                     ),
               ),
             ),
@@ -569,8 +589,9 @@ class DetailEpisodeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = context.colorScheme;
-    final Color accent = DetailAccentScope.colorOf(context);
+    final DetailDynamicColors dyn =
+        DetailDynamicScope.maybeOf(context) ??
+        DetailDynamicColors.fallback(context.colorScheme);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
@@ -582,11 +603,11 @@ class DetailEpisodeRow extends StatelessWidget {
               height: 48,
               child: thumbUrl.isEmpty
                   ? ColoredBox(
-                      color: colorScheme.onSurface.withValues(alpha: 0.08),
+                      color: dyn.thumbnailPlaceholder,
                       child: Icon(
                         Icons.movie_outlined,
                         size: 18,
-                        color: colorScheme.onSurfaceVariant,
+                        color: dyn.iconPrimary,
                       ),
                     )
                   : TmdbPicture.fromUrl(url: thumbUrl, label: '剧集缩略图'),
@@ -603,7 +624,9 @@ class DetailEpisodeRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyle.callout
                       .of(context, emphasized: active)
-                      .copyWith(color: active ? accent : colorScheme.onSurface),
+                      .copyWith(
+                        color: active ? dyn.thumbnailSelected : dyn.textPrimary,
+                      ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -612,7 +635,7 @@ class DetailEpisodeRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyle.caption1
                       .of(context)
-                      .copyWith(color: colorScheme.onSurfaceVariant),
+                      .copyWith(color: dyn.textSecondary),
                 ),
               ],
             ),
@@ -620,14 +643,14 @@ class DetailEpisodeRow extends StatelessWidget {
           _CircleAction(
             icon: Icons.play_arrow_rounded,
             tooltip: '播放第 $index 集',
-            foreground: colorScheme.onSurface,
+            foreground: dyn.iconPrimary,
             onTap: onPlay,
           ),
           const SizedBox(width: 8),
           _CircleAction(
             icon: Icons.more_horiz_rounded,
             tooltip: '第 $index 集更多操作',
-            foreground: colorScheme.onSurface,
+            foreground: dyn.iconSecondary,
             onTap: onMore,
           ),
         ],

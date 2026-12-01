@@ -101,7 +101,7 @@ class DetailTrailerCard extends StatelessWidget {
     unawaited(Haptics.tap());
     final ColorScheme scheme = Theme.of(context).colorScheme;
     await showModalBottomSheet<void>(
-      context: context,
+        context: context,
       showDragHandle: true,
       backgroundColor: DetailDynamicScope.of(context).surfaceElevated,
       builder: (BuildContext sheetContext) => SafeArea(

@@ -333,20 +333,28 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 
   /// 收藏：与追剧是两套数据，这里只动 `favorites.v1`。
 
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme colorScheme = context.colorScheme;
-    final DetailDynamicColors dyn = DetailDynamicColors.from(
+  /// P2K.1：详情页动态语义色统一从海报取色派生。
+  ///
+  /// 弹层由 root Navigator 渲染，`DetailDynamicScope` 不在其祖先链上，
+  /// 因此凡是「要传进弹层」的颜色都必须走本方法取，不能读 Scope。
+  DetailDynamicColors _semanticColors(ColorScheme scheme) {
+    return DetailDynamicColors.from(
       accent:
           _accent ??
           DetailAccent(
-            color: colorScheme.primary,
+            color: scheme.primary,
             fromArtwork: false,
             degraded: 'pending',
           ),
-      scheme: colorScheme,
-      brightness: colorScheme.brightness,
+      scheme: scheme,
+      brightness: scheme.brightness,
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = context.colorScheme;
+    final DetailDynamicColors dyn = _semanticColors(colorScheme);
     final AsyncValue<TmdbInfo?> info = ref.watch(tmdbInfoProvider(_query));
     final TmdbInfo? tmdb = info.value;
     final bool loading = info.isLoading;
@@ -1007,7 +1015,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       lineLabel: '${_hit.site.name}${group == null ? '' : ' · ${group.label}'}',
       initialSeason: _seasonForPicker,
       selectedIndex: _playingIndex,
-      colors: DetailDynamicScope.maybeOf(context),
+      colors: _semanticColors(context.colorScheme),
       onPlay: (int index) {
         setState(() => _playingIndex = index);
         playSourceEpisode(
@@ -1023,12 +1031,21 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 
   void _openSourcePicker() {
     unawaited(Haptics.tap());
+    final DetailDynamicColors dyn = _semanticColors(context.colorScheme);
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      backgroundColor: DetailDynamicScope.of(context).surfaceElevated,
-      builder: (BuildContext sheetContext) => SafeArea(
-        child: ListView(
+      backgroundColor: dyn.surfaceElevated,
+      builder: (BuildContext sheetContext) {
+        // 弹层由 root Navigator 渲染，不在 DetailDynamicScope 之下，
+        // 必须把详情页的语义色闭包进来，否则会退回主题色。
+        final DetailDynamicColors sheetDyn = dyn;
+        return SafeArea(
+        child: ListTileTheme(
+          textColor: sheetDyn.textPrimary,
+          iconColor: sheetDyn.iconSecondary,
+          selectedColor: sheetDyn.accent,
+          child: ListView(
           shrinkWrap: true,
           children: <Widget>[
             for (int i = 0; i < widget.hits.length; i++)
@@ -1039,7 +1056,11 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                     ? null
                     : Text(widget.hits[i].vod.vodRemarks),
                 trailing: i == _selected
-                    ? const Icon(Icons.check_rounded, size: 18)
+                    ? Icon(
+                        Icons.check_rounded,
+                        size: 18,
+                        color: sheetDyn.accent,
+                      )
                     : null,
                 onTap: () {
                   Navigator.of(sheetContext).pop();
@@ -1048,7 +1069,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
               ),
           ],
         ),
-      ),
+        ),
+        );
+      },
     );
   }
 
@@ -1056,23 +1079,32 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     unawaited(Haptics.tap());
     showDialog<void>(
       context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: Text(person.name),
+      builder: (BuildContext context) {
+        final DetailDynamicColors dialogDyn =
+            DetailDynamicScope.maybeOf(context) ??
+            DetailDynamicColors.fallback(Theme.of(context).colorScheme);
+        return AlertDialog(
+        backgroundColor: dialogDyn.surfaceElevated,
+        title: Text(person.name, style: TextStyle(color: dialogDyn.textPrimary)),
         content: Text(
           person.role.isEmpty
               ? _s(context).id('detail.cast')
               : _s(
                   context,
                 ).idf('detail.asRole', <String, String>{'role': person.role}),
-          style: AppTextStyle.body.of(context),
+          style: AppTextStyle.body.of(context).copyWith(
+            color: dialogDyn.textSecondary,
+          ),
         ),
         actions: <Widget>[
           TextButton(
+            style: TextButton.styleFrom(foregroundColor: dialogDyn.accent),
             onPressed: () => Navigator.of(context).pop(),
             child: Text(_s(context).id('detail.close')),
           ),
         ],
-      ),
+        );
+      },
     );
   }
 
@@ -1224,7 +1256,10 @@ class _MetaCapsules extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (labels.isEmpty) return const SizedBox.shrink();
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    // P2K.1：元信息胶囊走动态语义色（底 / 描边 / 文字），不再吃主题灰。
+    final DetailDynamicColors dyn =
+        DetailDynamicScope.maybeOf(context) ??
+        DetailDynamicColors.fallback(Theme.of(context).colorScheme);
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Wrap(
@@ -1237,21 +1272,17 @@ class _MetaCapsules extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
               decoration: BoxDecoration(
-                color: scheme.onSurface.withValues(alpha: 0.06),
+                color: dyn.chipBackground,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: scheme.onSurface.withValues(alpha: 0.10),
-                ),
+                border: Border.all(color: dyn.outline),
               ),
               child: Text(
                 label,
                 textAlign: TextAlign.center,
-                style: AppTextStyle.caption1
-                    .of(context)
-                    .copyWith(
-                      color: scheme.onSurface.withValues(alpha: 0.80),
-                      height: 1.1,
-                    ),
+                style: AppTextStyle.caption1.of(context).copyWith(
+                  color: dyn.textSecondary,
+                  height: 1.1,
+                ),
               ),
             ),
         ],
@@ -2187,7 +2218,6 @@ class _CastAvatar extends StatelessWidget {
     const double w = 52;
     const double h = 68;
     final BorderRadius oval = BorderRadius.circular(h / 2);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     return SizedBox(
       width: w,
       height: h,
@@ -2278,7 +2308,6 @@ class _CompanyOvals extends StatelessWidget {
     if (withLogo.isEmpty) {
       return const SizedBox.shrink();
     }
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     return _Section(
       title: title,
       child: SizedBox(
