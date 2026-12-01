@@ -7,15 +7,22 @@ void main() {
   group('panLoginKindOf', () {
     test('原生引擎的夸克 / UC 映射到夸克登录体', () {
       expect(panLoginKindOf('quark', PanQrEngine.native), PanLoginKind.quark);
-      expect(panLoginKindOf('uc', PanQrEngine.native), PanLoginKind.quark);
+      expect(panLoginKindOf('uc', PanQrEngine.native), PanLoginKind.none);
     });
 
     test('WebView 引擎的阿里映射到阿里登录体', () {
-      expect(panLoginKindOf('aliyun', PanQrEngine.webView), PanLoginKind.aliyun);
+      expect(
+        panLoginKindOf('aliyun', PanQrEngine.webView),
+        PanLoginKind.aliyun,
+      );
     });
 
     test('WebView 引擎的百度映射到百度登录体（P9 新增）', () {
       expect(panLoginKindOf('baidu', PanQrEngine.webView), PanLoginKind.baidu);
+    });
+
+    test('WebView 引擎的 UC 映射到 UC 登录体（P9 第二片）', () {
+      expect(panLoginKindOf('uc', PanQrEngine.webView), PanLoginKind.uc);
     });
 
     test('没有引擎的一律不出现（避免假入口）', () {
@@ -39,7 +46,8 @@ void main() {
       expect(ids.contains('quark'), isTrue);
       expect(ids.contains('aliyun'), isTrue);
       expect(ids.contains('baidu'), isTrue);
-      expect(ids.length, 3);
+      expect(ids.contains('uc'), isTrue);
+      expect(ids.length, 4);
     });
 
     test('不可用能力不进 usable（不出现点不动的入口）', () {

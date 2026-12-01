@@ -20,23 +20,27 @@ import 'package:m3_catvod/ui/pan/aliyun_qr_login_view.dart';
 import 'package:m3_catvod/ui/pan/baidu_login_view.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_drawer.dart';
 import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
+import 'package:m3_catvod/ui/pan/uc_login_view.dart';
 
 /// 登录体的种类：决定抽屉里放哪一个自有登录协议（互不复用）。
-enum PanLoginKind { quark, aliyun, baidu, none }
+enum PanLoginKind { quark, aliyun, baidu, uc, none }
 
 /// 由注册表条目映射到登录体种类（纯函数，单测直接覆盖）。
 PanLoginKind panLoginKindOf(String id, PanQrEngine engine) {
   switch (engine) {
     case PanQrEngine.native:
-      return (id == 'quark' || id == 'uc')
-          ? PanLoginKind.quark
-          : PanLoginKind.none;
+      return id == 'quark' ? PanLoginKind.quark : PanLoginKind.none;
     case PanQrEngine.webView:
       if (id == 'aliyun') {
         return PanLoginKind.aliyun;
       }
       if (id == 'baidu') {
         return PanLoginKind.baidu;
+      }
+      // UC 也走网页登录，但校验接口与百度不同（`/1/clouddrive/member`），
+      // 所以是独立的登录体，不能复用到百度那一个。
+      if (id == 'uc') {
+        return PanLoginKind.uc;
       }
       return PanLoginKind.none;
     case PanQrEngine.none:
@@ -102,6 +106,16 @@ List<PanLoginEntry> buildPanLoginEntries(
             label: strings.id('pan.baidu'),
             icon: Icons.cloud_outlined,
             body: const BaiduLoginView(),
+          ),
+        );
+        break;
+      case PanLoginKind.uc:
+        entries.add(
+          PanLoginEntry(
+            id: provider.id,
+            label: strings.id('pan.uc'),
+            icon: Icons.cloud_outlined,
+            body: const UcLoginView(),
           ),
         );
         break;

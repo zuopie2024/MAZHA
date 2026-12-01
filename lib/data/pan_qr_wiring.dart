@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/aliyun_pan.dart';
 import 'package:m3_catvod/catvod/aliyun_token_store.dart';
 import 'package:m3_catvod/catvod/baidu_session.dart';
+import 'package:m3_catvod/catvod/uc_session.dart';
 import 'package:m3_catvod/data/native_quark_qr_backend.dart';
 import 'package:m3_catvod/data/pan_qr_provider.dart';
 
@@ -67,6 +68,29 @@ final Provider<PanQrProvider> baiduQrProviderProvider = Provider<PanQrProvider>(
   },
 );
 
+/// UC：与百度同一套形态，差别是校验打 `/1/clouddrive/member`。
+///
+/// 凭据走 `UcCredential`（Keystore）；`validate` 结果 `null`（网络没通）时
+/// Provider 会按「有凭据」处理，不能因为一次超时把用户踢下线。
+final Provider<PanQrProvider> ucQrProviderProvider = Provider<PanQrProvider>((
+  ref,
+) {
+  final UcCredential credential = UcCredential();
+  return UcQrProvider(
+    saveCredential: credential.save,
+    readCredential: () async {
+      await credential.load();
+      final String cookie = UcCredential.cookie;
+      return cookie.isEmpty ? null : cookie;
+    },
+    clearCredential: credential.clear,
+    validate: (String cookie) async {
+      final UcSessionResult result = await refreshUcSession(cookie);
+      return result.valid;
+    },
+  );
+});
+
 /// 注册表本身也做成 Provider：UI 要「列出这台机器上可用的扫码方式」时读它。
 final Provider<PanQrRegistry> panQrRegistryProvider = Provider<PanQrRegistry>((
   ref,
@@ -75,5 +99,6 @@ final Provider<PanQrRegistry> panQrRegistryProvider = Provider<PanQrRegistry>((
     ref.watch(quarkQrProviderProvider),
     ref.watch(aliyunQrProviderProvider),
     ref.watch(baiduQrProviderProvider),
+    ref.watch(ucQrProviderProvider),
   ]);
 });

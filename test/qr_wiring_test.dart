@@ -46,10 +46,12 @@ void main() {
       expect(registry.byId('quark'), isNotNull);
       expect(registry.byId('aliyun'), isNotNull);
       expect(registry.byId('baidu'), isNotNull);
-      expect(
-        registry.usable.map((PanQrProvider p) => p.id).toSet(),
-        <String>{'quark', 'aliyun', 'baidu'},
-      );
+      expect(registry.usable.map((PanQrProvider p) => p.id).toSet(), <String>{
+        'quark',
+        'aliyun',
+        'baidu',
+        'uc',
+      });
     });
   });
 
@@ -58,7 +60,10 @@ void main() {
       const String channelName = NativeQuarkQrBackend.channelName;
       expect(channelName, 'm3catvod/quark');
       // 标记串存在，但它**不是** cookie：写进 quark_cookie 会造成假登录。
-      expect(NativeQuarkQrBackend.nativeCredentialMarker, isNot(contains('__pus')));
+      expect(
+        NativeQuarkQrBackend.nativeCredentialMarker,
+        isNot(contains('__pus')),
+      );
     });
   });
 
@@ -124,10 +129,7 @@ class _CountingBackend implements QuarkQrBackend {
   @override
   Future<QuarkScanSession> newSession() async {
     sessions++;
-    return QuarkScanSession(
-      token: 't$sessions',
-      qrData: _onePixelPngBase64,
-    );
+    return QuarkScanSession(token: 't$sessions', qrData: _onePixelPngBase64);
   }
 
   @override

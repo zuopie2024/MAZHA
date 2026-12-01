@@ -138,6 +138,15 @@ kPanStrings = <String, Map<String, String>>{
     'ko': '바이두 넷디스크',
     'ru': 'Baidu Netdisk',
   },
+  'pan.uc': <String, String>{
+    'zh': 'UC网盘',
+    'en': 'UC Drive',
+    'es': 'UC Drive',
+    'fr': 'UC Drive',
+    'ja': 'UCドライブ',
+    'ko': 'UC 드라이브',
+    'ru': 'UC Drive',
+  },
   'pan.yunToken': <String, String>{
     'zh': '导入 refresh_token',
     'en': 'Import refresh_token',

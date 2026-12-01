@@ -383,13 +383,38 @@ class BaiduQrProvider implements PanQrProvider {
   }
 }
 
+/// UC 网盘：与百度同形态（网页登录拿 Cookie + 必须再校验一次）。
+///
+/// 复用 [BaiduQrProvider] 的「只读本地凭据、不发网络」轮询语义，
+/// 差别只有入口地址、显示名，以及校验实现（`refreshUcSession`）。
+class UcQrProvider extends BaiduQrProvider {
+  UcQrProvider({
+    super.loginUrl = 'https://drive.uc.cn/',
+    super.saveCredential,
+    super.readCredential,
+    super.clearCredential,
+    super.validate,
+  });
+
+  @override
+  String get id => 'uc';
+
+  @override
+  String get label => 'UC网盘';
+}
+
 /// Provider 注册表：UI 与后续新增网盘都从这里取，不硬编码 if/else。
 class PanQrRegistry {
   PanQrRegistry([List<PanQrProvider>? providers])
     : _providers = <String, PanQrProvider>{
         for (final PanQrProvider p
             in providers ??
-                <PanQrProvider>[QuarkQrProvider(), AliyunQrProvider(), BaiduQrProvider()])
+                <PanQrProvider>[
+                  QuarkQrProvider(),
+                  AliyunQrProvider(),
+                  BaiduQrProvider(),
+                  UcQrProvider(),
+                ])
           p.id: p,
       };
 
