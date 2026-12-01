@@ -94,3 +94,60 @@ bool catRelevant(String name, List<String> keywords);  // 关键词 ≥2 字且�
 - `test/p8e_subtitlecat_test.dart` **13 passed**（解析 4 / 详情与优先级 4 / 相关性 1 / URL 1 / 真实夹具 3）
 - `flutter analyze lib` 0 error
 - 仍未做：搜索/详情的**网络请求**与**播放页叠加显示**，所以真机还看不到字幕（不宣称 PASS）
+## 6. P8f：获取流水线（检索 → 挑语言 → 下载 → 解析）
+
+上游同一套逻辑写在 `subtitle_service.dart` 里并直接持有 http 客户端；这里把网络收成一个注入点
+`typedef SubtitleFetcher = Future<SubtitleResponse> Function(String url)`，全部逻辑用离线夹具验证。
+
+`lib/catvod/subtitle/subtitle_service.dart`：
+
+```dart
+class SubtitleResponse { status, body, bytes, tooLarge; bool get ok }
+class SubtitleException { code, detail }         // 稳定错误码见 SubtitleErrorCode
+class SubtitleOffer   { title, language, url, detailUrl, size, downloads }
+class SubtitleTrack   { language, cues, sourceUrl, usedFallbackDecode, truncated; textAt(sec) }
+class SubtitleService {
+  SubtitleService({required SubtitleFetcher fetcher, int maxDownloadBytes = 3MB, int maxCues = 20000});
+  Future<List<SubtitleOffer>> search(String keyword);   // 相关性过滤 + 语言/下载量排序
+  Future<SubtitleTrack> load(SubtitleOffer offer);      // 下载 + 解码 + 解析 + 上限保护
+}
+```
+
+稳定错误码：`subtitle-empty-query` / `subtitle-network` / `subtitle-http-status` /
+`subtitle-too-large` / `subtitle-no-result` / `subtitle-no-download` / `subtitle-parse-failed`。
+
+`test/p8f_subtitle_service_test.dart` **10 passed**：真实夹具搜到候选、空检索词不发请求、
+网络异常与 503 都是 `network`（带状态码）、页面超限 `tooLarge`、详情页无 `.srt` 时 `noResult`、
+真实 SRT 解出 >500 条且 94s 有文本、空直链 `noDownload` 不发请求、404 → `httpStatus`、
+200 空正文 → `parseFailed`、`maxCues=5` 时截断并标记、同语言按下载量降序。
+
+## 7. P8g：字幕图层（纯展示）
+
+`lib/ui/player/widgets/subtitle_overlay.dart`：
+
+```dart
+class SubtitleOverlay extends StatelessWidget {
+  const SubtitleOverlay({required this.cues, required this.positionMs,
+      this.bottomInset = 88, this.maxLines = 3, this.fontScale = 1, this.textAlign});
+}
+```
+
+- 位置由外部注入，组件**不订阅播放器**，因此能在 widget 测试里用任意位置渲染；
+- 命中空档返回 `SizedBox.shrink()`；`IgnorePointer` 保证不挡手势；
+- 半透明底 + 白字 + 阴影，系统文本缩放被钳在 0.8–1.6，避免把画面挡满。
+
+`test/p8g_subtitle_overlay_test.dart` **6 passed**：命中显示、空档不显示、交界左闭右开、
+无轨道不渲染文本、`maxLines` 生效、`fontScale=1.5` → 30 且系统 3.0 倍被钳到 1.6。
+
+## 8. 卡在哪：入口位置是产品决定，不擅自破规范
+
+`lib/ui/player/controller/player_hud_actions.dart` 明确写着「**六项**固定顺序，不允许调用方重排」，
+且现有测试断言恰好 6 条。要加「字幕」入口有三条路，各有代价：
+
+| 方案 | 代价 |
+| --- | --- |
+| 加第 7 项 HUD | 直接违反「六项」产品规范，并让既有断言失效 |
+| 放进「选集 · 线路」面板 | 语义不符（那是选集/线路），且面板已有固定结构 |
+| 设置页「字幕」独立入口（搜索源/语言优先级/字号/延迟） | 最合规，但需要新增页面与状态 |
+
+因此本片**不擅自接线**：服务与图层已就绪并有 16 条测试，接线等入口方案确定后一次做完。
