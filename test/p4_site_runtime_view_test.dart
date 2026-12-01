@@ -89,6 +89,14 @@ void main() {
 
     expect(find.text('站源运行时诊断'), findsOneWidget);
     expect(find.textContaining('共 2 个站源'), findsOneWidget);
+    // 页面在 P4 收口时长了「Dart JS 引擎探针」一张卡，默认 800×600 视口里
+    // 逐站源列表被挤出首屏，先滚到底再断言（ListView 懒构建，不滚就没有这些行）。
+    await tester.scrollUntilVisible(
+      find.text('Python 站点'),
+      220,
+      scrollable: find.byType(Scrollable).first,
+      maxScrolls: 30,
+    );
     expect(find.text('JS 站点'), findsOneWidget);
     expect(find.text('Python 站点'), findsOneWidget);
     expect(find.textContaining('可执行'), findsWidgets);

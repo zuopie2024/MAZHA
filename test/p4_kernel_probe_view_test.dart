@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/catvod/js/js_site_probe.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
@@ -37,23 +38,23 @@ void main() {
   Future<void> pumpView(
     WidgetTester tester, {
     Future<List<SiteRouteInfo>> Function()? probe,
+    Future<JsSiteProbeResult?> Function()? jsProbe,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           subscriptionProvider.overrideWith((Ref _) async => configOf()),
         ],
-        child: MaterialApp(home: SiteRuntimeView(routeProbe: probe)),
+        child: MaterialApp(
+          home: SiteRuntimeView(routeProbe: probe, jsProbe: jsProbe),
+        ),
       ),
     );
     await tester.pumpAndSettle();
   }
 
   testWidgets('内核回话：显示结论条数与轨道分布', (WidgetTester tester) async {
-    await pumpView(
-      tester,
-      probe: () async => <SiteRouteInfo>[kernelRoute],
-    );
+    await pumpView(tester, probe: () async => <SiteRouteInfo>[kernelRoute]);
 
     expect(find.text('原生路由探针'), findsOneWidget);
     expect(find.textContaining('内核已返回 1 条路由结论'), findsOneWidget);
@@ -66,17 +67,55 @@ void main() {
     expect(find.textContaining('内核返回 0 条路由结论'), findsOneWidget);
   });
 
-  testWidgets('内核抛错：写「原生通道没有应答」并带上错误信息', (
-    WidgetTester tester,
-  ) async {
-    await pumpView(
-      tester,
-      probe: () async => throw StateError('kernel down'),
-    );
+  testWidgets('内核抛错：写「原生通道没有应答」并带上错误信息', (WidgetTester tester) async {
+    await pumpView(tester, probe: () async => throw StateError('kernel down'));
 
     expect(find.textContaining('原生通道没有应答'), findsOneWidget);
     expect(find.textContaining('kernel down'), findsOneWidget);
     // 运行时矩阵不依赖原生，仍然完整
     expect(find.textContaining('共 1 个站源'), findsOneWidget);
+  });
+  testWidgets('Dart JS 探针：执行成功时显示动作名与返回值预览', (WidgetTester tester) async {
+    await pumpView(
+      tester,
+      probe: () async => <SiteRouteInfo>[kernelRoute],
+      jsProbe: () async => const JsSiteProbeResult(
+        siteKey: 'js_site',
+        ok: true,
+        action: 'homeContent',
+        detail: 'homeContent 有返回',
+        preview: '{"class":[{"type_id":"1"}]}',
+      ),
+    );
+
+    expect(find.text('Dart JS 引擎探针'), findsOneWidget);
+    expect(find.textContaining('已由 Dart 侧 QuickJS 执行成功'), findsOneWidget);
+    expect(find.textContaining('homeContent'), findsOneWidget);
+  });
+
+  testWidgets('Dart JS 探针：跑不起来时如实给出失败原因', (WidgetTester tester) async {
+    await pumpView(
+      tester,
+      probe: () async => <SiteRouteInfo>[kernelRoute],
+      jsProbe: () async => const JsSiteProbeResult(
+        siteKey: 'js_site',
+        ok: false,
+        action: 'homeContent',
+        detail: 'homeContent 报错：缺少方法：homeContent',
+      ),
+    );
+
+    expect(find.textContaining('在 Dart 侧跑不起来'), findsOneWidget);
+    expect(find.textContaining('缺少方法'), findsOneWidget);
+  });
+
+  testWidgets('没有 JS 站源时探针卡片给出明确说明', (WidgetTester tester) async {
+    await pumpView(
+      tester,
+      probe: () async => <SiteRouteInfo>[kernelRoute],
+      jsProbe: () async => null,
+    );
+
+    expect(find.textContaining('这份订阅里没有 JS 站源'), findsOneWidget);
   });
 }

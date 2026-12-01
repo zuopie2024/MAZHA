@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/catvod/catvod_repository.dart';
+import 'package:m3_catvod/catvod/js/js_script_cache.dart';
+import 'package:m3_catvod/catvod/js/js_site_probe.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/catvod/runtime_capability.dart';
@@ -15,11 +17,15 @@ import 'package:m3_catvod/ui/typography.dart';
 /// 日志里，用户看到的只是一个「首页加载失败」。这一页把每个站源需要什么、缺什么直接
 /// 摆出来，用的是 `lib/catvod/runtime_capability.dart` 的真实判定，不额外猜测。
 class SiteRuntimeView extends ConsumerStatefulWidget {
-  const SiteRuntimeView({super.key, this.routeProbe});
+  const SiteRuntimeView({super.key, this.routeProbe, this.jsProbe});
 
   /// 路由结论的来源。缺省走原生通道；测试可注入假实现（平台通道在 widget 测试里
   /// 不会真正应答，注入是唯一能验证「内核回话」这条分支的办法）。
   final Future<List<SiteRouteInfo>> Function()? routeProbe;
+
+  /// Dart 侧 JS 引擎探针：内核不接管 JS 时（真机实测 KERNEL 0/51），
+  /// 只有进程内 QuickJS 能回答「这个 JS 源到底跑不跑得起来」。
+  final Future<JsSiteProbeResult?> Function()? jsProbe;
 
   @override
   ConsumerState<SiteRuntimeView> createState() => _SiteRuntimeViewState();
@@ -30,8 +36,13 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
   /// 这是**唯一**能回答「这个 JS 源到底能不能跑」的事实来源：Dart 侧只能按 api 形态猜。
   List<SiteRouteInfo>? _routes;
   String? _probeError;
+
   /// 内核探针的回执（probeAll 的返回值），用来解释「为什么是 0 条」。
   String? _probeNote;
+
+  /// Dart JS 引擎的探针结论（null = 这份订阅里没有 JS 站源）。
+  JsSiteProbeResult? _jsResult;
+  String? _jsError;
   bool _probing = true;
 
   @override
@@ -44,8 +55,7 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
     await KernelRouteClient.instance.setMode(RouteMode.probe);
     // 内核是空进程：必须先把当前订阅下发过去，否则 probeAll 只会回 {"sites":0}。
     // 这条链路上「0 站点」不是失败，而是「还没喂配置」。
-    final TvBoxConfig? config =
-        ref.read(subscriptionProvider).value;
+    final TvBoxConfig? config = ref.read(subscriptionProvider).value;
     final List<String> steps = <String>[];
     if (config != null) {
       final String applied = await KernelRouteClient.instance.applyConfig(
@@ -63,6 +73,22 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
     return KernelRouteClient.instance.routes();
   }
 
+  /// 默认实现：拿订阅里第一个 JS 站源，走 6h 脚本缓存 + 进程内 QuickJS 跑一次首页。
+  Future<JsSiteProbeResult?> _nativeJsProbe() async {
+    final TvBoxConfig? config = ref.read(subscriptionProvider).value;
+    if (config == null) {
+      return null;
+    }
+    final TvBoxSite? site = firstJsSite(config);
+    if (site == null) {
+      return null;
+    }
+    return probeJsSite(
+      site: site,
+      cache: JsScriptCache(fetcher: HttpJsScriptFetcher()),
+    );
+  }
+
   Future<void> _probe() async {
     try {
       final List<SiteRouteInfo> routes =
@@ -74,6 +100,24 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
         _routes = routes;
         _probing = false;
       });
+      // 内核探针有结论之后再跑一次 Dart JS 探针：两条结论并排才有意义。
+      try {
+        final JsSiteProbeResult? js =
+            await (widget.jsProbe ?? _nativeJsProbe)();
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _jsResult = js;
+        });
+      } on Object catch (error) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _jsError = error.toString();
+        });
+      }
     } on Object catch (error) {
       if (!mounted) {
         return;
@@ -118,6 +162,8 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
                 note: _probeNote,
               ),
               const SizedBox(height: 12),
+              _JsProbeCard(theme: theme, result: _jsResult, error: _jsError),
+              const SizedBox(height: 12),
               _RuntimeNotes(theme: theme),
               const SizedBox(height: 16),
               Text('逐个站源', style: AppTextStyle.title3.of(context)),
@@ -131,9 +177,9 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
               if (matrix.items.isEmpty)
                 Text(
                   '这份订阅里没有站源条目。',
-                  style: AppTextStyle.caption1.of(context).copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  style: AppTextStyle.caption1
+                      .of(context)
+                      .copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
             ],
           );
@@ -159,6 +205,57 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
       }
     }
     return null;
+  }
+}
+
+/// Dart JS 引擎探针结论卡（P4 收口第二片）。
+///
+/// 内核那一条轨道是空的（真机 51 个站源 KERNEL 0 条），所以「JS 源能不能跑」
+/// 只能由进程内 QuickJS 回答：这一卡显示它是真的执行成功，还是卡在哪一步。
+class _JsProbeCard extends StatelessWidget {
+  const _JsProbeCard({required this.theme, this.result, this.error});
+
+  final ThemeData theme;
+  final JsSiteProbeResult? result;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final String body;
+    final JsSiteProbeResult? r = result;
+    if (error != null) {
+      body = 'Dart JS 引擎探针异常：$error';
+    } else if (r == null) {
+      body = '这份订阅里没有 JS 站源（api 不是 .js / js: 形态），无需探针。';
+    } else if (r.ok) {
+      body =
+          '${r.siteKey} 已由 Dart 侧 QuickJS 执行成功：${r.action} 返回${r.preview.isEmpty ? '空' : '：${r.preview}'}';
+    } else {
+      body = '${r.siteKey} 在 Dart 侧跑不起来：${r.detail}';
+    }
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('Dart JS 引擎探针', style: AppTextStyle.title3.of(context)),
+          const SizedBox(height: 6),
+          Text(
+            body,
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.45,
+                ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -211,21 +308,25 @@ class _ProbeCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             body,
-            style: AppTextStyle.caption1.of(context).copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              height: 1.45,
-            ),
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.45,
+                ),
           ),
           if (note != null && note!.isNotEmpty) ...<Widget>[
             const SizedBox(height: 6),
             Text(
               '内核探针回执：$note',
-              style: AppTextStyle.caption1.of(context).copyWith(
-                color: theme.colorScheme.onSurfaceVariant.withValues(
-                  alpha: 0.78,
-                ),
-                height: 1.45,
-              ),
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(
+                    color: theme.colorScheme.onSurfaceVariant.withValues(
+                      alpha: 0.78,
+                    ),
+                    height: 1.45,
+                  ),
             ),
           ],
         ],
@@ -264,7 +365,11 @@ class _SummaryCard extends StatelessWidget {
             children: <Widget>[
               _CountChip('jar', counts[SourceRuntime.javaJar] ?? 0, theme),
               _CountChip('JS', counts[SourceRuntime.javascript] ?? 0, theme),
-              _CountChip('Python', counts[SourceRuntime.pythonMissing] ?? 0, theme),
+              _CountChip(
+                'Python',
+                counts[SourceRuntime.pythonMissing] ?? 0,
+                theme,
+              ),
               _CountChip('CMS', counts[SourceRuntime.cmsHttp] ?? 0, theme),
               _CountChip('直播', counts[SourceRuntime.liveStream] ?? 0, theme),
               _CountChip('未知', counts[SourceRuntime.unknown] ?? 0, theme),
@@ -275,9 +380,9 @@ class _SummaryCard extends StatelessWidget {
             matrix.jarPresent
                 ? '订阅声明了 spider jar：${matrix.jarUrl ?? ''}'
                 : '订阅没有声明 spider jar：`csp_` 型站源不可执行',
-            style: AppTextStyle.caption1.of(context).copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -333,10 +438,12 @@ class _RuntimeNotes extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 6),
             child: Text(
               '· $line',
-              style: AppTextStyle.caption1.of(context).copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                height: 1.45,
-              ),
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    height: 1.45,
+                  ),
             ),
           ),
       ],
@@ -381,19 +488,23 @@ class _SiteRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   '${item.runtimeLabel} · ${runtimeReasonText(item)}',
-                  style: AppTextStyle.caption1.of(context).copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    height: 1.4,
-                  ),
+                  style: AppTextStyle.caption1
+                      .of(context)
+                      .copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
                 ),
                 if (item.api.isNotEmpty)
                   Text(
                     _shortApi(item.api),
-                    style: AppTextStyle.caption2.of(context).copyWith(
-                      color: theme.colorScheme.onSurfaceVariant.withValues(
-                        alpha: 0.7,
-                      ),
-                    ),
+                    style: AppTextStyle.caption2
+                        .of(context)
+                        .copyWith(
+                          color: theme.colorScheme.onSurfaceVariant.withValues(
+                            alpha: 0.7,
+                          ),
+                        ),
                   ),
               ],
             ),
