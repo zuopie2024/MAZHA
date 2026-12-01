@@ -143,3 +143,57 @@ int resumeStartFor({required int positionMs, required int durationMs, double thr
 - **PASS**：看完判定有唯一口径；历史卡标签正确；看完的一集重新播放从 0 开始（真机三帧因果链：标签 → 未修好 → 修好）。
 - **PARTIAL**：`durationMs` 依赖历史记录里存过时长；若某集从未拿到总时长，仍按未知处理（保留原位置）。
 - **NOT TESTED**：详情页「继续观看」按钮对已看完作品回退成「播放」这一分支只有单测覆盖（真机上该作品的命中项无选集，按钮显示的是「搜索片源」）。
+
+---
+
+# 第三片：个人中心的「继续观看」入口
+
+## 13. 为什么要单独一块
+
+「观看记录」列表回答「我看过什么」——可以翻、可以删、也能看到已看完的；但个人中心缺一个
+「我接着看哪个」的**唯一入口**。列表里混着 7、8 条记录时，用户仍要自己挑。
+
+## 14. 做法
+
+新增 `lib/ui/mine/continue_watching_card.dart`：
+
+```dart
+WatchRecord? latestResumable(List<WatchRecord> records);   // 只看 inProgress，取 updatedAt 最新
+String formatRemaining(int milliseconds);                   // 还剩 35 分钟 / 1 小时 5 分
+class ContinueWatchingCard extends ConsumerWidget { ... }
+```
+
+- 过滤口径复用第二片的 `watchStateOf`：**已看完的不出现**（否则点进去是从头开始，与「继续」不符），
+  位置 0 或时长未知的也不出现（没有进度就没有「继续」的意义）。
+- 卡片内容：海报、作品名、`集名 · 还剩 X 分钟`、细进度条、播放图标；
+- 点击走真实的 `PlayerView(siteKey/flag/episodeId/episodeUrl)`，续播由播放器自己读同一个 key；
+- `onPlay` 可注入：单测里不拉起播放器（平台通道在测试环境不可用）；
+- 没有可续播记录时返回 `SizedBox.shrink()` —— **不占位、不给空态文案**。
+
+接入：`lib/ui/mine/mine_view.dart` 在 `_Hero` 之后、`库` 分区之前插入 `const ContinueWatchingCard()`（+16 间距）。
+
+## 15. 测试
+
+`test/p10_continue_watching_card_test.dart` **7 passed**：
+
+- `latestResumable`：已看完与没进度的都不算、多条取最新、时长未知不参与；
+- `formatRemaining`：不到 1 分钟 / 12 分钟 / 1 小时 5 分 / 2 小时；
+- 组件：有记录时显示作品名 + `第01集 · 还剩 10 分钟` + 进度条宽度 1/3；无记录时不出现「继续」「还剩」文案；点击把真实记录交给回调。
+
+全量 `flutter test --no-pub`：**1286 passed / 18 failed**（18 条同基线）；`flutter analyze lib` 0 error。
+
+## 16. 真机（APK 2219）
+
+- `我的` 页：Hero 下方出现 `多喜一家人 / 第01集 · 还剩 35 分钟` + 进度条 + 播放图标（`(928,728)`）；
+- 点它 → 播放器直接落在 `13:20 / -34:00`、页头 `第01集 · dyttm3u8 · 已看 28%` —— 不是从头播。
+
+产物：APK **2219** `39,345,098 B` / `SHA256 E8232F225BAFAEE2AD3B9452687C6F4A3B47271F763F5F2664DBE3AC22C7D985`
+`versionCode=2219` / `lastUpdateTime=2026-12-01 22:20:53`，`adb install -r` Success。
+
+证据：`p10_6_mine_continue_watching_card_2219.png`、`p10_7_continue_card_resumed_13m20s_2219.png`。
+
+## 17. 本片结论
+
+- **PASS**：入口只挑「在看」的一条、剩余时长与进度真实、点击真的续播到原位置；无记录时整块消失。
+- **PARTIAL**：海报列对没有 `vodPic` 的记录显示占位灰块（未做「无图则不占位」的自适应）；卡片只给一条，不做左右滑动切换。
+- **NOT TESTED**：多设备/多季作品的「下一集提示」未做（需要站源集数真源，属 P5 范畴）。

@@ -16,6 +16,7 @@ import 'package:m3_catvod/providers/subscription_providers.dart';
 import 'package:m3_catvod/ui/about/about_view.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/data/data_hub_entry.dart';
+import 'package:m3_catvod/ui/mine/continue_watching_card.dart';
 import 'package:m3_catvod/ui/watchlist/watchlist_entry.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/settings/site_runtime_view.dart';
@@ -100,6 +101,9 @@ class MineView extends ConsumerWidget {
           },
         ),
         const SizedBox(height: 22),
+        // 个人中心唯一的「接着看」入口：没有在看的记录时整块消失（P10 第三片）。
+        const ContinueWatchingCard(),
+        const SizedBox(height: 16),
         _SectionLabel(AppStrings.of(context).id('mine.library')),
         const SizedBox(height: 10),
         _Row(
@@ -168,7 +172,8 @@ class MineView extends ConsumerWidget {
               MaterialPageRoute<void>(builder: (_) => const SiteRuntimeView()),
             );
           },
-        ),        const SizedBox(height: 10),
+        ),
+        const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.sparkle,
           label: AppStrings.of(context).id('mine.tmdbSource'),
