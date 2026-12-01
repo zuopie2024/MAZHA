@@ -23,7 +23,6 @@ import 'package:m3_catvod/ui/detail/detail_dynamic_colors.dart';
 import 'package:m3_catvod/ui/detail/detail_actions.dart';
 import 'package:m3_catvod/ui/detail/detail_favorite_button.dart';
 import 'package:m3_catvod/ui/detail/detail_episode_media.dart';
-import 'package:m3_catvod/ui/detail/detail_follow_capsule.dart';
 import 'package:m3_catvod/ui/detail/detail_hero.dart';
 import 'package:m3_catvod/ui/detail/detail_layout.dart';
 import 'package:m3_catvod/ui/detail/detail_season_section.dart';
@@ -533,8 +532,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                       child: ChoiceChip(
                         label: Text(groups[i].label),
                         selected: i == _lineIndex.clamp(0, groups.length - 1),
-                        selectedColor: (_accent?.color ?? colorScheme.primary)
-                            .withValues(alpha: 0.18),
+                        selectedColor: DetailDynamicScope.of(context)
+                            .selectedBackground,
                         onSelected: (_) {
                           unawaited(Haptics.tap());
                           setState(() {
@@ -560,6 +559,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       showLabels: true,
       compact: true,
       accent: dyn.accent,
+      unselectedFill: dyn.surface,
       selectedFill: dyn.accentFill,
       outline: dyn.outline,
       actions: <ConnectedAction>[
@@ -691,6 +691,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       height: 48,
       showLabels: true,
       accent: dyn.accent,
+      unselectedFill: dyn.surface,
       selectedFill: dyn.accentFill,
       outline: dyn.outline,
       actions: <ConnectedAction>[
@@ -736,7 +737,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                 seasonCount: tmdb.seasonCount,
                 next: tmdb.nextEpisode,
                 last: tmdb.lastEpisode,
-                accent: dyn.accent,
+                colors: dyn,
               ),
             );
           },
@@ -1006,7 +1007,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       lineLabel: '${_hit.site.name}${group == null ? '' : ' · ${group.label}'}',
       initialSeason: _seasonForPicker,
       selectedIndex: _playingIndex,
-      accent: DetailDynamicScope.maybeOf(context)?.accent,
+      colors: DetailDynamicScope.maybeOf(context),
       onPlay: (int index) {
         setState(() => _playingIndex = index);
         playSourceEpisode(
@@ -1025,7 +1026,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      backgroundColor: context.colorScheme.surfaceContainerLow,
+      backgroundColor: DetailDynamicScope.of(context).surfaceElevated,
       builder: (BuildContext sheetContext) => SafeArea(
         child: ListView(
           shrinkWrap: true,
@@ -1668,9 +1669,8 @@ class _ResourceCenter extends StatelessWidget {
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: colorScheme.primary.withValues(
-                                      alpha: 0.12,
-                                    ),
+                                    color: DetailDynamicScope.of(context)
+                                        .chipBackground,
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
@@ -1753,7 +1753,10 @@ class _ProvidersSection extends StatelessWidget {
                         width: 52,
                         height: 52,
                         child: provider.logoUrl.isEmpty
-                            ? ColoredBox(color: colorScheme.primaryContainer)
+                            ? ColoredBox(
+                                color: DetailDynamicScope.of(context)
+                                    .surfaceElevated,
+                              )
                             : TmdbPicture(
                                 urls: <String>[provider.logoUrl],
                                 label: '平台标志',
@@ -1950,7 +1953,7 @@ class _DetailInfoSection extends StatelessWidget {
         title: _s(context).id('detail.details'),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
+            color: DetailDynamicScope.of(context).surface,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Padding(
@@ -2002,8 +2005,7 @@ class _InfoDivider extends StatelessWidget {
       child: Divider(
         height: 1,
         thickness: 1,
-        color: Theme.of(context).colorScheme.outlineVariant
-            .withValues(alpha: 0.35),
+        color: DetailDynamicScope.of(context).divider,
       ),
     );
   }
@@ -2140,7 +2142,10 @@ class _RecommendSection extends StatelessWidget {
                         child: AspectRatio(
                           aspectRatio: 2 / 3,
                           child: card.posterUrl.isEmpty
-                              ? ColoredBox(color: colorScheme.primaryContainer)
+                              ? ColoredBox(
+                                  color: DetailDynamicScope.of(context)
+                                      .surfaceElevated,
+                                )
                               : TmdbPicture(
                                   urls: <String>[card.posterUrl],
                                   label: '推荐海报',
@@ -2288,7 +2293,7 @@ class _CompanyOvals extends StatelessWidget {
               width: 84,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
+                color: DetailDynamicScope.of(context).surface,
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(
                   color: DetailDynamicScope.of(context).outline,

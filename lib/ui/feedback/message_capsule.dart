@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/ui/detail/detail_accent.dart';
+import 'package:m3_catvod/ui/detail/detail_dynamic_colors.dart';
 
 /// 消息的语气，决定胶囊底色的渐变配色。
 ///
@@ -401,6 +402,7 @@ class _MessageCapsuleState extends State<_MessageCapsule>
                   child: TweenAnimationBuilder<Color?>(
                     tween: ColorTween(
                       end:
+                          DetailDynamicScope.maybeOf(context)?.accent ??
                           DetailAccentScope.maybeOf(context)?.color ??
                           theme.colorScheme.primary,
                     ),

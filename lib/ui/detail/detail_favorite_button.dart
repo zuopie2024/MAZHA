@@ -1,3 +1,5 @@
+import 'detail_dynamic_colors.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
@@ -30,8 +32,7 @@ class DetailFavoriteButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final List<SubscriptionRecord> records = ref.watch(subscriptionIdsProvider);
-    final String activeUrl =
-        ref.watch(activeSourceProvider).value?.url ?? '';
+    final String activeUrl = ref.watch(activeSourceProvider).value?.url ?? '';
     final FavoriteScope scope = resolveFavoriteScope(
       siteKey: siteKey,
       records: records,
@@ -57,7 +58,7 @@ class DetailFavoriteButton extends ConsumerWidget {
       return button;
     }
     // 已收藏必须看得出来：只换 tooltip 在真机上等于没有反馈。
-    final Color accent = Theme.of(context).colorScheme.primary;
+    final Color accent = DetailDynamicScope.of(context).accent;
     return DecoratedBox(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
@@ -76,7 +77,9 @@ class DetailFavoriteButton extends ConsumerWidget {
   ) async {
     // 详情页可能挂在没有 ScaffoldMessenger 的子树里（真机上 `.of` 会抛空）；
     // 反馈是次要的，收藏本身不能因此失败 —— 先取快照，取不到就只写日志。
-    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(context);
+    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(
+      context,
+    );
     await Haptics.tap();
     final FavoriteToggle result = await ref
         .read(favoritesProvider.notifier)
@@ -100,7 +103,9 @@ class DetailFavoriteButton extends ConsumerWidget {
               : 'detail.favoriteAddedUnscoped')
         : 'detail.favoriteRemoved';
     if (messenger == null) {
-      debugPrint('SOURCE_03_A favorite.snackbar skipped (no ScaffoldMessenger)');
+      debugPrint(
+        'SOURCE_03_A favorite.snackbar skipped (no ScaffoldMessenger)',
+      );
       return;
     }
     messenger

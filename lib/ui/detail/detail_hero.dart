@@ -8,6 +8,8 @@ import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/widgets/tmdb_picture.dart';
 
+import 'detail_dynamic_colors.dart';
+
 /// Hero 图片的尺寸档按**实际可用宽度**选择（P1-B5）。
 ///
 /// 只改 TMDB 的尺寸段，不改域名与路径：自定义图片基址/代理/CDN 仍然透明可用。
@@ -118,8 +120,9 @@ class DetailHero extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: <Color>[
-                    colorScheme.primaryContainer,
-                    colorScheme.surface,
+                    DetailDynamicScope.maybeOf(context)?.heroBackground ??
+                        colorScheme.primaryContainer,
+                    surfaceBase,
                   ],
                 ),
               ),

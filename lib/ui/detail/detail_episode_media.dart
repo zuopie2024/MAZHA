@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../common/haptics.dart';
 import '../../metadata/tmdb_models.dart';
 import '../../providers/tmdb_providers.dart';
+import 'detail_dynamic_colors.dart';
 import '../motion.dart';
 import '../typography.dart';
 import '../widgets/connected_button_group.dart';
@@ -22,6 +23,7 @@ class EpisodeThumb extends StatelessWidget {
     this.width = 150,
     this.height = 84,
     this.radius = 12,
+    this.colors,
   });
 
   final int episodeNumber;
@@ -30,13 +32,21 @@ class EpisodeThumb extends StatelessWidget {
   final double height;
   final double radius;
 
+  /// P2K：缩略图周边与无图占位取当前作品的动态配色，
+  /// 不再用与海报无关的固定 surface 渐变。
+  final DetailDynamicColors? colors;
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final DetailDynamicColors dyn =
+        colors ??
+        DetailDynamicScope.maybeOf(context) ??
+        DetailDynamicColors.fallback(scheme);
     final Widget placeholder = _EpisodePlaceholder(
       number: episodeNumber,
       height: height,
-      scheme: scheme,
+      colors: dyn,
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
@@ -54,7 +64,7 @@ class EpisodeThumb extends StatelessWidget {
                     bottom: 6,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: scheme.surface.withValues(alpha: 0.72),
+                        color: dyn.pageTop.withValues(alpha: 0.78),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Padding(
@@ -67,7 +77,7 @@ class EpisodeThumb extends StatelessWidget {
                           style: AppTextStyle.caption2
                               .of(context)
                               .copyWith(
-                                color: scheme.onSurface,
+                                color: dyn.textPrimary,
                                 fontWeight: FontWeight.w600,
                               ),
                         ),
@@ -85,12 +95,12 @@ class _EpisodePlaceholder extends StatelessWidget {
   const _EpisodePlaceholder({
     required this.number,
     required this.height,
-    required this.scheme,
+    required this.colors,
   });
 
   final int number;
   final double height;
-  final ColorScheme scheme;
+  final DetailDynamicColors colors;
 
   @override
   Widget build(BuildContext context) {
@@ -100,11 +110,8 @@ class _EpisodePlaceholder extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: <Color>[
-            Color.alphaBlend(
-              scheme.primary.withValues(alpha: 0.18),
-              scheme.surfaceContainerHigh,
-            ),
-            scheme.surfaceContainerHighest,
+            colors.thumbnailPlaceholder,
+            colors.thumbnailPlaceholderDeep,
           ],
         ),
       ),
@@ -117,7 +124,7 @@ class _EpisodePlaceholder extends StatelessWidget {
             child: Icon(
               Icons.movie_filter_outlined,
               size: height * 0.9,
-              color: scheme.onSurface.withValues(alpha: 0.06),
+              color: colors.iconPrimary.withValues(alpha: 0.10),
             ),
           ),
           Center(
@@ -129,7 +136,7 @@ class _EpisodePlaceholder extends StatelessWidget {
                   style: AppTextStyle.title2
                       .of(context)
                       .copyWith(
-                        color: scheme.onSurfaceVariant.withValues(alpha: 0.85),
+                        color: colors.textSecondary,
                         fontWeight: FontWeight.w700,
                         height: 1.0,
                       ),
@@ -139,9 +146,7 @@ class _EpisodePlaceholder extends StatelessWidget {
                   '集',
                   style: AppTextStyle.caption2
                       .of(context)
-                      .copyWith(
-                        color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
-                      ),
+                      .copyWith(color: colors.textMuted),
                 ),
               ],
             ),
@@ -198,7 +203,7 @@ class DetailAirEntry extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
           decoration: BoxDecoration(
-            color: scheme.surfaceContainerHigh.withValues(alpha: 0.7),
+            color: DetailDynamicScope.of(context).surface,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
@@ -261,19 +266,21 @@ Future<void> showDetailAirCalendar(
   required int seasonCount,
   required TmdbEpisodeAir? next,
   required TmdbEpisodeAir? last,
-  Color? accent,
+  DetailDynamicColors? colors,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+    backgroundColor:
+        (colors ?? DetailDynamicColors.fallback(Theme.of(context).colorScheme))
+            .surfaceElevated,
     builder: (BuildContext _) => _AirCalendarSheet(
       tvId: tvId,
       seasonCount: seasonCount,
       next: next,
       last: last,
-      accent: accent,
+      colors: colors,
     ),
   );
 }
@@ -284,11 +291,11 @@ class _AirCalendarSheet extends ConsumerStatefulWidget {
     required this.seasonCount,
     required this.next,
     required this.last,
-    this.accent,
+    this.colors,
   });
 
   /// 当前作品海报的动态主色：抽屉内的选中态/日期高亮跟随它。
-  final Color? accent;
+  final DetailDynamicColors? colors;
 
   final int tvId;
   final int seasonCount;
@@ -305,9 +312,11 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
   @override
   Widget build(BuildContext context) {
     final ColorScheme base = Theme.of(context).colorScheme;
-    final ColorScheme scheme = widget.accent == null
+    final DetailDynamicColors dyn =
+        widget.colors ?? DetailDynamicColors.fallback(base);
+    final ColorScheme scheme = widget.colors == null
         ? base
-        : base.copyWith(primary: widget.accent);
+        : base.copyWith(primary: widget.colors!.accent);
     final int seasons = widget.seasonCount > 0 ? widget.seasonCount : 1;
     final AsyncValue<TmdbSeasonInfo?> async = ref.watch(
       tmdbSeasonProvider((widget.tvId, _season)),
@@ -582,13 +591,15 @@ Future<void> showEpisodePicker(
   required void Function(int index) onPlay,
   int initialSeason = 1,
   int selectedIndex = -1,
-  Color? accent,
+  DetailDynamicColors? colors,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+    backgroundColor:
+        (colors ?? DetailDynamicColors.fallback(Theme.of(context).colorScheme))
+            .surfaceElevated,
     builder: (BuildContext _) => _EpisodePickerSheet(
       tvId: tvId,
       seasonCount: seasonCount,
@@ -597,7 +608,7 @@ Future<void> showEpisodePicker(
       onPlay: onPlay,
       initialSeason: initialSeason,
       selectedIndex: selectedIndex,
-      accent: accent,
+      colors: colors,
     ),
   );
 }
@@ -611,11 +622,11 @@ class _EpisodePickerSheet extends ConsumerStatefulWidget {
     required this.onPlay,
     required this.initialSeason,
     required this.selectedIndex,
-    this.accent,
+    this.colors,
   });
 
   /// 当前作品海报的动态主色：抽屉内的选中态跟随它。
-  final Color? accent;
+  final DetailDynamicColors? colors;
 
   final int tvId;
   final int seasonCount;
@@ -636,9 +647,11 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
   @override
   Widget build(BuildContext context) {
     final ColorScheme base = Theme.of(context).colorScheme;
-    final ColorScheme scheme = widget.accent == null
+    final DetailDynamicColors dyn =
+        widget.colors ?? DetailDynamicColors.fallback(base);
+    final ColorScheme scheme = widget.colors == null
         ? base
-        : base.copyWith(primary: widget.accent);
+        : base.copyWith(primary: widget.colors!.accent);
     final int seasons = widget.seasonCount > 0 ? widget.seasonCount : 1;
     final AsyncValue<TmdbSeasonInfo?> async = ref.watch(
       tmdbSeasonProvider((widget.tvId, _season)),
@@ -760,7 +773,9 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
                                 color: selected
-                                    ? scheme.primary.withValues(alpha: 0.14)
+                                    ? dyn.thumbnailSelected.withValues(
+                                        alpha: 0.14,
+                                      )
                                     : const Color(0x00000000),
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -829,7 +844,7 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                                     Icon(
                                       Icons.play_circle_fill_rounded,
                                       size: 22,
-                                      color: scheme.primary,
+                                      color: dyn.thumbnailSelected,
                                     ),
                                 ],
                               ),

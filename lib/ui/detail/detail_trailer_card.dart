@@ -13,6 +13,8 @@ import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 
+import 'detail_dynamic_colors.dart';
+
 /// 预告片入口（P2F 调整）。
 ///
 /// 规则：
@@ -101,7 +103,7 @@ class DetailTrailerCard extends StatelessWidget {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      backgroundColor: scheme.surfaceContainerLow,
+      backgroundColor: DetailDynamicScope.of(context).surfaceElevated,
       builder: (BuildContext sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),

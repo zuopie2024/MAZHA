@@ -9,6 +9,9 @@ import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
+
+import 'detail_dynamic_colors.dart';
+
 import 'package:m3_catvod/ui/widgets/tmdb_picture.dart';
 
 /// TMDB **资料季**（P1-D1）。
@@ -62,14 +65,17 @@ class _DetailSeasonSectionState extends ConsumerState<DetailSeasonSection> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: colorScheme.primary.withValues(alpha: 0.12),
+                  color: DetailDynamicScope.of(context).selectedBackground
+                      .withValues(alpha: 0.55),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   '资料',
                   style: AppTextStyle.caption2
                       .of(context)
-                      .copyWith(color: colorScheme.primary),
+                      .copyWith(
+                        color: DetailDynamicScope.of(context).selectedOutline,
+                      ),
                 ),
               ),
             ],
