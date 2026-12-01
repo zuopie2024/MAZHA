@@ -51,7 +51,7 @@
 
 ## 三、仍然缺的（不粉饰）
 
-1. **字幕叠加在真机上没看见过**：本机订阅的命中项要么只有网盘线路（夸克需授权），要么 `选集 0`，要么是中文名（字幕站 0 命中）。叠加层只有组件测试覆盖。
+1. ~~字幕叠加在真机上没看见过~~ → 已补：APK 2235 上 `SUBTITLE ok kw=FBI cues=1668`，画面内实际显示 `It wasn't me.`（`docs/evidence/upstream_p8/p8i_5_subtitle_inside_video_area_2235.png`）。仍未做：手动挑选字幕候选、在线搜索面板。
 2. **换源端到端**：订阅里同一作品只有单源，`换源` 段不可点。
 3. **网盘直链低速换流**：没有网盘直链样本，`switch=chunk` 真机未触发。
 4. **双播放内核（MPV）**：上游只在桌面用 `fvp` 接管 `video_player`，Android 仍是 ExoPlayer；MAZHA 是 Android-only，本阶段不引入第二内核。
