@@ -14,6 +14,7 @@ import 'package:m3_catvod/dev/kernel_selftest.dart';
 import 'package:m3_catvod/dev/player_proto/proto_entry.dart';
 import 'package:m3_catvod/diag/proxy_diag_channel.dart';
 import 'package:m3_catvod/diag/diag_export.dart';
+import 'package:m3_catvod/diag/frame_stats.dart';
 import 'package:m3_catvod/diag/diag_settings.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/diag/perf_probe.dart';
@@ -36,6 +37,9 @@ void main(List<String> args) {
       WidgetsFlutterBinding.ensureInitialized();
   // B2：主 Isolate 响应度量（事件循环滞后看门狗），只在新进程启动一次。
   PerfProbe.instance.startWatchdog();
+  // P11：滚动/转场的真实帧耗时。只有带 --dart-define=M3_FRAME_STATS=true
+  // 构建时才采集，正式包不挂这条回调。
+  FrameStats().start();
 
       // 全局沉浸：内容画到状态栏/手势条底下，两个条都透明。
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);

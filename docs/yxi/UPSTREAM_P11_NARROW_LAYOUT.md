@@ -114,3 +114,56 @@ bool verticalDockFor({
 APK **2222**：`39,346,446 B` / `SHA-256 8AC9EA25011F46A2E385BC00F519A187122E25D920D0EB8496E7704A5947D0C0` / `versionCode=2222`，装机 Success。
 
 如实标注：横向 dock 仍按既有 `BottomInsetScope` 留出底部内边距，**没有**改成挤压布局；折叠屏半展开（宽 600–700dp）在这台机器上无法物理模拟 → NOT TESTED。
+## 8. 第三片：横屏布局 + 可复核的滚动帧数据
+
+### 8.1 横屏（2160×1856 @420dpi ≈ 823×707dp）
+
+首页一次显示 6–7 张海报（竖屏 5 张），标题栏与 dock 位置正常：宽度 823dp ≥ 600 → 仍用右下角浮动 rail，与第 7 节的策略一致（`p11_8_landscape_home_6_columns_2223.png`）。没有横向溢出条纹。
+
+### 8.2 为什么不用 `dumpsys gfxinfo`
+
+```
+Total frames rendered: 0
+Janky frames: 0 (0.00%)
+50th percentile: 4950ms
+```
+
+这个 Flutter/Impeller 组合的呈现不走 Skia 的 gfxinfo 统计，读数恒为 0 —— 用它报「流畅」是假数据。改成 Flutter 自己的 `SchedulerBinding.addTimingsCallback` 采集 `FrameTiming.totalSpan`。
+
+### 8.3 新增采集与口径
+
+- `lib/diag/frame_stats.dart`：`FrameStats`（窗口默认 3s，逐帧累积后写一行 `FRAME_STATS …` 到设备 `source_03_b.log`；**只有 `--dart-define=M3_FRAME_STATS=true` 构建才会启动回调**，正式包零开销）。
+- 口径抽成纯函数 `FrameSummary summarizeFrames(List<int> totalMicros, {int budgetMicros = 16667})`：最近秩分位数 + 「超过两帧预算」记卡顿帧（60Hz=33.4ms；120Hz 传 `budgetMicros: 8333`）。
+- `test/p11_frame_stats_test.dart` **6 passed**：空输入、分位数最近秩、33.4ms 边界、120Hz 预算、单帧、日志格式。
+
+### 8.4 真机数据（APK 2223，连续 8 次快速滑动）
+
+横屏：
+
+| 窗口 | 帧数 | p50 | p90 | p99 | worst | 卡顿帧 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 启动+首滚 | 332 | 2.6ms | 4.9ms | 45.2ms | **271.4ms** | 4（1.2%） |
+| 滚动中 | 354 | 5.4ms | 7.1ms | 15.8ms | 25.4ms | 0 |
+| 滚动中 | 267 | 3.5ms | 6.9ms | 8.5ms | 19.1ms | 0 |
+| 停止后 | 100 | 6.7ms | 10.0ms | 12.7ms | 12.9ms | 0 |
+| 再滚 | 362 | 6.0ms | 8.0ms | 9.8ms | 19.8ms | 0 |
+
+竖屏：
+
+| 窗口 | 帧数 | p50 | p90 | p99 | worst | 卡顿帧 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 启动+首滚 | 330 | 3.2ms | 5.0ms | 27.4ms | **51.3ms** | 3（0.9%） |
+| 滚动中 | 355 | 5.2ms | 7.3ms | 12.7ms | 41.9ms | 1（0.3%） |
+| 滚动中 | 354 | 5.5ms | 6.0ms | 12.0ms | 33.1ms | 0 |
+| 停止后 | 294 | 6.1ms | 8.4ms | 15.6ms | 20.1ms | 0 |
+| 再滚 | 361 | 6.7ms | 8.3ms | 11.7ms | 17.1ms | 0 |
+
+原始行留档：`docs/evidence/upstream_p11/p11_7_frame_stats_device_2223.txt`。
+
+**结论**：稳态滚动 p90 ≤ 10ms、0–1 个卡顿帧，属于流畅；**首帧窗口有一记 271ms（横屏）/ 51ms（竖屏）的长帧**，是启动首次布局 + 多张海报解码导致的真实卡顿，尚未优化 → 标 PARTIAL 并留作下一片。
+
+### 8.5 产物
+
+- 改动：`lib/diag/frame_stats.dart`（新增）、`lib/main.dart`（一行启动，受编译开关控制）、`test/p11_frame_stats_test.dart`（新增）
+- APK **2223**（带帧统计开关的诊断包）：`39,352,018 B` / `SHA-256 CFC996151859DB5B75E594CC2FB6AFAAF606ABC5CDF5407A36B93D05A8B2EA60` / `versionCode=2223`，装机 Success
+- 取证后已 `wm size reset` / `wm density reset`
