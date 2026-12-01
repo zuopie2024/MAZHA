@@ -24,6 +24,12 @@ class DetailDynamicColors {
     required this.divider,
     required this.icon,
     required this.selectedText,
+    required this.pageTop,
+    required this.pageMid,
+    required this.pageBottom,
+    required this.heroFade,
+    required this.glassTint,
+    required this.surfaceCard,
   });
 
   /// 主色：选中态、强调图标、日期高亮。
@@ -56,6 +62,20 @@ class DetailDynamicColors {
   /// 选中项文字色。
   final Color selectedText;
 
+  /// 整页底色渐变的三段：Hero 收口 → 中段 → 底部。三者连续，不产生色块边界。
+  final Color pageTop;
+  final Color pageMid;
+  final Color pageBottom;
+
+  /// Hero 底边收口色：与 [pageTop] 同值，毛玻璃底部与页面底色完全接上。
+  final Color heroFade;
+
+  /// 玻璃表面染色：页面底色再叠一层 accent，模糊带才有作品色渗入。
+  final Color glassTint;
+
+  /// 卡片 / 表面容器（演员占位、公司壳、信息块）的动态底。
+  final Color surfaceCard;
+
   /// 由一次取色结果派生整套表：同作品只算一次，不重复解码海报。
   factory DetailDynamicColors.from({
     required DetailAccent accent,
@@ -77,7 +97,19 @@ class DetailDynamicColors {
         ? const Color(0xFF1A1A1E)
         : Colors.white;
 
+    // 页面三段：浓度逐级降低，保证从上到下的过渡是"同一块画布在变淡"，
+    // 而不是三块不同颜色的拼接。
+    final Color pageTop = mix(base, dark ? 0.34 : 0.24);
+    final Color pageMid = mix(accent.secondary, dark ? 0.18 : 0.13);
+    final Color pageBottom = mix(accent.shadow, dark ? 0.10 : 0.06);
+
     return DetailDynamicColors(
+      pageTop: pageTop,
+      pageMid: pageMid,
+      pageBottom: pageBottom,
+      heroFade: pageTop,
+      glassTint: Color.alphaBlend(base.withValues(alpha: 0.10), pageTop),
+      surfaceCard: mix(base, dark ? 0.12 : 0.08),
       accent: base,
       secondary: accent.secondary,
       shadow: accent.shadow,

@@ -487,12 +487,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         ? MediaQuery.sizeOf(context).width * 0.6
         : MediaQuery.sizeOf(context).width;
 
-    // Hero 收口色：用页面在 Hero 底边的实际底色（accent 低浓度叠在 surface 上），
-    // 毛玻璃底部与此同色，才不会留下一条横向接缝。
-    final Color heroFade = Color.alphaBlend(
-      (_accent?.color ?? colorScheme.primary).withValues(alpha: 0.16),
-      colorScheme.surface,
-    );
+    // P2J：Hero 收口与整页底色同源（dyn.pageTop），不再单独按 0.16 混一次，
+    // 否则 Hero 底部会出现一条比正文更浅的横带。
+    final Color heroFade = dyn.pageTop;
 
     final Widget hero = DetailHero(
       title: title,
@@ -508,6 +505,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       width: heroWidth,
       accent: _accent?.color,
       fadeColor: heroFade,
+      glassTint: dyn.glassTint,
       compact: true,
     );
 
@@ -1634,7 +1632,7 @@ class _ResourceCenter extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 10),
             child: Material(
               color: i == selected
-                  ? colorScheme.primary.withValues(alpha: 0.10)
+                  ? DetailDynamicScope.of(context).accentSubtle
                   : SurfaceLevel.block.colorOf(colorScheme),
               borderRadius: AppRadius.all(16),
               clipBehavior: Clip.antiAlias,
@@ -1679,7 +1677,10 @@ class _ResourceCenter extends StatelessWidget {
                                     hits[i].sourceName,
                                     style: AppTextStyle.caption2
                                         .of(context)
-                                        .copyWith(color: colorScheme.primary),
+                                        .copyWith(
+                                          color: DetailDynamicScope.of(context)
+                                              .accent,
+                                        ),
                                   ),
                                 ),
                               ],
@@ -2079,9 +2080,7 @@ class _InfoStat extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surface.withValues(alpha: 0.7),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.45),
-        ),
+        border: Border.all(color: DetailDynamicScope.of(context).outline),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -2191,7 +2190,7 @@ class _CastAvatar extends StatelessWidget {
         borderRadius: oval,
         child: url.isEmpty
             ? ColoredBox(
-                color: scheme.surfaceContainerHighest,
+                color: DetailDynamicScope.of(context).accentSubtle,
                 child: Center(
                   child: Text(
                     person.name.characters.firstOrNull ?? '?',
@@ -2292,7 +2291,7 @@ class _CompanyOvals extends StatelessWidget {
                 color: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(
-                  color: scheme.outlineVariant.withValues(alpha: 0.45),
+                  color: DetailDynamicScope.of(context).outline,
                 ),
               ),
               child: Padding(

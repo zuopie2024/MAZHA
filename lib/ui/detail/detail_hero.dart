@@ -44,6 +44,7 @@ class DetailHero extends StatelessWidget {
     required this.width,
     this.accent,
     this.fadeColor,
+    this.glassTint,
     this.compact = false,
   });
 
@@ -66,6 +67,9 @@ class DetailHero extends StatelessWidget {
   /// Hero 收口色：与 Hero 底边处页面底色一致，毛玻璃才不会留横向接缝。
   final Color? fadeColor;
 
+  /// P2J：玻璃带染色，由详情页动态配色表给出（与整页底色同源）。
+  final Color? glassTint;
+
   /// 目标图形态（P1-V2）：只保留背景 + Logo + 片名，不单独摆海报卡。
   final bool compact;
 
@@ -80,10 +84,10 @@ class DetailHero extends StatelessWidget {
     final Color surfaceBase = fadeColor ?? colorScheme.surface;
     // P2I：毛玻璃本身也吃海报主色——只把页面底色当基底，混入一层 accent，
     // 让模糊带在暖/冷海报下呈现不同的渗色，而不是永远一块灰白玻璃。
-    final Color glassTint = Color.alphaBlend(
-      accent.withValues(alpha: 0.10),
-      surfaceBase,
-    );
+    // 优先用详情页下发的玻璃染色，保证与整页底色、Hero 收口是同一块画布。
+    final Color glass =
+        glassTint ??
+        Color.alphaBlend(accent.withValues(alpha: 0.10), surfaceBase);
     final String backdrop = backdropUrl.trim();
     final String logo = logoUrl.trim();
     final double parallax = (scrollOffset * 0.35).clamp(0.0, height * 0.5);
@@ -168,13 +172,13 @@ class DetailHero extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: <Color>[
-                        glassTint.withValues(alpha: 0.0),
-                        glassTint.withValues(alpha: 0.28),
-                        glassTint.withValues(alpha: 0.68),
-                        glassTint.withValues(alpha: 0.92),
-                        glassTint,
+                        glass.withValues(alpha: 0.0),
+                        glass.withValues(alpha: 0.26),
+                        glass.withValues(alpha: 0.52),
+                        surfaceBase.withValues(alpha: 0.88),
+                        surfaceBase,
                       ],
-                      stops: const <double>[0.0, 0.30, 0.62, 0.86, 1.0],
+                      stops: const <double>[0.0, 0.28, 0.58, 0.82, 1.0],
                     ),
                   ),
                 ),

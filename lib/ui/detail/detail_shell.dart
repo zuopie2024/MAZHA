@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/ui/detail/detail_accent.dart';
+import 'package:m3_catvod/ui/detail/detail_dynamic_colors.dart';
 import 'package:m3_catvod/ui/motion.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/typography.dart';
@@ -23,36 +24,26 @@ class DetailTintBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = context.colorScheme;
-    final DetailAccent accent =
-        DetailAccentScope.maybeOf(context) ??
-        DetailAccent(
-          color: colorScheme.primary,
-          fromArtwork: false,
-          degraded: 'pending',
-        );
+    // P2J：整页底色直接读全局动态配色表——与 Hero 收口、玻璃染色同源，
+    // 三处不再各自按不同浓度混色，横向色带与割裂线从根上消失。
+    final DetailDynamicColors dyn =
+        DetailDynamicScope.maybeOf(context) ??
+        DetailDynamicColors.fallback(colorScheme);
     final bool dark = colorScheme.brightness == Brightness.dark;
     // P2H：整页氛围色必须由作品色驱动，而不是只在顶部窄带里染一层。
     // 三段：作品主色（顶部，Hero 收口处最浓）→ 辅助色（中段过渡）→ 暗部色（底部压暗）。
-    final Color surface = colorScheme.surface;
-    final Color top = Color.alphaBlend(
-      accent.color.withValues(alpha: dark ? 0.34 : 0.24),
-      surface,
-    );
-    final Color mid = Color.alphaBlend(
-      accent.secondary.withValues(alpha: dark ? 0.18 : 0.13),
-      surface,
-    );
-    final Color bottom = Color.alphaBlend(
-      accent.shadow.withValues(alpha: dark ? 0.10 : 0.06),
-      surface,
-    );
+    final Color top = dyn.pageTop;
+    final Color mid = dyn.pageMid;
+    final Color bottom = dyn.pageBottom;
     return DecoratedBox(
       decoration: BoxDecoration(
+        // P2J：前三成视口保持纯 pageTop —— Hero 收口、玻璃带末段与正文背景
+        // 因此是同一个颜色，滚动到 Hero 底边不会再出现一条更浅的横带。
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: <Color>[top, mid, bottom],
-          stops: const <double>[0.0, 0.42, 1.0],
+          colors: <Color>[top, top, mid, bottom],
+          stops: const <double>[0.0, 0.34, 0.66, 1.0],
         ),
       ),
       child: child,
