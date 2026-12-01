@@ -625,13 +625,30 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       episodeUrl: saveEpisodeId,
     );
     // 旧版位置键继续可读：规范键没命中时回退到迁移前的键，不丢老进度。
+    // 历史记录里有这一集的总时长时才做「已看完」判断：看完的一集从 0 开始，
+    // 不把用户直接送到片尾（时长未知就不猜，交给 PlaybackPosition 的上限兜底）。
     final int initialPosition = () {
       final notifier = ref.read(playbackSettingsProvider.notifier);
-      final int fresh = notifier.positionOf(savePositionKey);
+      final int knownDuration = () {
+        final List<WatchRecord> records = ref.read(watchHistoryProvider);
+        for (final WatchRecord record in records) {
+          if (record.episodeUrl == saveEpisodeId &&
+              record.siteKey == widget.siteKey &&
+              record.durationMs > 0) {
+            return record.durationMs;
+          }
+        }
+        return 0;
+      }();
+      final int? duration = knownDuration > 0 ? knownDuration : null;
+      final int fresh = notifier.positionOf(
+        savePositionKey,
+        durationMs: duration,
+      );
       if (fresh > 0 || savePositionKey == legacyPositionKey) {
         return fresh;
       }
-      return notifier.positionOf(legacyPositionKey);
+      return notifier.positionOf(legacyPositionKey, durationMs: duration);
     }();
     // 播放页主体：正式包与 UI-2C-3 完全一致（body 直接就是 stage）。
     final Widget stage = ref

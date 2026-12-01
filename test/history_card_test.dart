@@ -69,6 +69,18 @@ void main() {
     expect(find.text('99%'), findsOneWidget);
   });
 
+  testWidgets('看到一半显示「看到 位置 / 总时长」', (WidgetTester tester) async {
+    await _pump(tester, record: _record(position: 300000, duration: 600000));
+    expect(find.text('看到 05:00 / 10:00'), findsOneWidget);
+    expect(find.text('已看完'), findsNothing);
+  });
+
+  testWidgets('播到 95% 以上显示「已看完」，不再给「还能接着看」的错觉', (WidgetTester tester) async {
+    await _pump(tester, record: _record(position: 594000, duration: 600000));
+    expect(find.text('已看完'), findsOneWidget);
+    expect(find.textContaining('看到 '), findsNothing);
+  });
+
   testWidgets('左滑只露出删除，不直接删除', (WidgetTester tester) async {
     int deleted = 0;
     int tapped = 0;
@@ -79,9 +91,7 @@ void main() {
       onTap: () => tapped++,
     );
 
-    final double closedLeft = tester
-        .getTopLeft(find.text('一部用来测试标题长度的影片'))
-        .dx;
+    final double closedLeft = tester.getTopLeft(find.text('一部用来测试标题长度的影片')).dx;
     // 关闭状态：删除按钮被卡片盖住，点它等于点卡片本身。
     await tester.tap(find.text('删除'));
     await tester.pumpAndSettle();
@@ -91,9 +101,7 @@ void main() {
     await tester.drag(find.byType(HistoryCard), const Offset(-120, 0));
     await tester.pumpAndSettle();
 
-    final double openLeft = tester
-        .getTopLeft(find.text('一部用来测试标题长度的影片'))
-        .dx;
+    final double openLeft = tester.getTopLeft(find.text('一部用来测试标题长度的影片')).dx;
     expect(
       closedLeft - openLeft,
       closeTo(HistoryCard.revealWidth, 2),

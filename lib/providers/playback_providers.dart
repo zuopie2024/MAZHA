@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:m3_catvod/catvod/watch_progress.dart';
+
 /// 播放设置（与外观设置分开，对应「我的 → 播放设置」那一页）。
 class PlaybackSettings {
   const PlaybackSettings({
@@ -91,7 +93,8 @@ class PlaybackNotifier extends Notifier<PlaybackSettings> {
 
   void _save(PlaybackSettings next) {
     state = next;
-    final raw = '{'
+    final raw =
+        '{'
         '"autoPlay":${next.autoPlay},'
         '"rememberPosition":${next.rememberPosition},'
         '"gestureSeek":${next.gestureSeek},'
@@ -122,7 +125,10 @@ class PlaybackNotifier extends Notifier<PlaybackSettings> {
       return 0;
     }
     final int raw = _prefs?.getInt('$_positionPrefix$key') ?? 0;
-    return PlaybackPosition.clamp(raw, durationMs: durationMs);
+    // 已看完的一集不该再「续播到片尾」：时长已知且播到 95% 以上时从 0 开始。
+    // 口径与历史卡「已看完」标记共用 watch_progress.dart，避免两处各判一次。
+    final int clamped = PlaybackPosition.clamp(raw, durationMs: durationMs);
+    return resumeStartFor(positionMs: clamped, durationMs: durationMs ?? 0);
   }
 
   Future<void> savePosition(

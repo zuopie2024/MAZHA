@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:m3_catvod/catvod/watch_progress.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
@@ -141,9 +142,9 @@ class _HistoryCardState extends State<HistoryCard> {
                         const SizedBox(height: 4),
                         Text(
                           '删除',
-                          style: AppTextStyle.caption2.of(context).copyWith(
-                            color: colorScheme.onErrorContainer,
-                          ),
+                          style: AppTextStyle.caption2
+                              .of(context)
+                              .copyWith(color: colorScheme.onErrorContainer),
                         ),
                       ],
                     ),
@@ -251,7 +252,8 @@ class _HistoryCardState extends State<HistoryCard> {
                                   // A4 展示层：记录带来源身份时把它显出来。
                                   // 旧记录没有 origin（空串）就整行不渲染，既不改
                                   // 记录 key 也不影响继续播放。
-                                  if (_originLabel(widget.record.origin) != null)
+                                  if (_originLabel(widget.record.origin) !=
+                                      null)
                                     Padding(
                                       padding: const EdgeInsets.only(top: 2),
                                       child: Text(
@@ -269,8 +271,18 @@ class _HistoryCardState extends State<HistoryCard> {
                                     ),
                                   const SizedBox(height: 10),
                                   Text(
-                                    '看到 ${formatWatchPosition(widget.record.positionMs)}'
-                                    ' / ${formatWatchPosition(widget.record.durationMs)}',
+                                    // 看完的记录直接写「已看完」：再写「看到 45:12 / 46:35」
+                                    // 会让人以为还能接着看，点进去其实从头开始。
+                                    watchStateOf(
+                                              positionMs:
+                                                  widget.record.positionMs,
+                                              durationMs:
+                                                  widget.record.durationMs,
+                                            ) ==
+                                            WatchState.finished
+                                        ? '已看完'
+                                        : '看到 ${formatWatchPosition(widget.record.positionMs)}'
+                                              ' / ${formatWatchPosition(widget.record.durationMs)}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTextStyle.caption2
@@ -336,14 +348,14 @@ String formatWatchPosition(int milliseconds) {
     return '00:00';
   }
   final Duration duration = Duration(milliseconds: milliseconds);
-  final String minutes = duration.inMinutes.remainder(60).toString().padLeft(
-    2,
-    '0',
-  );
-  final String seconds = duration.inSeconds.remainder(60).toString().padLeft(
-    2,
-    '0',
-  );
+  final String minutes = duration.inMinutes
+      .remainder(60)
+      .toString()
+      .padLeft(2, '0');
+  final String seconds = duration.inSeconds
+      .remainder(60)
+      .toString()
+      .padLeft(2, '0');
   return '${duration.inHours > 0 ? '${duration.inHours}:' : ''}$minutes:$seconds';
 }
 
