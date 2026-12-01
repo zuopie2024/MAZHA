@@ -48,6 +48,19 @@ const List<_Tab> _tabs = <_Tab>[
   _Tab('我的', AppGlyphs.account),
 ];
 
+/// 窄窗口阈值：低于这个宽度时纵向浮动 dock 会盖住列表卡片（320dp 实测压住第三列），
+/// 因此退回底部横向栏。阈值只看窗口可用宽度，不看机型。
+const double kFloatingDockMinWidth = 600;
+
+/// 是否使用「右下角纵向浮动 dock」。
+///
+/// 三个条件同时成立才用：内屏（展开态）、窗口够宽、用户没选横向导航。
+bool verticalDockFor({
+  required bool innerDisplay,
+  required double width,
+  required String navMode,
+}) => innerDisplay && width >= kFloatingDockMinWidth && navMode != 'horizontal';
+
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
@@ -107,14 +120,11 @@ class _AppShellState extends ConsumerState<AppShell>
         'snapshot',
       );
       _applyFold(snapshot);
-      _foldEvents = _foldProbeEvents.receiveBroadcastStream().listen(
-        (event) {
-          if (event is Map) {
-            _applyFold(event.cast<String, Object?>());
-          }
-        },
-        onError: (Object _) {},
-      );
+      _foldEvents = _foldProbeEvents.receiveBroadcastStream().listen((event) {
+        if (event is Map) {
+          _applyFold(event.cast<String, Object?>());
+        }
+      }, onError: (Object _) {});
     } catch (_) {
       // Without a folding probe the dock keeps its shipped horizontal form.
     }
@@ -197,6 +207,14 @@ class _AppShellState extends ConsumerState<AppShell>
       ),
     );
 
+    // P11：窄窗口（< 600dp）下纵向浮动 dock 会直接压在卡片上（320dp 实测压住
+    // 第三列），所以窄屏一律退回底部横向栏。宽度阈值来自窗口可用宽度，不看机型。
+    final bool floating = verticalDockFor(
+      innerDisplay: _innerDisplay,
+      width: MediaQuery.sizeOf(context).width,
+      navMode: ref.watch(appearanceProvider).navMode,
+    );
+
     return PopScope(
       canPop: index == kHomeTabIndex,
       onPopInvokedWithResult: (didPop, _) {
@@ -216,7 +234,7 @@ class _AppShellState extends ConsumerState<AppShell>
               child: Padding(
                 padding: EdgeInsets.zero,
                 child: BottomInsetScope(
-                  inset: _innerDisplay ? 0 : NavigationDock.insetOf(context),
+                  inset: floating ? 0 : NavigationDock.insetOf(context),
                   child: FadeTransition(
                     opacity: _pageEnter,
                     child: ScaleTransition(
@@ -232,7 +250,7 @@ class _AppShellState extends ConsumerState<AppShell>
                 ),
               ),
             ),
-            if (_innerDisplay)
+            if (floating)
               // Anchored to the bottom-right corner of the window, not the
               // middle of the right edge; the dock sizes itself.
               PositionedDirectional(
@@ -270,8 +288,7 @@ class _AppShellState extends ConsumerState<AppShell>
     // 自定义排序 / 显隐：只对稳定 id 操作，横向与纵向共用同一份配置。
     final List<int> visible = <int>[
       for (final id in appearance.navOrder)
-        if (!appearance.navHidden.contains(id))
-          kNavItemIds.indexOf(id),
+        if (!appearance.navHidden.contains(id)) kNavItemIds.indexOf(id),
     ].where((i) => i >= 0 && i < _tabs.length).toList();
     // 全隐藏时至少留下「点播源」，避免应用失去基本入口。
     if (visible.isEmpty) {
@@ -279,27 +296,27 @@ class _AppShellState extends ConsumerState<AppShell>
     }
     final int selected = visible.indexOf(index);
     return NavigationDock(
-        destinations: [
-          for (final i in visible)
-            NavigationDockDestination(
-              glyph: _tabs[i].glyph,
-              label: strings(_tabs[i].label),
-              // 长按只绑在「点播源」这一项上；隐藏或移动后仍然跟它走。
-              onLongPress: kNavItemIds[i] == 'sources'
-                  ? () {
-                      Haptics.heavy();
-                      showSourceSheet(context);
-                    }
-                  : null,
-            ),
-        ],
-        selectedIndex: selected < 0 ? 0 : selected,
-        onSelected: (i) => _select(visible[i]),
-        axis: vertical ? Axis.vertical : Axis.horizontal,
-        collapsed: vertical && _dockCollapsed,
-        onWake: vertical && _dockCollapsed
-            ? () => setState(() => _dockCollapsed = false)
-            : null,
+      destinations: [
+        for (final i in visible)
+          NavigationDockDestination(
+            glyph: _tabs[i].glyph,
+            label: strings(_tabs[i].label),
+            // 长按只绑在「点播源」这一项上；隐藏或移动后仍然跟它走。
+            onLongPress: kNavItemIds[i] == 'sources'
+                ? () {
+                    Haptics.heavy();
+                    showSourceSheet(context);
+                  }
+                : null,
+          ),
+      ],
+      selectedIndex: selected < 0 ? 0 : selected,
+      onSelected: (i) => _select(visible[i]),
+      axis: vertical ? Axis.vertical : Axis.horizontal,
+      collapsed: vertical && _dockCollapsed,
+      onWake: vertical && _dockCollapsed
+          ? () => setState(() => _dockCollapsed = false)
+          : null,
     );
   }
 }
@@ -330,10 +347,7 @@ class ShellAppBar extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (livingBadge) ...[
-            const _LivingBadge(),
-            const SizedBox(width: 12),
-          ],
+          if (livingBadge) ...[const _LivingBadge(), const SizedBox(width: 12)],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -442,9 +456,11 @@ class _LivingBadgeState extends State<_LivingBadge> {
     if (!mounted) {
       return;
     }
-    setState(() => _shapeIndex =
-        (_shapeIndex + 1 + _random.nextInt(ExpressiveShapes.count - 1)) %
-            ExpressiveShapes.count);
+    setState(
+      () => _shapeIndex =
+          (_shapeIndex + 1 + _random.nextInt(ExpressiveShapes.count - 1)) %
+          ExpressiveShapes.count,
+    );
   }
 
   @override

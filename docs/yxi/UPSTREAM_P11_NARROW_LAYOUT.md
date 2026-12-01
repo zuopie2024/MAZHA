@@ -82,3 +82,35 @@ final Widget episodeHeader = Row(children: <Widget>[
 - **PASS**：320/360/412dp 详情页不再溢出；宽度充足时标签不被牺牲；单测可复现（修前必红、修后必绿）。
 - **PARTIAL**：320dp 下右侧组退化为纯图标（文字被 ellipsis 吃掉），可点可读语义仍在 `Semantics.label`，但**可见文字丢失** —— 若要保留文字需要改「窄屏折叠成「…」菜单」，属后续片。
 - **NOT TESTED**：`480–600dp` 平板横屏、折叠屏半展开；首页在 320dp 下右侧悬浮 dock 会压住第三列卡片（本轮只记录，未修）。
+
+## 7. 第二片：窄屏下 dock 不再压住卡片
+
+上一片只记录没修的问题：320dp 首页右侧纵向浮动 dock 悬在卡片上，第三列被盖住（`p11_5_before_2220_floating_dock_covers_card.png`）。
+
+**修法**（`lib/ui/shell/app_shell.dart`）：把「是否浮动」抽成纯函数，宽度不够就退回底部横向栏：
+
+```dart
+const double kFloatingDockMinWidth = 600;
+
+bool verticalDockFor({
+  required bool innerDisplay,
+  required double width,
+  required String navMode,
+}) => innerDisplay && width >= kFloatingDockMinWidth && navMode != 'horizontal';
+```
+
+- `_dock` 的 `vertical` 判定、`PositionedDirectional` 分支、`BottomInsetScope.inset` 全部改用这个函数的结论。
+- 阈值只看**窗口可用宽度**，不看机型/内外屏型号；外屏本来就是横向，不受影响。
+
+**验证**：`test/p11_dock_policy_test.dart` **3 passed**（707/600 → 浮动；320/450/599 → 不浮动；横排导航或外屏 → 不浮动）。
+
+真机（2222）：
+
+| 场景 | 结果 |
+| --- | --- |
+| 640×1280 @320dpi（320dp） | dock 变成底部横向栏，三列卡片完整可见（`p11_4_narrow_320dp_dock_moved_to_bottom_2222.png`） |
+| 恢复 1856×2160 @420dpi | 仍用右下角纵向浮动 rail（`p11_6_full_width_still_floating_dock_2222.png`） |
+
+APK **2222**：`39,346,446 B` / `SHA-256 8AC9EA25011F46A2E385BC00F519A187122E25D920D0EB8496E7704A5947D0C0` / `versionCode=2222`，装机 Success。
+
+如实标注：横向 dock 仍按既有 `BottomInsetScope` 留出底部内边距，**没有**改成挤压布局；折叠屏半展开（宽 600–700dp）在这台机器上无法物理模拟 → NOT TESTED。
