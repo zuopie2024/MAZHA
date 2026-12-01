@@ -1,8 +1,9 @@
-﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/metadata/tmdb_client.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
+import 'package:m3_catvod/metadata/tmdb_endpoint.dart';
 import 'package:m3_catvod/metadata/tmdb_settings.dart';
 import 'package:m3_catvod/metadata/tmdb_image_base.dart';
 import 'package:m3_catvod/metadata/tmdb_net_probe.dart';
@@ -49,6 +50,11 @@ class TmdbSection extends ConsumerWidget {
     final ValueNotifier<bool> probeOn = ValueNotifier<bool>(
       TmdbNetProbe.enabled,
     );
+    // 连接方式（移植自上游 TmdbEndpoint 三档）：只决定「点选时自动填哪两条基址」，
+    // 不改变凭据语义，也不碰解析与缓存。
+    final ValueNotifier<TmdbConnectionMode> mode = ValueNotifier<TmdbConnectionMode>(
+      await loadTmdbMode(),
+    );
 
     final String? action = await showDialog<String>(
       context: context,
@@ -64,6 +70,88 @@ class TmdbSection extends ConsumerWidget {
                   '填一个即可：v3 API Key 走 api_key 参数，v4 Read Access Token 走 '
                   'Authorization: Bearer；两者都填时优先用 Token。只保存在本机。',
                   style: AppTextStyle.caption1.of(dialogContext),
+                ),
+                const SizedBox(height: 12),
+                ValueListenableBuilder<TmdbConnectionMode>(
+                  valueListenable: mode,
+                  builder:
+                      (
+                        BuildContext _,
+                        TmdbConnectionMode current,
+                        Widget? __,
+                      ) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            SegmentedButton<TmdbConnectionMode>(
+                              showSelectedIcon: false,
+                              segments: const <ButtonSegment<TmdbConnectionMode>>[
+                                ButtonSegment<TmdbConnectionMode>(
+                                  value: TmdbConnectionMode.direct,
+                                  label: Text('直连官方'),
+                                ),
+                                ButtonSegment<TmdbConnectionMode>(
+                                  value: TmdbConnectionMode.builtinProxy,
+                                  label: Text('内置反代'),
+                                ),
+                                ButtonSegment<TmdbConnectionMode>(
+                                  value: TmdbConnectionMode.custom,
+                                  label: Text('自定义'),
+                                ),
+                              ],
+                              selected: <TmdbConnectionMode>{current},
+                              onSelectionChanged:
+                                  (Set<TmdbConnectionMode> picked) {
+                                    final TmdbConnectionMode next = picked.first;
+                                    mode.value = next;
+                                    switch (next) {
+                                      case TmdbConnectionMode.direct:
+                                        // 直连 = 留空走官方默认，不做任何推导，
+                                        // 避免把上一步的反代地址残留在栏里。
+                                        baseController.text = '';
+                                        imageBaseController.text = '';
+                                      case TmdbConnectionMode.builtinProxy:
+                                        baseController.text = tmdbApiBaseFor(
+                                          next,
+                                          kTmdbBuiltinProxyRoot,
+                                        );
+                                        imageBaseController.text =
+                                            tmdbImageBaseFor(
+                                              next,
+                                              kTmdbBuiltinProxyRoot,
+                                            );
+                                      case TmdbConnectionMode.custom:
+                                        final String root = normalizeTmdbRoot(
+                                          baseController.text,
+                                        );
+                                        baseController.text = tmdbApiBaseFor(
+                                          next,
+                                          root,
+                                        );
+                                        imageBaseController.text =
+                                            tmdbImageBaseFor(next, root);
+                                    }
+                                  },
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              switch (current) {
+                                TmdbConnectionMode.direct =>
+                                  '直连 api.themoviedb.org 与 image.tmdb.org；'
+                                      '能直连时最稳，不经过任何第三方。',
+                                TmdbConnectionMode.builtinProxy =>
+                                  '走内置反代（上游同款第三方服务 '
+                                      't.coolmarket.eu.org）。它的可用性与隐私不由本项目控制，'
+                                      '只在你确认可达时使用。',
+                                TmdbConnectionMode.custom =>
+                                  '用自己的反代根域，下面两栏会被自动填成 /3 与 /t/p；'
+                                      '也可以直接手改成任意地址。',
+                              },
+                              style: AppTextStyle.caption2.of(dialogContext),
+                            ),
+                          ],
+                        );
+                      },
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -198,9 +286,12 @@ class TmdbSection extends ConsumerWidget {
               child: const Text('清除'),
             ),
             FilledButton(
+              // 顺序必须与下方解析一致：key / token / API 基址 / 图片基址。
+              // P6 之前这里少了一段 API 基址，导致「API 域名」永远被图片域名覆盖。
               onPressed: () => Navigator.of(dialogContext).pop(
                 '${TmdbSettings.sanitize(keyController.text)}\n'
                 '${TmdbSettings.sanitize(tokenController.text)}\n'
+                '${baseController.text.trim()}\n'
                 '${normalizeTmdbImageBase(imageBaseController.text)}',
               ),
               child: const Text('保存'),
@@ -210,6 +301,7 @@ class TmdbSection extends ConsumerWidget {
       },
     );
 
+    final TmdbConnectionMode chosenMode = mode.value;
     keyController.dispose();
     tokenController.dispose();
     baseController.dispose();
@@ -217,8 +309,10 @@ class TmdbSection extends ConsumerWidget {
     report.dispose();
     probing.dispose();
     probeOn.dispose();
+    mode.dispose();
 
     if (action == null) return;
+    await saveTmdbMode(chosenMode);
     if (action == 'clear') {
       await TmdbSettings.clear();
       await saveTmdbImageBase('');
@@ -235,7 +329,7 @@ class TmdbSection extends ConsumerWidget {
       );
     }
     final List<String> savedParts = action.split('\n');
-    final String imageBaseRaw = savedParts.length > 2 ? savedParts[2] : '';
+    final String imageBaseRaw = savedParts.length > 3 ? savedParts[3] : '';
     await saveTmdbImageBase(imageBaseRaw);
     ref.invalidate(tmdbCredentialsProvider);
     ref.invalidate(tmdbImageBaseProvider);
