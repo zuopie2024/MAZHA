@@ -33,7 +33,7 @@
 | P8e 字幕站解析 | `7e2796f` | — | `subtitlecat_provider.dart` | **PASS**（13 条，真实抓取夹具） |
 | P8f 取字流水线 | `efbe485` | — | 自写 `SubtitleService`（检索→详情→下载→解析） | **PASS**（10 条，错误码分流） |
 | P8g 字幕图层 | `efbe485` | — | 自写 `SubtitleOverlay`（位置外部注入） | **PASS**（6 条） |
-| P8h 字幕设置 | `0f5daa2` `fb66021` | 2229 / 2231 / 2232 | 设置页段 + 播放页自动取一次 | 设置/接线 **PASS**（19 条测试、真机段可见、链路日志完整）；**叠加画面效果 PARTIAL**（本机订阅全是中文名，字幕站只索引拉丁名） |
+| P8h 字幕设置 | `0f5daa2` `fb66021` `526fbdc` `fcd6e5e` | 2229 / 2231 / 2232 / 2234 / 2235 | 设置页段 + 播放页自动取一次 + 原始片名/手动检索词 | **PASS**（22 条测试；真机 `SUBTITLE ok kw=FBI cues=1668`，画面内叠出 `It wasn't me.`） |
 | P9 百度网盘 | `7704c27` | 2213 | `baidu_session_io.dart` + `quark_session_io.dart` 的 cookie 工具 | **PASS**（真校验后才存；21 条测试）；真实登录 **PARTIAL**（无账号） |
 | P9b UC 网盘 | `58d8862` | 2214 | `uc_session_io.dart`（访客态识别） | **PASS**（17 条测试、抽屉四家）；真实登录 **PARTIAL** |
 | P10a 详情续播 | `4bf11e0` | 2215 | 无（自有进度存储复用） | **PASS**（真机点按钮落回 01:06） |
