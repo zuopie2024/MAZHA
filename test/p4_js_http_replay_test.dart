@@ -34,6 +34,15 @@ var rule = {
     var n = (typeof this.n === 'number') ? this.n : 0;
     this.n = n + 1;
     return JSON.stringify({ v: String(req('/never/' + this.n)).trim() });
+  },
+  // 海阔系写法：`http()/request()` 返回响应对象，正文在 .content 上。
+  httpContent: function() {
+    var res = http('/home/list');
+    return JSON.stringify({ content: String(res.content).trim(), status: res.status });
+  },
+  requestContent: function() {
+    var res = request('/home/list');
+    return JSON.stringify({ content: String(res.content).trim() });
   }
 };
 module.exports = rule;
@@ -101,7 +110,9 @@ module.exports = rule;
   test('POST + body 会被原样带进请求，缓存键按方法与 body 区分', () async {
     final String out = await engine.invokeWithHttp(
       'detailContent',
-      const <Object?>[<Object?>['42']],
+      const <Object?>[
+        <Object?>['42'],
+      ],
       fetcher: fakeFetch,
     );
     expect(calls.length, 1);
@@ -162,6 +173,29 @@ module.exports = rule;
     final String out = engine.invoke('homeContent', const <Object?>[]);
     expect(calls, isEmpty);
     expect(out, contains('seeded'));
+  });
+
+  test('海阔写法 http() 也走同一条重放，返回对象带 content 与 status', () async {
+    final String out = await engine.invokeWithHttp(
+      'httpContent',
+      const <Object?>[],
+      fetcher: fakeFetch,
+    );
+    expect(calls.length, 1);
+    expect(calls.single.url, '/home/list');
+    final Map<String, dynamic> parsed = jsonDecode(out) as Map<String, dynamic>;
+    expect(parsed['content'], '["a","b"]');
+    expect(parsed['status'], 200);
+  });
+
+  test('request() 是 http() 的别名，同样能拿到正文', () async {
+    final String out = await engine.invokeWithHttp(
+      'requestContent',
+      const <Object?>[],
+      fetcher: fakeFetch,
+    );
+    expect(calls.length, 1);
+    expect(jsonDecode(out), <String, dynamic>{'content': '["a","b"]'});
   });
 }
 

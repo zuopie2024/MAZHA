@@ -321,6 +321,15 @@ function req(url, options, postType) {
   if (__m3HttpMissing.indexOf(key) < 0) { __m3HttpMissing.push(key); }
   throw new Error('__M3_HTTP_MISSING__ ' + key);
 }
+// 蜘蛛脚本对「网络函数」的写法不统一：海阔系的 `http()/request()` 返回响应对象，
+// `req()` 返回正文串。这里把三种都指到同一条重放通道，返回对象形状照海阔给。
+function __m3HttpResponse(url, options) {
+  var body = req(url, options);
+  return { content: body, body: body, code: 200, status: 200, ok: true, headers: {} };
+}
+function http(url, options) { return __m3HttpResponse(url, options); }
+function request(url, options) { return __m3HttpResponse(url, options); }
+function fetch(url, options) { return __m3HttpResponse(url, options); }
 function __m3Exports() { return typeof module !== 'undefined' ? module.exports : {}; }
 ''';
 

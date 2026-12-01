@@ -91,3 +91,37 @@ JS_PROBE site=file_axios_min ok=false fetches=0 action=homeVod  detail=homeConte
 | 用重放结果驱动真实内容列表（分类/详情/播放） | NOT TESTED —— 收藏库、搜索、详情仍走 Dart/原生内核链路，重放目前只服务探针 |
 
 下一步（若继续 P4）：把这套 `invokeWithHttp` 接到真实的「JS 站源搜索/分类」入口上，那时 `fetches` 会真的非零，也才有条件验证「重放拿到的数据能变成列表」。
+
+## 7. 第二段：`http()/request()` 别名与 JS 站点客户端
+
+上游 `C:\pt\up\MisaTV\lib\services\js_spider\js_bootstrap.dart:113` 只定义 `req(url, options)` 返回正文串，`:125` 的 `http(url, options)` 返回**响应对象**（`{content, headers, …}`）；海阔系的蜘蛛脚本两种写法都有。MAZHA 原先只有 `req`，脚本里写 `http(...)` 的站源会直接 `ReferenceError`，这也解释了为什么真机上四个 JS 源的 `searchContent` 阶段 `fetches=0`（搜索一进去就抛错，被吞掉）。
+
+宿主桩补上（`lib/catvod/js/js_spider_engine.dart`）：
+
+```js
+function __m3HttpResponse(url, options) {
+  var body = req(url, options);
+  return { content: body, body: body, code: 200, status: 200, ok: true, headers: {} };
+}
+function http(url, options) { return __m3HttpResponse(url, options); }
+function request(url, options) { return __m3HttpResponse(url, options); }
+function fetch(url, options) { return __m3HttpResponse(url, options); }
+```
+
+新增 `lib/catvod/js/js_site_client.dart`：把「能跑」推进到「能拿数据」。
+
+- `static Future<JsSiteClient> open({required TvBoxSite site, required JsScriptCache cache, JsHttpFetcher? httpFetcher, JsEngineFactory? engineFactory, int timeoutSeconds = 15, bool loadHostLibs = true})`：装宿主库 → 取脚本 → `init(ext)`；
+- `Future<List<Vod>> search(String keyword)` → `searchContent`；
+- `Future<List<Vod>> category(String tid, {int page = 1})` → `categoryContent`（参数 `[tid, page, false, {}]`）；
+- `int fetches`：本次会话由 Dart 侧补取的真实网络次数；
+- `List<Vod> parseVodList(String raw)`：认 `{"list":[…]}` / `{"data":{"list":[…]}}` / 裸数组三种形状，`vod_id|id`、`vod_name|name|title`、`vod_pic|pic|img`；缺 id/name 的条目**丢掉**，不补默认内容。
+
+`test/p4_js_site_client_test.dart` **4 passed**（真实 QuickJS）：
+1. 搜索整链：脚本 `req()` → Dart 补取 → 重放 → 解析成 2 条真实 `Vod`（含 cover），`fetches == 1`，URL 带 URL 编码后的关键词；
+2. 分类：`categoryContent` 收到 `tid`/`page` 且 URL 是 `/api/list?tid=movie&page=3`；
+3. 空词不发请求、不编数据；
+4. 解析口径：非 JSON / `{"error":…}` / 缺 id 一律空表，`{data:{list}}` 与裸数组能解。
+
+`test/p4_js_http_replay_test.dart` 扩到 **8 passed**，新增两条：`http()` 走同一条重放且返回对象带 `content`/`status`；`request()` 是它的别名。
+
+真机复验（APK **2258** `39,963,156 B` / `SHA256 7243093A324D0FEF5D9C1A78C450A96560FA15D0F9D22BC717F6B5B1A9A15FD9`）：四个 JS 源仍是 `fetches=0 action=home`。说明这几个站源的首页与搜索在这份订阅里确实不碰网络（或搜索方法名不同），**重放分支的真机证据仍为 PARTIAL**；但 `JsSiteClient` 已把「重放拿到数据 → 变成 Vod 列表」这条链在真实 QuickJS 上跑通，接进仓储层后即可直接给搜索供数。
