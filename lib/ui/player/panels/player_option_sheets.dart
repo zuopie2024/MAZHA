@@ -28,6 +28,7 @@ class PlayerMorePanel extends StatelessWidget {
     required this.episodesKnown,
     required this.autoNext,
     required this.loopCurrent,
+    this.subtitleCount = 0,
   });
 
   final PlayerAspectMode aspectMode;
@@ -60,6 +61,9 @@ class PlayerMorePanel extends StatelessWidget {
   /// 播放行为状态（Batch 2）：面板上必须如实显示，不能只有开关没有状态。
   final bool autoNext;
   final bool loopCurrent;
+
+  /// 已取到的外挂字幕条数（P8k）：0 表示这次没开或没取到，面板照实说。
+  final int subtitleCount;
 
   static const List<double> _speeds = <double>[0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 
@@ -124,7 +128,13 @@ class PlayerMorePanel extends StatelessWidget {
                         PlayerMetrics.gapL,
                       ),
                       children: <Widget>[
-                        _SectionLabel(text: playerString(AppStrings.of(context), 'player.p03'), tokens: tokens),
+                        _SectionLabel(
+                          text: playerString(
+                            AppStrings.of(context),
+                            'player.p03',
+                          ),
+                          tokens: tokens,
+                        ),
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
@@ -141,27 +151,61 @@ class PlayerMorePanel extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 16),
-                        _SectionLabel(text: playerString(AppStrings.of(context), 'player.p04'), tokens: tokens),
+                        _SectionLabel(
+                          text: playerString(
+                            AppStrings.of(context),
+                            'player.p04',
+                          ),
+                          tokens: tokens,
+                        ),
                         const SizedBox(height: 6),
                         _ActionRow(
                           tokens: tokens,
                           icon: Icons.repeat_one_rounded,
-                          label: playerString(AppStrings.of(context), 'player.p12'),
-                          value: loopCurrent ? playerString(AppStrings.of(context), 'player.p13') : playerString(AppStrings.of(context), 'player.p14'),
+                          label: playerString(
+                            AppStrings.of(context),
+                            'player.p12',
+                          ),
+                          value: loopCurrent
+                              ? playerString(
+                                  AppStrings.of(context),
+                                  'player.p13',
+                                )
+                              : playerString(
+                                  AppStrings.of(context),
+                                  'player.p14',
+                                ),
                           onTap: () => Navigator.of(context)
                               .pop<_MoreResult>(const _MoreResult.toggleLoop()),
                         ),
                         _ActionRow(
                           tokens: tokens,
                           icon: Icons.playlist_play_rounded,
-                          label: playerString(AppStrings.of(context), 'player.p15'),
-                          value: autoNext ? playerString(AppStrings.of(context), 'player.p13') : playerString(AppStrings.of(context), 'player.p14'),
+                          label: playerString(
+                            AppStrings.of(context),
+                            'player.p15',
+                          ),
+                          value: autoNext
+                              ? playerString(
+                                  AppStrings.of(context),
+                                  'player.p13',
+                                )
+                              : playerString(
+                                  AppStrings.of(context),
+                                  'player.p14',
+                                ),
                           onTap: () => Navigator.of(context).pop<_MoreResult>(
                             const _MoreResult.toggleAutoNext(),
                           ),
                         ),
                         const SizedBox(height: 16),
-                        _SectionLabel(text: playerString(AppStrings.of(context), 'player.p29'), tokens: tokens),
+                        _SectionLabel(
+                          text: playerString(
+                            AppStrings.of(context),
+                            'player.p29',
+                          ),
+                          tokens: tokens,
+                        ),
                         const SizedBox(height: 6),
                         _VolumeRow(
                           tokens: tokens,
@@ -169,28 +213,73 @@ class PlayerMorePanel extends StatelessWidget {
                           onChanged: onVolumeChanged,
                         ),
                         const SizedBox(height: 16),
-                        _SectionLabel(text: playerString(AppStrings.of(context), 'player.p41'), tokens: tokens),
+                        _SectionLabel(
+                          text: playerString(
+                            AppStrings.of(context),
+                            'player.p41',
+                          ),
+                          tokens: tokens,
+                        ),
                         const SizedBox(height: 4),
+                        // 字幕（P8k）：外挂字幕已接入，这里显示真实条数/未开启，
+                        // 不再沿用「内核无字幕轨接口 · 未接入」的过期说法。
                         _InfoRow(
                           tokens: tokens,
-                          label: playerString(AppStrings.of(context), 'player.p42'),
-                          value: host.isEmpty ? playerString(AppStrings.of(context), 'player.p39') : host,
+                          label: playerString(
+                            AppStrings.of(context),
+                            'player.p34',
+                          ),
+                          value: subtitleCount > 0
+                              ? playerStringf(
+                                  AppStrings.of(context),
+                                  'player.p77',
+                                  <String, String>{'count': '$subtitleCount'},
+                                )
+                              : playerString(
+                                  AppStrings.of(context),
+                                  'player.p78',
+                                ),
                         ),
                         _InfoRow(
                           tokens: tokens,
-                          label: playerString(AppStrings.of(context), 'player.p43'),
+                          label: playerString(
+                            AppStrings.of(context),
+                            'player.p42',
+                          ),
+                          value: host.isEmpty
+                              ? playerString(
+                                  AppStrings.of(context),
+                                  'player.p39',
+                                )
+                              : host,
+                        ),
+                        _InfoRow(
+                          tokens: tokens,
+                          label: playerString(
+                            AppStrings.of(context),
+                            'player.p43',
+                          ),
                           value: _formatDuration(duration),
                         ),
                         _InfoRow(
                           tokens: tokens,
-                          label: playerString(AppStrings.of(context), 'player.p44'),
+                          label: playerString(
+                            AppStrings.of(context),
+                            'player.p44',
+                          ),
                           value: mediaAspect <= 0
-                              ? playerString(AppStrings.of(context), 'player.p39')
+                              ? playerString(
+                                  AppStrings.of(context),
+                                  'player.p39',
+                                )
                               : mediaAspect.toStringAsFixed(2),
                         ),
                         _InfoRow(
                           tokens: tokens,
-                          label: playerString(AppStrings.of(context), 'player.p45'),
+                          label: playerString(
+                            AppStrings.of(context),
+                            'player.p45',
+                          ),
                           value: '${(buffered.clamp(0, 1) * 100).round()}%',
                         ),
                       ],
@@ -366,7 +455,11 @@ class _ActionRow extends StatelessWidget {
           ),
           child: Row(
             children: <Widget>[
-              Icon(icon, size: 18, color: tokens.onPanel.withValues(alpha: 1.0)),
+              Icon(
+                icon,
+                size: 18,
+                color: tokens.onPanel.withValues(alpha: 1.0),
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -380,7 +473,9 @@ class _ActionRow extends StatelessWidget {
                 value,
                 style: AppTextStyle.caption2
                     .of(context)
-                    .copyWith(color: tokens.onPanelMuted.withValues(alpha: 1.0)),
+                    .copyWith(
+                      color: tokens.onPanelMuted.withValues(alpha: 1.0),
+                    ),
               ),
             ],
           ),
@@ -412,9 +507,9 @@ class _InfoRow extends StatelessWidget {
             width: 72,
             child: Text(
               label,
-              style: AppTextStyle.caption1.of(context).copyWith(
-                color: tokens.onPanelMuted,
-              ),
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(color: tokens.onPanelMuted),
             ),
           ),
           Expanded(
@@ -422,12 +517,14 @@ class _InfoRow extends StatelessWidget {
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyle.caption1.of(context).copyWith(
-                color: tokens.onPanel,
-                fontFeatures: const <FontFeature>[
-                  FontFeature.tabularFigures(),
-                ],
-              ),
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(
+                    color: tokens.onPanel,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
             ),
           ),
         ],
@@ -511,7 +608,9 @@ class _VolumeRowState extends State<_VolumeRow> {
           icon: Icon(
             _value <= 0
                 ? Icons.volume_off_rounded
-                : (_value < 0.5 ? Icons.volume_down_rounded : Icons.volume_up_rounded),
+                : (_value < 0.5
+                      ? Icons.volume_down_rounded
+                      : Icons.volume_up_rounded),
             size: 20,
             color: tokens.onPanel,
           ),
@@ -529,10 +628,14 @@ class _VolumeRowState extends State<_VolumeRow> {
           child: Text(
             '$percent%',
             textAlign: TextAlign.end,
-            style: AppTextStyle.caption1.of(context).copyWith(
-              color: tokens.onPanelMuted,
-              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-            ),
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(
+                  color: tokens.onPanelMuted,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
+                ),
           ),
         ),
       ],

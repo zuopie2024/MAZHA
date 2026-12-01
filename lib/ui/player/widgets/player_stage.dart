@@ -1524,6 +1524,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
           episodesKnown: _episodesKnown,
           autoNext: playback.autoNext,
           loopCurrent: playback.loopCurrent,
+          subtitleCount: widget.subtitleCues?.length ?? 0,
           onVolumeChanged: (double v) {
             // 面板里拖音量：立即生效，同时同步手势音量的基准值。
             _volume = v.clamp(0.0, 1.0);
