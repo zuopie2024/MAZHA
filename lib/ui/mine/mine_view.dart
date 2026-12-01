@@ -18,6 +18,7 @@ import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/data/data_hub_entry.dart';
 import 'package:m3_catvod/ui/watchlist/watchlist_entry.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
+import 'package:m3_catvod/ui/settings/site_runtime_view.dart';
 import 'package:m3_catvod/ui/settings/tmdb_section.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
@@ -155,7 +156,19 @@ class MineView extends ConsumerWidget {
             );
           },
         ),
+        // P4 诊断入口：JS / Python / jar 三类站源在当前内核里能不能跑，直接摆出来。
         const SizedBox(height: 10),
+        _Row(
+          glyph: AppGlyphs.sparkle,
+          label: '站源运行时诊断',
+          trailing: 'JS / Py / jar',
+          onTap: () {
+            Haptics.tap();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SiteRuntimeView()),
+            );
+          },
+        ),        const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.sparkle,
           label: AppStrings.of(context).id('mine.tmdbSource'),
