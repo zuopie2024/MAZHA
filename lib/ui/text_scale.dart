@@ -11,6 +11,8 @@
 /// 但产品上不做无限放大）。下限 0.8 与 App 滑块的取值一致，避免两边口径打架。
 library;
 
+import 'package:material_ui/material_ui.dart';
+
 /// 合成后的字号下限（与 App 滑块的 0.8x 对齐）。
 const double kMinCombinedTextScale = 0.8;
 
@@ -32,4 +34,20 @@ double combinedTextScale({
 double _sanitize(double value) {
   if (value.isNaN || value.isInfinite || value <= 0) return 1;
   return value;
+}
+
+/// 一行文字在放大后比原始字号多出来的高度（px）。
+///
+/// 用途：首页那种「固定高度的横向海报行」——行高写死以后，标题跟着字号长高就会被裁掉
+/// （大字模式下面包屑式的卡片标题只显示半行）。把增量算出来加回行高即可，
+/// 与详情页选集条 `episodeStripExtra` 是同一套思路，这里统一成一处实现。
+double textBlockGrowth(
+  BuildContext context, {
+  required double fontSize,
+  int lines = 1,
+  double lineHeightFactor = 1.2,
+}) {
+  final double scaled = MediaQuery.textScalerOf(context).scale(fontSize);
+  final double growth = (scaled - fontSize) * lines * lineHeightFactor;
+  return growth <= 0 ? 0 : growth;
 }

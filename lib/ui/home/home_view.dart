@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +28,7 @@ import 'package:m3_catvod/ui/shell/app_shell.dart';
 import 'package:m3_catvod/ui/subscription/subscription_view.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
+import 'package:m3_catvod/ui/text_scale.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -163,8 +165,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
   Widget build(BuildContext context) {
     final config = ref.watch(subscriptionProvider);
     final siteKey = ref.watch(selectedSiteProvider);
-    final hasSubscription =
-        ref.watch(subscriptionListProvider).urls.isNotEmpty;
+    final hasSubscription = ref.watch(subscriptionListProvider).urls.isNotEmpty;
     return Column(
       children: [
         ShellAppBar(
@@ -177,10 +178,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
             error: (error, _) => Column(
               children: [
                 Expanded(
-                  child: NullStatus(
-                    label: '订阅解析失败',
-                    description: '$error',
-                  ),
+                  child: NullStatus(label: '订阅解析失败', description: '$error'),
                 ),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -266,7 +264,8 @@ class _HomeBodyState extends State<_HomeBody> {
           const SliverToBoxAdapter(child: SectionHeader(title: '推荐')),
           SliverToBoxAdapter(
             child: SizedBox(
-              height: 236,
+              // 字体放大后标题会高过写死的行高，按真实字号把增量加回来（P11 第六片）。
+              height: 236 + textBlockGrowth(context, fontSize: 13, lines: 2),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -296,9 +295,9 @@ class _HomeBodyState extends State<_HomeBody> {
               padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
               child: Text(
                 '这个源没有返回分类内容（详情页仍可正常观看）',
-                style: AppTextStyle.caption1.of(context).copyWith(
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
+                style: AppTextStyle.caption1
+                    .of(context)
+                    .copyWith(color: context.colorScheme.onSurfaceVariant),
               ),
             ),
           ),
@@ -447,7 +446,7 @@ class _CategoryStripState extends ConsumerState<CategoryStrip> {
           ),
         ),
         SizedBox(
-          height: 214,
+          height: 214 + textBlockGrowth(context, fontSize: 13, lines: 2),
           child: _loading
               ? const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16),
@@ -666,23 +665,29 @@ class VodPosterCard extends StatelessWidget {
                         PositionedDirectional(
                           start: 6,
                           bottom: 6,
-                          child: DecoratedBox(
-                            decoration: ShapeDecoration(
-                              color: colorScheme.scrim.opacity60,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: AppRadius.all(6),
+                          // 大字模式下这行角标会宽过海报本身，给个上限并省略（P11 第六片）。
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 104),
+                            child: DecoratedBox(
+                              decoration: ShapeDecoration(
+                                color: colorScheme.scrim.opacity60,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: AppRadius.all(6),
+                                ),
                               ),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              child: Text(
-                                _remarkLabel(vod.vodRemarks),
-                                style: AppTextStyle.caption2
-                                    .of(context)
-                                    .copyWith(color: colorScheme.onPrimary),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                child: Text(
+                                  _remarkLabel(vod.vodRemarks),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyle.caption2
+                                      .of(context)
+                                      .copyWith(color: colorScheme.onPrimary),
+                                ),
                               ),
                             ),
                           ),
@@ -792,10 +797,8 @@ class _CategoryListViewState extends ConsumerState<CategoryListView> {
                 childAspectRatio: 0.56,
               ),
               delegate: SliverChildBuilderDelegate(
-                (context, index) => VodPosterCard(
-                  vod: _items[index],
-                  siteKey: widget.siteKey,
-                ),
+                (context, index) =>
+                    VodPosterCard(vod: _items[index], siteKey: widget.siteKey),
                 childCount: _items.length,
               ),
             ),
@@ -842,13 +845,12 @@ class CategoryHomeView extends ConsumerWidget {
                     NullStatus(label: '分类加载失败', description: '$error'),
                 data: (home) => GridView.builder(
                   padding: const EdgeInsets.all(16),
-                  gridDelegate:
-                      const SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 168,
-                        mainAxisSpacing: 10,
-                        crossAxisSpacing: 10,
-                        childAspectRatio: 2.4,
-                      ),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 168,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 2.4,
+                  ),
                   itemCount: home.categories.length,
                   itemBuilder: (context, index) => CategoryCard(
                     category: home.categories[index],
@@ -880,7 +882,9 @@ class _NoSubscription extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: EdgeInsets.only(bottom: NavigationDock.insetOf(context) + 12),
+          padding: EdgeInsets.only(
+            bottom: NavigationDock.insetOf(context) + 12,
+          ),
           child: Text(
             hasSubscription ? '订阅源在「我的」里管理' : '先去「我的」→ 订阅源 添加一条',
             style: AppTextStyle.caption1
@@ -892,6 +896,7 @@ class _NoSubscription extends StatelessWidget {
     );
   }
 }
+
 /// 备注里的 `0` / 空白没有信息量，直接不显示角标。
 String _remarkLabel(String remarks) {
   final text = remarks.trim();
@@ -930,6 +935,7 @@ Future<void> _openDetail(
     vodName: vodName,
   );
 }
+
 /// 有些源的站点名带 HTML 标记（例：豆豆｜片单<修复所有>），显示前剥掉。
 String _plainName(String raw) {
   final stripped = raw

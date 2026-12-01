@@ -119,3 +119,45 @@ height: 122 + episodeStripExtra,
 - **PASS**：详情页选集条按真实字号自适应，×1.3 / ×2.0 无溢出（单测 + 真机双证）；
 - **PARTIAL**：只把「详情页 + 选集条」纳入回归；首页网格、我的页、历史卡在 ×2.0 下未逐页截图（首页在 1.3 下截过图，未发现溢出）；
 - **NOT TESTED**：iOS 动态字体（Android-only 项目）、折叠屏外屏在超大字号下的布局（外屏分辨率不同，之前 P11 只测了窄屏 320dp 与横屏）。
+
+## 6. 第六片：把字号回归扩到首页与我的页（APK 2246）
+
+### 6.1 ×2.0 下首页的真实问题
+
+系统字号 2.0、APK 2244 实测（`p11_16_home_text_2_0_clipped_before_fix_2244.png`）：
+
+- 卡片标题第二行被**裁掉**（「基督山伯」下面那半行「爵夫人」只露出一半）——
+  根因是横向海报行写死 `height: 236`（分类行 `height: 214`），标题按字号长高后超出固定行高被裁切；
+- 海报左下角角标「更新至第6集」**宽过海报**，右半截溢出到卡片之外（`PositionedDirectional` 只给了 `start/bottom`，没有宽度上限）。
+
+### 6.2 修法
+
+`lib/ui/text_scale.dart` 新增（与详情页选集条同一思路，统一成一处实现）：
+
+```dart
+double textBlockGrowth(BuildContext context, {
+  required double fontSize, int lines = 1, double lineHeightFactor = 1.2,
+}) {
+  final double scaled = MediaQuery.textScalerOf(context).scale(fontSize);
+  final double growth = (scaled - fontSize) * lines * lineHeightFactor;
+  return growth <= 0 ? 0 : growth;
+}
+```
+
+- `lib/ui/home/home_view.dart` 推荐行 `height: 236 + textBlockGrowth(context, fontSize: 13, lines: 2)`；
+- 分类行 `height: 214 + textBlockGrowth(context, fontSize: 13, lines: 2)`（13 是 `footnote` 字号，标题 `maxLines: 2`）；
+- 角标包一层 `ConstrainedBox(maxWidth: 104)` + `maxLines: 1` + `TextOverflow.ellipsis`（104 = 海报宽 116 − 左右各 6）。
+
+### 6.3 验证
+
+- 单测：`test/p11_text_scale_test.dart` 增至 **9 passed**（新增 `textBlockGrowth`：1.0 → 0；1.3 时 13→16.9、两行 ×1.2 = 9.36px）；
+- 全量 `flutter test --no-pub`：**1396 passed / 18 failed**（18 条与基线同集）；`flutter analyze lib` 0 error / 307 issues；
+- APK **2246**：`39,502,666 B` / `SHA256 7921D5C3BD22BE32980ACDB83C953CC6D7BDAAC36D2159B8D77F5ACD8D7B0885`；
+- 真机 ×2.0（`p11_17_home_text_2_0_after_fix_2246.png`）：标题两行完整显示（「基督山伯 / 爵夫人」「圣诞前夜 / 之战」），角标变成「更新至…」在海报内省略；
+- 真机 ×1.0（`p11_18_home_text_1_0_2246.png`）：角标恢复完整「更新至第6集」，行高与改前一致（增量在 1.0 时为 0）。
+
+### 6.4 仍未解决（如实记录）
+
+- 宽屏（823dp）下**浮动 dock 会压住右侧内容**：×2.0 的我的页「网盘账号 … 重新授权」被 dock 遮住右半（`p11_19_mine_text_2_0_2244.png`），记录页大号百分比同样被遮（`p11_20_history_text_2_0_2244.png`）。这是 P11 第二片「≥600dp 用右下浮动 rail」的设计取舍，不是字号 bug；若要根治需要给页面右侧预留 dock 宽度，属另一个改动，本轮不动。
+- 「网盘账号」行尾动作文字在 ×2.0 下与数值同行过挤，未加折行策略。
+

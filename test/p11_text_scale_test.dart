@@ -91,6 +91,53 @@ void main() {
     });
   }
 
+  group('固定高度行的高度增量', () {
+    testWidgets('放大字号后行高增量按行数与字号折算', (WidgetTester tester) async {
+      late double growth1;
+      late double growth2;
+      late double growth100;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (BuildContext context) {
+              growth1 = textBlockGrowth(context, fontSize: 13, lines: 2);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+          child: MaterialApp(
+            home: Builder(
+              builder: (BuildContext context) {
+                growth2 = textBlockGrowth(context, fontSize: 13, lines: 2);
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(1)),
+          child: MaterialApp(
+            home: Builder(
+              builder: (BuildContext context) {
+                growth100 = textBlockGrowth(context, fontSize: 13, lines: 2);
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+      expect(growth100, 0);
+      expect(growth1, 0);
+      // 13 → 16.9，两行各多 3.9 行高，按 1.2 折算 = 9.36
+      expect(growth2, closeTo((13 * 1.3 - 13) * 2 * 1.2, 1e-6));
+    });
+  });
   group('App 字号 × 系统字号合成', () {
     test('两边都是 1.0 时保持 1.0', () {
       expect(combinedTextScale(appScale: 1, systemScale: 1), 1.0);
