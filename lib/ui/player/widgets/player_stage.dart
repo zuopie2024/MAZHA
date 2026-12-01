@@ -1243,6 +1243,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         onRefreshSession: widget.onRefreshSession,
         onRetry: widget.onRetry,
         onReparse: widget.onReparse,
+        onOpenAudioTracks: _openTracks,
         onToggleLock: () {
           unawaited(Haptics.select());
           setState(() => _locked = !_locked);
@@ -1369,6 +1370,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
             onReplay: _replay,
             onRetry: widget.onRetry,
             onReparse: widget.onReparse,
+            onOpenAudioTracks: _openTracks,
           ),
     );
   }
@@ -1441,6 +1443,51 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   ///
   /// 比例与倍速走真实接口；全屏与锁定控制层是真实动作；
   /// 音轨/字幕/解码/HDR 没有内核接口 → 如实标未知，不做假开关。
+  /// 音轨面板（P8j）：HUD 第三项的唯一落点。
+  ///
+  /// 面板自己读内核真实轨道、自己调切换接口；这里只负责打开，不做任何猜测。
+  /// 轨道读不到/内核不支持时，面板显示真实原因（不是"点了没反应"）。
+  Future<void> _openTracks() async {
+    unawaited(Haptics.tap());
+    _hideTimer?.cancel();
+    if (_showControls) {
+      setState(() => _showControls = false);
+    }
+    final VideoPlayerController? controller = _facade.controller;
+    sourceLog(
+      'SOURCE_03_B player.tracks open hasController=${controller != null}',
+    );
+    await Navigator.of(context).push<void>(
+      _sidePanelRoute(
+        fromLeft: false,
+        builder: (_) => PlayerTrackSheet(
+          controller: controller,
+          audio: true,
+          sourceLabel: widget.flag,
+          subtitleSection: _subtitleStatusSection(context),
+        ),
+      ),
+    );
+  }
+
+  /// 音轨面板底部的字幕状态行（P8i 预留的挂载点，终于在 P8j 接上）。
+  ///
+  /// 只说事实：有轨道就报条数与来源，没有就告诉用户去哪里开，不做假开关。
+  Widget _subtitleStatusSection(BuildContext context) {
+    final List<SubtitleCue>? cues = widget.subtitleCues;
+    final bool loaded = cues != null && cues.isNotEmpty;
+    final TextTheme text = Theme.of(context).textTheme;
+    return Text(
+      loaded
+          ? '字幕：已加载 ${cues.length} 条（按片名从字幕站取一次）'
+          : '字幕：未加载（设置 → 播放设置 → 自动取字幕，可填外文检索词）',
+      key: const ValueKey<String>('player-subtitle-status'),
+      style: text.bodySmall?.copyWith(
+        color: text.bodySmall?.color?.withValues(alpha: 0.72),
+      ),
+    );
+  }
+
   Future<void> _openMore() async {
     unawaited(Haptics.tap());
     _hideTimer?.cancel();

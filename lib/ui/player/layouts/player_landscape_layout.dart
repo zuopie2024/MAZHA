@@ -47,6 +47,7 @@ class PlayerLandscapeLayout extends StatelessWidget {
     this.onRefreshSession,
     this.onRetry,
     this.onReparse,
+    this.onOpenAudioTracks,
   });
 
   /// 真实窗口信息（B 态只用到铰链沟槽与是否折叠横屏）。
@@ -106,6 +107,9 @@ class PlayerLandscapeLayout extends StatelessWidget {
   final VoidCallback? onRetry;
   final VoidCallback? onReparse;
 
+  /// 音轨面板入口（P8j）：为空时 HUD 的「音轨」保持禁用并显示原因。
+  final VoidCallback? onOpenAudioTracks;
+
   /// 六项操作的唯一分发点：与竖屏同一份语义，禁用项由 [PlayerHudBar] 挡住。
   void _onHudAction(PlayerHudActionId id) {
     switch (id) {
@@ -116,6 +120,7 @@ class PlayerLandscapeLayout extends StatelessWidget {
       case PlayerHudActionId.aspectRatio:
         onCycleAspect();
       case PlayerHudActionId.audioTrack:
+        onOpenAudioTracks?.call();
       case PlayerHudActionId.quality:
       case PlayerHudActionId.hdr:
         break;
@@ -153,12 +158,14 @@ class PlayerLandscapeLayout extends StatelessWidget {
                 child: IgnorePointer(
                   child: Text(
                     '${_formatDuration(s.position)} / -${_formatDuration(s.duration - s.position)}',
-                    style: AppTextStyle.caption2.of(context).copyWith(
-                      color: tokens.onMediaMuted,
-                      fontFeatures: const <FontFeature>[
-                        FontFeature.tabularFigures(),
-                      ],
-                    ),
+                    style: AppTextStyle.caption2
+                        .of(context)
+                        .copyWith(
+                          color: tokens.onMediaMuted,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                        ),
                   ),
                 ),
               );
@@ -252,8 +259,12 @@ class PlayerLandscapeLayout extends StatelessWidget {
                 hudActions: buildPlayerHudActions(
                   canPickEpisode: episodeCount > 0,
                   canRefresh: onRefreshSession != null,
-                  aspectLabel: aspectLabels[
-                      aspectIndex.clamp(0, aspectLabels.length - 1)],
+                  canSwitchAudio: onOpenAudioTracks != null,
+                  aspectLabel:
+                      aspectLabels[aspectIndex.clamp(
+                        0,
+                        aspectLabels.length - 1,
+                      )],
                 ),
                 onHudAction: _onHudAction,
                 hingeGutter: gutter,
@@ -301,7 +312,9 @@ class _ChromeFade extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Duration duration = visible ? PlayerMotion.enter : PlayerMotion.exit;
-    final Curve curve = visible ? PlayerMotion.curveEnter : PlayerMotion.curveExit;
+    final Curve curve = visible
+        ? PlayerMotion.curveEnter
+        : PlayerMotion.curveExit;
     return IgnorePointer(
       ignoring: !visible,
       child: AnimatedOpacity(
@@ -309,9 +322,7 @@ class _ChromeFade extends StatelessWidget {
         duration: duration,
         curve: curve,
         child: AnimatedSlide(
-          offset: visible
-              ? Offset.zero
-              : Offset(0, (fromTop ? -1 : 1) * 0.04),
+          offset: visible ? Offset.zero : Offset(0, (fromTop ? -1 : 1) * 0.04),
           duration: duration,
           curve: curve,
           child: child,

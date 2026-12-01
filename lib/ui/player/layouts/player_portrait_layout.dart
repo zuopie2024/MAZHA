@@ -57,6 +57,7 @@ class PlayerPortraitLayout extends StatelessWidget {
     this.onRefreshSession,
     this.onRetry,
     this.onReparse,
+    this.onOpenAudioTracks,
   });
 
   final PlayerWindowInfo window;
@@ -135,6 +136,9 @@ class PlayerPortraitLayout extends StatelessWidget {
   final VoidCallback? onRetry;
   final VoidCallback? onReparse;
 
+  /// 音轨面板入口（P8j）：为空时 HUD 的「音轨」保持禁用并显示原因。
+  final VoidCallback? onOpenAudioTracks;
+
   /// 六项操作的唯一分发点：只调真实回调，禁用项由 [PlayerHudBar] 挡住，
   /// 这里不为音轨/清晰度/HDR 造任何假反馈。
   void _onHudAction(PlayerHudActionId id) {
@@ -146,6 +150,7 @@ class PlayerPortraitLayout extends StatelessWidget {
       case PlayerHudActionId.aspectRatio:
         onCycleAspect();
       case PlayerHudActionId.audioTrack:
+        onOpenAudioTracks?.call();
       case PlayerHudActionId.quality:
       case PlayerHudActionId.hdr:
         break;
@@ -162,12 +167,15 @@ class PlayerPortraitLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final PlayerTokens tokens = PlayerTokens.of(context);
     final Size screen = MediaQuery.sizeOf(context);
-    final double aspect =
-        aspectRatio.isFinite && aspectRatio > 0 ? aspectRatio : 16 / 9;
+    final double aspect = aspectRatio.isFinite && aspectRatio > 0
+        ? aspectRatio
+        : 16 / 9;
 
     // 画面高度按真实比例算，但最多占屏高 52%：竖屏里信息区必须还有空间。
-    final double videoHeight =
-        (screen.width / aspect).clamp(0.0, screen.height * 0.52);
+    final double videoHeight = (screen.width / aspect).clamp(
+      0.0,
+      screen.height * 0.52,
+    );
 
     // 动态色只染信息区底色：视频区保持中性黑，不干扰画面。
     final Color pageColor = tint == null
@@ -242,7 +250,7 @@ class PlayerPortraitLayout extends StatelessWidget {
                           onBack: onBack,
                           onCycleAspect: onCycleAspect,
                           onOpenMore: onOpenMore,
-                onToggleFullscreen: onToggleFullscreen,
+                          onToggleFullscreen: onToggleFullscreen,
                           lineLabel: flag,
                           onToggleLock: onToggleLock,
                         ),
@@ -256,13 +264,14 @@ class PlayerPortraitLayout extends StatelessWidget {
                           visible: _showChrome && !_persistent,
                           child: ValueListenableBuilder<PlayerSnapshot>(
                             valueListenable: snapshot,
-                            builder: (BuildContext context, PlayerSnapshot s, _) =>
-                                PlayerCenterControls(
-                              isPlaying: s.isPlaying,
-                              enabled: s.isInitialized,
-                              onTogglePlay: onTogglePlay,
-                              onSeekRelative: onSeekRelative,
-                            ),
+                            builder:
+                                (BuildContext context, PlayerSnapshot s, _) =>
+                                    PlayerCenterControls(
+                                      isPlaying: s.isPlaying,
+                                      enabled: s.isInitialized,
+                                      onTogglePlay: onTogglePlay,
+                                      onSeekRelative: onSeekRelative,
+                                    ),
                           ),
                         ),
                       ),
@@ -300,29 +309,34 @@ class PlayerPortraitLayout extends StatelessWidget {
                         fromTop: false,
                         child: ValueListenableBuilder<PlayerSnapshot>(
                           valueListenable: snapshot,
-                          builder: (BuildContext context, PlayerSnapshot s, _) =>
-                              Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              _PortraitBottomBar(
-                                hudActions: buildPlayerHudActions(
-                                  canPickEpisode: _episodeCount > 0,
-                                  canRefresh: onRefreshSession != null,
-                                  aspectLabel: aspectLabel,
-                                ),
-                                onHudAction: _onHudAction,
-                            position: s.position,
-                            duration: s.duration,
-                            buffered: s.bufferFraction,
-                            preview: preview,
-                            enabled: s.isInitialized && s.hasDuration,
-                            tokens: tokens,
-                            onPreview: onPreview,
-                            onSeek: onSeek,
-                            onToggleFullscreen: onToggleFullscreen,
-                          ),
-                            ],
-                          ),
+                          builder:
+                              (
+                                BuildContext context,
+                                PlayerSnapshot s,
+                                _,
+                              ) => Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  _PortraitBottomBar(
+                                    hudActions: buildPlayerHudActions(
+                                      canPickEpisode: _episodeCount > 0,
+                                      canRefresh: onRefreshSession != null,
+                                      canSwitchAudio: onOpenAudioTracks != null,
+                                      aspectLabel: aspectLabel,
+                                    ),
+                                    onHudAction: _onHudAction,
+                                    position: s.position,
+                                    duration: s.duration,
+                                    buffered: s.bufferFraction,
+                                    preview: preview,
+                                    enabled: s.isInitialized && s.hasDuration,
+                                    tokens: tokens,
+                                    onPreview: onPreview,
+                                    onSeek: onSeek,
+                                    onToggleFullscreen: onToggleFullscreen,
+                                  ),
+                                ],
+                              ),
                         ),
                       ),
                     ),
@@ -571,7 +585,6 @@ class _PortraitBottomBar extends StatelessWidget {
   /// 右下角唯一的全屏入口（原「自动跟随」方向三态已删除）。
   final VoidCallback onToggleFullscreen;
 
-
   @override
   Widget build(BuildContext context) {
     final Duration shown = preview ?? position;
@@ -601,12 +614,14 @@ class _PortraitBottomBar extends StatelessWidget {
               children: <Widget>[
                 Text(
                   _formatDuration(shown),
-                  style: AppTextStyle.caption1.of(context).copyWith(
-                    color: tokens.onMedia,
-                    fontFeatures: const <FontFeature>[
-                      FontFeature.tabularFigures(),
-                    ],
-                  ),
+                  style: AppTextStyle.caption1
+                      .of(context)
+                      .copyWith(
+                        color: tokens.onMedia,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -623,17 +638,15 @@ class _PortraitBottomBar extends StatelessWidget {
                 const SizedBox(width: 12),
                 // 右侧显示**剩余时间**（总时长 − 当前/拖动位置），带负号。
                 Text(
-                  '-${_formatDuration(
-                    duration - shown < Duration.zero
-                        ? Duration.zero
-                        : duration - shown,
-                  )}',
-                  style: AppTextStyle.caption1.of(context).copyWith(
-                    color: tokens.onMediaMuted,
-                    fontFeatures: const <FontFeature>[
-                      FontFeature.tabularFigures(),
-                    ],
-                  ),
+                  '-${_formatDuration(duration - shown < Duration.zero ? Duration.zero : duration - shown)}',
+                  style: AppTextStyle.caption1
+                      .of(context)
+                      .copyWith(
+                        color: tokens.onMediaMuted,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
                 ),
               ],
             ),
@@ -688,9 +701,7 @@ class _PortraitEntryRow extends StatelessWidget {
       children: <Widget>[
         IntrinsicWidth(
           child: _CinemaChip(
-            label: episodeCount > 0
-                ? '选集 · 线路 · $episodeCount'
-                : '选集 · 线路',
+            label: episodeCount > 0 ? '选集 · 线路 · $episodeCount' : '选集 · 线路',
             tokens: tokens,
             onPanel: true,
             onPressed: onOpenLibrary,

@@ -34,10 +34,7 @@ class PlayerHudAction {
     required this.enabled,
     this.disabledReason,
     this.icon,
-  }) : assert(
-          enabled || disabledReason != null,
-          '不可用的操作必须给出原因（禁用态要有原因）',
-        );
+  }) : assert(enabled || disabledReason != null, '不可用的操作必须给出原因（禁用态要有原因）');
 
   final PlayerHudActionId id;
 
@@ -63,6 +60,10 @@ const String kHudReasonHdrAwaitB3 = 'HDR 检测能力待 B3';
 List<PlayerHudAction> buildPlayerHudActions({
   required bool canPickEpisode,
   required bool canRefresh,
+
+  /// 音轨切换入口是否真的能打开（P8j）：由播放页按"有没有可读轨道的控制器"决定。
+  /// 面板自己会再读一次内核，读不到就显示真实原因，不为它伪造可用状态。
+  bool canSwitchAudio = false,
   String? audioLabel,
   String? qualityLabel,
   String aspectLabel = '适应',
@@ -88,12 +89,12 @@ List<PlayerHudAction> buildPlayerHudActions({
       enabled: canRefresh,
       disabledReason: canRefresh ? null : '当前没有可刷新的播放会话',
     ),
-    // B3 之前：只展示真实音轨名，切换入口禁用。
+    // 音轨：能打开面板就是真入口（面板里读内核真实轨道）；打不开才给禁用原因。
     PlayerHudAction(
       id: PlayerHudActionId.audioTrack,
       label: audio,
-      enabled: false,
-      disabledReason: kHudReasonAwaitB3,
+      enabled: canSwitchAudio,
+      disabledReason: canSwitchAudio ? null : kHudReasonAwaitB3,
     ),
     // 站源画质标签（EpisodeQuality）≠ 播放器视频轨道，不得包装成真实切换。
     PlayerHudAction(
