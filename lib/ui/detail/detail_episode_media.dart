@@ -360,7 +360,6 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
                   selectedFill: dyn.accentFill,
                   unselectedFill: dyn.surface,
                   unselectedFg: dyn.textSecondary,
-                  outline: dyn.outline,
                   actions: <ConnectedAction>[
                     for (int i = 0; i < seasons; i++)
                       ConnectedAction(
@@ -732,7 +731,6 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                   selectedFill: dyn.accentFill,
                   unselectedFill: dyn.surface,
                   unselectedFg: dyn.textSecondary,
-                  outline: dyn.outline,
                   actions: <ConnectedAction>[
                     for (int i = 0; i < seasons; i++)
                       ConnectedAction(

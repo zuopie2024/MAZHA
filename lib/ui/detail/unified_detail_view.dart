@@ -569,7 +569,6 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       accent: dyn.accent,
       unselectedFill: dyn.surface,
       selectedFill: dyn.accentFill,
-      outline: dyn.outline,
       actions: <ConnectedAction>[
         ConnectedAction(
           icon: Icons.swap_horiz_rounded,
@@ -701,7 +700,6 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       accent: dyn.accent,
       unselectedFill: dyn.surface,
       selectedFill: dyn.accentFill,
-      outline: dyn.outline,
       actions: <ConnectedAction>[
         ConnectedAction(
           icon: playable ? Icons.play_arrow_rounded : Icons.search_rounded,

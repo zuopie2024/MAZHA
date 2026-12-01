@@ -186,12 +186,10 @@ class _Segment extends StatelessWidget {
         height: height,
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 10),
+        // P2K.2：去掉每段 1dp 描边 —— 描边叠在实底上在真机显脏。
         decoration: BoxDecoration(
           color: bg,
           borderRadius: radius,
-          border: outline == null
-              ? null
-              : Border.all(color: outline!, width: 1),
         ),
         child: content,
       ),
