@@ -86,7 +86,7 @@ class _DataHubEntryState extends State<DataHubEntry> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '收藏 · 整包备份 · 来源迁移 · WebDAV',
+                        '整包备份 · 来源迁移 · WebDAV',
                         style: AppTextStyle.caption1.of(
                           context,
                         ).copyWith(color: scheme.onSurfaceVariant),

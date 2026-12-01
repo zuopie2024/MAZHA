@@ -407,8 +407,7 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
               .copyWith(color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 8),
-        for (final TmdbEpisodeAir episode in known)
-          _AirRow(episode: episode, now: DateTime.now()),
+        _AirGrid(episodes: known, now: DateTime.now()),
       ],
     );
   }
@@ -433,18 +432,15 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
       children: <Widget>[
         if (upcoming.isNotEmpty) ...<Widget>[
           _groupLabel(scheme, '即将播出', upcoming.length),
-          for (final TmdbEpisodeAir episode in upcoming)
-            _AirRow(episode: episode, now: now),
+          _AirGrid(episodes: upcoming, now: now),
         ],
         if (aired.isNotEmpty) ...<Widget>[
           _groupLabel(scheme, '已播出', aired.length),
-          for (final TmdbEpisodeAir episode in aired)
-            _AirRow(episode: episode, now: now),
+          _AirGrid(episodes: aired, now: now),
         ],
         if (undated.isNotEmpty) ...<Widget>[
           _groupLabel(scheme, '暂无日期', undated.length),
-          for (final TmdbEpisodeAir episode in undated)
-            _AirRow(episode: episode, now: now),
+          _AirGrid(episodes: undated, now: now),
         ],
       ],
     );
@@ -466,8 +462,47 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
   }
 }
 
-class _AirRow extends StatelessWidget {
-  const _AirRow({required this.episode, required this.now});
+/// 播出日历的平铺网格（P2G-H）：以剧照与集号为主体，按可用宽度自动 1/2/3 列。
+///
+/// 日期缺失的集只标「暂无日期」，不补造日期；即将播出用主色日期强调。
+class _AirGrid extends StatelessWidget {
+  const _AirGrid({required this.episodes, required this.now});
+
+  final List<TmdbEpisodeAir> episodes;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double width = constraints.maxWidth;
+        final int columns = width >= 720
+            ? 3
+            : width >= 480
+            ? 2
+            : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            mainAxisExtent: 96,
+          ),
+          itemCount: episodes.length,
+          itemBuilder: (BuildContext context, int index) {
+            return _AirTile(episode: episodes[index], now: now);
+          },
+        );
+      },
+    );
+  }
+}
+
+class _AirTile extends StatelessWidget {
+  const _AirTile({required this.episode, required this.now});
 
   final TmdbEpisodeAir episode;
   final DateTime now;
@@ -480,48 +515,47 @@ class _AirRow extends StatelessWidget {
     final String runtime = episode.runtimeMinutes > 0
         ? ' · ${episode.runtimeMinutes} 分钟'
         : '';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          EpisodeThumb(
-            episodeNumber: episode.episode,
-            url: episode.stillUrl,
-            width: 84,
-            height: 47,
-            radius: 8,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: <Widget>[
+        EpisodeThumb(
+          episodeNumber: episode.episode,
+          url: episode.stillUrl,
+          width: 118,
+          height: 66,
+          radius: 10,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                '${episode.code}${episode.name.isEmpty ? '' : ' · ${episode.name}'}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.caption1
+                    .of(context)
+                    .copyWith(color: scheme.onSurface, height: 1.26),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                '$date$runtime',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.caption2
+                    .of(context)
+                    .copyWith(
+                      color: upcoming
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
+                    ),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  '${episode.code}${episode.name.isEmpty ? '' : ' · ${episode.name}'}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle.caption1
-                      .of(context)
-                      .copyWith(color: scheme.onSurface, height: 1.3),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '$date$runtime',
-                  style: AppTextStyle.caption2
-                      .of(context)
-                      .copyWith(
-                        color: upcoming
-                            ? scheme.primary
-                            : scheme.onSurfaceVariant,
-                      ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

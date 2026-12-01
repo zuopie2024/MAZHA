@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:m3_catvod/ui/detail/detail_accent.dart';
+
 /// 消息的语气，决定胶囊底色的渐变配色。
 ///
 /// 只影响颜色与图标，不改变调用方的业务判断：成功 / 失败仍由调用方决定。
@@ -236,33 +238,55 @@ class _Pending {
 }
 
 /// 每种语气的一对渐变色：低饱和、深底，保证白字读得清。
-List<Color> _palette(MessageTone tone) {
+/// 语气决定色相方向，海报主色决定这层色的实际来源（P2G-A3）。
+///
+/// 先把语气底色压成低饱和深底，再把海报主色按语气强度混进去：
+/// 同一作品内主色稳定 => 胶囊稳定；换作品 => 整枚胶囊跟着换色。
+List<Color> _toneColors(MessageTone tone, Color accent) {
+  final List<Color> base;
+  final double strength;
   switch (tone) {
     case MessageTone.success:
-      return const <Color>[
+      base = const <Color>[
         Color(0xFF10231B),
         Color(0xFF1E3A2C),
         Color(0xFF16402F),
       ];
+      strength = 0.42;
     case MessageTone.warning:
-      return const <Color>[
+      base = const <Color>[
         Color(0xFF241B10),
         Color(0xFF3A2A12),
         Color(0xFF2C2410),
       ];
+      strength = 0.36;
     case MessageTone.error:
-      return const <Color>[
+      base = const <Color>[
         Color(0xFF26141A),
         Color(0xFF3B1A22),
         Color(0xFF2A121B),
       ];
+      strength = 0.34;
     case MessageTone.info:
-      return const <Color>[
+      base = const <Color>[
         Color(0xFF1B1A22),
         Color(0xFF2A2740),
         Color(0xFF1F2236),
       ];
+      strength = 0.30;
   }
+  final HSLColor hsl = HSLColor.fromColor(accent);
+  final Color tint = hsl
+      .withLightness(hsl.lightness.clamp(0.18, 0.46))
+      .withSaturation(hsl.saturation.clamp(0.15, 0.70))
+      .toColor();
+  return <Color>[
+    for (int i = 0; i < base.length; i++)
+      Color.alphaBlend(
+        tint.withValues(alpha: strength * (i == 1 ? 1.0 : 0.72)),
+        base[i],
+      ),
+  ];
 }
 
 IconData _toneIcon(MessageTone tone) {
@@ -310,10 +334,7 @@ class _MessageCapsuleState extends State<_MessageCapsule>
   );
 
   /// 缓慢的渐变位移：14 秒一个来回，肉眼几乎察觉不到流动，不会跳色。
-  late final AnimationController _drift = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 14),
-  );
+  /// 主色变化时用短过渡渐变，不做周期性漂移（P2G-A1）。
 
   Timer? _timer;
   bool _hiding = false;
@@ -323,7 +344,6 @@ class _MessageCapsuleState extends State<_MessageCapsule>
     super.initState();
     AppFeedback._active = this;
     _entrance.forward();
-    _drift.repeat(reverse: true);
     _timer = Timer(widget.duration, hideNow);
   }
 
@@ -331,7 +351,6 @@ class _MessageCapsuleState extends State<_MessageCapsule>
   void dispose() {
     _timer?.cancel();
     _entrance.dispose();
-    _drift.dispose();
     if (identical(AppFeedback._active, this)) {
       AppFeedback._active = null;
     }
@@ -379,36 +398,41 @@ class _MessageCapsuleState extends State<_MessageCapsule>
                 color: Colors.transparent,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 520),
-                  child: AnimatedBuilder(
-                    animation: _drift,
-                    builder: (BuildContext context, Widget? child) {
-                      final List<Color> colors = _palette(widget.tone);
-                      return DecoratedBox(
-                        // 动态渐变：三段同色系颜色缓慢横移，保持圆角胶囊轮廓。
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
-                          gradient: LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                            colors: colors,
-                            stops: <double>[
-                              0.0,
-                              0.45 + 0.1 * _drift.value,
-                              1.0,
-                            ],
-                            transform: _DriftTransform(_drift.value),
-                          ),
-                          boxShadow: <BoxShadow>[
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.28),
-                              blurRadius: 18,
-                              offset: const Offset(0, 6),
+                  child: TweenAnimationBuilder<Color?>(
+                    tween: ColorTween(
+                      end:
+                          DetailAccentScope.maybeOf(context)?.color ??
+                          theme.colorScheme.primary,
+                    ),
+                    duration: const Duration(milliseconds: 420),
+                    curve: Curves.easeOutCubic,
+                    builder:
+                        (BuildContext context, Color? accent, Widget? child) {
+                          final List<Color> colors = _toneColors(
+                            widget.tone,
+                            accent ?? theme.colorScheme.primary,
+                          );
+                          return DecoratedBox(
+                            // 渐变固定三段，不再做周期漂移；换作品时靠色值过渡。
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              gradient: LinearGradient(
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                                colors: colors,
+                                stops: const <double>[0.0, 0.52, 1.0],
+                              ),
+                              boxShadow: <BoxShadow>[
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.28),
+                                  blurRadius: 18,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                        child: child,
-                      );
-                    },
+                            child: child,
+                          );
+                        },
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
                       child: Row(
@@ -473,14 +497,3 @@ class _MessageCapsuleState extends State<_MessageCapsule>
 }
 
 /// 让渐变在胶囊内部缓慢横移，位移幅度很小，不产生闪烁或跳变。
-class _DriftTransform extends GradientTransform {
-  const _DriftTransform(this.progress);
-
-  final double progress;
-
-  @override
-  Matrix4? transform(Rect bounds, {TextDirection? textDirection}) {
-    final double shift = (progress - 0.5) * bounds.width * 0.12;
-    return Matrix4.translationValues(shift, 0, 0);
-  }
-}

@@ -294,31 +294,6 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   }
 
   /// 收藏：与追剧是两套数据，这里只动 `favorites.v1`。
-  Future<void> _toggleFavorite() async {
-    unawaited(Haptics.tap());
-    final String activeUrl = ref.read(activeSourceProvider).value?.url ?? '';
-    final FavoriteScope scope = resolveFavoriteScope(
-      siteKey: _hit.site.key,
-      records: ref.read(subscriptionIdsProvider),
-      activeUrl: activeUrl,
-    );
-    final FavoriteToggle result = await ref
-        .read(favoritesProvider.notifier)
-        .toggle(
-          siteKey: _hit.site.key,
-          vodId: _hit.vod.vodId,
-          vodName: _hit.vod.vodName,
-          vodPic: _hit.vod.vodPic,
-          subscriptionId: scope.subscriptionId,
-        );
-    if (!mounted) return;
-    final bool added = result == FavoriteToggle.added;
-    AppFeedback.show(
-      context,
-      message: added ? '已收藏' : '已取消收藏',
-      icon: added ? Icons.star_rounded : Icons.star_border_rounded,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -531,34 +506,48 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     final Widget sourceAndEpisodes = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    _s(context).id('当前来源'),
-                    style: AppTextStyle.caption1
-                        .of(context)
-                        .copyWith(color: colorScheme.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${_hit.site.name}'
-                    '${firstLine == null ? '' : ' · ${firstLine.label}'}',
-                    style: AppTextStyle.callout.of(context, emphasized: true),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
+        // P2G-G：站源 -> 季 -> 查看集数，同一相连组；没有季数据时整段隐藏、不留空位。
+        ConnectedButtonGroup(
+          height: 44,
+          showLabels: true,
+          actions: <ConnectedAction>[
+            ConnectedAction(
+              icon: Icons.swap_horiz_rounded,
+              label: _hit.site.name,
+              selected: widget.hits.length > 1,
+              flex: 2,
+              tooltip: widget.hits.length > 1 ? '切换站源' : _hit.site.name,
+              onTap: () {
+                if (widget.hits.length <= 1) {
+                  return;
+                }
+                unawaited(Haptics.tap());
+                _openSourcePicker();
+              },
             ),
-            if (widget.hits.length > 1)
-              TextButton(
-                onPressed: _openSourcePicker,
-                child: Text(_s(context).id('当前来源')),
+            if ((tmdb?.seasonCount ?? 0) > 1)
+              ConnectedAction(
+                icon: Icons.video_library_outlined,
+                label: '第 $_seasonForPicker 季',
+                tooltip: '切换季',
+                onTap: () {
+                  unawaited(Haptics.tap());
+                  _openEpisodePicker(tmdb, firstEpisodes, firstLine);
+                },
               ),
+            ConnectedAction(
+              icon: Icons.list_alt_rounded,
+              label: _s(context).id('查看集数'),
+              enabled: firstEpisodes.isNotEmpty,
+              tooltip: _s(context).id('查看集数'),
+              onTap: () {
+                if (firstEpisodes.isEmpty) {
+                  return;
+                }
+                unawaited(Haptics.tap());
+                _openEpisodePicker(tmdb, firstEpisodes, firstLine);
+              },
+            ),
           ],
         ),
         if (groups.length > 1) lineChips,
@@ -702,7 +691,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       vodId: _hit.vod.vodId,
       subscriptionId: favoriteScope.subscriptionId,
     );
-    final bool favorited = ref
+    final bool favoritedUnused = ref
         .watch(favoritesProvider)
         .any((Favorite f) => f.identity == favoriteIdentity);
     final bool playable = firstEpisodes.isNotEmpty;
@@ -762,12 +751,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     // 01) 顶部悬浮操作区：返回 + 分享（追剧/收藏已并入主操作组，不重复入口）。
     final Widget topControls = DetailTopControls(
       onBack: () => Navigator.of(context).maybePop(),
-      // 收藏从主操作组挪到顶栏，能力与状态都走同一个 DetailFavoriteButton。
-      favorite: DetailFavoriteButton(
-        siteKey: _hit.site.key,
-        vod: _primary.vod,
-        strings: _s(context),
-      ),
+      // P2G-C3：收藏功能整体下架，顶栏不再提供收藏入口。
+      favorite: const SizedBox.shrink(),
       onShare: _shareWork,
     );
 
@@ -786,7 +771,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     // 02) 评分：紧贴 Logo 下方，只用平台徽标（单行、空间不足尾部隐藏）。
     final Widget ratingRow = _RatingRow(rating: tmdb?.voteAverage ?? 0);
 
-    // 06) 选集标题行：集数 + 线路/分组控件 + 站源按钮（当前站源名可见）。
+    // 06) 选集标题行：只保留标题与集数；站源与「查看集数」已并入上方相连组，不重复入口。
     final Widget episodeHeader = Row(
       children: <Widget>[
         Text(_s(context).id('选集'), style: AppTextStyle.headline.of(context)),
@@ -797,50 +782,6 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           style: AppTextStyle.caption1
               .of(context)
               .copyWith(color: colorScheme.onSurfaceVariant),
-        ),
-        const Spacer(),
-        TextButton(
-          onPressed: firstEpisodes.isEmpty
-              ? null
-              : () {
-                  Haptics.tap();
-                  showEpisodePicker(
-                    context,
-                    tvId: tmdb?.id ?? 0,
-                    seasonCount: tmdb?.seasonCount ?? 0,
-                    episodeNames: <String>[
-                      for (final Episode e in firstEpisodes) e.name,
-                    ],
-                    lineLabel:
-                        '${_hit.site.name}${firstLine == null ? '' : ' · ${firstLine.label}'}',
-                    initialSeason: _seasonForPicker,
-                    selectedIndex: _playingIndex,
-                    onPlay: (int index) {
-                      setState(() => _playingIndex = index);
-                      playSourceEpisode(
-                        context,
-                        siteKey: _hit.site.key,
-                        vod: _primary.vod,
-                        group: firstLine!,
-                        episode: firstEpisodes[index],
-                      );
-                    },
-                  );
-                },
-          child: const Text('全部集数'),
-        ),
-        const Spacer(),
-        TextButton.icon(
-          onPressed: _openSourcePicker,
-          icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-          label: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 140),
-            child: Text(
-              _hit.site.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
         ),
       ],
     );
@@ -920,6 +861,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     final Widget pageChildrenBody = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        // P2G-G：站源 -> 季 -> 查看集数（同一相连组），随后才是选集标题与缩略图。
+        sourceAndEpisodes,
+        const SizedBox(height: 12),
         episodeHeader,
         if (groups.length > 1) lineChips,
         const SizedBox(height: 10),
@@ -965,16 +909,14 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              // 02) 评分紧贴 Logo 下方：平台徽标单行。
-              // 01) primary action group sits right under the hero logo.
-              primaryActions,
-              const SizedBox(height: 14),
-              // 02) ratings directly under the logo.
-              ratingRow,
-              const SizedBox(height: 10),
-              // 03) meta capsules (year / runtime / genres).
+              // P2G-C：Hero -> 元信息 -> 相连操作组 -> 评分平台 -> 简介。
+              // 元信息上移后紧贴 Logo，减少纵向空白；操作组仍保持四段。
               metaCapsules,
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              primaryActions,
+              const SizedBox(height: 12),
+              ratingRow,
+              const SizedBox(height: 12),
               // 04) synopsis: small type, fixed number of lines.
               synopsisCompact,
               const SizedBox(height: 6),
@@ -1034,6 +976,37 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   }
 
   /// 换源：轻量菜单，不新建页面层级。
+  /// 打开「查看集数」抽屉：站源集数是唯一可播列表，TMDB 只补封面/标题/时长。
+  void _openEpisodePicker(
+    TmdbInfo? tmdb,
+    List<Episode> episodes,
+    EpisodeGroup? group,
+  ) {
+    if (episodes.isEmpty) {
+      return;
+    }
+    final List<EpisodeGroup> groups = _primary.vod.episodeGroups;
+    showEpisodePicker(
+      context,
+      tvId: tmdb?.id ?? 0,
+      seasonCount: tmdb?.seasonCount ?? 0,
+      episodeNames: <String>[for (final Episode e in episodes) e.name],
+      lineLabel: '${_hit.site.name}${group == null ? '' : ' · ${group.label}'}',
+      initialSeason: _seasonForPicker,
+      selectedIndex: _playingIndex,
+      onPlay: (int index) {
+        setState(() => _playingIndex = index);
+        playSourceEpisode(
+          context,
+          siteKey: _hit.site.key,
+          vod: _primary.vod,
+          group: group ?? groups.first,
+          episode: episodes[index],
+        );
+      },
+    );
+  }
+
   void _openSourcePicker() {
     unawaited(Haptics.tap());
     showModalBottomSheet<void>(
@@ -2191,32 +2164,66 @@ class _CastAvatar extends StatelessWidget {
     final String url = _profileUrlOf(person);
     const double w = 52;
     const double h = 68;
-    final BorderRadius oval = BorderRadius.circular(h / 2);
-    if (url.isEmpty) {
-      return Container(
-        width: w,
-        height: h,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: oval,
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        ),
-        child: Text(person.name.characters.firstOrNull ?? '?'),
-      );
-    }
-    return ClipRRect(
-      borderRadius: oval,
-      child: SizedBox(
-        width: w,
-        height: h,
-        child: TmdbPicture(
-          urls: <String>[url],
-          label: '演员头像',
-          showErrorLabel: false,
-        ),
+    const double extent = 72; // 旋转 45° 后的外接圆，留出安全间距
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: extent,
+      height: extent,
+      child: ClipPath(
+        // P2G-F：只旋转"裁剪形状"，照片本身保持正向，不拉伸、不整图旋转。
+        clipper: const _RotatedOvalClipper(width: w, height: h, turns: 0.125),
+        child: url.isEmpty
+            ? ColoredBox(
+                color: scheme.surfaceContainerHighest,
+                child: Center(
+                  child: Text(
+                    person.name.characters.firstOrNull ?? '?',
+                    style: AppTextStyle.caption1.of(context),
+                  ),
+                ),
+              )
+            : TmdbPicture(
+                urls: <String>[url],
+                label: '演员头像',
+                showErrorLabel: false,
+              ),
       ),
     );
   }
+}
+
+/// 旋转椭圆裁剪器：形状按 [turns] 旋转，图片内容不旋转。
+class _RotatedOvalClipper extends CustomClipper<Path> {
+  const _RotatedOvalClipper({
+    required this.width,
+    required this.height,
+    required this.turns,
+  });
+
+  final double width;
+  final double height;
+  final double turns;
+
+  @override
+  Path getClip(Size size) {
+    final Rect oval = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height / 2),
+      width: width,
+      height: height,
+    );
+    final Path path = Path()..addOval(oval);
+    final Matrix4 rotation = Matrix4.identity()
+      ..translateByDouble(size.width / 2, size.height / 2, 0, 1)
+      ..rotateZ(turns * 2 * 3.141592653589793)
+      ..translateByDouble(-size.width / 2, -size.height / 2, 0, 1);
+    return path.transform(rotation.storage);
+  }
+
+  @override
+  bool shouldReclip(_RotatedOvalClipper oldClipper) =>
+      oldClipper.width != width ||
+      oldClipper.height != height ||
+      oldClipper.turns != turns;
 }
 
 /// 把真实控件（收藏按钮）放进与胶囊同高的圆角槽位里，视觉连续，
@@ -2275,22 +2282,29 @@ class _CompanyOvals extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (refs.isEmpty) {
+    // P2G-E：只展示有真实 TMDB Logo 的公司；没有 Logo 的直接不出现，
+    // 不用公司名文字或自制图形冒充 Logo。
+    final List<TmdbRef> withLogo = <TmdbRef>[
+      for (final TmdbRef ref in refs)
+        if (ref.hasLogo) ref,
+    ];
+    if (withLogo.isEmpty) {
       return const SizedBox.shrink();
     }
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return _Section(
       title: title,
       child: SizedBox(
-        height: 44,
+        height: 40,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          itemCount: refs.length,
+          itemCount: withLogo.length,
           separatorBuilder: (_, _) => const SizedBox(width: 10),
           itemBuilder: (BuildContext context, int index) {
-            final TmdbRef ref = refs[index];
+            final TmdbRef ref = withLogo[index];
             return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              width: 84,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
                 borderRadius: BorderRadius.circular(999),
@@ -2298,27 +2312,17 @@ class _CompanyOvals extends StatelessWidget {
                   color: scheme.outlineVariant.withValues(alpha: 0.45),
                 ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  if (ref.hasLogo) ...<Widget>[
-                    SizedBox(
-                      width: 40,
-                      height: 20,
-                      child: TmdbPicture(
-                        urls: TmdbImageService(
-                          TmdbImageService.active,
-                          imageBase: TmdbImageService.activeImageBase,
-                        ).candidates(ref.logoPath, TmdbImageKind.logo),
-                        label: 'company logo',
-                        fit: BoxFit.contain,
-                        showErrorLabel: false,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  Text(ref.name, style: AppTextStyle.caption1.of(context)),
-                ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: TmdbPicture(
+                  urls: TmdbImageService(
+                    TmdbImageService.active,
+                    imageBase: TmdbImageService.activeImageBase,
+                  ).candidates(ref.logoPath, TmdbImageKind.logo),
+                  label: 'company logo',
+                  fit: BoxFit.contain,
+                  showErrorLabel: false,
+                ),
               ),
             );
           },

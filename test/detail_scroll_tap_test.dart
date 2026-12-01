@@ -61,6 +61,15 @@ void main() {
     );
   }
 
+  /// 线路芯片：只匹配 ChoiceChip 内的文字。
+  /// P2G 起站源相连组里也会出现站点名，直接用 textContaining 会命中两个 widget。
+  Finder lineChip(String text) => find
+      .descendant(
+        of: find.byType(ChoiceChip),
+        matching: find.textContaining(text),
+      )
+      .first;
+
   /// 目标芯片中心（按当前帧布局计算，不猜坐标）。
   Offset centerOf(WidgetTester tester, String text) {
     return tester.getCenter(find.textContaining(text).first);
@@ -70,19 +79,14 @@ void main() {
     await tester.pumpWidget(harness(vod));
     await tester.pump(); // 解析 future
     await tester.pump(const Duration(milliseconds: 50)); // 布局稳定
-    // P1 目标图改造后，线路与选集收进「选集」分类页；先切页再验证命中。
-    final Finder episodesTab = find.text('选集');
-    if (episodesTab.evaluate().isNotEmpty) {
-      await tester.tap(episodesTab.first);
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    // P2G 起不再有「选集」分类页，线路芯片就在主页面流里。
   }
 
   testWidgets('未滚动：点线路芯片会切换（1 集 → 2 集）', (WidgetTester tester) async {
     final Vod vod = buildVod();
     await pumpDetail(tester, vod);
     await tester.scrollUntilVisible(
-      find.textContaining('夸父智'),
+      lineChip('夸父智'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
@@ -90,7 +94,7 @@ void main() {
 
     expect(episodeCount('1'), findsWidgets);
 
-    await tester.tap(find.textContaining('夸父智'));
+    await tester.tap(lineChip('夸父智'));
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(episodeCount('2'), findsWidgets, reason: '未滚动时线路芯片应能切换分组');
@@ -100,11 +104,11 @@ void main() {
     final Vod vod = buildVod();
     await pumpDetail(tester, vod);
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -420));
     await tester.pumpAndSettle();
 
-    final Finder chip = find.textContaining('夸父智');
-    expect(chip, findsOneWidget, reason: '滚动后芯片仍应在树里');
+    final Finder chip = lineChip('夸父智');
+    expect(chip, findsWidgets, reason: '滚动后芯片仍应在树里');
 
     // 真实命中路径：不是「看起来在」，而是 hit test 真的打到芯片。
     final Offset center = tester.getCenter(chip);
@@ -138,10 +142,10 @@ void main() {
     final Vod vod = buildVod();
     await pumpDetail(tester, vod);
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -420));
     await tester.pump();
 
-    await tester.tap(find.textContaining('夸父智'), warnIfMissed: false);
+    await tester.tap(lineChip('夸父智'), warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(episodeCount('2'), findsOneWidget);
@@ -152,12 +156,12 @@ void main() {
     await pumpDetail(tester, vod);
 
     for (int i = 0; i < 3; i++) {
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, -180));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -160));
       await tester.pump(const Duration(milliseconds: 16));
     }
     await tester.pumpAndSettle();
 
-    await tester.tap(find.textContaining('夸父智'));
+    await tester.tap(lineChip('夸父智'));
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(episodeCount('2'), findsOneWidget);
@@ -166,7 +170,7 @@ void main() {
   testWidgets('页面重新进入后点击', (WidgetTester tester) async {
     final Vod vod = buildVod();
     await pumpDetail(tester, vod);
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -420));
     await tester.pumpAndSettle();
 
     // 重新挂载（等价于返回后再进同一详情）
@@ -174,13 +178,13 @@ void main() {
     await tester.pump();
     await pumpDetail(tester, vod);
     await tester.scrollUntilVisible(
-      find.textContaining('夸父智'),
+      lineChip('夸父智'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump(const Duration(milliseconds: 50));
 
-    await tester.tap(find.textContaining('夸父智'));
+    await tester.tap(lineChip('夸父智'));
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(episodeCount('2'), findsOneWidget);
@@ -190,20 +194,20 @@ void main() {
     final Vod vod = buildVod(content: '简介' * 400);
     await pumpDetail(tester, vod);
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -900));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -420));
     await tester.pumpAndSettle();
 
-    final Finder chip = find.textContaining('夸父智');
+    final Finder chip = lineChip('夸父智');
     if (chip.evaluate().isEmpty) {
       await tester.scrollUntilVisible(
-        find.textContaining('夸父智'),
+        lineChip('夸父智'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pump(const Duration(milliseconds: 50));
     }
 
-    await tester.tap(find.textContaining('夸父智'));
+    await tester.tap(lineChip('夸父智'));
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(episodeCount('2'), findsOneWidget);

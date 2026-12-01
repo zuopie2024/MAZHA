@@ -86,8 +86,14 @@ class DetailHero extends StatelessWidget {
         fit: StackFit.expand,
         children: <Widget>[
           if (backdrop.isNotEmpty)
-            Transform.translate(
-              offset: Offset(0, -parallax),
+            // P2G-B1：视差只改"绘制位置"，不改可见范围。
+            // top 拉高 parallax、bottom 贴 0，图片实际高度 = height + parallax，
+            // 所以在任何滚动进度下都不会在 Hero 底部露出图片边界。
+            Positioned(
+              top: -parallax,
+              left: 0,
+              right: 0,
+              bottom: 0,
               child: TmdbPicture.fromUrl(
                 url: withTmdbSize(backdrop, heroBackdropSize(width)),
                 fallbackUrl: sourcePoster,
@@ -130,8 +136,8 @@ class DetailHero extends StatelessWidget {
           Positioned(
             left: 0,
             right: 0,
-            bottom: -24,
-            height: 224,
+            bottom: -1,
+            height: (height * 0.47).clamp(120.0, 280.0),
             child: ShaderMask(
               blendMode: BlendMode.dstIn,
               shaderCallback: (Rect bounds) {

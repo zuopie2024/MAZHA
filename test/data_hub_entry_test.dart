@@ -11,7 +11,7 @@ import 'package:m3_catvod/ui/data/data_hub_entry.dart';
 /// 不是命中区。所以这里只钉「行宽撑满」，连点不重复压栈由真机验收
 /// （一次返回就回到「我的」＝只压了一层；页面依赖安全存储，不适合放进 Widget 测试）。
 void main() {
-  testWidgets('数据与同步入口渲染标题与四项能力摘要', (WidgetTester tester) async {
+  testWidgets('数据与同步入口渲染标题与三项能力摘要', (WidgetTester tester) async {
     await tester.pumpWidget(
       const ProviderScope(
         child: MaterialApp(home: Scaffold(body: DataHubEntry())),
@@ -20,7 +20,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('数据与同步'), findsOneWidget);
-    expect(find.text('收藏 · 整包备份 · 来源迁移 · WebDAV'), findsOneWidget);
+    expect(find.text('整包备份 · 来源迁移 · WebDAV'), findsOneWidget);
     expect(find.byType(InkWell), findsOneWidget);
   });
 
