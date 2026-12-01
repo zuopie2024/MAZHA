@@ -112,6 +112,7 @@ class PlayerView extends ConsumerStatefulWidget {
     required this.flag,
     required this.episodeId,
     required this.vodName,
+    this.subtitleQuery = '',
     required this.episodeName,
     this.episodeUrl,
     this.vod,
@@ -129,6 +130,9 @@ class PlayerView extends ConsumerStatefulWidget {
 
   /// 影视名（真实 `Vod.vodName`）与当前集名（真实 `Episode.name`），分开传，不再拼字符串。
   final String vodName;
+
+  /// 字幕检索的原始片名（P8h+，可为空）：优先用它，再退回 [vodName]。
+  final String subtitleQuery;
   final String episodeName;
   final Vod? vod;
 
@@ -355,13 +359,24 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     }
     _subtitleTried = true;
     final SubtitleSettings prefs = ref.read(subtitleSettingsProvider);
-    final String keyword = subtitleSearchKeyword(widget.vodName);
-    if (!prefs.enabled || keyword.isEmpty) {
+    final List<String> candidates = subtitleSearchCandidates(
+      widget.vodName,
+      originalTitle: widget.subtitleQuery,
+    );
+    if (!prefs.enabled || candidates.isEmpty) {
       return;
     }
     final SubtitleService service = ref.read(subtitleServiceProvider);
     try {
-      final List<SubtitleOffer> offers = await service.search(keyword);
+      List<SubtitleOffer> offers = const <SubtitleOffer>[];
+      String keyword = candidates.first;
+      for (final String candidate in candidates) {
+        keyword = candidate;
+        offers = await service.search(candidate);
+        if (offers.isNotEmpty) {
+          break;
+        }
+      }
       final SubtitleOffer? offer = pickPreferredOffer<SubtitleOffer>(
         offers,
         labelOf: (SubtitleOffer o) => o.language,
@@ -378,7 +393,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       }
       setState(() => _subtitle = track);
       sourceLog(
-        'SUBTITLE ok lang=${track.language} cues=${track.cues.length} '
+        'SUBTITLE ok kw=$keyword lang=${track.language} cues=${track.cues.length} '
         'fallback=${track.usedFallbackDecode} truncated=${track.truncated}',
       );
     } on SubtitleException catch (error) {

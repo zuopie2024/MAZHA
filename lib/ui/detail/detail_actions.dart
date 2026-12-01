@@ -19,12 +19,15 @@ void playSourceEpisode(
   required Vod vod,
   required EpisodeGroup group,
   required Episode episode,
+  String subtitleQuery = '',
 }) {
   Haptics.select();
   SiteRouteInfo? route;
   try {
-    route = ProviderScope.containerOf(context, listen: false)
-        .read(siteRouteOfProvider(siteKey));
+    route = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(siteRouteOfProvider(siteKey));
   } on Object {
     route = null;
   }
@@ -48,6 +51,7 @@ void playSourceEpisode(
         vodName: vod.vodName,
         episodeName: decodeEpisodeName(episode.name),
         vod: vod,
+        subtitleQuery: subtitleQuery,
         route: ctx,
       ),
     ),

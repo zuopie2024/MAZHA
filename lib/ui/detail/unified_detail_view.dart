@@ -126,8 +126,13 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       vod: _primary.vod,
       group: groups.first,
       episode: groups.first.episodes.first,
+      subtitleQuery: _subtitleQuery,
     );
   }
+
+  /// 字幕检索用的原始片名（P8h+）：SubtitleCat 只索引拉丁名，中文名常常 0 命中。
+  String get _subtitleQuery =>
+      ref.read(tmdbInfoProvider(_query)).value?.originalTitle ?? '';
 
   /// 作品主题色（P1-V1）：从海报/背景图取，缺图回落主题色。
   DetailAccent? _accent;
@@ -367,6 +372,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       vod: _primary.vod,
       group: target.group,
       episode: target.episode,
+      subtitleQuery: _subtitleQuery,
     );
   }
 
@@ -961,6 +967,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                         vod: _primary.vod,
                         group: firstLine!,
                         episode: firstEpisodes[i],
+                        subtitleQuery: _subtitleQuery,
                       );
                     },
                     child: Column(
@@ -1161,6 +1168,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           vod: _primary.vod,
           group: group ?? groups.first,
           episode: episodes[index],
+          subtitleQuery: _subtitleQuery,
         );
       },
     );

@@ -188,4 +188,29 @@ void main() {
       expect(subtitleSearchKeyword(''), '');
     });
   });
+
+  group('subtitleSearchCandidates', () {
+    test('原始片名优先，其次中文名', () {
+      expect(
+        subtitleSearchCandidates(
+          '指环王 第三季',
+          originalTitle: 'The Lord of the Rings: The Rings of Power',
+        ),
+        <String>['The Lord of the Rings: The Rings of Power', '指环王'],
+      );
+    });
+
+    test('没有原始片名时只有中文名', () {
+      expect(subtitleSearchCandidates('多喜一家人'), <String>['多喜一家人']);
+    });
+
+    test('两者相同时去重，空串不产生候选', () {
+      expect(
+        subtitleSearchCandidates('Inception', originalTitle: 'Inception'),
+        <String>['Inception'],
+      );
+      expect(subtitleSearchCandidates('', originalTitle: ''), isEmpty);
+      expect(subtitleSearchCandidates('《》'), isEmpty);
+    });
+  });
 }

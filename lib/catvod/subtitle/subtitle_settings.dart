@@ -192,3 +192,24 @@ String subtitleSearchKeyword(String vodName) {
   text = text.replaceAll(RegExp(r'\s+'), ' ').trim();
   return text;
 }
+
+/// 依次尝试的检索词：**原始片名优先**（SubtitleCat 只索引拉丁名），再退回中文名。
+///
+/// 去重后保序；空串不算候选。逐条试是刻意的：中文名 0 命中不代表原始名 0 命中。
+List<String> subtitleSearchCandidates(
+  String vodName, {
+  String originalTitle = '',
+}) {
+  final List<String> out = <String>[];
+  void push(String raw) {
+    final String value = subtitleSearchKeyword(raw);
+    if (value.isEmpty || out.contains(value)) {
+      return;
+    }
+    out.add(value);
+  }
+
+  push(originalTitle);
+  push(vodName);
+  return out;
+}

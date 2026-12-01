@@ -80,3 +80,23 @@
   叠加层本身由 `p8g` 的 6 条组件测试覆盖（命中显示、空档隐藏、字号/延迟换算）。
 - 未做：手动搜索/切换字幕、双字幕、字幕样式（描边/背景透明度）自定义、内嵌字幕轨提取。
 - 语言标签依赖字幕站自报，同名不同改版仍可能取到不匹配的字幕；取不到就是取不到，不做模糊兜底。
+
+
+## 7. 增补：优先用 TMDB 原始片名检索
+
+真机验证暴露一个真问题：本机订阅的作品名全是中文，SubtitleCat 只按拉丁名索引，
+中文名一律 0 命中（`《指环王力量之戒》`/`多喜一家人`/`核潜密令` 实测 0；
+`Inception` 40 条、`FBI`/`The Rings of Power` 各 120 条）。
+
+改法：`subtitleSearchCandidates(vodName, {originalTitle})` 生成**有序候选**
+（原始片名优先，其次中文名，去重保空串不产生候选），`_loadSubtitle()` 逐条试，
+第一条有候选即停。原始片名来自详情页已有的 TMDB 数据：
+`playSourceEpisode(..., subtitleQuery: _subtitleQuery)`，`_subtitleQuery` 取
+`tmdbInfoProvider(_query).value?.originalTitle`，四个起播点全部传入。
+
+- 测试：`test/p8h_subtitle_settings_test.dart` 增至 **19 passed**（新增候选顺序、去重、空串三例）
+- 全量：**1361 passed / 18 failed**；`flutter analyze lib` **0 error**
+- APK **2232**：`39,434,130 B` / `SHA256 CCA2CD52A163151B600B4905D0E59D31F43AC009BBF6D1071F5B16CD4563770B`
+- 真机复验受阻（如实记录）：试了两条外文命中——《联邦调查局 第九季》走夸克网盘线路，
+  播放页直接提示「需要登录夸克网盘」；《核潜密令》该命中项 `选集 0`、主按钮是「搜索片源」。
+  本机订阅里"有可播选集"的作品全是中文剧，因此设备端仍未走到"字幕出现"这一步。
