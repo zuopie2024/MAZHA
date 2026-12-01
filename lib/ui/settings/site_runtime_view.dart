@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:m3_catvod/catvod/catvod_repository.dart';
+import 'package:m3_catvod/catvod/kernel_route.dart';
+import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/catvod/runtime_capability.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/ui/typography.dart';
@@ -11,11 +14,79 @@ import 'package:m3_catvod/ui/typography.dart';
 /// （QuickJS 需要外部 runtime 模块 APK，Python 根本没有通道）。以前这些结论只写在
 /// 日志里，用户看到的只是一个「首页加载失败」。这一页把每个站源需要什么、缺什么直接
 /// 摆出来，用的是 `lib/catvod/runtime_capability.dart` 的真实判定，不额外猜测。
-class SiteRuntimeView extends ConsumerWidget {
-  const SiteRuntimeView({super.key});
+class SiteRuntimeView extends ConsumerStatefulWidget {
+  const SiteRuntimeView({super.key, this.routeProbe});
+
+  /// 路由结论的来源。缺省走原生通道；测试可注入假实现（平台通道在 widget 测试里
+  /// 不会真正应答，注入是唯一能验证「内核回话」这条分支的办法）。
+  final Future<List<SiteRouteInfo>> Function()? routeProbe;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SiteRuntimeView> createState() => _SiteRuntimeViewState();
+}
+
+class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
+  /// 原生内核的路由结论（通道 com.m3catvod/kernel 的 routes 方法）。
+  /// 这是**唯一**能回答「这个 JS 源到底能不能跑」的事实来源：Dart 侧只能按 api 形态猜。
+  List<SiteRouteInfo>? _routes;
+  String? _probeError;
+  /// 内核探针的回执（probeAll 的返回值），用来解释「为什么是 0 条」。
+  String? _probeNote;
+  bool _probing = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _probe();
+  }
+
+  Future<List<SiteRouteInfo>> _nativeProbe() async {
+    await KernelRouteClient.instance.setMode(RouteMode.probe);
+    // 内核是空进程：必须先把当前订阅下发过去，否则 probeAll 只会回 {"sites":0}。
+    // 这条链路上「0 站点」不是失败，而是「还没喂配置」。
+    final TvBoxConfig? config =
+        ref.read(subscriptionProvider).value;
+    final List<String> steps = <String>[];
+    if (config != null) {
+      final String applied = await KernelRouteClient.instance.applyConfig(
+        kernelConfigJson(config),
+      );
+      steps.add('applyConfig=$applied');
+    }
+    final String summary = await KernelRouteClient.instance.probeAll();
+    steps.add('probeAll=$summary');
+    if (mounted) {
+      setState(() {
+        _probeNote = steps.join(' · ');
+      });
+    }
+    return KernelRouteClient.instance.routes();
+  }
+
+  Future<void> _probe() async {
+    try {
+      final List<SiteRouteInfo> routes =
+          await (widget.routeProbe ?? _nativeProbe)();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _routes = routes;
+        _probing = false;
+      });
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _probeError = error.toString();
+        _probing = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final AsyncValue<dynamic> subscription = ref.watch(subscriptionProvider);
     return Scaffold(
@@ -39,12 +110,24 @@ class SiteRuntimeView extends ConsumerWidget {
             children: <Widget>[
               _SummaryCard(matrix: matrix, theme: theme),
               const SizedBox(height: 12),
+              _ProbeCard(
+                theme: theme,
+                probing: _probing,
+                error: _probeError,
+                routes: _routes,
+                note: _probeNote,
+              ),
+              const SizedBox(height: 12),
               _RuntimeNotes(theme: theme),
               const SizedBox(height: 16),
               Text('逐个站源', style: AppTextStyle.title3.of(context)),
               const SizedBox(height: 8),
               for (final RuntimeCapability item in matrix.items)
-                _SiteRow(item: item, theme: theme),
+                _SiteRow(
+                  item: item,
+                  theme: theme,
+                  route: _routeOf(item.siteKey),
+                ),
               if (matrix.items.isEmpty)
                 Text(
                   '这份订阅里没有站源条目。',
@@ -55,6 +138,97 @@ class SiteRuntimeView extends ConsumerWidget {
             ],
           );
         },
+      ),
+    );
+  }
+
+  /// 原生返回的轨道结论里找这条站源（key 可能带后缀，做包含匹配兜底）。
+  SiteRouteInfo? _routeOf(String siteKey) {
+    final List<SiteRouteInfo>? routes = _routes;
+    if (routes == null || routes.isEmpty) {
+      return null;
+    }
+    for (final SiteRouteInfo route in routes) {
+      if (route.key == siteKey) {
+        return route;
+      }
+    }
+    for (final SiteRouteInfo route in routes) {
+      if (route.key.contains(siteKey) || siteKey.contains(route.key)) {
+        return route;
+      }
+    }
+    return null;
+  }
+}
+
+/// 原生探针结论卡：这一块不是猜的，是内核 `routes()` 返回的真实轨道。
+class _ProbeCard extends StatelessWidget {
+  const _ProbeCard({
+    required this.theme,
+    required this.probing,
+    required this.error,
+    required this.routes,
+    this.note,
+  });
+
+  final ThemeData theme;
+  final bool probing;
+  final String? error;
+  final List<SiteRouteInfo>? routes;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final String body;
+    if (probing) {
+      body = '正在向内核查询路由结论…';
+    } else if (error != null) {
+      body = '原生通道没有应答：$error';
+    } else {
+      final List<SiteRouteInfo> list = routes ?? const <SiteRouteInfo>[];
+      final Map<String, int> tracks = <String, int>{};
+      for (final SiteRouteInfo r in list) {
+        tracks[r.track] = (tracks[r.track] ?? 0) + 1;
+      }
+      final String trackLine = tracks.entries
+          .map((MapEntry<String, int> e) => '${e.key} ${e.value}')
+          .join(' · ');
+      body = list.isEmpty
+          ? '内核返回 0 条路由结论（可能还没应用配置）。'
+          : '内核已返回 ${list.length} 条路由结论：${trackLine.isEmpty ? '全部 UNKNOWN' : trackLine}';
+    }
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('原生路由探针', style: AppTextStyle.title3.of(context)),
+          const SizedBox(height: 6),
+          Text(
+            body,
+            style: AppTextStyle.caption1.of(context).copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              height: 1.45,
+            ),
+          ),
+          if (note != null && note!.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              '内核探针回执：$note',
+              style: AppTextStyle.caption1.of(context).copyWith(
+                color: theme.colorScheme.onSurfaceVariant.withValues(
+                  alpha: 0.78,
+                ),
+                height: 1.45,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -171,10 +345,11 @@ class _RuntimeNotes extends StatelessWidget {
 }
 
 class _SiteRow extends StatelessWidget {
-  const _SiteRow({required this.item, required this.theme});
+  const _SiteRow({required this.item, required this.theme, this.route});
 
   final RuntimeCapability item;
   final ThemeData theme;
+  final SiteRouteInfo? route;
 
   @override
   Widget build(BuildContext context) {

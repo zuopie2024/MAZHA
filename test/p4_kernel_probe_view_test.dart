@@ -1,0 +1,82 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/catvod/kernel_route.dart';
+import 'package:m3_catvod/config/tvbox_config.dart';
+import 'package:m3_catvod/providers/catvod_providers.dart';
+import 'package:m3_catvod/ui/settings/site_runtime_view.dart';
+
+/// P4 诊断页的原生探针：只有内核回话，页面才敢说「这个源走哪条轨道」。
+///
+/// 平台通道在 widget 测试里不会真正应答，所以页面允许注入 `routeProbe`：
+/// 测的是页面如何消费路由结论，而不是 Flutter 的通道实现。
+void main() {
+  const SiteRouteInfo kernelRoute = SiteRouteInfo(
+    key: 'js_site',
+    name: 'JS 站点',
+    api: 'https://x/a.js',
+    track: 'KERNEL',
+    resolver: 'NONE',
+    verified: <String>{'HOME', 'DETAIL'},
+    fingerprint: 'fp-1',
+    reason: '',
+    evidence: 'probe',
+  );
+
+  TvBoxConfig configOf() => TvBoxConfig(
+    sites: <TvBoxSite>[
+      const TvBoxSite(
+        key: 'js_site',
+        name: 'JS 站点',
+        type: 1,
+        api: 'https://x/a.js',
+      ),
+    ],
+  );
+
+  Future<void> pumpView(
+    WidgetTester tester, {
+    Future<List<SiteRouteInfo>> Function()? probe,
+  }) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          subscriptionProvider.overrideWith((Ref _) async => configOf()),
+        ],
+        child: MaterialApp(home: SiteRuntimeView(routeProbe: probe)),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('内核回话：显示结论条数与轨道分布', (WidgetTester tester) async {
+    await pumpView(
+      tester,
+      probe: () async => <SiteRouteInfo>[kernelRoute],
+    );
+
+    expect(find.text('原生路由探针'), findsOneWidget);
+    expect(find.textContaining('内核已返回 1 条路由结论'), findsOneWidget);
+    expect(find.textContaining('KERNEL 1'), findsOneWidget);
+  });
+
+  testWidgets('内核返回空列表：提示可能还没应用配置', (WidgetTester tester) async {
+    await pumpView(tester, probe: () async => const <SiteRouteInfo>[]);
+
+    expect(find.textContaining('内核返回 0 条路由结论'), findsOneWidget);
+  });
+
+  testWidgets('内核抛错：写「原生通道没有应答」并带上错误信息', (
+    WidgetTester tester,
+  ) async {
+    await pumpView(
+      tester,
+      probe: () async => throw StateError('kernel down'),
+    );
+
+    expect(find.textContaining('原生通道没有应答'), findsOneWidget);
+    expect(find.textContaining('kernel down'), findsOneWidget);
+    // 运行时矩阵不依赖原生，仍然完整
+    expect(find.textContaining('共 1 个站源'), findsOneWidget);
+  });
+}

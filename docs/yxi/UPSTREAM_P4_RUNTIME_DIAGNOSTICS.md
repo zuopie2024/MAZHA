@@ -49,12 +49,32 @@ String runtimeReasonText(RuntimeCapability item) => switch (item.reason) {
 
 > 测试踩坑：页面用 `material_ui` 的 `Scaffold/AppBar`，测试必须用 **`material_ui` 的 `MaterialApp`** 才有 `MaterialLocalizations`，用 `flutter/material` 的会报 `No MaterialLocalizations found`。
 
-## 5. 产物
+## 5. 原生路由探针（本轮新增，把「JS 能不能跑」从猜测变成事实）
 
-- `flutter analyze lib --no-pub`：**0 error**（303 issues 均 warning/info）
-- APK **2200**：`39,210,446 B` / `SHA-256 EBBAFB299C5C92EB6BE0BE6D5154A431C15C61596E6547B977C6270187DA4D0A`，装机 Success
+诊断页上方新增「原生路由探针」卡：走 `KernelRouteClient`（channel `com.m3catvod/kernel`）的 `setMode → applyConfig → probeAll → routes`，把内核真实轨道判定显示出来。
 
-## 6. 如实标注
+三次真机迭代记录了整条真实的因果链：
 
-- JS 站源当前在矩阵里标为「可执行（runnable=true，依赖 quickjs）」，但**外部 runtime 模块是否真的装了**只有原生探针知道，本页没有接那个探针 → JS 真实可执行性 **PARTIAL**。
+| APK | 探针表现 | 结论 |
+| --- | --- | --- |
+| 2200 | `内核返回 0 条路由结论` | 只读 `routes()`，内核没配置过，必然空 |
+| 2205 | `内核探针回执：{"sites":0}` | 证明「空」的原因在内核侧：0 个站点被喂进去 |
+| 2206 | `内核已返回 51 条路由结论：LEGACY 40 · DIRECT 11`；回执 `applyConfig={"sites":51,"kernel":0,"legacy":40,"direct":11,"unknown":0,"mode":"probe"}` / `probeAll={"sites":51,"verified":5,"kernel":0,...}` | 补上 `applyConfig(kernelConfigJson(config))` 后内核真的探完了 51 个源 |
+
+**这条回执本身是 P4 最重要的结论**：`kernel` 轨道计数为 **0** —— 当前 51 个站源里没有一个真的由原生内核执行，40 个是 LEGACY（回落 Dart/CatVod 链路）、11 个 DIRECT（直连 HTTP）。也就是说：所谓「JS 站源能不能跑」在本机上的真实答案是「内核不接管，走的是 Dart 侧」，这正是 P4a `flutter_js` 引擎存在的意义。
+
+证据：`p4_4b_kernel_probe_zero_sites_2200.png`、`p4_4c_kernel_probe_receipt_sites0_2205.png`、`p4_4_kernel_probe_51_routes_2206.png`
+
+测试：`test/p4_kernel_probe_view_test.dart` **3 passed**（内核回话显示条数与轨道分布 / 空列表提示 / 抛错写「原生通道没有应答」），页面通过 `SiteRuntimeView({this.routeProbe})` 注入假探针——平台通道在 widget 测试里不会真正应答，注入是唯一能验证这条分支的方式。
+
+## 6. 产物
+
+- `flutter analyze lib --no-pub`：**0 error**
+- APK **2200**：`39,210,446 B` / `SHA-256 EBBAFB299C5C92EB6BE0BE6D5154A431C15C61596E6547B977C6270187DA4D0A`
+- APK **2206**（含原生探针 + `applyConfig` 下发）：`39,226,646 B` / `SHA-256 D21AEE0F212A2F32750F307F3E88B81C6C6C1A3D57AD973CD8B4A0929BF78B64`，装机 `versionCode=2206` / `lastUpdateTime=2026-12-01 19:34:19`
+
+## 7. 如实标注
+
+- 探针显示的是**内核判定**，不是「这个源一定能出数据」：`LEGACY/DIRECT` 仍然要靠 Dart 链路真的请求成功，页面不做播放验证 → 端到端 PARTIAL。
 - 诊断页不做修复动作（不下载模块、不改订阅），只解释原因。
+
