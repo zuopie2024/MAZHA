@@ -6,6 +6,7 @@ import '../../metadata/tmdb_models.dart';
 import '../../providers/tmdb_providers.dart';
 import 'detail_dynamic_colors.dart';
 import '../typography.dart';
+import '../../catvod/episode_normalizer.dart';
 import '../widgets/connected_button_group.dart';
 import '../widgets/tmdb_picture.dart';
 
@@ -784,7 +785,13 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                       ),
                       itemCount: rows,
                       itemBuilder: (BuildContext context, int i) {
-                        final int number = i + 1;
+                        // 集号优先按集名解析（`S02E05` / `第05集` / `EP05` / `更新至22集`），
+                        // 解析不出来才退回列表下标 —— 站源从第 11 集起排时，
+                        // 用下标会整体错位，剧照和集号就全串了。
+                        final int number = episodeNumberOf(
+                          widget.episodeNames,
+                          i,
+                        );
                         final bool playable = number <= total;
                         final TmdbEpisodeAir? meta = byNumber[number];
                         final String title = playable
@@ -909,3 +916,25 @@ String stillForEpisode(TmdbSeasonInfo? info, int episodeNumber) {
   }
   return '';
 }
+
+/// 站源第 [index] 条真正对应第几集。
+///
+/// 优先用集名里解析出的集号（移植自 MisaTV 的 `episode_normalizer`），
+/// 因为站源集名常带 `S02E05`、`第05集`、`EP05`、`更新至22集`，而列表下标只是
+/// 「第几条」。解析不出来时才退回 `index + 1`，行为与此前一致。
+int episodeNumberOf(List<String> names, int index) {
+  if (index >= 0 && index < names.length) {
+    final int? parsed = normalizeEpisodeInfo(names[index]).episode;
+    if (parsed != null && parsed > 0) {
+      return parsed;
+    }
+  }
+  return index + 1;
+}
+
+/// 按集名解析的集号取剧照；集名解析不出来时按列表下标取。
+String stillForEpisodeAt(
+  TmdbSeasonInfo? info,
+  List<String> names,
+  int index,
+) => stillForEpisode(info, episodeNumberOf(names, index));

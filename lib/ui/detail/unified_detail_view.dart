@@ -810,6 +810,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     final TmdbSeasonInfo? seasonInfo = tmdb == null || tmdb.kind != TmdbKind.tv
         ? null
         : ref.watch(tmdbSeasonProvider((tmdb.id, _seasonForPicker))).value;
+    final List<String> stripNames = <String>[
+      for (final Episode episode in firstEpisodes) episode.name,
+    ];
     final Widget episodeStrip = firstEpisodes.isEmpty
         ? const SizedBox.shrink()
         : SizedBox(
@@ -821,6 +824,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                   const SizedBox(width: 10),
               itemBuilder: (BuildContext _, int i) {
                 final bool playing = i == _playingIndex;
+                // 集号按集名解析（`S02E05` / `第05集` / `更新至22集`），
+                // 解析不出来才退回下标，避免站源从第 11 集起排时剧照错位。
+                final int episodeNo = episodeNumberOf(stripNames, i);
                 return SizedBox(
                   width: 150,
                   child: InkWell(
@@ -852,8 +858,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                                 )
                               : null,
                           child: EpisodeThumb(
-                            episodeNumber: i + 1,
-                            url: stillForEpisode(seasonInfo, i + 1),
+                            episodeNumber: episodeNo,
+                            url: stillForEpisode(seasonInfo, episodeNo),
                             width: playing ? 146 : 150,
                             height: 84,
                           ),
