@@ -16,6 +16,7 @@ import 'package:m3_catvod/metadata/tmdb_config.dart';
 import 'package:m3_catvod/metadata/tmdb_image_base.dart';
 import 'package:m3_catvod/metadata/tmdb_image_service.dart';
 import 'package:m3_catvod/catvod/episode_align.dart';
+import 'package:m3_catvod/metadata/douban_client.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
@@ -814,7 +815,11 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     );
 
     // 02) 评分：紧贴 Logo 下方，只用平台徽标（单行、空间不足尾部隐藏）。
-    final Widget ratingRow = _RatingRow(rating: tmdb?.voteAverage ?? 0);
+    // 豆瓣分来自真实接口（DoubanClient），失败/无评分就不出现，绝不用 TMDB 顶替。
+    final Widget ratingRow = _RatingRow(
+      rating: tmdb?.voteAverage ?? 0,
+      title: (tmdb?.title ?? _primary.vod.vodName).trim(),
+    );
 
     // 06) 选集标题行：左侧「选集 + 集数」，右侧紧凑相连组（站源 → 季 → 全部集数）。
     // 三个入口只在这里出现一次；无季时季段完全隐藏，不留空位。
@@ -2322,15 +2327,60 @@ class _RoundSlot extends StatelessWidget {
 
 /// 02) 评分行：只用平台徽标（各源自有口径、单行、空间不足尾部隐藏）。
 class _RatingRow extends StatelessWidget {
-  const _RatingRow({required this.rating});
+  const _RatingRow({
+    required this.rating,
+    this.votes = 0,
+    this.title = '',
+    this.year = '',
+  });
 
   final double rating;
+  final int votes;
+  final String title;
+  final String year;
 
   @override
   Widget build(BuildContext context) {
-    if (rating <= 0) return const SizedBox.shrink();
+    final List<RatingValue> values = <RatingValue>[
+      if (rating > 0) RatingValue.tmdb(rating, votes: votes),
+    ];
+    if (title.isEmpty || !DoubanClient.networkEnabled) {
+      return _Badges(values: values);
+    }
+    return FutureBuilder<DoubanRating?>(
+      // 只按片名+年份订阅一次：同一部作品滚动/展开都不会重复取分。
+      future: DoubanClient.instance.ratingFor(title, year: year),
+      builder: (BuildContext context, AsyncSnapshot<DoubanRating?> snap) {
+        final DoubanRating? douban = snap.data;
+        return _Badges(
+          values: <RatingValue>[
+            if (douban != null && douban.hasScore)
+              RatingValue(
+                source: RatingSource.douban,
+                score: douban.value!.toStringAsFixed(1),
+                votes: douban.votes,
+              ),
+            ...values,
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Badges extends StatelessWidget {
+  const _Badges({required this.values});
+
+  final List<RatingValue> values;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<RatingValue> kept = rankedRatings(values);
+    if (kept.isEmpty) {
+      return const SizedBox.shrink();
+    }
     return RatingBadgeRow(
-      values: <RatingValue>[RatingValue.tmdb(rating)],
+      values: kept,
       fontSize: 12.5,
       alignment: MainAxisAlignment.center,
     );
