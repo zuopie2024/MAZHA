@@ -58,3 +58,39 @@ MAZHA 目前没有这个依赖，所以这里降级为 Latin-1 单字节映射�
 - NOT DONE：字幕**来源**（assrt 需 token、SubtitleCat 需 HTML 抓取）与**播放页叠加显示**都还没接，
   所以真机上看不到字幕 —— 本片不宣称「播放页支持字幕」。
 - 已知限制：GBK 老字幕会被标记 `usedFallback`，而不是被正确解码。
+
+## 5. P8e：字幕源解析（SubtitleCat，免 token）+ 真实抓取夹具
+
+上游 `C:\pt\up\MisaTV\lib\services\subtitle\subtitlecat_provider.dart`（GPL-3.0）用 cheerio 抓
+`subtitlecat.com`：`/index.php?search=<kw>` 出结果表，`subs/<id>/<name>.html` 是详情页，
+详情页里挑一条 `.srt` 直链下载。这里用正则逐条对齐，**只做解析**（网络层留给调用方注入）。
+
+`lib/catvod/subtitle/subtitlecat.dart`：
+
+```dart
+class CatRow { url, name, size, downloads, languages }
+class CatLangRow { lang, url }
+class CatPick { lang, url, label }
+List<CatRow> parseCatSearch(String html);      // 只认 subs/*.html，按 URL 去重
+List<CatLangRow> parseCatDetail(String html);  // 只认 .srt，语言取同行第一个 <td>
+CatPick? pickCatDownload(List<CatLangRow>);    // 简中 > 繁中 > 中文 > 英文 > 第一条
+bool catRelevant(String name, List<String> keywords);  // 关键词 ≥2 字且规范化后包含
+```
+
+### 真实抓取夹具（2026-12-01 现场抓，不是手写 HTML）
+
+- `test/fixtures/subtitlecat_search.html`（68,462 B，`search=Inception`，含 40 处 `subs/` 链接）
+- `test/fixtures/subtitlecat_detail.html`（159,849 B，含 1 条真实 `.srt` 锚点）
+- `test/fixtures/subtitlecat_sample.srt`（167,732 B，真实下载的 UTF-8 SRT）
+
+三条夹具测试：搜索页夹具解析出 >5 条且 `catRelevant` 认得 Inception；详情页夹具解析出 `.srt`
+并挑出一条；**真实 SRT 解出 >500 条 cue、首条起点 93.467s、94s 处有文本**。
+
+一条测试期望最初写错（以为「Friends.S01 命中 Animal Friends」是想要的召回），实跑 false 后按
+上游语义改正：**只要求整词包含、不做分词召回 —— 宁可少给，不给错片**（改测试不改实现）。
+
+### 测试与产物
+
+- `test/p8e_subtitlecat_test.dart` **13 passed**（解析 4 / 详情与优先级 4 / 相关性 1 / URL 1 / 真实夹具 3）
+- `flutter analyze lib` 0 error
+- 仍未做：搜索/详情的**网络请求**与**播放页叠加显示**，所以真机还看不到字幕（不宣称 PASS）
