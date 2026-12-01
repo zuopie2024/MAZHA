@@ -1,4 +1,5 @@
 import 'package:m3_catvod/ui/navigation/soft_fade_route.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -16,6 +17,8 @@ import 'package:m3_catvod/metadata/tmdb_config.dart';
 import 'package:m3_catvod/metadata/tmdb_image_base.dart';
 import 'package:m3_catvod/metadata/tmdb_image_service.dart';
 import 'package:m3_catvod/catvod/episode_align.dart';
+import 'package:m3_catvod/catvod/position_key.dart';
+import 'package:m3_catvod/providers/playback_providers.dart';
 import 'package:m3_catvod/metadata/douban_client.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
@@ -255,7 +258,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     if (watched == null) return;
     final List<Episode> episodes = _episodesOf(widget.hits[index]);
     if (episodes.isEmpty) return;
-    final List<String> names = <String>[for (final Episode e in episodes) e.name];
+    final List<String> names = <String>[
+      for (final Episode e in episodes) e.name,
+    ];
     final int? aligned = alignedEpisodeIndex(names, watched);
     if (aligned == null) {
       AppFeedback.info(context, '新源里没有第 $watched 集，选集保持未选中');
@@ -270,7 +275,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     if (_playingIndex < 0) return null;
     final List<Episode> episodes = _episodesOf(_primary);
     if (_playingIndex >= episodes.length) return null;
-    final List<String> names = <String>[for (final Episode e in episodes) e.name];
+    final List<String> names = <String>[
+      for (final Episode e in episodes) e.name,
+    ];
     return episodeNumberOf(names, _playingIndex);
   }
 
@@ -306,6 +313,63 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   }
 
   /// 详情页主操作：有可播放集时直接起播，否则按作品名去站源里搜片源。
+  /// 续播目标：在当前站源的选集里找「看过且位置有效」的那一集。
+  ///
+  /// 为什么要这样做：主按钮一直是「播放 → 第 1 集」，用户上次看到第 12 集，
+  /// 点进去又从第 1 集开头来一遍。进度数据本来就有（`playbackSettingsProvider`
+  /// 按 源+线路+集 存），只是详情页没去读。
+  ///
+  /// 约束：
+  /// - 只扫前 3 条线路、每条最多 400 集，避免在几百集的剧上拖慢首帧；
+  /// - 位置必须超过 [minResumeMs]，太靠前的记录（点开又退出）不值得提示续播；
+  /// - 取位置最大的那一集，平手时取更靠前的线路（更可能是用户当时用的）。
+  ({int index, Episode episode, EpisodeGroup group, int ms})? _resumeTarget() {
+    const int minResumeMs = 10000;
+    const int maxGroups = 3;
+    const int maxEpisodes = 400;
+    final List<EpisodeGroup> groups = _primary.vod.episodeGroups;
+    if (groups.isEmpty) {
+      return null;
+    }
+    final PlaybackNotifier notifier = ref.read(
+      playbackSettingsProvider.notifier,
+    );
+    ({int index, Episode episode, EpisodeGroup group, int ms})? best;
+    for (int g = 0; g < groups.length && g < maxGroups; g++) {
+      final EpisodeGroup group = groups[g];
+      final List<Episode> episodes = group.episodes;
+      for (int i = 0; i < episodes.length && i < maxEpisodes; i++) {
+        final int ms = notifier.positionOf(
+          playbackPositionKey(
+            siteKey: _hit.site.key,
+            flag: group.flag,
+            episodeUrl: episodes[i].url,
+          ),
+        );
+        if (ms < minResumeMs) {
+          continue;
+        }
+        if (best == null || ms > best.ms) {
+          best = (index: i, episode: episodes[i], group: group, ms: ms);
+        }
+      }
+    }
+    return best;
+  }
+
+  /// 从续播目标所在线路起播；找不到就退回默认第一集。
+  void _playResume(
+    ({int index, Episode episode, EpisodeGroup group, int ms}) target,
+  ) {
+    playSourceEpisode(
+      context,
+      siteKey: _hit.site.key,
+      vod: _primary.vod,
+      group: target.group,
+      episode: target.episode,
+    );
+  }
+
   Future<void> _primaryAction(TmdbInfo? tmdb) async {
     unawaited(Haptics.tap());
     final List<EpisodeGroup> groups = _primary.vod.episodeGroups;
@@ -599,12 +663,12 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       showLabels: true,
       compact: true,
       accent: dyn.accent,
-                            primaryFill: dyn.buttonPrimary,
-                            onPrimaryFill: dyn.onButtonPrimary,
-                            idleFill: dyn.segmentIdle,
-                            idleFg: dyn.onSegmentIdle,
-                            selectedEmphasis: dyn.segmentSelected,
-                            onSelectedEmphasis: dyn.onSegmentSelected,
+      primaryFill: dyn.buttonPrimary,
+      onPrimaryFill: dyn.onButtonPrimary,
+      idleFill: dyn.segmentIdle,
+      idleFg: dyn.onSegmentIdle,
+      selectedEmphasis: dyn.segmentSelected,
+      onSelectedEmphasis: dyn.onSegmentSelected,
       actions: <ConnectedAction>[
         ConnectedAction(
           icon: Icons.swap_horiz_rounded,
@@ -730,26 +794,44 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         .watch(favoritesProvider)
         .any((Favorite f) => f.identity == favoriteIdentity);
     final bool playable = firstEpisodes.isNotEmpty;
+    // P10：主按钮先给「继续观看」，没有有效进度才是「播放」。
+    final ({int index, Episode episode, EpisodeGroup group, int ms})? resume =
+        playable ? _resumeTarget() : null;
+    final String playLabel = playable
+        ? (resume == null
+              ? _s(context).id('播放')
+              : '继续观看 · 第${resume.index + 1}集')
+        : '搜索片源';
     final Widget primaryActions = ConnectedButtonGroup(
       height: 48,
       showLabels: true,
       accent: dyn.accent,
-                            primaryFill: dyn.buttonPrimary,
-                            onPrimaryFill: dyn.onButtonPrimary,
-                            idleFill: dyn.segmentIdle,
-                            idleFg: dyn.onSegmentIdle,
-                            selectedEmphasis: dyn.segmentSelected,
-                            onSelectedEmphasis: dyn.onSegmentSelected,
+      primaryFill: dyn.buttonPrimary,
+      onPrimaryFill: dyn.onButtonPrimary,
+      idleFill: dyn.segmentIdle,
+      idleFg: dyn.onSegmentIdle,
+      selectedEmphasis: dyn.segmentSelected,
+      onSelectedEmphasis: dyn.onSegmentSelected,
       unselectedFill: dyn.surface,
       selectedFill: dyn.accentFill,
       actions: <ConnectedAction>[
         ConnectedAction(
-          icon: playable ? Icons.play_arrow_rounded : Icons.search_rounded,
-          label: playable ? _s(context).id('播放') : '搜索片源',
+          icon: playable
+              ? (resume == null
+                    ? Icons.play_arrow_rounded
+                    : Icons.history_rounded)
+              : Icons.search_rounded,
+          label: playLabel,
           flex: 2,
           primary: true,
-          tooltip: playable ? '立即播放' : '搜索片源',
-          onTap: () => _primaryAction(tmdb),
+          tooltip: playable ? (resume == null ? '立即播放' : '从上次看到的地方继续') : '搜索片源',
+          onTap: () {
+            if (resume != null) {
+              _playResume(resume);
+              return;
+            }
+            _primaryAction(tmdb);
+          },
         ),
         ConnectedAction(
           icon: Icons.swap_horiz_rounded,
@@ -1092,35 +1174,35 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         // 必须把详情页的语义色闭包进来，否则会退回主题色。
         final DetailDynamicColors sheetDyn = dyn;
         return SafeArea(
-        child: ListTileTheme(
-          textColor: sheetDyn.textPrimary,
-          iconColor: sheetDyn.iconSecondary,
-          selectedColor: sheetDyn.accent,
-          child: ListView(
-          shrinkWrap: true,
-          children: <Widget>[
-            for (int i = 0; i < widget.hits.length; i++)
-              ListTile(
-                selected: i == _selected,
-                title: Text(widget.hits[i].site.name),
-                subtitle: widget.hits[i].vod.vodRemarks.isEmpty
-                    ? null
-                    : Text(widget.hits[i].vod.vodRemarks),
-                trailing: i == _selected
-                    ? Icon(
-                        Icons.check_rounded,
-                        size: 18,
-                        color: sheetDyn.accent,
-                      )
-                    : null,
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _selectResource(i);
-                },
-              ),
-          ],
-        ),
-        ),
+          child: ListTileTheme(
+            textColor: sheetDyn.textPrimary,
+            iconColor: sheetDyn.iconSecondary,
+            selectedColor: sheetDyn.accent,
+            child: ListView(
+              shrinkWrap: true,
+              children: <Widget>[
+                for (int i = 0; i < widget.hits.length; i++)
+                  ListTile(
+                    selected: i == _selected,
+                    title: Text(widget.hits[i].site.name),
+                    subtitle: widget.hits[i].vod.vodRemarks.isEmpty
+                        ? null
+                        : Text(widget.hits[i].vod.vodRemarks),
+                    trailing: i == _selected
+                        ? Icon(
+                            Icons.check_rounded,
+                            size: 18,
+                            color: sheetDyn.accent,
+                          )
+                        : null,
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      _selectResource(i);
+                    },
+                  ),
+              ],
+            ),
+          ),
         );
       },
     );
@@ -1135,25 +1217,28 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
             DetailDynamicScope.maybeOf(context) ??
             DetailDynamicColors.fallback(Theme.of(context).colorScheme);
         return AlertDialog(
-        backgroundColor: dialogDyn.surfaceElevated,
-        title: Text(person.name, style: TextStyle(color: dialogDyn.textPrimary)),
-        content: Text(
-          person.role.isEmpty
-              ? _s(context).id('detail.cast')
-              : _s(
-                  context,
-                ).idf('detail.asRole', <String, String>{'role': person.role}),
-          style: AppTextStyle.body.of(context).copyWith(
-            color: dialogDyn.textSecondary,
+          backgroundColor: dialogDyn.surfaceElevated,
+          title: Text(
+            person.name,
+            style: TextStyle(color: dialogDyn.textPrimary),
           ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: dialogDyn.accent),
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(_s(context).id('detail.close')),
+          content: Text(
+            person.role.isEmpty
+                ? _s(context).id('detail.cast')
+                : _s(
+                    context,
+                  ).idf('detail.asRole', <String, String>{'role': person.role}),
+            style: AppTextStyle.body
+                .of(context)
+                .copyWith(color: dialogDyn.textSecondary),
           ),
-        ],
+          actions: <Widget>[
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: dialogDyn.accent),
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(_s(context).id('detail.close')),
+            ),
+          ],
         );
       },
     );
@@ -1330,10 +1415,9 @@ class _MetaCapsules extends StatelessWidget {
               child: Text(
                 label,
                 textAlign: TextAlign.center,
-                style: AppTextStyle.caption1.of(context).copyWith(
-                  color: dyn.textSecondary,
-                  height: 1.1,
-                ),
+                style: AppTextStyle.caption1
+                    .of(context)
+                    .copyWith(color: dyn.textSecondary, height: 1.1),
               ),
             ),
         ],

@@ -8,6 +8,7 @@ import 'package:m3_catvod/catvod/catvod_api.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/line_ranker.dart';
 import 'package:m3_catvod/catvod/pan_identity.dart';
+import 'package:m3_catvod/catvod/position_key.dart';
 import 'package:m3_catvod/catvod/pending_playback.dart';
 import 'package:m3_catvod/catvod/playback_guard.dart';
 import 'package:m3_catvod/catvod/playback_recovery.dart';
@@ -55,6 +56,7 @@ import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
+
 import '../../l10n/app_strings.dart';
 import 'panels/track_text.dart';
 import 'controller/player_hud_actions.dart';
@@ -185,8 +187,9 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     if (ok == true) {
       // E-W1：授权回来后取出之前记下的同一条待恢复请求（只取同一条，取不到就是
       // 过期/已被别的剧集覆盖 —— 那种情况不重放，避免串集）。
-      final PendingPlaybackContext? pending =
-          ref.read(pendingPlaybackProvider.notifier).take(query);
+      final PendingPlaybackContext? pending = ref
+          .read(pendingPlaybackProvider.notifier)
+          .take(query);
       debugPrint('SOURCE_03_C pending.resume ${pending?.toString() ?? "none"}');
       // 换了凭据：重取同一个播放请求，成功就接着看，失败仍落在错误页上。
       ref.invalidate(playerProvider(query));
@@ -214,9 +217,9 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     super.initState();
     // P3-2 纠偏：播放页默认竖屏，只有主动进入全屏才切横屏。
     unawaited(
-      SystemChrome.setPreferredOrientations(
-        const <DeviceOrientation>[DeviceOrientation.portraitUp],
-      ),
+      SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
+        DeviceOrientation.portraitUp,
+      ]),
     );
     debugPrint(
       'PLAYER page create site=${widget.siteKey} flag=$_flag '
@@ -233,7 +236,10 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       DiagEvent.sourceSelected,
       stage: DiagStage.resolve,
       outcome: DiagOutcome.success,
-      payload: <String, Object?>{'id_kind': 'episode', 'id_len': _episodeId.length},
+      payload: <String, Object?>{
+        'id_kind': 'episode',
+        'id_len': _episodeId.length,
+      },
     );
     diag.emit(
       DiagEvent.playerStarted,
@@ -380,8 +386,12 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     setState(() => _forceProxy = true);
   }
 
-  ({String siteKey, String flag, String id, bool forceProxy}) get _query =>
-      (siteKey: widget.siteKey, flag: _flag, id: _episodeId, forceProxy: _forceProxy);
+  ({String siteKey, String flag, String id, bool forceProxy}) get _query => (
+    siteKey: widget.siteKey,
+    flag: _flag,
+    id: _episodeId,
+    forceProxy: _forceProxy,
+  );
 
   /// 重试：只重建播放器会话，重取同一个地址；同集最多 3 次。
   void _retryPlayback() {
@@ -391,9 +401,9 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     }
     if (_attempts >= 3) {
       debugPrint('PLAYER retry blocked attempts=$_attempts key=$_attemptKey');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('已重试 3 次仍未成功，换一条线路或重新解析试试')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('已重试 3 次仍未成功，换一条线路或重新解析试试')));
       return;
     }
     _attempts++;
@@ -426,10 +436,12 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       'SOURCE_03_B player.reparse flag=$_flag ep.len=${_episodeId.length}',
     );
     try {
-      final PlayerContent refreshed =
-          await ref.refresh(playerProvider(_query).future);
-      final String freshUrl =
-          refreshed.url.isNotEmpty ? refreshed.url : refreshed.playUrl;
+      final PlayerContent refreshed = await ref.refresh(
+        playerProvider(_query).future,
+      );
+      final String freshUrl = refreshed.url.isNotEmpty
+          ? refreshed.url
+          : refreshed.playUrl;
       sourceLog(
         'SOURCE_03_B player.reparse ok url.len=${freshUrl.length} '
         'parse=${refreshed.parse} hdr=${refreshed.header.length}',
@@ -455,8 +467,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
           flag: g.flag,
           name: g.label,
           episodeCount: g.episodes.length,
-          hasMediaHint: g.episodes.isNotEmpty &&
-              g.episodes.first.url.startsWith('http'),
+          hasMediaHint:
+              g.episodes.isNotEmpty && g.episodes.first.url.startsWith('http'),
           failureCount: _lineFailures[g.flag] ?? 0,
           lastFailure: _lineFailures[g.flag] == null ? null : '本会话内失败',
         ),
@@ -465,10 +477,10 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
 
   /// 自动恢复时选下一条线路：跳过当前线路、跳过已到失败上限的线路。
   RankedLine? _rankNextLine() => const LineRanker().pickNext(
-        _lineCandidates(),
-        currentFlag: _flag,
-        manualFlag: _manualFlag,
-      );
+    _lineCandidates(),
+    currentFlag: _flag,
+    manualFlag: _manualFlag,
+  );
 
   /// C4：换到指定线路，尽量保持当前集的序号（选集名匹配不上就取第 1 集）。
   void _switchToRanked(RankedLine line) {
@@ -485,8 +497,9 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       sourceLog('SOURCE_03_D line.switch.skip flag=${line.flag} reason=empty');
       return;
     }
-    final int idx =
-        target.episodes.indexWhere((Episode e) => e.name == _episodeName);
+    final int idx = target.episodes.indexWhere(
+      (Episode e) => e.name == _episodeName,
+    );
     final Episode episode = target.episodes[idx >= 0 ? idx : 0];
     sourceLog(
       'SOURCE_03_D line.switch from=$_flag to=${line.flag} '
@@ -580,14 +593,17 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       ),
     );
   }
+
   Widget build(BuildContext context) {
     final query = _query;
     final settings = ref.watch(playbackSettingsProvider);
     final tokens = PlayerTokens.of(context);
     // 动态色：当前作品海报 → 页面信息区底色（取不到就保持中性，不伪造）。
     final String poster = widget.vod?.vodPic ?? '';
-    final Color? tint =
-        ref.watch(playerPosterPaletteProvider(poster)).value?.primary;
+    final Color? tint = ref
+        .watch(playerPosterPaletteProvider(poster))
+        .value
+        ?.primary;
     // 身份快照：闭包捕获的是「这一帧的线路/集」，不是可变的 _flag/_episodeId。
     // 否则切线路时，旧 stage 被 dispose 时的最后一次保存会写到新线路的记录上。
     final saveFlag = _flag;
@@ -597,10 +613,17 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     final saveVodName = widget.vod?.vodName ?? widget.vodName;
     // 夸克资源用规范身份作续播键：分享入口（quark://pwdId/fid）与自有盘入口
     // （quarkown://fid）指向同一个文件，必须落在同一个键上，否则两边互相覆盖成 0。
-    final String? panKey = panCanonicalId(saveEpisodeId);
-    final String legacyPositionKey = '${widget.siteKey}|$saveFlag|$saveEpisodeId';
-    final String savePositionKey =
-        panKey != null ? 'quark|$panKey' : legacyPositionKey;
+    // 拼键规则与详情页共用 `playbackPositionKey`（唯一实现，避免两边拼错就静默读不到）。
+    final String legacyPositionKey = legacyPlaybackPositionKey(
+      siteKey: widget.siteKey,
+      flag: saveFlag,
+      episodeUrl: saveEpisodeId,
+    );
+    final String savePositionKey = playbackPositionKey(
+      siteKey: widget.siteKey,
+      flag: saveFlag,
+      episodeUrl: saveEpisodeId,
+    );
     // 旧版位置键继续可读：规范键没命中时回退到迁移前的键，不丢老进度。
     final int initialPosition = () {
       final notifier = ref.read(playbackSettingsProvider.notifier);
@@ -611,138 +634,142 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       return notifier.positionOf(legacyPositionKey);
     }();
     // 播放页主体：正式包与 UI-2C-3 完全一致（body 直接就是 stage）。
-    final Widget stage = ref.watch(playerProvider(query)).when(
-            loading: () => const Center(child: CommonCircleLoading.page()),
-            error: (error, _) {
-              _restoreOrientation();
-              // 夸克线路缺授权：不给一句「文件找不到」就完事，直接把扫码入口摆在
-              // 错误页上；授权成功后 invalidate 同一个 provider，按原 pwdId/fid 重放。
-              if (error is QuarkAuthRequired) {
-                return PlayerErrorView(
-                  message: '$error',
-                  actionLabel: '去扫码授权',
-                  onAction: () => unawaited(_authorizeQuark(error, query)),
-                  onBack: () => Navigator.of(context).maybePop(),
-                );
-              }
+    final Widget stage = ref
+        .watch(playerProvider(query))
+        .when(
+          loading: () => const Center(child: CommonCircleLoading.page()),
+          error: (error, _) {
+            _restoreOrientation();
+            // 夸克线路缺授权：不给一句「文件找不到」就完事，直接把扫码入口摆在
+            // 错误页上；授权成功后 invalidate 同一个 provider，按原 pwdId/fid 重放。
+            if (error is QuarkAuthRequired) {
               return PlayerErrorView(
                 message: '$error',
-                actionLabel: '重试',
-                onAction: () => ref.invalidate(playerProvider(query)),
+                actionLabel: '去扫码授权',
+                onAction: () => unawaited(_authorizeQuark(error, query)),
                 onBack: () => Navigator.of(context).maybePop(),
               );
-            },
-            data: (content) {
-              final url = content.url.isNotEmpty
-                  ? content.url
-                  : content.playUrl;
-              if (!_loggedContext) {
-                _loggedContext = true;
-                final RouteContext? ctx = _context;
-                if (ctx != null) {
-                  debugPrint(
-                    'ROUTECTX stage=PLAY ${ctx.tag} '
-                    'url.len=${url.length} parse=${content.parse}',
-                  );
-                } else {
-                  debugPrint('ROUTECTX stage=PLAY missing site=${widget.siteKey}');
-                }
-              }
-              if (url.isEmpty) {
-                _restoreOrientation();
-                // 取不到地址分两种：可选解析器但没解析出地址（可重新解析），
-                // 以及这条线路根本没有直链（重试无意义，只能换线路）。
-                final bool needsParser = content.jx.isNotEmpty;
-                return PlayerErrorView(
-                  message: needsParser
-                      ? '该源要求解析器：${content.jx}'
-                      : '这条线路没有直链，换一条线路再试',
-                  actionLabel: needsParser ? '重新解析' : '返回换线路',
-                  onAction: needsParser
-                      ? () => unawaited(_reparse())
-                      : () => Navigator.of(context).maybePop(),
-                  onBack: () => Navigator.of(context).maybePop(),
+            }
+            return PlayerErrorView(
+              message: '$error',
+              actionLabel: '重试',
+              onAction: () => ref.invalidate(playerProvider(query)),
+              onBack: () => Navigator.of(context).maybePop(),
+            );
+          },
+          data: (content) {
+            final url = content.url.isNotEmpty ? content.url : content.playUrl;
+            if (!_loggedContext) {
+              _loggedContext = true;
+              final RouteContext? ctx = _context;
+              if (ctx != null) {
+                debugPrint(
+                  'ROUTECTX stage=PLAY ${ctx.tag} '
+                  'url.len=${url.length} parse=${content.parse}',
+                );
+              } else {
+                debugPrint(
+                  'ROUTECTX stage=PLAY missing site=${widget.siteKey}',
                 );
               }
-              sourceLog(
-                'SOURCE_03_B header.map n=${content.header.length} '
-                'keys=${content.header.keys.join('|')}',
-              );
-              return PlayerStage(
-                key: ValueKey('$saveFlag|$saveEpisodeId|$_sessionEpoch'),
-                siteKey: widget.siteKey,
-                url: url,
-                headers: content.header,
-                vodName: widget.vodName,
-                episodeName: saveEpisodeName,
-                flag: saveFlag,
-                episodeId: saveEpisodeId,
-                episodeUrl: _episodeUrl,
-                autoPlay: settings.autoPlay,
-                initialPosition: initialPosition,
-                vod: widget.vod,
-                mediaInfo: PlayerMediaInfo(
-                  vod: widget.vod,
-                  tmdb: ref
-                      .watch(
-                        tmdbInfoProvider(
-                          TmdbQuery(
-                            title: widget.vodName,
-                            year: widget.vod?.vodYear ?? '',
-                          ),
-                        ),
-                      )
-                      .value,
-                  onOpenRecommendation: _openRecommendation,
-                ),
-                tint: tint,
-                route: widget.route?.copyWith(
-                  flag: saveFlag,
-                  episodeUrl: saveEpisodeId,
-                ),
-                onPositionChanged: (position, duration) {
-                  // 2.12-1：写进度时把当前时长一起交给范围校验，
-                  // 换集残留的超长进度会被按时长截断，不会再起播即片尾。
-                  ref
-                      .read(playbackSettingsProvider.notifier)
-                      .savePosition(
-                        savePositionKey,
-                        position,
-                        durationMs: duration,
-                      );
-                  // 观看记录：同一集更新进度，不同集插到最前面
-                  final vod = widget.vod;
-                  ref
-                      .read(watchHistoryProvider.notifier)
-                      .upsert(
-                        WatchRecord(
-                          sourceKey: ref.read(activeSourceProvider).value?.sourceKey ?? '',
-                          origin: ref.read(activeSourceProvider).value?.url ?? '',
-                          siteKey: widget.siteKey,
-                          vodId: saveVodId,
-                          vodName: saveVodName,
-                          vodPic: vod?.vodPic ?? '',
-                          flag: saveFlag,
-                          episodeName: saveEpisodeName,
-                          episodeUrl: saveEpisodeId,
-                          positionMs: position,
-                          durationMs: duration,
-                          updatedAt: DateTime.now().millisecondsSinceEpoch,
-                          routeTrack: widget.route?.track ?? '',
-                          routeFingerprint: widget.route?.fingerprint ?? '',
-                        ),
-                      );
-                },
-                onSwitchEpisode: _switchTo,
-                onRetry: _retryPlayback,
-                onReparse: () => unawaited(_reparse()),
-                onRefreshSession: _refreshSession,
-                onPlaybackError: _onPlaybackError,
-                onFacadeReady: _bindPlaybackGuard,
+            }
+            if (url.isEmpty) {
+              _restoreOrientation();
+              // 取不到地址分两种：可选解析器但没解析出地址（可重新解析），
+              // 以及这条线路根本没有直链（重试无意义，只能换线路）。
+              final bool needsParser = content.jx.isNotEmpty;
+              return PlayerErrorView(
+                message: needsParser
+                    ? '该源要求解析器：${content.jx}'
+                    : '这条线路没有直链，换一条线路再试',
+                actionLabel: needsParser ? '重新解析' : '返回换线路',
+                onAction: needsParser
+                    ? () => unawaited(_reparse())
+                    : () => Navigator.of(context).maybePop(),
                 onBack: () => Navigator.of(context).maybePop(),
               );
-            },
-          );
+            }
+            sourceLog(
+              'SOURCE_03_B header.map n=${content.header.length} '
+              'keys=${content.header.keys.join('|')}',
+            );
+            return PlayerStage(
+              key: ValueKey('$saveFlag|$saveEpisodeId|$_sessionEpoch'),
+              siteKey: widget.siteKey,
+              url: url,
+              headers: content.header,
+              vodName: widget.vodName,
+              episodeName: saveEpisodeName,
+              flag: saveFlag,
+              episodeId: saveEpisodeId,
+              episodeUrl: _episodeUrl,
+              autoPlay: settings.autoPlay,
+              initialPosition: initialPosition,
+              vod: widget.vod,
+              mediaInfo: PlayerMediaInfo(
+                vod: widget.vod,
+                tmdb: ref
+                    .watch(
+                      tmdbInfoProvider(
+                        TmdbQuery(
+                          title: widget.vodName,
+                          year: widget.vod?.vodYear ?? '',
+                        ),
+                      ),
+                    )
+                    .value,
+                onOpenRecommendation: _openRecommendation,
+              ),
+              tint: tint,
+              route: widget.route?.copyWith(
+                flag: saveFlag,
+                episodeUrl: saveEpisodeId,
+              ),
+              onPositionChanged: (position, duration) {
+                // 2.12-1：写进度时把当前时长一起交给范围校验，
+                // 换集残留的超长进度会被按时长截断，不会再起播即片尾。
+                ref
+                    .read(playbackSettingsProvider.notifier)
+                    .savePosition(
+                      savePositionKey,
+                      position,
+                      durationMs: duration,
+                    );
+                // 观看记录：同一集更新进度，不同集插到最前面
+                final vod = widget.vod;
+                ref
+                    .read(watchHistoryProvider.notifier)
+                    .upsert(
+                      WatchRecord(
+                        sourceKey:
+                            ref.read(activeSourceProvider).value?.sourceKey ??
+                            '',
+                        origin: ref.read(activeSourceProvider).value?.url ?? '',
+                        siteKey: widget.siteKey,
+                        vodId: saveVodId,
+                        vodName: saveVodName,
+                        vodPic: vod?.vodPic ?? '',
+                        flag: saveFlag,
+                        episodeName: saveEpisodeName,
+                        episodeUrl: saveEpisodeId,
+                        positionMs: position,
+                        durationMs: duration,
+                        updatedAt: DateTime.now().millisecondsSinceEpoch,
+                        routeTrack: widget.route?.track ?? '',
+                        routeFingerprint: widget.route?.fingerprint ?? '',
+                      ),
+                    );
+              },
+              onSwitchEpisode: _switchTo,
+              onRetry: _retryPlayback,
+              onReparse: () => unawaited(_reparse()),
+              onRefreshSession: _refreshSession,
+              onPlaybackError: _onPlaybackError,
+              onFacadeReady: _bindPlaybackGuard,
+              onBack: () => Navigator.of(context).maybePop(),
+            );
+          },
+        );
     return Scaffold(
       backgroundColor: tokens.canvas,
       // UI-2C-4 补充：折叠测试入口只在带 M3_FOLD_PROBE 的内部测试包里编入；
