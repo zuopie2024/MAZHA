@@ -61,7 +61,7 @@ void main() {
     const PlayerQuery query = (
       siteKey: '玩偶',
       flag: '轉存原畫#01',
-      id: 'quark://pwd/fid',
+      id: 'quark://pwd/fid', forceProxy: false,
     );
 
     await expectLater(

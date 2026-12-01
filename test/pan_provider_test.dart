@@ -425,7 +425,7 @@ void main() {
     const PlayerQuery query = (
       siteKey: '玩偶',
       flag: '轉存原畫#01',
-      id: 'quark://pwd123/fid456',
+      id: 'quark://pwd123/fid456', forceProxy: false,
     );
 
     test('抛 QuarkAuthRequired 时留下待恢复请求（不落凭据）', () async {

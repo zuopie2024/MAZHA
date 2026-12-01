@@ -821,7 +821,7 @@ final searchSessionProvider =
 /// 顶部 re-export，旧调用方（`detail_view.dart` 等）无需改 import。
 
 /// 播放地址解析结果。
-typedef PlayerQuery = ({String siteKey, String flag, String id});
+typedef PlayerQuery = ({String siteKey, String flag, String id, bool forceProxy});
 
 /// E-W1：待恢复的播放请求。
 ///
@@ -887,7 +887,12 @@ final playerProvider = FutureProvider.family<PlayerContent, PlayerQuery>((
   final PlaybackDiag diag = PlaybackDiag.instance;
   return ref
       .watch(catVodRepositoryProvider)
-      .player(siteKey: query.siteKey, flag: query.flag, id: query.id)
+      .player(
+        siteKey: query.siteKey,
+        flag: query.flag,
+        id: query.id,
+        forceProxy: query.forceProxy,
+      )
       .timeout(const Duration(seconds: 25))
       .then((content) {
         debugPrint(

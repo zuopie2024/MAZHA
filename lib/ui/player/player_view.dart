@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:ui' show DisplayFeature, FlutterView, Rect;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -9,6 +9,7 @@ import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/line_ranker.dart';
 import 'package:m3_catvod/catvod/pan_identity.dart';
 import 'package:m3_catvod/catvod/pending_playback.dart';
+import 'package:m3_catvod/catvod/playback_guard.dart';
 import 'package:m3_catvod/catvod/playback_recovery.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart' show QuarkAuthRequired;
 import 'package:m3_catvod/catvod/route_context.dart';
@@ -173,7 +174,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   /// 不需要退回列表再点一次。
   Future<void> _authorizeQuark(
     QuarkAuthRequired need,
-    ({String siteKey, String flag, String id}) query,
+    PlayerQuery query,
   ) async {
     debugPrint('QUARK auth open pwdId=${need.pwdId} fid=${need.fid}');
     final bool? ok = await showQuarkTvLogin(context);
@@ -251,6 +252,9 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     // P2-08B1/P2-08B2-1：页面退出即结束会话（只记时长与原因）。
     // `endSession` 对同一 sid 幂等：重复 dispose / 重复退出不会重复记录。
     unawaited(_logProxyState('exit'));
+    _guardListener?.call();
+    _guardListener = null;
+    _guardClock?.stop();
     final PlaybackDiag closer = PlaybackDiag.instance;
     closer.endSession('dispose');
     super.dispose();
@@ -307,8 +311,77 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   }
 
   /// 当前播放请求的身份（站点 / 线路 / 集）。三种会话动作都以它为准。
-  ({String siteKey, String flag, String id}) get _query =>
-      (siteKey: widget.siteKey, flag: _flag, id: _episodeId);
+  /// 直链持续低速 → 已请求「换壳内 /chunk 取流」。一旦置位就不再自动改回，
+  /// 避免代理本身不畅时来回跳；换集/换线路由 [_switchTo] 重置。
+  bool _forceProxy = false;
+
+  /// 直链低速采样会话（只看时间域：缓冲前沿增长 vs 播放速度）。
+  PlaybackGuard? _guard;
+  Stopwatch? _guardClock;
+  VoidCallback? _guardListener;
+
+  /// 站源是否走 jar 蜘蛛：命中 `csp_` 前缀即视为 jar 线路（与 SiteCompat 一致）。
+  bool get _isJarSpider => widget.siteKey.startsWith('csp_');
+
+  /// 是否网盘直链：夸克/阿里站点，或本集 id 是网盘规范身份。
+  bool get _isDriveCdn =>
+      widget.siteKey.startsWith('quark') ||
+      widget.siteKey == 'aliyun' ||
+      panCanonicalId(_episodeId) != null;
+
+  void _bindPlaybackGuard(PlayerFacade facade) {
+    _guardClock?.stop();
+    _guardClock = Stopwatch()..start();
+    _guard = PlaybackGuard();
+    sourceLog(
+      'PLAYER guard bind site=${widget.siteKey} drive=$_isDriveCdn '
+      'jar=$_isJarSpider forceProxy=$_forceProxy',
+    );
+    _guardListener?.call();
+    void onTick() => _onGuardTick(facade);
+    facade.snapshot.addListener(onTick);
+    _guardListener = () => facade.snapshot.removeListener(onTick);
+  }
+
+  /// 每 ≥500ms 采一次：缓冲前沿涨了多少、播放器是否在缓冲。
+  ///
+  /// 只有「网盘直链 + jar 蜘蛛 + 还没换过壳内取流」三条同时成立才可能触发；
+  /// 触发后把 [_forceProxy] 置位并 invalidate 同一个 provider，由
+  /// `forceProxy` 走壳内 serve host 的 `/chunk`。
+  void _onGuardTick(PlayerFacade facade) {
+    final PlaybackGuard? guard = _guard;
+    final Stopwatch? clock = _guardClock;
+    if (guard == null || clock == null || !mounted) {
+      return;
+    }
+    final Duration elapsed = clock.elapsed;
+    if (elapsed < const Duration(milliseconds: 500)) {
+      return;
+    }
+    clock.reset();
+    final PlayerSnapshot snapshot = facade.snapshot.value;
+    final PlaybackGuardAction action = guard.recordBufferedAdvance(
+      buffered: snapshot.bufferedPosition,
+      elapsed: elapsed,
+      buffering: snapshot.isBuffering,
+      playbackSpeed: snapshot.playbackSpeed,
+      isDriveCdn: _isDriveCdn,
+      isJarSpider: _isJarSpider,
+      alreadyRetried: _forceProxy,
+    );
+    if (action != PlaybackGuardAction.switchToChunk) {
+      return;
+    }
+    sourceLog(
+      'PLAYER guard switch=chunk ${guard.toString()} '
+      'flag=$_flag buffered=${snapshot.bufferedPosition.inSeconds}s',
+    );
+    guard.reset();
+    setState(() => _forceProxy = true);
+  }
+
+  ({String siteKey, String flag, String id, bool forceProxy}) get _query =>
+      (siteKey: widget.siteKey, flag: _flag, id: _episodeId, forceProxy: _forceProxy);
 
   /// 重试：只重建播放器会话，重取同一个地址；同集最多 3 次。
   void _retryPlayback() {
@@ -665,6 +738,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                 onReparse: () => unawaited(_reparse()),
                 onRefreshSession: _refreshSession,
                 onPlaybackError: _onPlaybackError,
+                onFacadeReady: _bindPlaybackGuard,
                 onBack: () => Navigator.of(context).maybePop(),
               );
             },
