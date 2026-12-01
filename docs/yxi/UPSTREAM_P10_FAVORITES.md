@@ -127,3 +127,23 @@ widget 测试的 fake async 里用 `Future.delayed` 拉开时间差会**永久�
 - 仍为 **PARTIAL** 的只剩「详情页心形 → 再点取消」这条反向路径（上一轮只取证了「加」）；
 - **NOT TESTED** 不变（跨设备同步、身份迁移）。
 
+
+## 7. 追剧行可点进详情（APK 2253）
+
+问题：追剧列表（`lib/ui/watchlist/watchlist_view.dart`）的行只有「取消追剧」一个动作，点了进不了作品；而收藏页在 P10 第四片已经能点行回详情。两处体验不一致。
+
+改法：
+
+- `_FollowRow` 增 `required VoidCallback onOpen`，整行包进 `InkWell(onTap: onOpen, borderRadius: 12)` + `Padding(vertical: 4)`（不改变原有布局高度语义）。
+- 页面 State 新增 `Future<void> _openShow(FollowedShow show)`：`aggregateSearchProvider(show.title)` 真实搜一次 → `SoftFadeRoute` 推 `UnifiedDetailView(title: show.title, year: '', hits: hits)`；搜索异常按空 hits 处理（详情页自己给空态，不伪造结果）。
+
+真机（APK **2253**，`39,935,180 B`，`SHA256 C404173E5C055AA052937F9F9489954AE3B27024A30D334FCBE3F1EAF4CDB876`）：
+
+| 步骤 | 现场 |
+| --- | --- |
+| 我的 → 追剧 | `追剧` 页 3 部（两京十五日 / 指环王：力量之戒 / Amici），行内 `暂无官方播出安排` + `取消追剧` |
+| 点「两京十五日」行 | 进统一详情页，标题 `两京十五日`，操作组 `搜索片源 / 换源（48） / 追剧(已选) / 收藏 / 播出日历`，底部 `TMDB 正在匹配` |
+
+证据：`p10_15_watchlist_rows_2253.png`、`p10_16_follow_row_opens_detail_2253.png`。
+
+结论：**PASS**（点行进真实聚合搜索结果生成的详情页）；`year: ''` 未回填（追剧记录里没存年份）→ 该细节记 **PARTIAL**。

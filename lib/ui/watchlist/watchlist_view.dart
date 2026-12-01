@@ -11,6 +11,9 @@ import '../motion.dart';
 import '../typography.dart';
 import '../../common/haptics.dart';
 import '../widgets/tmdb_picture.dart';
+import '../../providers/catvod_providers.dart';
+import '../detail/unified_detail_view.dart';
+import '../navigation/soft_fade_route.dart';
 
 /// 追剧列表（YXI-P2 的第二入口）。
 ///
@@ -125,6 +128,7 @@ class _WatchlistViewState extends ConsumerState<WatchlistView> {
                   final FollowedShow show = shows[_failed ? index - 1 : index];
                   return _FollowRow(
                     show: show,
+                    onOpen: () => unawaited(_openShow(show)),
                     onRemove: () async {
                       unawaited(Haptics.tap());
                       await ref
@@ -135,6 +139,25 @@ class _WatchlistViewState extends ConsumerState<WatchlistView> {
                 },
               ),
             ),
+    );
+  }
+
+  /// P10：点这条追剧 → 用片名在订阅里搜一次，进统一详情页。
+  /// 搜不到就进「没有命中」的详情页（页面自己会给空态），不伪造结果。
+  Future<void> _openShow(FollowedShow show) async {
+    unawaited(Haptics.tap());
+    List<AggregateHit> hits;
+    try {
+      hits = await ref.read(aggregateSearchProvider(show.title).future);
+    } catch (_) {
+      hits = const <AggregateHit>[];
+    }
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      SoftFadeRoute<void>(
+        builder: (_) =>
+            UnifiedDetailView(title: show.title, year: '', hits: hits),
+      ),
     );
   }
 
@@ -184,10 +207,17 @@ class _WatchlistViewState extends ConsumerState<WatchlistView> {
 }
 
 class _FollowRow extends StatelessWidget {
-  const _FollowRow({required this.show, required this.onRemove});
+  const _FollowRow({
+    required this.show,
+    required this.onRemove,
+    required this.onOpen,
+  });
 
   final FollowedShow show;
   final Future<void> Function() onRemove;
+
+  /// P10：点行进搜索结果（追剧列表过去只能取消关注，不能回到作品）。
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -204,71 +234,78 @@ class _FollowRow extends StatelessWidget {
             show.nextAirDate,
           ].join(' · ')
         : '暂无官方播出安排';
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: <Widget>[
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: SizedBox(
-            width: 52,
-            height: 78,
-            child: show.posterUrl.isEmpty
-                ? ColoredBox(
-                    color: scheme.onSurface.withValues(alpha: 0.06),
-                    child: Icon(
-                      Icons.movie_outlined,
-                      size: 20,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  )
-                : TmdbPicture.fromUrl(url: show.posterUrl, label: '追剧海报'),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text(
-                show.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.callout.of(context, emphasized: true),
+    return InkWell(
+      onTap: onOpen,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: <Widget>[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                width: 52,
+                height: 78,
+                child: show.posterUrl.isEmpty
+                    ? ColoredBox(
+                        color: scheme.onSurface.withValues(alpha: 0.06),
+                        child: Icon(
+                          Icons.movie_outlined,
+                          size: 20,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      )
+                    : TmdbPicture.fromUrl(url: show.posterUrl, label: '追剧海报'),
               ),
-              const SizedBox(height: 4),
-              Text(
-                when,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.caption1
-                    .of(context)
-                    .copyWith(
-                      color: show.hasAir
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    show.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyle.callout.of(context, emphasized: true),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    when,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(
+                          color: show.hasAir
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                        ),
+                  ),
+                  if (show.hasAir && show.nextName.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 2),
+                    Text(
+                      show.nextName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyle.caption2
+                          .of(context)
+                          .copyWith(color: scheme.onSurfaceVariant),
                     ),
+                  ],
+                ],
               ),
-              if (show.hasAir && show.nextName.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 2),
-                Text(
-                  show.nextName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle.caption2
-                      .of(context)
-                      .copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ],
-            ],
-          ),
+            ),
+            IconButton(
+              tooltip: '取消追剧',
+              onPressed: () => onRemove(),
+              icon: const Icon(Icons.notifications_off_outlined, size: 20),
+            ),
+          ],
         ),
-        IconButton(
-          tooltip: '取消追剧',
-          onPressed: () => onRemove(),
-          icon: const Icon(Icons.notifications_off_outlined, size: 20),
-        ),
-      ],
+      ),
     );
   }
 }
