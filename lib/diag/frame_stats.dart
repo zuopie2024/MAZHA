@@ -94,6 +94,9 @@ class FrameStats {
 
   bool _running = false;
   final List<int> _buffer = <int>[];
+
+  /// 本轮窗口里超预算帧的 build/raster 明细（最多 5 条）。
+  final List<String> _slow = <String>[];
   DateTime? _windowStart;
   Timer? _timer;
 
@@ -106,7 +109,38 @@ class FrameStats {
     _running = true;
     SchedulerBinding.instance.addTimingsCallback(_onTimings);
     _windowStart = DateTime.now();
+    _startedAt = _windowStart;
     sourceLog('FRAME_STATS start window=${window.inMilliseconds}ms');
+    _markFirstFrame();
+  }
+
+  DateTime? _startedAt;
+  bool _firstFrameLogged = false;
+
+  /// 单独记下**第一帧**的 build / raster 拆分，并标出相对启动的耗时。
+  ///
+  /// 汇总窗口里的 `worst` 只知道「有一记长帧」，不知道长在哪；启动卡顿的
+  /// 修法在 build 与 raster 上是两回事，所以这里把两者分开记一次。
+  void _markFirstFrame() {
+    SchedulerBinding.instance.addTimingsCallback((List<FrameTiming> timings) {
+      if (_firstFrameLogged || timings.isEmpty) {
+        return;
+      }
+      _firstFrameLogged = true;
+      final FrameTiming t = timings.first;
+      final DateTime? started = _startedAt;
+      final int sinceStartMs = started == null
+          ? -1
+          : DateTime.now().difference(started).inMilliseconds;
+      sourceLog(
+        'FRAME_STATS first_frame '
+        'build=${(t.buildDuration.inMicroseconds / 1000).toStringAsFixed(1)}ms '
+        'raster=${(t.rasterDuration.inMicroseconds / 1000).toStringAsFixed(1)}ms '
+        'total=${(t.totalSpan.inMicroseconds / 1000).toStringAsFixed(1)}ms '
+        'vsync_overhead=${(t.vsyncOverhead.inMicroseconds / 1000).toStringAsFixed(1)}ms '
+        'since_start=${sinceStartMs}ms',
+      );
+    });
   }
 
   void stop() {
@@ -124,6 +158,14 @@ class FrameStats {
       // build + raster 才是用户可感的一帧；两者并行时取较大值更接近真实占用，
       // 这里按 Flutter 官方 recommended 口径用 totalSpan。
       _buffer.add(timing.totalSpan.inMicroseconds);
+      // 只有超过两帧预算的帧才留明细，避免日志被刷爆。
+      if (timing.totalSpan.inMicroseconds > 33334 && _slow.length < 5) {
+        _slow.add(
+          'build=${(timing.buildDuration.inMicroseconds / 1000).toStringAsFixed(1)}ms '
+          'raster=${(timing.rasterDuration.inMicroseconds / 1000).toStringAsFixed(1)}ms '
+          'total=${(timing.totalSpan.inMicroseconds / 1000).toStringAsFixed(1)}ms',
+        );
+      }
     }
     final DateTime? start = _windowStart;
     if (start == null) {
@@ -142,6 +184,10 @@ class FrameStats {
     }
     final FrameSummary summary = summarizeFrames(_buffer);
     sourceLog('FRAME_STATS $summary');
+    for (int i = 0; i < _slow.length; i++) {
+      sourceLog('FRAME_STATS slow[$i] ${_slow[i]}');
+    }
+    _slow.clear();
     _buffer.clear();
     _windowStart = DateTime.now();
   }
