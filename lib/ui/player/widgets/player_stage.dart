@@ -967,7 +967,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       children: <Widget>[
         staged,
         // 字幕叠在画面之上、亮度/音量 HUD 之下：只读 snapshot，不改播放状态。
-        if (widget.subtitleCues?.isNotEmpty ?? false)
+        // 竖屏 C 态的画面只占上半屏，字幕由 `_withVideoSubtitle` 贴进画面区，
+        // 这里只在「整页就是画面」的布局里铺满。
+        if (window.layout != PlayerLayoutState.expandedPortrait &&
+            (widget.subtitleCues?.isNotEmpty ?? false))
           Positioned.fill(
             child: IgnorePointer(
               child: ValueListenableBuilder<PlayerSnapshot>(
@@ -1252,6 +1255,34 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     );
   }
 
+  /// 把字幕叠在**视频画面**里（竖屏 C 态专用）。
+  ///
+  /// 真机 2234 的教训：`PlayerStage` 的最外层 Stack 覆盖整页（画面 + 信息区），
+  /// 字幕贴在它底部会掉到白色信息区，看着像"字幕跑到页面下方"。
+  Widget _withVideoSubtitle(Widget child) {
+    final List<SubtitleCue>? cues = widget.subtitleCues;
+    if (cues == null || cues.isEmpty) return child;
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        child,
+        IgnorePointer(
+          child: ValueListenableBuilder<PlayerSnapshot>(
+            valueListenable: _facade.snapshot,
+            builder: (BuildContext context, PlayerSnapshot snap, Widget? _) =>
+                SubtitleOverlay(
+                  cues: cues,
+                  positionMs:
+                      snap.position.inMilliseconds + widget.subtitleDelayMs,
+                  fontScale: widget.subtitleFontScale,
+                  bottomInset: 24,
+                ),
+          ),
+        ),
+      ],
+    );
+  }
+
   /// 当前线路的真实剧集组（没有就返回空表，网格自然为空）。
   List<EpisodeGroup> get _groups =>
       widget.vod?.episodeGroups ?? const <EpisodeGroup>[];
@@ -1277,14 +1308,18 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       builder: (BuildContext context, PlayerAspectMode mode, _) =>
           PlayerPortraitLayout(
             window: window,
-            video: _withGestures(
-              PlayerVideoSurface(
-                controller: _facade.controller,
-                aspectMode: mode,
-                mediaAspect: _mediaAspect,
-                videoSize: _videoSize,
-                ready: _ready,
-                brightness: _brightness,
+            // 字幕必须叠在**画面区**内：竖屏 C 态画面只占上半屏，
+            // 整页铺满会让字幕落到下方信息区（真机 2234 实测）。
+            video: _withVideoSubtitle(
+              _withGestures(
+                PlayerVideoSurface(
+                  controller: _facade.controller,
+                  aspectMode: mode,
+                  mediaAspect: _mediaAspect,
+                  videoSize: _videoSize,
+                  ready: _ready,
+                  brightness: _brightness,
+                ),
               ),
             ),
             aspectRatio: _effectiveAspect,

@@ -123,3 +123,37 @@
 证据：`p8i_1_query_field_after_typing_2234.png`、`p8i_2_subtitle_ok_cues_log_2234.txt`、
 `p8i_3_ended_no_overlay_2234.png`。测试：`p8h` 增至 **22 passed**；全量 **1364 passed / 18 failed**；
 `flutter analyze lib` 0 error。
+
+
+## 9. 修复：字幕落到画面区外（P8i-2，APK 2235）
+
+真机第一次看到字幕文字时（APK 2234，`C:\pt\p0\w6.png`），它落在**白色信息区**而不是视频里：
+
+```
+画面（黑）  0 – 660 px
+字幕        ~1140 – 1260 px   ← 错误
+信息区      660 – 2160 px
+```
+
+**根因**：`PlayerStage.build` 的最外层 `Stack(fit: StackFit.expand)` 覆盖整页（竖屏 C 态 = 画面 + 简介/选集），
+字幕用 `Positioned.fill` + `bottomInset: 88` 贴的是**整页**底部，自然落到信息区。
+
+**修法**（`lib/ui/player/widgets/player_stage.dart`）：
+
+1. 新增 `Widget _withVideoSubtitle(Widget child)`：把 `SubtitleOverlay` 与视频画面放进同一个
+   `Stack(fit: StackFit.expand)`，`bottomInset: 24`（贴画面底部、不压进度条）。
+2. `_portraitStage` 的 `video:` 改为 `_withVideoSubtitle(_withGestures(PlayerVideoSurface(...)))`——
+   字幕进入 `PlayerPortraitLayout` 的**画面盒子**，随 `aspectRatio` 一起缩放。
+3. 顶层那一份字幕只保留给"整页就是画面"的布局：
+   `if (window.layout != PlayerLayoutState.expandedPortrait && (widget.subtitleCues?.isNotEmpty ?? false))`。
+
+**真机复验**（APK **2235**，`39,439,786 B`，`SHA256 C98FFE081EA7D3209491F5C4CB59371DED1DD9F5105500CC457EC5B640E4F68B`）：
+
+- 日志 `SUBTITLE ok kw=FBI lang=英文 cues=1668 fallback=false truncated=false`
+- 画面内：竖屏 AI 短剧自带的硬字幕「妈你怎么会在这」，下方是我们的图层
+  **`It wasn't me.`**（半透明底 + 白字），位置在画面下缘内、进度条之上 → `p8i_5_subtitle_inside_video_area_2235.png`
+- 对照：修前同一条链路 `p8i_4_overlay_outside_video_area_2234.png`（字幕掉进信息区）
+
+**顺带解决上一轮遗留**：查询词 `FBI` 之前没生效，不是代码问题 —— 输入框要按**键盘完成键**（`keyevent 66`）
+才触发 `onSubmitted`，点后缀按钮如果焦点已丢就不提交。真机上确认 `EditText.text == 'FBI'` 后再播放，
+日志立刻变成 `kw=FBI`。

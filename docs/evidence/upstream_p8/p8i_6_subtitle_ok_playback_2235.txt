@@ -1,0 +1,2 @@
+﻿2026-12-02T01:21:48.421550 SUBTITLE fail code=subtitle-no-result detail=kw=婆婆不护短，亲手揭穿丈夫谎言
+2026-12-02T01:23:52.216869 SUBTITLE ok kw=FBI lang=英文 cues=1668 fallback=false truncated=false
