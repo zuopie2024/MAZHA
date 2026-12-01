@@ -74,8 +74,8 @@ final Widget episodeHeader = Row(children: <Widget>[
 ## 5. 产物
 
 - 改动文件：`lib/ui/widgets/connected_button_group.dart`、`lib/ui/detail/unified_detail_view.dart`、新增 `test/p11_narrow_detail_test.dart`
-- APK **2220**：`39,345,606 B` / `SHA-256 7F669CC743CEF9C2699B28D0D6E6E7D5C8E1801AB44F7BC0E855976E8ED8DBC6`，`versionCode=2220`，装机 Success
-- 证据：`docs/evidence/upstream_p11/p11_1_narrow_320dp_home_2220.png`、`p11_2_narrow_320dp_detail_group_compressed_2220.png`、`p11_3_full_width_detail_labels_intact_2220.png`
+- APK **2221**：`39,345,606 B` / `SHA-256 3924001DFC4721E0AE9F34420B77221321F6EA5F1B9B0672BAA5FCFF04484AD4`，`versionCode=2221`，装机 Success（2220 是同一逻辑的未格式化构建，最终交付以 2221 为准）
+- 证据：`docs/evidence/upstream_p11/p11_1_narrow_320dp_home_2221.png`、`p11_2_narrow_320dp_detail_group_compressed_2221.png`、`p11_3_full_width_detail_labels_intact_2221.png`
 
 ## 6. 如实标注
 
