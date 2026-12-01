@@ -42,6 +42,7 @@ class ConnectedButtonGroup extends StatelessWidget {
     this.height = 48,
     this.showLabels = false,
     this.compact = false,
+    this.shrinkToFit = false,
     this.accent,
     this.selectedFill,
     this.unselectedFill,
@@ -62,6 +63,11 @@ class ConnectedButtonGroup extends StatelessWidget {
   /// 紧凑形态：整体按内容宽度排布（`MainAxisSize.min`），不占满父级宽度。
   /// 用于详情页右侧的「站源 → 季 → 查看集数」，明显小于主操作组。
   final bool compact;
+
+  /// P11：`compact` 组被放进窄行（比如详情页「选集」标题行）时必须能一起压缩。
+  /// 为 true 时每段拿 `FlexFit.loose` 约束，段内文字才能真的 ellipsis，而不是
+  /// 让整行 RenderFlex overflow。默认 false，其它紧凑组行为不变。
+  final bool shrinkToFit;
 
   /// P2I：详情页海报动态主色。给了就用作品色做选中态与图标，
   /// 不给则回落到主题色（其它页面行为不变）。
@@ -115,6 +121,10 @@ class ConnectedButtonGroup extends StatelessWidget {
       selectedEmphasis: selectedEmphasis,
       onSelectedEmphasis: onSelectedEmphasis,
     );
+    // P11：窄屏时整组必须能被压缩。`compact` 只保证「按内容宽度排」，
+    // 段内文字再长也会把 Row 撑爆（320dp 下 RenderFlex overflow 75px）。
+    // `shrinkToFit` 让每段拿 loose 约束，段内 Flexible 文本才会真正 ellipsis。
+    final bool shrink = compact && shrinkToFit;
     return Semantics(
       container: true,
       child: Row(
@@ -123,7 +133,9 @@ class ConnectedButtonGroup extends StatelessWidget {
           for (int i = 0; i < actions.length; i++) ...<Widget>[
             if (i > 0) const SizedBox(width: 2),
             if (compact)
-              segmentAt(i)
+              shrink
+                  ? Flexible(fit: FlexFit.loose, child: segmentAt(i))
+                  : segmentAt(i)
             else
               Expanded(flex: actions[i].flex, child: segmentAt(i)),
           ],
@@ -247,10 +259,7 @@ class _Segment extends StatelessWidget {
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         // P2K.2：去掉每段 1dp 描边 —— 描边叠在实底上在真机显脏。
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: radius,
-        ),
+        decoration: BoxDecoration(color: bg, borderRadius: radius),
         child: content,
       ),
     );

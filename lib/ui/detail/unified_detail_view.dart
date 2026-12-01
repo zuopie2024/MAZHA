@@ -662,6 +662,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       height: 34,
       showLabels: true,
       compact: true,
+      // P11：站源名可能很长，窄屏（320dp）下这组会把标题行撑爆 75px。
+      // 开启 shrinkToFit 后每段可压缩，站源名按省略号收敛。
+      shrinkToFit: true,
       accent: dyn.accent,
       primaryFill: dyn.buttonPrimary,
       onPrimaryFill: dyn.onButtonPrimary,
@@ -917,7 +920,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
               .copyWith(color: colorScheme.onSurfaceVariant),
         ),
         const Spacer(),
-        episodeActions,
+        // P11：窄屏下这组必须能吃掉剩余宽度并向内压缩，所以包在 Flexible 里。
+        Flexible(child: episodeActions),
       ],
     );
 

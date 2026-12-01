@@ -1,0 +1,84 @@
+# P11 第一片：窄屏适配（回归测试抓到的真实溢出）
+
+## 1. 怎么发现的
+
+不靠肉眼。新增 `test/p11_narrow_detail_test.dart`，把真实 `UnifiedDetailView` 放进 **320 / 360 / 412 dp** 三种宽度（dpr 2.0）渲染，站源名故意给到 30 个字，作品 24 集：
+
+```dart
+final TvBoxSite site = TvBoxSite(
+  key: '玩偶',
+  name: '玩偶哥哥 | 4K弹幕 | 这是一个特别长的站源名字用来挤爆标题行',
+  type: 3,
+  api: 'csp_WoGG',
+);
+```
+
+第一次运行（修前）：
+
+```
+00:00 +0: 宽度 320dp 不溢出
+Expected: null
+  Actual: FlutterError:<A RenderFlex overflowed by 75 pixels on the right.>
+00:01 +0 -1: 宽度 320dp 不溢出 [E]
+00:01 +0 -1: 宽度 360dp 不溢出
+Expected: null
+```
+
+## 2. 根因
+
+`lib/ui/detail/unified_detail_view.dart:911` 的选集标题行：
+
+```dart
+final Widget episodeHeader = Row(children: <Widget>[
+  Text(_s(context).id('选集')), const SizedBox(width: 8), Text('${firstEpisodes.length}'),
+  const Spacer(), episodeActions,
+]);
+```
+
+`episodeActions` 是 `ConnectedButtonGroup(height: 34, showLabels: true, compact: true, …)`。`compact` 只让它用 `MainAxisSize.min` **按内容宽度**排，段内 `Text` 虽然有 `overflow: TextOverflow.ellipsis`，但外层 `_Segment` 拿到的是无界宽度约束 —— ellipsis 永远不会触发，整行只能溢出。
+
+站源名此前只按**字数**截断（10 字 + `…`），10 个汉字 ≈ 140dp，加图标与另两段，320dp 宽度下必然放不下。
+
+## 3. 修法（两处，都很小）
+
+1. `lib/ui/widgets/connected_button_group.dart` 新增 `final bool shrinkToFit`（默认 false，其它紧凑组行为不变）：为 true 时每段包 `Flexible(fit: FlexFit.loose, child: segmentAt(i))`，段因此拿到有界 maxWidth，段内 `Flexible` 文本才会真的 ellipsis。
+2. `lib/ui/detail/unified_detail_view.dart`：选集组的 `compact: true` 旁加 `shrinkToFit: true`；标题行里 `episodeActions` 改为 `Flexible(child: episodeActions)`，让它吃掉剩余宽度并向内压缩。
+
+**没有**删掉任何入口、没有把文字改成图标兜底、没有用 `FittedBox` 缩放文字 —— 宽度够时标签照旧显示。
+
+## 4. 验证
+
+修后：
+
+```
+00:00 +0: 宽度 320dp 不溢出
+00:01 +1: 宽度 360dp 不溢出
+00:01 +2: 宽度 412dp 不溢出
+00:01 +3: All tests passed!
+```
+
+- 详情相关五套（`detail_scroll_tap`、`detail_view_l10n`、`detail_episode_media`、`p2e_expressive`、`p10_resume_button`）**34 passed**
+- 全量 `flutter test --no-pub`：**1289 passed / 18 failed**（18 条为仓库既存失败，集合不变）
+- `flutter analyze lib --no-pub`：**0 error**
+
+真机（SM-W9025，`adb shell wm size 640x1280` + `wm density 320` ≈ 320 dp）：
+
+| 宽度 | 结果 |
+| --- | --- |
+| 320dp 首页 | 两列正常，无溢出条纹 |
+| 320dp 详情 | 选集行右侧组自动压缩为图标形态，`选集 0` 与组都在屏内，无 overflow |
+| 恢复 1856×2160 / 420dpi | 同一页右侧组**标签完整显示**（`站源｜AI剧|弹幕` + `查看集数`） |
+
+取证后已 `wm size reset` / `wm density reset` 恢复物理分辨率。
+
+## 5. 产物
+
+- 改动文件：`lib/ui/widgets/connected_button_group.dart`、`lib/ui/detail/unified_detail_view.dart`、新增 `test/p11_narrow_detail_test.dart`
+- APK **2220**：`39,345,606 B` / `SHA-256 7F669CC743CEF9C2699B28D0D6E6E7D5C8E1801AB44F7BC0E855976E8ED8DBC6`，`versionCode=2220`，装机 Success
+- 证据：`docs/evidence/upstream_p11/p11_1_narrow_320dp_home_2220.png`、`p11_2_narrow_320dp_detail_group_compressed_2220.png`、`p11_3_full_width_detail_labels_intact_2220.png`
+
+## 6. 如实标注
+
+- **PASS**：320/360/412dp 详情页不再溢出；宽度充足时标签不被牺牲；单测可复现（修前必红、修后必绿）。
+- **PARTIAL**：320dp 下右侧组退化为纯图标（文字被 ellipsis 吃掉），可点可读语义仍在 `Semantics.label`，但**可见文字丢失** —— 若要保留文字需要改「窄屏折叠成「…」菜单」，属后续片。
+- **NOT TESTED**：`480–600dp` 平板横屏、折叠屏半展开；首页在 320dp 下右侧悬浮 dock 会压住第三列卡片（本轮只记录，未修）。
