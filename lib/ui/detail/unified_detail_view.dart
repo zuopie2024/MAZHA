@@ -1,3 +1,4 @@
+import 'package:m3_catvod/ui/navigation/soft_fade_route.dart';
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -321,7 +322,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     }
     AppFeedback.success(context, '找到 ${hits.length} 个片源');
     navigator.push<void>(
-      MaterialPageRoute<void>(
+      SoftFadeRoute<void>(
         builder: (_) => UnifiedDetailView(
           title: widget.title,
           year: widget.year,
@@ -1155,7 +1156,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     if (!mounted) return;
     navigator.pop();
     navigator.push<void>(
-      MaterialPageRoute<void>(
+      SoftFadeRoute<void>(
         builder: (_) =>
             UnifiedDetailView(title: card.title, year: card.year, hits: hits),
       ),

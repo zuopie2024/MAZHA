@@ -1,3 +1,4 @@
+import 'package:m3_catvod/ui/navigation/soft_fade_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/aggregate_models.dart';
@@ -52,7 +53,7 @@ Future<void> openUnifiedDetail(
       ? vodName!
       : found.vodName;
   await Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    SoftFadeRoute<void>(
       builder: (_) => UnifiedDetailView(
         title: title,
         year: (year != null && year.isNotEmpty) ? year! : (found.vodYear ?? ''),
@@ -94,7 +95,7 @@ Future<void> openWorkDetail(BuildContext context, TmdbCard card) async {
     return;
   }
   await Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    SoftFadeRoute<void>(
       builder: (_) => UnifiedDetailView(
         title: card.title,
         year: card.year,

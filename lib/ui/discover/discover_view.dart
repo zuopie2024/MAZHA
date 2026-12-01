@@ -1,3 +1,4 @@
+import 'package:m3_catvod/ui/navigation/soft_fade_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -990,7 +991,7 @@ Future<void> _openWork(
     return;
   }
   await navigator.push<void>(
-    MaterialPageRoute<void>(
+    SoftFadeRoute<void>(
       builder: (_) =>
           UnifiedDetailView(title: card.title, year: card.year, hits: hits),
     ),
