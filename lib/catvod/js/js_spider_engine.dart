@@ -1,6 +1,7 @@
 import 'package:flutter_js/flutter_js.dart';
 
 import 'esm_transform.dart';
+import 'js_script_cache.dart';
 
 /// TVBox JS 蜘蛛的执行引擎（移植自 MisaTV `js_spider_worker.dart` 的执行约定）。
 ///
@@ -22,6 +23,24 @@ class JsSpiderEngine {
   bool _ready = false;
 
   bool get isReady => _ready;
+
+  /// 从站点 `api`（脚本地址）取脚本并加载：先走 [JsScriptCache] 的
+  /// 内存/磁盘/回源三段，再交给 [load]。
+  ///
+  /// 与上游一致：脚本来源是「站点声明的 api」，不是订阅里的 `ext`；
+  /// 缓存键就是 api 原文（去掉首尾空白）。
+  Future<void> open(
+    JsScriptCache cache,
+    String api, {
+    String? ext,
+    int timeoutSeconds = 15,
+  }) async {
+    final String source = await cache.load(
+      api,
+      timeoutSeconds: timeoutSeconds,
+    );
+    load(source, ext: ext);
+  }
 
   /// 宿主环境是同步阻塞的，这里保持同步语义，让调用方自己决定要不要放进 isolate。
   Map<String, Object?>? load(String source, {String? ext}) {
