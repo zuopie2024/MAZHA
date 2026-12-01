@@ -984,10 +984,19 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     final List<String> stripNames = <String>[
       for (final Episode episode in firstEpisodes) episode.name,
     ];
+    // P11 第五片：选集卡的固定高度必须跟着系统字号一起长。
+    // 卡片内布局是「84 缩略图 + 6 + 集名 + 2 + 清晰度」，两行文字在
+    // textScale 1.3 就会把 122 的盒子撑破（实测溢出 7px，2.0 时 26px）。
+    // 这里按真实字号把两行的增量算出来，上限 60 避免超大字号把整条撑得太高。
+    final TextScaler textScaler = MediaQuery.textScalerOf(context);
+    // 两行文字按行高 1.25 折算后再留 4px 余量：实测 ×2.0 时纯增量还差 2px。
+    final double episodeStripExtra =
+        (((textScaler.scale(13) - 13) + (textScaler.scale(11) - 11)) * 1.3 + 4)
+            .clamp(0.0, 72.0);
     final Widget episodeStrip = firstEpisodes.isEmpty
         ? const SizedBox.shrink()
         : SizedBox(
-            height: 122,
+            height: 122 + episodeStripExtra,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: firstEpisodes.length > 40 ? 40 : firstEpisodes.length,

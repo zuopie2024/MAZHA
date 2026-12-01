@@ -5,6 +5,7 @@ import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/ui_state_providers.dart';
 import 'package:m3_catvod/ui/liquid_glass.dart';
 import 'package:m3_catvod/ui/measure.dart';
+import 'package:m3_catvod/ui/text_scale.dart';
 import 'package:m3_catvod/ui/view_scope.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,9 +32,14 @@ class AppFrame extends ConsumerWidget {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
         final isMobile = size.width < kMobileBreakpoint;
         final mediaQuery = MediaQuery.of(context);
+        // 系统无障碍字号必须参与合成，见 ui/text_scale.dart 的说明。
+        final double textScale = combinedTextScale(
+          appScale: appearance.textScale,
+          systemScale: mediaQuery.textScaler.scale(1),
+        );
         return MediaQuery(
           data: mediaQuery.copyWith(
-            textScaler: TextScaler.linear(appearance.textScale),
+            textScaler: TextScaler.linear(textScale),
             padding: mediaQuery.padding.copyWith(
               top: mediaQuery.padding.top > size.height * 0.3
                   ? 20
@@ -51,7 +57,7 @@ class AppFrame extends ConsumerWidget {
               statusBarBrightness: Brightness.light,
             ),
             child: MeasureScope(
-              measure: Measure.of(context, appearance.textScale),
+              measure: Measure.of(context, textScale),
               child: ViewScope(
                 size: size,
                 isMobile: isMobile,
