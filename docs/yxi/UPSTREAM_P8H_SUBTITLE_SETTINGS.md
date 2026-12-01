@@ -100,3 +100,26 @@
 - 真机复验受阻（如实记录）：试了两条外文命中——《联邦调查局 第九季》走夸克网盘线路，
   播放页直接提示「需要登录夸克网盘」；《核潜密令》该命中项 `选集 0`、主按钮是「搜索片源」。
   本机订阅里"有可播选集"的作品全是中文剧，因此设备端仍未走到"字幕出现"这一步。
+
+
+## 8. 增补二：手动检索词（P8i）
+
+真机一直卡在「取不到」：中文片名 0 命中，而 `联邦调查局` 只有夸克网盘线路（需授权）、
+`核潜密令` 的命中项 `选集 0`。于是补上最后一块拼图——**用户自己能指定检索词**。
+
+- `SubtitleSettings` 新增 `query`（默认空串，`copyWith` 去空白，随 JSON 往返；缺字段回落空串）
+- `subtitleSearchCandidates(vodName, {originalTitle, query})`：`query` 排最前，其次原始片名，最后中文名
+- 设置页字幕段新增 `SubtitleQueryField`（`TextField` + 「应用检索词」按钮，只在提交时写入，避免逐字落盘）
+- `SubtitleNotifier.setQuery`
+
+真机验证（APK **2234**，`SM-W9025`）：
+
+1. 设置里把检索词填 `FBI` → 播放《为了继承200亿》→ 日志
+   `SUBTITLE ok kw=FBI lang=英文 cues=1668 fallback=false truncated=false`
+   —— **1668 条字幕真的下来了**，编码正常（`fallback=false`）、未截断（`truncated=false`）。
+2. 但该集是单集短剧且已"看完"，进播放页即 `播放结束`，画面停在结束卡上，
+   字幕图层没有可见文字可截 → 叠加**画面**仍只有组件测试覆盖。
+
+证据：`p8i_1_query_field_after_typing_2234.png`、`p8i_2_subtitle_ok_cues_log_2234.txt`、
+`p8i_3_ended_no_overlay_2234.png`。测试：`p8h` 增至 **22 passed**；全量 **1364 passed / 18 failed**；
+`flutter analyze lib` 0 error。

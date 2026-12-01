@@ -12,6 +12,7 @@ class PlayerTrackSheet extends StatefulWidget {
     required this.controller,
     required this.audio,
     required this.sourceLabel,
+    this.subtitleSection,
   });
 
   final VideoPlayerController? controller;
@@ -21,6 +22,10 @@ class PlayerTrackSheet extends StatefulWidget {
 
   /// 片源标识（只用于显示，不参与任何判断）。
   final String sourceLabel;
+
+  /// 音轨面板底部追加的字幕区（P8i）：字幕状态 + 手动搜索入口。
+  /// 只在音轨页显示——轨道面板是「轨道」的统一入口，不为字幕再占一个 HUD 位。
+  final Widget? subtitleSection;
 
   @override
   State<PlayerTrackSheet> createState() => _PlayerTrackSheetState();
@@ -193,6 +198,13 @@ class _PlayerTrackSheetState extends State<PlayerTrackSheet> {
                       .copyWith(color: tokens.onPanelMuted),
                 ),
               ),
+            if (widget.audio && widget.subtitleSection != null) ...<Widget>[
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Divider(height: 1),
+              ),
+              widget.subtitleSection!,
+            ],
           ],
         ),
       ),

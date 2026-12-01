@@ -1,0 +1,4 @@
+﻿2026-12-02T00:17:39.965842 SUBTITLE fail code=subtitle-no-result detail=kw=多喜一家人
+2026-12-02T00:26:32.927111 SUBTITLE fail code=subtitle-no-result detail=kw=多喜一家人
+2026-12-02T01:00:43.528621 SUBTITLE ok kw=FBI lang=英文 cues=1668 fallback=false truncated=false
+2026-12-02T01:02:15.760332 SUBTITLE ok kw=FBI lang=英文 cues=1668 fallback=false truncated=false

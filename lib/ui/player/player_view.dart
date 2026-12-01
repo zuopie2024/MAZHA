@@ -362,6 +362,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     final List<String> candidates = subtitleSearchCandidates(
       widget.vodName,
       originalTitle: widget.subtitleQuery,
+      query: prefs.query,
     );
     if (!prefs.enabled || candidates.isEmpty) {
       return;

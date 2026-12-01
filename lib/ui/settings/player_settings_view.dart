@@ -269,10 +269,73 @@ Widget subtitleSection(
                   ),
                 ],
               ),
+              const SizedBox(height: 6),
+              SubtitleQueryField(
+                value: settings.query,
+                onSubmitted: (String value) {
+                  Haptics.tap();
+                  notifier.setQuery(value);
+                },
+              ),
             ],
           ),
         ),
       ),
     ],
   );
+}
+
+/// 手动检索词输入（P8i）。
+///
+/// 中文作品名在字幕站常 0 命中（SubtitleCat 只索引拉丁名），
+/// 用户能自己填英文名是最后的兜底；留空即回到自动候选。
+class SubtitleQueryField extends StatefulWidget {
+  const SubtitleQueryField({
+    super.key,
+    required this.value,
+    required this.onSubmitted,
+  });
+
+  final String value;
+  final ValueChanged<String> onSubmitted;
+
+  @override
+  State<SubtitleQueryField> createState() => _SubtitleQueryFieldState();
+}
+
+class _SubtitleQueryFieldState extends State<SubtitleQueryField> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.value,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = context.colorScheme;
+    return TextField(
+      controller: _controller,
+      textInputAction: TextInputAction.done,
+      onSubmitted: (String value) => widget.onSubmitted(value.trim()),
+      decoration: InputDecoration(
+        isDense: true,
+        labelText: '检索词（留空用片名）',
+        hintText: '例如 Inception / FBI',
+        helperText: '中文片名在字幕站常搜不到，这里可填原始外文名',
+        helperMaxLines: 2,
+        suffixIcon: IconButton(
+          tooltip: '应用检索词',
+          onPressed: () => widget.onSubmitted(_controller.text.trim()),
+          icon: const Icon(Icons.search_rounded),
+        ),
+      ),
+      style: AppTextStyle.callout
+          .of(context)
+          .copyWith(color: colorScheme.onSurface),
+    );
+  }
 }

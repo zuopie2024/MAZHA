@@ -212,5 +212,29 @@ void main() {
       expect(subtitleSearchCandidates('', originalTitle: ''), isEmpty);
       expect(subtitleSearchCandidates('《》'), isEmpty);
     });
+
+    test('手动检索词排在最前，且能跨越中文名', () {
+      expect(
+        subtitleSearchCandidates('多喜一家人', originalTitle: '多喜一家人', query: 'FBI'),
+        <String>['FBI', '多喜一家人'],
+      );
+      expect(subtitleSearchCandidates('多喜一家人', query: '  '), <String>['多喜一家人']);
+    });
+  });
+
+  group('SubtitleSettings.query', () {
+    test('copyWith 去空白并随 JSON 往返', () {
+      const SubtitleSettings base = SubtitleSettings();
+      final SubtitleSettings next = base.copyWith(query: '  Inception  ');
+      expect(next.query, 'Inception');
+      expect(SubtitleSettings.fromJson(next.toJson()).query, 'Inception');
+    });
+
+    test('缺少 query 字段时回落空串', () {
+      expect(
+        SubtitleSettings.fromJson(<String, Object?>{'enabled': true}).query,
+        '',
+      );
+    });
   });
 }

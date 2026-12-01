@@ -41,6 +41,9 @@ class SubtitleNotifier extends Notifier<SubtitleSettings> {
 
   Future<void> setDelay(int milliseconds) =>
       _save(state.copyWith(delayMs: milliseconds));
+
+  /// 手动检索词：留空即回到「作品名 / 原始片名」自动候选。
+  Future<void> setQuery(String value) => _save(state.copyWith(query: value));
 }
 
 final subtitleSettingsProvider =

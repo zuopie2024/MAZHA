@@ -50,6 +50,7 @@ class SubtitleSettings {
     this.language = SubtitleLanguagePreference.auto,
     this.fontScale = 1,
     this.delayMs = 0,
+    this.query = '',
   });
 
   /// 默认关闭：字幕要联网取，不能替用户做主。
@@ -61,16 +62,24 @@ class SubtitleSettings {
   /// 字幕整体延迟：正数表示字幕延后出现（毫秒）。
   final int delayMs;
 
+  /// 手动指定检索词（留空 = 用作品名/原始片名）。
+  ///
+  /// 中文作品名在字幕站常常 0 命中，用户能自己填英文名是最后的兜底手段，
+  /// 比在代码里猜译名靠谱。
+  final String query;
+
   SubtitleSettings copyWith({
     bool? enabled,
     SubtitleLanguagePreference? language,
     double? fontScale,
     int? delayMs,
+    String? query,
   }) => SubtitleSettings(
     enabled: enabled ?? this.enabled,
     language: language ?? this.language,
     fontScale: clampSubtitleFontScale(fontScale ?? this.fontScale),
     delayMs: clampSubtitleDelay(delayMs ?? this.delayMs),
+    query: (query ?? this.query).trim(),
   );
 
   Map<String, Object?> toJson() => <String, Object?>{
@@ -78,6 +87,7 @@ class SubtitleSettings {
     'language': language.name,
     'fontScale': fontScale,
     'delayMs': delayMs,
+    'query': query,
   };
 
   factory SubtitleSettings.fromJson(Map<String, Object?> json) =>
@@ -88,6 +98,7 @@ class SubtitleSettings {
           (json['fontScale'] as num?)?.toDouble() ?? 1,
         ),
         delayMs: clampSubtitleDelay((json['delayMs'] as num?)?.toInt() ?? 0),
+        query: (json['query'] as String?)?.trim() ?? '',
       );
 
   /// 老版本/损坏 JSON 兜底：只认字符串里的键，不整段崩掉。
@@ -199,6 +210,7 @@ String subtitleSearchKeyword(String vodName) {
 List<String> subtitleSearchCandidates(
   String vodName, {
   String originalTitle = '',
+  String query = '',
 }) {
   final List<String> out = <String>[];
   void push(String raw) {
@@ -209,6 +221,9 @@ List<String> subtitleSearchCandidates(
     out.add(value);
   }
 
+  if (query.isNotEmpty) {
+    push(query);
+  }
   push(originalTitle);
   push(vodName);
   return out;
