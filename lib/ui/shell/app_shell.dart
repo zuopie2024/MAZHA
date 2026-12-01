@@ -55,7 +55,8 @@ class AppShell extends ConsumerStatefulWidget {
   ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends ConsumerState<AppShell> {
+class _AppShellState extends ConsumerState<AppShell>
+    with SingleTickerProviderStateMixin {
   static final List<Widget> _pages = <Widget>[
     const HomeView(),
     const DiscoverView(),
@@ -79,6 +80,14 @@ class _AppShellState extends ConsumerState<AppShell> {
   /// brings the bar back before the tap is dispatched.
   bool _dockCollapsed = false;
 
+  /// P3：切 tab 的进入动效。页面本身由 IndexedStack 保活，动效只重跑这一层，
+  /// 所以不会重建页面、不会丢滚动位置与选择状态。
+  late final AnimationController _pageEnter = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+    value: 1,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -88,6 +97,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   void dispose() {
     _foldEvents?.cancel();
+    _pageEnter.dispose();
     super.dispose();
   }
 
@@ -149,6 +159,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
     Haptics.tap();
     ref.read(shellProvider.notifier).select(index);
+    _pageEnter.forward(from: 0);
   }
 
   @override
@@ -158,22 +169,31 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     // 发现页要把 Hero 画到状态栏背后，只有它不吃顶部安全区；
     // 其余页面照旧，底部手势区仍然由 SafeArea 之外的内边距保护。
-    final bool edgeToEdge = index == 1;
-    final Widget pageBody = KeyedSubtree(
-      key: ValueKey<int>(index),
-      child: _pages[index],
+    // P3（移植自 MisaTV `ui/shell/app_shell.dart` 的 IndexedStack 保活）：
+    // 五个主页面常驻同一子树，切 tab 不销毁、不重建，滚动位置与选择状态
+    // 原样保留；进入动效由 _pageEnter 单独驱动，不再走「整页重建」式转场。
+    final Widget pageBody = IndexedStack(
+      index: index,
+      sizing: StackFit.expand,
+      children: <Widget>[
+        for (int i = 0; i < _pages.length; i++)
+          _LazyTab(
+            active: i == index,
+            child: i == 1
+                ? MediaQuery.removePadding(
+                    context: context,
+                    removeTop: true,
+                    child: _pages[i],
+                  )
+                : SafeArea(bottom: false, child: _pages[i]),
+          ),
+      ],
     );
-    final page = RepaintBoundary(
+    final Widget page = RepaintBoundary(
       key: appShellBackdropKey,
       child: Material(
         color: SurfaceLevel.page.colorOf(colorScheme),
-        child: edgeToEdge
-            ? MediaQuery.removePadding(
-                context: context,
-                removeTop: true,
-                child: pageBody,
-              )
-            : SafeArea(bottom: false, child: pageBody),
+        child: pageBody,
       ),
     );
 
@@ -197,29 +217,17 @@ class _AppShellState extends ConsumerState<AppShell> {
                 padding: EdgeInsets.zero,
                 child: BottomInsetScope(
                   inset: _innerDisplay ? 0 : NavigationDock.insetOf(context),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 320),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeOutCubic,
-                    layoutBuilder: (current, previous) => Stack(
-                      alignment: Alignment.topLeft,
-                      children: [
-                        for (final child in previous)
-                          Positioned.fill(child: child),
-                        if (current != null) Positioned.fill(child: current),
-                      ],
+                  child: FadeTransition(
+                    opacity: _pageEnter,
+                    child: ScaleTransition(
+                      scale: Tween<double>(begin: 0.99, end: 1).animate(
+                        CurvedAnimation(
+                          parent: _pageEnter,
+                          curve: Curves.easeOutCubic,
+                        ),
+                      ),
+                      child: page,
                     ),
-                    transitionBuilder: (child, animation) {
-                      final scale = Tween<double>(
-                        begin: 0.985,
-                        end: 1,
-                      ).animate(animation);
-                      return FadeTransition(
-                        opacity: animation,
-                        child: ScaleTransition(scale: scale, child: child),
-                      );
-                    },
-                    child: page,
                   ),
                 ),
               ),
@@ -362,6 +370,39 @@ class ShellAppBar extends StatelessWidget {
 }
 
 /// 顶栏上会自己换脸的方形徽标：每隔几秒换一个字形与配色，点一下立刻再换。
+/// P3：IndexedStack 会让所有页面在第一帧就构建。网盘/WebView 这类页面在
+/// 构建期就会去取平台实现，纯单测环境里会直接抛断言；所以按"首次访问才
+/// 构建、之后常驻"处理——保活效果不变，首帧成本也降下来。
+class _LazyTab extends StatefulWidget {
+  const _LazyTab({required this.active, required this.child});
+
+  final bool active;
+  final Widget child;
+
+  @override
+  State<_LazyTab> createState() => _LazyTabState();
+}
+
+class _LazyTabState extends State<_LazyTab> {
+  late bool _built = widget.active;
+
+  @override
+  void didUpdateWidget(covariant _LazyTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !_built) {
+      setState(() => _built = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_built) {
+      return const SizedBox.shrink();
+    }
+    return widget.child;
+  }
+}
+
 class _LivingBadge extends StatefulWidget {
   const _LivingBadge();
 
