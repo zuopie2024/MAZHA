@@ -14,6 +14,7 @@ import 'tmdb_config.dart';
 import 'tmdb_entities.dart';
 import 'tmdb_match.dart';
 import 'tmdb_net_probe.dart';
+import 'tmdb_retry.dart';
 import 'tmdb_settings.dart';
 import 'tmdb_module.dart';
 import 'tmdb_models.dart';
@@ -126,6 +127,13 @@ class TmdbClient {
   final String imageLanguage;
   final Duration timeout;
   final Dio _dio;
+
+  /// 搜索结果短期缓存：同一部作品在 10 分钟内只查一次 TMDB。
+  final TmdbTtlCache<String, TmdbCandidate?> _searchCache =
+      TmdbTtlCache<String, TmdbCandidate?>(
+        ttl: const Duration(minutes: 10),
+        maxEntries: 200,
+      );
 
   bool get configured =>
       apiKey.trim().isNotEmpty || readToken.trim().isNotEmpty;
@@ -342,22 +350,36 @@ class TmdbClient {
     if (keywords.isEmpty) {
       return null;
     }
+    // 同一部作品会在详情页 + 推荐位 + 历史卡片里反复 resolve；10 分钟内同 key 只打一次网络。
+    final String cacheKey =
+        '${keywords.join('\u0001')}\u0002$language';
+    return _searchCache.memoize(cacheKey, () => _searchUncached(query, keywords));
+  }
+
+  Future<TmdbCandidate?> _searchUncached(
+    TmdbQuery query,
+    Set<String> keywords,
+  ) async {
     final results = <TmdbCandidate>[];
     for (final keyword in keywords) {
       try {
-        final response = await _dio
-            .get<Map<String, Object?>>(
-              '/search/multi',
-              queryParameters: <String, Object?>{
-                ..._auth,
-                'query': keyword,
-                'language': language,
-                'include_adult': 'false',
-                'page': 1,
-              },
-              options: _options,
-            )
-            .timeout(timeout);
+        final response = await retryTmdb(
+          () => _dio
+              .get<Map<String, Object?>>(
+                '/search/multi',
+                queryParameters: <String, Object?>{
+                  ..._auth,
+                  'query': keyword,
+                  'language': language,
+                  'include_adult': 'false',
+                  'page': 1,
+                },
+                options: _options,
+              )
+              .timeout(timeout),
+          retryIf: _retryable,
+          base: const Duration(milliseconds: 220),
+        );
         final list = response.data?['results'];
         if (list is! List) {
           continue;
@@ -378,6 +400,19 @@ class TmdbClient {
       }
     }
     return pickBestCandidate(results, query);
+  }
+
+  /// 只有网络抖动与服务端 5xx/429 值得重试；凭据错(401)与解析失败重试也没意义。
+  bool _retryable(Object error) {
+    final TmdbFailureKind kind = _classifyError(error);
+    if (kind == TmdbFailureKind.network) {
+      return true;
+    }
+    if (error is DioException) {
+      final int status = error.response?.statusCode ?? 0;
+      return status == 429 || status >= 500;
+    }
+    return false;
   }
 
   TmdbCandidate? _parseCandidate(Object? raw) {
@@ -416,20 +451,24 @@ class TmdbClient {
         ? '/movie/${candidate.id}'
         : '/tv/${candidate.id}';
     try {
-      final response = await _dio
-          .get<Map<String, Object?>>(
-            path,
-            queryParameters: <String, Object?>{
-              ..._auth,
-              'language': language,
-              'append_to_response':
-                  'credits,images,watch/providers,recommendations,videos',
-              'include_image_language': '$imageLanguage,en,null',
-              'watch_region': region,
-            },
-            options: _options,
-          )
-          .timeout(timeout);
+      final response = await retryTmdb(
+        () => _dio
+            .get<Map<String, Object?>>(
+              path,
+              queryParameters: <String, Object?>{
+                ..._auth,
+                'language': language,
+                'append_to_response':
+                    'credits,images,watch/providers,recommendations,videos',
+                'include_image_language': '$imageLanguage,en,null',
+                'watch_region': region,
+              },
+              options: _options,
+            )
+            .timeout(timeout),
+        retryIf: _retryable,
+        base: const Duration(milliseconds: 220),
+      );
       final data = response.data;
       if (data == null) {
         return null;
