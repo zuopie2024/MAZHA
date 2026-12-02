@@ -48,7 +48,11 @@ class PlayerLandscapeLayout extends StatelessWidget {
     this.onRetry,
     this.onReparse,
     this.onOpenAudioTracks,
+    this.isLive = false,
   });
+
+  /// 直播：底栏不写「剩余」，也不画可拖时间轴。
+  final bool isLive;
 
   /// 真实窗口信息（B 态只用到铰链沟槽与是否折叠横屏）。
   final PlayerWindowInfo window;
@@ -157,7 +161,11 @@ class PlayerLandscapeLayout extends StatelessWidget {
                 bottom: 14,
                 child: IgnorePointer(
                   child: Text(
-                    '${_formatDuration(s.position)} / -${_formatDuration(s.duration - s.position)}',
+                    playerTimeLabel(
+                      position: s.position,
+                      duration: s.duration,
+                      isLive: isLive,
+                    ),
                     style: AppTextStyle.caption2
                         .of(context)
                         .copyWith(
@@ -231,7 +239,11 @@ class PlayerLandscapeLayout extends StatelessWidget {
                     shape: AppShape.all(12),
                   ),
                   child: Text(
-                    '${_formatDuration(preview!)} / -${_formatDuration(_durationOf() - preview!)}',
+                    playerTimeLabel(
+                      position: preview!,
+                      duration: _durationOf(),
+                      isLive: isLive,
+                    ),
                     style: AppTextStyle.caption1
                         .of(context, emphasized: true)
                         .copyWith(color: tokens.onPanel),
@@ -268,6 +280,7 @@ class PlayerLandscapeLayout extends StatelessWidget {
                 ),
                 onHudAction: _onHudAction,
                 hingeGutter: gutter,
+                isLive: isLive,
                 onPreview: onSeekPreview,
                 onSeek: onSeekCommit,
                 onToggleFullscreen: onToggleFullscreen,

@@ -29,6 +29,7 @@ class PlayerStage extends ConsumerStatefulWidget {
     this.subtitleFontScale = 1,
     this.subtitleDelayMs = 0,
     this.subtitleQuery = '',
+    this.isLive = false,
     required this.onSwitchEpisode,
     required this.onBack,
     required this.onRetry,
@@ -77,6 +78,9 @@ class PlayerStage extends ConsumerStatefulWidget {
   final List<SubtitleCue>? subtitleCues;
 
   final double subtitleFontScale;
+
+  /// 直播：底栏不画进度条、不写「剩余」（HLS 的 duration 只是滑动窗口）。
+  final bool isLive;
 
   /// 字幕来源（P8n）：TMDB 原始片名，检索页用它当默认检索词。
   final String subtitleQuery;
@@ -1163,6 +1167,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
                 isPlaying: snapshot.isPlaying,
                 speed: snapshot.playbackSpeed,
                 glass: glass,
+                isLive: widget.isLive,
                 onSeek: (value) {
                   unawaited(Haptics.tap());
                   _facade.seekTo(value);
@@ -1208,6 +1213,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       valueListenable: _facade.aspectMode,
       builder: (context, mode, _) => PlayerLandscapeLayout(
         window: window,
+        isLive: widget.isLive,
         video: _withGestures(
           PlayerVideoSurface(
             controller: _facade.controller,
@@ -1317,6 +1323,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       builder: (BuildContext context, PlayerAspectMode mode, _) =>
           PlayerPortraitLayout(
             window: window,
+            isLive: widget.isLive,
             // 字幕必须叠在**画面区**内：竖屏 C 态画面只占上半屏，
             // 整页铺满会让字幕落到下方信息区（真机 2234 实测）。
             video: _withVideoSubtitle(

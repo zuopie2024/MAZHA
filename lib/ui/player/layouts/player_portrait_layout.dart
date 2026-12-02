@@ -58,7 +58,11 @@ class PlayerPortraitLayout extends StatelessWidget {
     this.onRetry,
     this.onReparse,
     this.onOpenAudioTracks,
+    this.isLive = false,
   });
+
+  /// 直播：底栏不写「剩余」，时间只写「直播 + 已播」。
+  final bool isLive;
 
   final PlayerWindowInfo window;
 
@@ -216,8 +220,11 @@ class PlayerPortraitLayout extends StatelessWidget {
                             child: IgnorePointer(
                               child: Text(
                                 // 收起控制层时的紧凑读数：右侧同样是**剩余时间**。
-                                '${_formatDuration(s.position)} / '
-                                '-${_formatDuration(s.duration - s.position)}',
+                                playerTimeLabel(
+                                  position: s.position,
+                                  duration: s.duration,
+                                  isLive: isLive,
+                                ),
                                 style: AppTextStyle.caption2
                                     .of(context)
                                     .copyWith(
@@ -290,8 +297,11 @@ class PlayerPortraitLayout extends StatelessWidget {
                             shape: AppShape.all(12),
                           ),
                           child: Text(
-                            '${_formatDuration(preview!)} / '
-                            '-${_formatDuration(snapshot.value.duration - preview!)}',
+                            playerTimeLabel(
+                              position: preview!,
+                              duration: snapshot.value.duration,
+                              isLive: isLive,
+                            ),
                             style: AppTextStyle.caption1
                                 .of(context, emphasized: true)
                                 .copyWith(color: tokens.onPanel),
@@ -330,6 +340,7 @@ class PlayerPortraitLayout extends StatelessWidget {
                                     buffered: s.bufferFraction,
                                     preview: preview,
                                     enabled: s.isInitialized && s.hasDuration,
+                                    isLive: isLive,
                                     tokens: tokens,
                                     onPreview: onPreview,
                                     onSeek: onSeek,
@@ -564,6 +575,7 @@ class _PortraitBottomBar extends StatelessWidget {
     required this.onPreview,
     required this.onSeek,
     required this.onToggleFullscreen,
+    this.isLive = false,
   });
 
   final Duration position;
@@ -577,6 +589,9 @@ class _PortraitBottomBar extends StatelessWidget {
 
   /// 时长可用才允许拖动（没有时长说明源还没就绪）。
   final bool enabled;
+
+  /// 直播：不画进度条、不写「剩余」。
+  final bool isLive;
 
   final PlayerTokens tokens;
   final ValueChanged<Duration> onPreview;
@@ -613,7 +628,13 @@ class _PortraitBottomBar extends StatelessWidget {
             Row(
               children: <Widget>[
                 Text(
-                  _formatDuration(shown),
+                  isLive
+                      ? playerTimeLabel(
+                          position: position,
+                          duration: duration,
+                          isLive: true,
+                        )
+                      : _formatDuration(shown),
                   style: AppTextStyle.caption1
                       .of(context)
                       .copyWith(
@@ -637,17 +658,19 @@ class _PortraitBottomBar extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 // 右侧显示**剩余时间**（总时长 − 当前/拖动位置），带负号。
-                Text(
-                  '-${_formatDuration(duration - shown < Duration.zero ? Duration.zero : duration - shown)}',
-                  style: AppTextStyle.caption1
-                      .of(context)
-                      .copyWith(
-                        color: tokens.onMediaMuted,
-                        fontFeatures: const <FontFeature>[
-                          FontFeature.tabularFigures(),
-                        ],
-                      ),
-                ),
+                // 直播的 duration 只是 HLS 滑动窗口，剩余会是负数，直接不显示。
+                if (!isLive)
+                  Text(
+                    '-${_formatDuration(duration - shown < Duration.zero ? Duration.zero : duration - shown)}',
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(
+                          color: tokens.onMediaMuted,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                        ),
+                  ),
               ],
             ),
             const SizedBox(height: PlayerMetrics.gapS),

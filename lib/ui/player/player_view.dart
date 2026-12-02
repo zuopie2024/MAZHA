@@ -64,6 +64,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../l10n/app_strings.dart';
 import 'panels/track_text.dart';
+import 'widgets/player_time_label.dart';
 import 'widgets/subtitle_picker.dart';
 
 import 'package:m3_catvod/ui/feedback/message_capsule.dart';
@@ -838,6 +839,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
               episodeId: saveEpisodeId,
               episodeUrl: _episodeUrl,
               autoPlay: settings.autoPlay,
+              // 直播没有可信总时长：进度条与「剩余」都不显示（见 player_time_label.dart）。
+              isLive: widget.isLive,
               subtitleCues: _subtitle?.cues,
               subtitleFontScale: ref.watch(subtitleSettingsProvider).fontScale,
               subtitleDelayMs: ref.watch(subtitleSettingsProvider).delayMs,
