@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/catvod/catvod_repository.dart';
+import 'package:m3_catvod/catvod/live/epg_parser.dart';
 import 'package:m3_catvod/catvod/live/live_parser.dart';
 import 'package:m3_catvod/catvod/live/live_probe.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
@@ -18,10 +21,13 @@ import 'package:m3_catvod/ui/typography.dart';
 /// 分组做横向选择、频道做网格。点频道直接用 `PlayerView` 播放直链 ——
 /// 播放器里 `player()` 对 `http(s)` 地址走的是既有的直链分支，不需要为直播另开一条。
 class LiveView extends ConsumerStatefulWidget {
-  const LiveView({super.key, this.loader, this.onPlay});
+  const LiveView({super.key, this.loader, this.epgLoader, this.onPlay});
 
   /// 取数入口。缺省取订阅第一条直播源；测试注入假数据，不碰网络。
   final Future<LiveLoad?> Function()? loader;
+
+  /// 节目单入口（`x-tvg-url`）。缺省走仓库；测试注入假表，不碰网络。
+  final Future<EpgTable> Function(String url)? epgLoader;
 
   /// 播种回调（测试用）：不给就推真实的 `PlayerView`。
   final void Function(
@@ -42,6 +48,9 @@ class _LiveViewState extends ConsumerState<LiveView> {
   int _groupIndex = 0;
   String _filter = '';
 
+  /// 节目单。取不到就是空表：频道照列，副标题退回地址形态。
+  EpgTable _epg = emptyEpg;
+
   @override
   void initState() {
     super.initState();
@@ -58,6 +67,11 @@ class _LiveViewState extends ConsumerState<LiveView> {
         _load = load;
         _loading = false;
       });
+      final String epgUrl = load?.playlist.epg ?? '';
+      if (epgUrl.isNotEmpty) {
+        // 节目单单独拉：慢一点不影响频道先出来。
+        unawaited(_loadEpg(epgUrl));
+      }
     } on Object catch (error) {
       if (!mounted) {
         return;
@@ -81,6 +95,36 @@ class _LiveViewState extends ConsumerState<LiveView> {
       'channels=${load.playlist.channelCount} format=${load.format}',
     );
     return load;
+  }
+
+  Future<void> _loadEpg(String url) async {
+    final EpgTable table = await (widget.epgLoader ?? _nativeEpg)(url);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _epg = table);
+  }
+
+  Future<EpgTable> _nativeEpg(String url) {
+    return ref.read(catVodRepositoryProvider).loadEpg(url);
+  }
+
+  /// 频道 → 节目单里的 channel id：先用 `tvg-id`，再按台名反查，都没有就 null。
+  String? _epgIdOf(LiveChannel channel) {
+    if (_epg.isEmpty) {
+      return null;
+    }
+    final String tvgId = channel.tvgId.trim();
+    if (tvgId.isNotEmpty && _epg.byChannel.containsKey(tvgId)) {
+      return tvgId;
+    }
+    final String name = channel.tvgName.trim().isEmpty
+        ? channel.name.trim()
+        : channel.tvgName.trim();
+    if (_epg.byChannel.containsKey(name)) {
+      return name;
+    }
+    return _epg.channelIdByName(name);
   }
 
   void _play(LiveGroup group, LiveChannel channel) {
@@ -150,6 +194,19 @@ class _LiveViewState extends ConsumerState<LiveView> {
         : group.channels
               .where((c) => c.name.toLowerCase().contains(keyword))
               .toList();
+    final DateTime now = DateTime.now();
+    int liveShows = 0;
+    for (final LiveChannel channel in group.channels) {
+      final String? id = _epgIdOf(channel);
+      if (id != null && _epg.programmeAt(id, now) != null) {
+        liveShows++;
+      }
+    }
+    final String? note = _epg.isEmpty
+        ? null
+        : (liveShows > 0
+              ? '节目单已加载：${_epg.channelCount} 台 / ${_epg.programmeCount} 条'
+              : '节目单已加载（${_epg.channelCount} 台），但这份数据不含当前时段');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -191,25 +248,50 @@ class _LiveViewState extends ConsumerState<LiveView> {
         Expanded(
           child: channels.isEmpty
               ? _hint(theme, '没有匹配的频道', '这一组里没有名字含「$_filter」的频道。')
-              : GridView.builder(
-                  padding:
-                      const EdgeInsets.fromLTRB(16, 8, 16, 24) +
-                      EdgeInsets.only(bottom: context.bottomInset),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 168,
-                    mainAxisExtent: 56,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                  ),
-                  itemCount: channels.length,
-                  itemBuilder: (BuildContext context, int i) {
-                    final LiveChannel channel = channels[i];
-                    return _ChannelTile(
-                      channel: channel,
-                      theme: theme,
-                      onTap: () => _play(group, channel),
-                    );
-                  },
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    if (note != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                        child: Text(
+                          note,
+                          style: AppTextStyle.caption2
+                              .of(context)
+                              .copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                      ),
+                    Expanded(
+                      child: GridView.builder(
+                        padding:
+                            const EdgeInsets.fromLTRB(16, 8, 16, 24) +
+                            EdgeInsets.only(bottom: context.bottomInset),
+                        gridDelegate:
+                            const SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 168,
+                              mainAxisExtent: 56,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 10,
+                            ),
+                        itemCount: channels.length,
+                        itemBuilder: (BuildContext context, int i) {
+                          final LiveChannel channel = channels[i];
+                          final String? id = _epgIdOf(channel);
+                          final EpgProgramme? show = id == null
+                              ? null
+                              : _epg.programmeAt(id, now);
+                          return _ChannelTile(
+                            channel: channel,
+                            theme: theme,
+                            nowTitle: show?.title,
+                            onTap: () => _play(group, channel),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
         ),
       ],
@@ -253,11 +335,15 @@ class _ChannelTile extends StatelessWidget {
     required this.channel,
     required this.theme,
     required this.onTap,
+    this.nowTitle,
   });
 
   final LiveChannel channel;
   final ThemeData theme;
   final VoidCallback onTap;
+
+  /// 当前在播节目名（节目单命中时才有）。没有就退回「几路地址」。
+  final String? nowTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -287,7 +373,11 @@ class _ChannelTile extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                multi ? '${channel.urls.length} 路地址' : '单路地址',
+                nowTitle?.isNotEmpty == true
+                    ? nowTitle!
+                    : (multi ? '${channel.urls.length} 路地址' : '单路地址'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: AppTextStyle.caption2
                     .of(context)
                     .copyWith(color: theme.colorScheme.onSurfaceVariant),

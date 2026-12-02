@@ -19,6 +19,7 @@ import 'package:m3_catvod/catvod/quark_tv_api.dart';
 import 'package:m3_catvod/catvod/quark_web_api.dart';
 import 'package:m3_catvod/catvod/maccms.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
+import 'package:m3_catvod/catvod/live/epg_parser.dart';
 import 'package:m3_catvod/catvod/live/live_parser.dart';
 import 'package:m3_catvod/catvod/live/live_probe.dart';
 import 'package:m3_catvod/catvod/js/js_script_cache.dart';
@@ -471,6 +472,28 @@ class CatVodRepository {
       format: format,
       preview: preview,
     );
+  }
+
+  /// 拉节目单（P4：XMLTV，可能是 `epg.xml.gz`）。
+  ///
+  /// 节目单是锦上添花：取不到就返回空表，直播页照旧能列频道，不把整页拖挂。
+  Future<EpgTable> loadEpg(String url) async {
+    if (url.isEmpty) {
+      return emptyEpg;
+    }
+    try {
+      final List<int> bytes = await _getBytes(url);
+      final EpgTable table = epgFromBytes(bytes);
+      sourceLog(
+        'SOURCE_03_C live.epg url=$url bytes=${bytes.length} '
+        'gz=${looksLikeGzip(bytes) ? 1 : 0} channels=${table.channelCount} '
+        'programmes=${table.programmeCount}',
+      );
+      return table;
+    } on Object catch (error) {
+      sourceLog('SOURCE_03_C live.epg url=$url failed=$error');
+      return emptyEpg;
+    }
   }
 
   /// 认不出格式时用来判断对方给的是什么（空白折叠后取前 80 字）。
