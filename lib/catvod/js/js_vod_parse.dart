@@ -33,6 +33,11 @@ List<Vod> parseVodList(String raw) {
         vodId: id,
         vodName: name,
         vodPic: _firstText(map, <String>['vod_pic', 'pic', 'img']),
+        // 年份与类型桶要带出来：聚合搜索靠「片名+年份+类型」判断跨源同一个作品，
+        // 丢了年份就只剩「同源内合并」，同一部片的两个 JS 源永远无法换源。
+        vodYear: _firstText(map, <String>['vod_year', 'year']),
+        typeName: _firstText(map, <String>['type_name', 'typeName']),
+        vodRemarks: _firstText(map, <String>['vod_remarks', 'remarks', 'note']),
       ),
     );
   }

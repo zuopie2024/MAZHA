@@ -1,0 +1,12 @@
+﻿2026-12-02T17:20:55.222715 SOURCE_02_ACTIVE ready key=src_6d1485f9 sites=3 gen=1 parse=7ms total=103ms
+2026-12-02T17:21:29.163247 SOURCE_03_C js.search site=file_axios_min kw.len=1 hits=0 fetches=0
+2026-12-02T17:21:29.172114 SOURCE_03_C js.search site=demo_js kw.len=1 hits=1 fetches=1
+2026-12-02T17:21:29.172249 SOURCE_03_C js.search site=demo_js_b kw.len=1 hits=1 fetches=1
+2026-12-02T17:38:59.894403 SOURCE_02_ACTIVE ready key=src_6d1485f9 sites=3 gen=1 parse=8ms total=246ms
+2026-12-02T17:39:33.573529 SOURCE_03_C js.search site=demo_js_b kw.len=1 hits=1 fetches=1
+2026-12-02T17:39:33.575381 SOURCE_03_C js.search site=demo_js kw.len=1 hits=1 fetches=1
+2026-12-02T17:39:34.869335 SOURCE_03_C js.search site=file_axios_min kw.len=1 hits=0 fetches=0
+2026-12-02T17:44:53.508821 SOURCE_03_C js.detail site=demo_js_b has=true lines=1 fetches=2
+2026-12-02T17:44:53.515945 DETAIL enrich site=demo_js_b vod=2001 groups=1
+2026-12-02T17:45:56.361912 SOURCE_03_C js.detail site=demo_js has=true lines=1 fetches=2
+2026-12-02T17:45:56.371857 DETAIL enrich site=demo_js vod=1001 groups=1
