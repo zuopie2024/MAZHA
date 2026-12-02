@@ -1,0 +1,3 @@
+﻿2026-12-03T05:06:03.938805 SUBTITLE manual lang=外挂 cues=120 fallback=false truncated=false
+2026-12-03T05:08:20.437864 SUBTITLE fail code=subtitle-no-result detail=kw=自检片 A
+2026-12-03T05:09:14.054752 SUBTITLE manual lang=外挂 cues=120 fallback=false truncated=false

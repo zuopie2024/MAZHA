@@ -35,6 +35,10 @@ class _SubtitlePickerState extends State<SubtitlePicker> {
     text: widget.initialQuery,
   );
 
+  /// 手填字幕直链：字幕站搜不到时（冷门片、中文名、自建片源）唯一的出路。
+  final TextEditingController _urlController = TextEditingController();
+  String? _urlError;
+
   List<SubtitleOffer>? _offers;
   String? _error;
   bool _searching = false;
@@ -54,7 +58,32 @@ class _SubtitlePickerState extends State<SubtitlePicker> {
   @override
   void dispose() {
     _controller.dispose();
+    _urlController.dispose();
     super.dispose();
+  }
+
+  /// 手填直链 → 校验 → 直接以 offer 形式交回播放页下载。
+  ///
+  /// 只认 http(s)：`file://` 归本地文件选择器管，这里不做；扩展名不强制，
+  /// 因为 `load()` 会按文件名推断格式，推不出来还有通用解析兜底。
+  void _submitUrl() {
+    final String raw = _urlController.text.trim();
+    final Uri? uri = Uri.tryParse(raw);
+    final bool schemeOk = uri != null &&
+        (uri.isScheme('http') || uri.isScheme('https')) &&
+        uri.host.isNotEmpty;
+    if (!schemeOk) {
+      setState(() => _urlError = '请填 http(s) 开头的字幕直链');
+      return;
+    }
+    setState(() => _urlError = null);
+    Navigator.of(context).pop<SubtitleOffer>(
+      SubtitleOffer(
+        title: uri.pathSegments.isEmpty ? raw : uri.pathSegments.last,
+        language: '外挂',
+        url: raw,
+      ),
+    );
   }
 
   Future<void> _search(String raw) async {
@@ -129,7 +158,47 @@ class _SubtitlePickerState extends State<SubtitlePicker> {
             ),
           ),
           Expanded(child: _body(scheme)),
+          _urlBar(),
         ],
+      ),
+    );
+  }
+
+  /// 底部常驻的「手填直链」区：搜不到时不用退出页面也能救场。
+  Widget _urlBar() {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: TextField(
+                    controller: _urlController,
+                    keyboardType: TextInputType.url,
+                    textInputAction: TextInputAction.go,
+                    onSubmitted: (_) => _submitUrl(),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      labelText: '字幕直链',
+                      hintText: 'https://…/xxx.srt',
+                      helperText: '支持 .srt / .vtt / .ass，只认 http(s)',
+                      errorText: _urlError,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.tonal(
+                  onPressed: _submitUrl,
+                  child: const Text('加载'),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

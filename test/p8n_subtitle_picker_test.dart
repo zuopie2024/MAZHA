@@ -149,7 +149,8 @@ void main() {
     final _FakeService service = _FakeService(offers: <SubtitleOffer>[_offer]);
     await _run(tester, service: service);
 
-    await tester.enterText(find.byType(TextField), 'FBI');
+    // 页面现在有两个输入框（检索词 + 字幕直链），这里只改检索词那个。
+    await tester.enterText(find.byType(TextField).first, 'FBI');
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
 
