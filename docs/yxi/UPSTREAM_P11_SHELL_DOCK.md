@@ -124,3 +124,19 @@ double shellBottomInset({
 
 已知仍存在（PARTIAL）：浮条模式下最右一列海报的标题会被浮条压住一角（竖挂浮条是角上的浮动件，
 `DockGutterScope` 目前只有记录卡与列表末尾消费）。
+
+## 9 600dp 过渡带（2026-12-02 追加）
+
+导航形态由可用宽度决定（`VerticalDockGeometry` / `app_shell`），临界在 600dp。此前这两档没测过，
+本轮用 `wm size` / `wm density` 卡在临界两侧各测一次（APK 2266）：
+
+| 形态 | 设置 | 实际 dp | 结果 |
+| --- | --- | --- | --- |
+| 临界上 | `wm size 1600x2560` + `wm density 420` | 609.5 | 导航是**竖挂浮条**：`发现` 等五项同 x=1458、y 递增（1458/1510 → 1458/2376），推荐带按宽度铺满（`p11_31_band_609dp_floating_dock_2266.png`） |
+| 临界下 | `wm size 1550x2560` + `wm density 420` | 590.5 | 导航是**底部横栏**：五项同 y=2424、x 递增（216 → 1334），横栏半透明玻璃浮在内容之上（`p11_32_band_590dp_bottom_bar_2266.png`） |
+
+两档 `logcat` 均无 `A RenderFlex overflowed`；取证后 `wm size reset` / `wm density reset` 复位。
+
+说明：横栏是玻璃材质（`_DockSurface` → `LiquidGlass`），滚动中内容会从它后面透出，
+这是既有视觉语言（`app_shell.dart` 注释里的取舍），本轮不改材质，只保证**滚到末尾**时内容停在栏上方
+（第 6–8 节的 foot inset）。
