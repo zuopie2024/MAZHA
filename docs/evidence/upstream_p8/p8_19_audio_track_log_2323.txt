@@ -1,0 +1,3 @@
+﻿2026-12-03T02:58:34.034450 SOURCE_03_B player.tracks open hasController=true kind=audio
+2026-12-03T02:58:34.044452 SOURCE_03_B player.tracks kind=audio count=3 supported=true error=
+2026-12-03T02:58:55.676958 SOURCE_03_B player.tracks.select kind=audio id.len=3 ok=true err=
