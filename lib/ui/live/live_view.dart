@@ -22,7 +22,13 @@ import 'package:m3_catvod/ui/typography.dart';
 /// 分组做横向选择、频道做网格。点频道直接用 `PlayerView` 播放直链 ——
 /// 播放器里 `player()` 对 `http(s)` 地址走的是既有的直链分支，不需要为直播另开一条。
 class LiveView extends ConsumerStatefulWidget {
-  const LiveView({super.key, this.loader, this.epgLoader, this.onPlay});
+  const LiveView({
+    super.key,
+    this.loader,
+    this.epgLoader,
+    this.onPlay,
+    this.clock,
+  });
 
   /// 取数入口。缺省取订阅第一条直播源；测试注入假数据，不碰网络。
   final Future<LiveLoad?> Function()? loader;
@@ -38,6 +44,12 @@ class LiveView extends ConsumerStatefulWidget {
   )?
   onPlay;
 
+  /// 当前时间入口。缺省 `DateTime.now`；测试注入可推进的假时钟。
+  final DateTime Function()? clock;
+
+  /// 时钟轮询间隔：页面常开时，「当前节目」要跟着时间走，不能停在打开那一刻。
+  static const Duration tickInterval = Duration(seconds: 30);
+
   @override
   ConsumerState<LiveView> createState() => _LiveViewState();
 }
@@ -52,10 +64,28 @@ class _LiveViewState extends ConsumerState<LiveView> {
   /// 节目单。取不到就是空表：频道照列，副标题退回地址形态。
   EpgTable _epg = emptyEpg;
 
+  /// 常开页面的时钟：每 30 秒重建一次，「当前节目」才会在整点/半集边界往前走。
+  Timer? _ticker;
+
+  DateTime get _now => (widget.clock ?? DateTime.now)();
+
   @override
   void initState() {
     super.initState();
     _start();
+    _ticker = Timer.periodic(LiveView.tickInterval, (Timer timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
   }
 
   Future<void> _start() async {
@@ -195,7 +225,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
         : group.channels
               .where((c) => c.name.toLowerCase().contains(keyword))
               .toList();
-    final DateTime now = DateTime.now();
+    final DateTime now = _now;
     // 同名渠道标签按当前（可能被过滤后的）列表算，序号与界面上看到的顺序一致。
     final List<String?> routeTags = liveRouteTags(channels);
     int liveShows = 0;
