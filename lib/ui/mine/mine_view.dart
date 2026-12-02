@@ -24,7 +24,7 @@ import 'package:m3_catvod/ui/mine/continue_watching_card.dart';
 import 'package:m3_catvod/ui/watchlist/watchlist_entry.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/settings/site_runtime_view.dart';
-import 'package:m3_catvod/ui/settings/tmdb_section.dart';
+import 'package:m3_catvod/ui/settings/tmdb_source_view.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/pan/pan_accounts_view.dart';
@@ -195,9 +195,7 @@ class MineView extends ConsumerWidget {
           onTap: () {
             Haptics.tap();
             Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const Scaffold(body: TmdbSection()),
-              ),
+              MaterialPageRoute<void>(builder: (_) => const TmdbSourceView()),
             );
           },
         ),
