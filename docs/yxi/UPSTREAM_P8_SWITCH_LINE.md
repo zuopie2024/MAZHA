@@ -105,4 +105,21 @@ SOURCE_03_D switchline.probe groups=2 flag=自检线路A hasOther=true next=自�
 
 - **PASS**：失败卡上有「换一条线路」，能真切到另一条线、集号按集名/下标对齐（保持第 1 集），A↔B 可循环；两条线路都不通时不会伪造成功。
 - **PARTIAL**：只在本地双线路夹具上验证（真实站源多线路、集数不同的组合未覆盖）；自动恢复仍按 `RecoveryPlanner` 预算停手，没有移植上游 `SourceReliabilityStore` 的线路可靠性打分。
-- **NOT TESTED**：折叠横屏 B 态（`PlayerLandscapeLayout` 的同一透传已写，但未真机点过）；观看记录里「换线路后进度是否跟着走」（本轮只看集号对齐）。
+- **NOT TESTED**：观看记录里「换线路后进度是否跟着走」（本轮只看集号对齐）。
+
+## 6. 2026-12-03 追加：横屏 B 态也验证过了
+
+上一节把「折叠横屏 B 态」列为 NOT TESTED。本轮补上：横屏全屏（`2160×1856`，竖屏点右下全屏键进入）
+时失败卡同样渲染 **换一条线路 / 重新解析 / 重试**，点击后日志
+`2026-12-03T01:03:40.915055 SOURCE_03_D line.manual from=自检线路A to=自检线路B ep=第1集`，
+界面回到竖屏并显示 `第1集 · 自检线路B`。
+
+- 证据：`p8_9_error_three_actions_landscape_2315.png`（横屏卡三动作）、
+  `p8_10_line_switched_from_landscape_2315.png`（切换后 `自检线路B`）、
+  `p8_11_landscape_switch_log_2315.txt`（`line.manual` 原文）。
+- 机制：横屏走 `_cinematicStage → PlayerLandscapeLayout`，它把 `onSwitchLine` 透传给同一个
+  `PlayerStatusOverlay`；因此两条渲染路径（竖屏 `PlayerPortraitLayout` / 横屏 `PlayerLandscapeLayout`）
+  共用一份失败卡，不会再出现「一处改了、另一处没改」。
+- APK 仍是 **2315**（`40,135,840 B` / `9FE2C560B2F5438E20DB46F398E9CCC5965C1BADDCE9047E22E4FC1B720E5741`），
+  本轮只补取证，没有改动代码。
+
