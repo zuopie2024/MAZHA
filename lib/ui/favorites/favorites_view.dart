@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/haptics.dart';
+import '../../diag/diag_log.dart';
 import '../feedback/message_capsule.dart';
 import '../../data/favorites.dart';
 import '../detail/unified_open.dart';
@@ -89,6 +90,12 @@ class _FavoritesViewState extends ConsumerState<FavoritesView> {
   Future<void> _remove(Favorite favorite) async {
     unawaited(Haptics.tap());
     await ref.read(favoritesProvider.notifier).remove(favorite.identity);
+    // 与详情页那颗心记同一条日志口径：收藏页里取消也要能在日志里对上，
+    // 否则「这条收藏怎么没了」只能靠猜。
+    sourceLog(
+      'DETAIL favorite result=FavoriteToggle.removed site=${favorite.siteKey} '
+      'vod=${favorite.vodId} from=favorites_page',
+    );
     if (!mounted) return;
     AppFeedback.info(context, '已取消收藏：${favorite.vodName}');
   }
