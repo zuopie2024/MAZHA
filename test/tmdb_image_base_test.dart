@@ -62,6 +62,41 @@ void main() {
         'https://image.tmdb.org/t/p',
       );
     });
+
+    test('接口返回值结尾带多个斜杠时全部削掉（不给拼接留双斜杠）', () {
+      expect(
+        resolveTmdbImageBase(
+          configured: '',
+          secureBaseUrl: 'https://image.tmdb.org/t/p//',
+        ),
+        'https://image.tmdb.org/t/p',
+      );
+      expect(
+        resolveTmdbImageBase(
+          configured: '',
+          secureBaseUrl: 'https://image.tmdb.org/t/p///',
+        ),
+        'https://image.tmdb.org/t/p',
+      );
+    });
+
+    test('接口返回值的多余斜杠不会污染最终图片 URL', () {
+      const TmdbImageConfig config = TmdbImageConfig.fallback;
+      final TmdbImageService service = TmdbImageService(config);
+      TmdbImageService.activeImageBase = '';
+      final String base = resolveTmdbImageBase(
+        configured: '',
+        secureBaseUrl: 'https://image.tmdb.org/t/p//',
+      );
+      final String url = applyTmdbImageBase(
+        base: base,
+        size: 'w500',
+        file: '/abc.jpg',
+      );
+      expect(url, 'https://image.tmdb.org/t/p/w500/abc.jpg');
+      expect(url.contains('//w500'), isFalse);
+      expect(service.url('/abc.jpg', TmdbImageKind.poster), isNotNull);
+    });
   });
 
   group('applyTmdbImageBase', () {

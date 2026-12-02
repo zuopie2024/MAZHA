@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 
 import 'package:m3_catvod/metadata/tmdb_config.dart';
+import 'package:m3_catvod/metadata/tmdb_endpoint.dart';
+import 'package:m3_catvod/metadata/tmdb_settings.dart';
 import 'package:m3_catvod/metadata/tmdb_image_base.dart';
 import 'package:m3_catvod/metadata/tmdb_image_service.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
@@ -68,16 +70,44 @@ final tmdbImageServiceProvider = Provider<TmdbImageService>((ref) {
   return service;
 });
 
-/// YXI-P0-A：自定义图片基址（代理 / CDN）。
+/// YXI-P0-A：实际生效的图片基址（代理 / CDN）。
 ///
-/// 与 API 基址分开存储：改代理不会动元数据来源，反之亦然。
+/// 两级来源，**先用户、后连接方式**：
+/// 1. 用户在「图片域名」里填了就用它（与 API 基址分开存，改代理不会动元数据来源）；
+/// 2. 留空则跟随连接方式：直连 → 官方 `image.tmdb.org/t/p`，
+///    内置反代 / 自定义 → 该根域下的 `/t/p`。
+///
+/// 第 2 条是本轮补的：以前留空恒等于官方域名，选了内置反代的机器
+/// 「API 通、海报灰」，诊断还看不出问题。
 final tmdbImageBaseProvider = FutureProvider<String>((ref) async {
   final SharedPreferences prefs = await SharedPreferences.getInstance();
   final String? saved = prefs.getString(kTmdbImageBasePref);
-  if (saved != null) return normalizeTmdbImageBase(saved);
   // 偏好未写过时才看编译期默认值（验收用；正常构建为空字符串）。
-  return normalizeTmdbImageBase(_envImageBaseDefault);
+  final String configured = saved ?? _envImageBaseDefault;
+  final TmdbConnectionMode mode = await loadTmdbMode();
+  // 自定义档的根域存在凭证的 `baseUrl` 里，这里读它来推导 `/t/p`。
+  final TmdbCredentials credentials = await ref.watch(
+    tmdbCredentialsProvider.future,
+  );
+  return normalizeTmdbImageBase(
+    tmdbResolveImageBase(
+      mode: mode,
+      customRoot: credentials.baseUrl,
+      configuredImageBase: configured,
+    ),
+  );
 });
+
+/// 让 `TmdbImageService.activeImageBase` 与当前连接方式保持一致。
+///
+/// **解析 TMDB JSON 之前必须 await 它**：卡片 / 详情的图片 URL 是在解析阶段
+/// 拼好的（`TmdbImageService.active` + `activeImageBase`），基址晚到就再也改
+/// 不回来 —— 现象就是「连接方式配了内置反代，发现页仍在打官方 image.tmdb.org」。
+/// 发现页趋势、Hero、公司分区都要在解析前调用一次。
+Future<void> ensureTmdbImageBase(Ref ref) async {
+  final String base = await ref.watch(tmdbImageBaseProvider.future);
+  TmdbImageService.activeImageBase = normalizeTmdbImageBase(base);
+}
 
 /// 编译期图片基址默认值：`--dart-define=TMDB_IMAGE_BASE=https://…/t/p/`。
 ///

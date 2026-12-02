@@ -1,4 +1,4 @@
-﻿/// TMDB 网络诊断探针（YXI-P0 补充验收第二阶段）。
+/// TMDB 网络诊断探针（YXI-P0 补充验收第二阶段）。
 ///
 /// 目的：让 MAZHA **自身**的 TMDB 请求在设备上留下可核对的证据，
 /// 而不是靠 `curl` / `nc` 从外部猜测。
@@ -17,6 +17,12 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// HEAD 被服务端禁用时的状态码：405 Method Not Allowed / 501 Not Implemented。
+///
+/// 反代与部分 CDN 只允许 GET，HEAD 一律 405。把它当成「图片失败」会冤枉一条
+/// 完全正常的图片链路（真机上表现为：海报正常显示，诊断日志却整排 405）。
+bool tmdbHeadUnsupported(int status) => status == 405 || status == 501;
 
 /// 探针记录的是哪条链路。
 enum TmdbProbeChannel {
@@ -210,11 +216,17 @@ class TmdbNetProbe {
       client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
       final HttpClientRequest request = await client.headUrl(Uri.parse(url));
       final HttpClientResponse response = await request.close();
-      final int status = response.statusCode;
+      int status = response.statusCode;
       final String? finalUrl = response.redirects.isEmpty
           ? null
           : response.redirects.last.location.toString();
       await response.drain<void>();
+      if (tmdbHeadUnsupported(status)) {
+        // 反代 / CDN 常常直接禁掉 HEAD（405 或 501）。这时的 405 只说明
+        // 「探测方法不被允许」，跟图片能不能加载无关；用一次极小的 Range GET
+        // 复测真实状态，否则诊断会把正常的图片链路报成失败。
+        status = await _probeStatusByRangeGet(client, Uri.parse(url), status);
+      }
       record(
         channel: TmdbProbeChannel.image,
         url: url,
@@ -240,8 +252,28 @@ class TmdbNetProbe {
     }
   }
 
-  /// 手动探针使用的固定图片 URL（已知有效的 TMDB 图片，w185 档）。
+  /// HEAD 被拒时改用一次 1 字节的 Range GET 复测真实状态。
   ///
+  /// 只读前 1 字节就 `drain`，不会把整张图拉下来；任何异常都退回原状态码，
+  /// 保证「探测」永远不改变图片本身的加载行为与结果。
+  static Future<int> _probeStatusByRangeGet(
+    HttpClient client,
+    Uri uri,
+    int fallback,
+  ) async {
+    try {
+      final HttpClientRequest request = await client.getUrl(uri);
+      request.headers.set(HttpHeaders.rangeHeader, 'bytes=0-0');
+      final HttpClientResponse response = await request.close();
+      final int status = response.statusCode;
+      await response.drain<void>();
+      return status;
+    } on Object {
+      return fallback;
+    }
+  }
+
+  /// 手动探针使用的固定图片 URL（已知有效的 TMDB 图片，w185 档）。
   /// 固定一个 URL 才能做 VPN 开/关 A/B 对照：两轮必须是同一目标。
   static const String manualImageUrl =
       'https://image.tmdb.org/t/p/w185/ajNaPmXVVMJFg9GWmu6MJzTaXdV.jpg';

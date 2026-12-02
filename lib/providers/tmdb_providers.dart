@@ -70,8 +70,7 @@ final tmdbInfoProvider = FutureProvider.family<TmdbInfo?, TmdbQuery>((
   // 用官方域名把 poster/backdrop/logo 拼好并随 TmdbInfo 一起缓存，之后基址
   // 就绪也不会回改 —— 详情页图片基址切换因此完全不生效。这里先等基址，
   // 再解析，保证 URL 是按当前基址拼出来的。
-  final String base = await ref.watch(tmdbImageBaseProvider.future);
-  TmdbImageService.activeImageBase = normalizeTmdbImageBase(base);
+  await ensureTmdbImageBase(ref);
   return ref.watch(tmdbClientProvider).resolve(query);
 });
 
@@ -80,8 +79,7 @@ final tmdbInfoProvider = FutureProvider.family<TmdbInfo?, TmdbQuery>((
 /// 只影响资料展示；站源线路与选集**不读**这里的数据，切季不得改变选集。
 final tmdbSeasonProvider =
     FutureProvider.family<TmdbSeasonInfo?, (int, int)>((ref, (int, int) key) async {
-  final String base = await ref.watch(tmdbImageBaseProvider.future);
-  TmdbImageService.activeImageBase = normalizeTmdbImageBase(base);
+  await ensureTmdbImageBase(ref);
   return ref.watch(tmdbClientProvider).tvSeason(key.$1, key.$2);
 });
 
@@ -90,6 +88,8 @@ final tmdbFeedProvider = FutureProvider.family<TmdbFeed<TmdbCard>, String>((
   ref,
   String kind,
 ) async {
+  // 趋势列表的卡片 URL 在解析阶段就拼好，基址必须先就位。
+  await ensureTmdbImageBase(ref);
   return ref.watch(tmdbClientProvider).trendingFeed(kind: kind);
 });
 
@@ -126,6 +126,7 @@ final tmdbDetailProvider =
   if (!client.configured || arg.id <= 0) {
     return null;
   }
+  await ensureTmdbImageBase(ref);
   return client.info(
     arg.id,
     arg.kind == 'tv' ? TmdbKind.tv : TmdbKind.movie,

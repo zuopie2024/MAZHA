@@ -185,10 +185,29 @@ class TmdbSection extends ConsumerWidget {
                     hintText: 'https://img.example.com/t/p 或 https://cdn/tmdb/{size}{path}',
                   ),
                 ),
-                Text(
-                  '留空走 TMDB 官方图片域名。填代理或 CDN 时保留原始尺寸档与路径；'
-                  '加载失败会先降级到原图档，再回退站源海报。',
-                  style: AppTextStyle.caption2.of(dialogContext),
+                ValueListenableBuilder<TmdbConnectionMode>(
+                  valueListenable: mode,
+                  builder:
+                      (
+                        BuildContext _,
+                        TmdbConnectionMode current,
+                        Widget? __,
+                      ) {
+                        // 留空时的生效值必须写在界面上：以前这里只说「走官方域名」，
+                        // 于是选了内置反代的人根本看不出海报还在直连官方 CDN。
+                        final String effective = tmdbImageBaseFor(
+                          current,
+                          current == TmdbConnectionMode.custom
+                              ? normalizeTmdbRoot(baseController.text)
+                              : kTmdbBuiltinProxyRoot,
+                        );
+                        return Text(
+                          '留空则跟随连接方式：按当前档位会用 $effective。'
+                          '填代理或 CDN 时保留原始尺寸档与路径；'
+                          '加载失败会先降级到原图档，再回退站源海报。',
+                          style: AppTextStyle.caption2.of(dialogContext),
+                        );
+                      },
                 ),
                 const SizedBox(height: 12),
                 ValueListenableBuilder<bool>(

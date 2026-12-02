@@ -47,10 +47,11 @@ String resolveTmdbImageBase({
   if (custom.isNotEmpty) return custom;
   final String fallback = secureBaseUrl.trim();
   if (fallback.isEmpty) return 'https://image.tmdb.org/t/p';
-  while (fallback.length > 1 && fallback.endsWith('/')) {
-    return fallback.substring(0, fallback.length - 1);
-  }
-  return fallback;
+  // `/configuration` 给的 `secure_base_url` 末尾可能带多个斜杠（`…/t/p//`），
+  // 之前这里写成 `while (…) { return …; }`——循环体里直接 return，
+  // 只削掉**一层**，剩下一层会和后面的 `/w500/…` 拼成双斜杠。
+  // 自定义基址走的是 `normalizeTmdbImageBase`，不受影响，所以只在这里出问题。
+  return fallback.replaceAll(RegExp(r'/+$'), '');
 }
 
 /// 把 URL 里的尺寸档换成 `original`（失败回退链的第二档）。

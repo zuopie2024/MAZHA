@@ -152,6 +152,26 @@ String tmdbImageBaseFor(TmdbConnectionMode mode, String customRoot) {
 bool tmdbCustomRootUsable(String customRoot) =>
     normalizeTmdbRoot(customRoot).isNotEmpty;
 
+/// 实际生效的图片基址：**用户填了就以用户为准，留空则跟随连接方式**。
+///
+/// 为什么需要这一层：以前「图片域名」留空时直接用 `/configuration` 返回的
+/// `secure_base_url`，那永远是官方 `image.tmdb.org`。于是选了「内置反代」的机器
+/// 元数据能拿到、海报却仍直连官方域名 —— 在官方图片域名不可达的网络里，
+/// 详情页就是一片灰块，而 API 诊断还显示正常。上游 `TmdbEndpoint` 的
+/// `image` 字段是跟着 root 走的，这里对齐上游行为。
+///
+/// 注意 `custom` 档没填根域时会落到内置反代（见 [tmdbEffectiveRoot]），
+/// 因此这里也照同一规则，保持一致。
+String tmdbResolveImageBase({
+  required TmdbConnectionMode mode,
+  required String customRoot,
+  required String configuredImageBase,
+}) {
+  final String configured = configuredImageBase.trim();
+  if (configured.isNotEmpty) return configured;
+  return tmdbImageBaseFor(mode, customRoot);
+}
+
 String _trimSlash(String value) {
   String out = value;
   while (out.length > 1 && out.endsWith('/')) {
