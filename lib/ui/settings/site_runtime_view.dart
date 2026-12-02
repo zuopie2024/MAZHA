@@ -5,6 +5,7 @@ import 'package:m3_catvod/catvod/catvod_repository.dart';
 import 'package:m3_catvod/catvod/js/js_script_cache.dart';
 import 'package:m3_catvod/catvod/js/js_site_probe.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
+import 'package:m3_catvod/catvod/live/live_probe.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/catvod/runtime_capability.dart';
@@ -18,7 +19,12 @@ import 'package:m3_catvod/ui/typography.dart';
 /// 日志里，用户看到的只是一个「首页加载失败」。这一页把每个站源需要什么、缺什么直接
 /// 摆出来，用的是 `lib/catvod/runtime_capability.dart` 的真实判定，不额外猜测。
 class SiteRuntimeView extends ConsumerStatefulWidget {
-  const SiteRuntimeView({super.key, this.routeProbe, this.jsProbe});
+  const SiteRuntimeView({
+    super.key,
+    this.routeProbe,
+    this.jsProbe,
+    this.liveProbe,
+  });
 
   /// 路由结论的来源。缺省走原生通道；测试可注入假实现（平台通道在 widget 测试里
   /// 不会真正应答，注入是唯一能验证「内核回话」这条分支的办法）。
@@ -27,6 +33,10 @@ class SiteRuntimeView extends ConsumerStatefulWidget {
   /// Dart 侧 JS 引擎探针：内核不接管 JS 时（真机实测 KERNEL 0/51），
   /// 只有进程内 QuickJS 能回答「这个 JS 源到底跑不跑得起来」。
   final Future<JsSiteProbeResult?> Function()? jsProbe;
+
+  /// 直播源探针：订阅里的第一条直播源会被真的取回来解析一遍。
+  /// 订阅若写了直播源却一条频道都解析不出来，问题出在解析或网络，不在播放器。
+  final Future<LiveProbeSummary?> Function()? liveProbe;
 
   @override
   ConsumerState<SiteRuntimeView> createState() => _SiteRuntimeViewState();
@@ -44,6 +54,10 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
   /// Dart JS 引擎的探针结论（null = 这份订阅里没有 JS 站源）。
   JsSiteProbeResult? _jsResult;
   String? _jsError;
+
+  /// 直播源解析结论（null = 这份订阅里没写直播源）。
+  LiveProbeSummary? _liveResult;
+  String? _liveError;
   bool _probing = true;
 
   @override
@@ -99,6 +113,20 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
     return batch.best;
   }
 
+  /// 默认实现：取订阅里的第一条直播源，走仓库真实拉取 + 解析（M3U / TXT 都认）。
+  /// 订阅里没有直播源时返回 null，页面上说明「无需探针」而不是报错。
+  Future<LiveProbeSummary?> _nativeLiveProbe() async {
+    final TvBoxConfig? config = ref.read(subscriptionProvider).value;
+    if (config == null || config.lives.isEmpty) {
+      return null;
+    }
+    final TvBoxLive live = config.lives.first;
+    final CatVodRepository repository = ref.read(catVodRepositoryProvider);
+    final LiveProbeSummary summary = await probeLive(live, repository.loadLive);
+    sourceLog('LIVE_PROBE ${summary.summaryLine}');
+    return summary;
+  }
+
   Future<void> _probe() async {
     try {
       final List<SiteRouteInfo> routes =
@@ -126,6 +154,24 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
         }
         setState(() {
           _jsError = error.toString();
+        });
+      }
+      // 直播源与站源是两条独立能力：JS 探针失败也不该跳过它。
+      try {
+        final LiveProbeSummary? live =
+            await (widget.liveProbe ?? _nativeLiveProbe)();
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _liveResult = live;
+        });
+      } on Object catch (error) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _liveError = error.toString();
         });
       }
     } on Object catch (error) {
@@ -173,6 +219,12 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
               ),
               const SizedBox(height: 12),
               _JsProbeCard(theme: theme, result: _jsResult, error: _jsError),
+              const SizedBox(height: 12),
+              _LiveProbeCard(
+                theme: theme,
+                result: _liveResult,
+                error: _liveError,
+              ),
               const SizedBox(height: 12),
               _RuntimeNotes(theme: theme),
               const SizedBox(height: 16),
@@ -257,6 +309,54 @@ class _JsProbeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text('Dart JS 引擎探针', style: AppTextStyle.title3.of(context)),
+          const SizedBox(height: 6),
+          Text(
+            body,
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.45,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 直播源探针结论卡（P4：M3U / TXT 清单）。
+///
+/// 「直播源加载成功」这句话本身没有信息量：真正要回答的是解析出多少分组、
+/// 多少频道、有没有节目单。取不回来就写原因，取回来是空清单也照实说。
+class _LiveProbeCard extends StatelessWidget {
+  const _LiveProbeCard({required this.theme, this.result, this.error});
+
+  final ThemeData theme;
+  final LiveProbeSummary? result;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final String body;
+    final LiveProbeSummary? r = result;
+    if (error != null) {
+      body = '直播源探针异常：$error';
+    } else if (r == null) {
+      body = '这份订阅里没有直播源（lives 为空），无需探针。';
+    } else {
+      body = r.summaryLine;
+    }
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('直播源解析探针', style: AppTextStyle.title3.of(context)),
           const SizedBox(height: 6),
           Text(
             body,

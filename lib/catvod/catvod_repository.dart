@@ -19,6 +19,8 @@ import 'package:m3_catvod/catvod/quark_tv_api.dart';
 import 'package:m3_catvod/catvod/quark_web_api.dart';
 import 'package:m3_catvod/catvod/maccms.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
+import 'package:m3_catvod/catvod/live/live_parser.dart';
+import 'package:m3_catvod/catvod/live/live_probe.dart';
 import 'package:m3_catvod/catvod/js/js_script_cache.dart';
 import 'package:m3_catvod/catvod/js/js_site_client.dart';
 import 'package:m3_catvod/catvod/js/js_spider_engine.dart';
@@ -445,10 +447,46 @@ class CatVodRepository {
     debugPrint('ROUTE open reason=$reason ok=$ok');
   }
 
-  Future<String> _getText(String url) async {
-    Future<String> once() async {
-      // 按字节取回：图片马的信封是「图片二进制 + 标记 + ** + base64」，
-      // 先按 UTF-8 解码会把图片那段的非法字节替换掉，base64 段也可能跟着坏。
+  /// 拉一份直播源并解析成频道清单（P4：M3U / TXT 两种形态）。
+  ///
+  /// 只做「取文本 + 解析」，不解码、不播放：诊断页用它给出真实频道数，
+  /// 免得「直播源加载成功」变成一句没有内容的空话。
+  Future<LiveLoad> loadLive(TvBoxLive live) async {
+    final String text = decodeLiveText(await _getBytes(live.url));
+    final LivePlaylist playlist = parseLivePlaylist(text);
+    final String format = looksLikeM3u(text)
+        ? 'm3u'
+        : (text.contains('#genre#') ? 'txt' : 'unknown');
+    final int bytes = utf8.encode(text).length;
+    final String preview = _previewOf(text);
+    sourceLog(
+      'SOURCE_03_C live.list name=${live.name} url=${live.url} format=$format '
+      'bytes=$bytes groups=${playlist.groups.length} '
+      'channels=${playlist.channelCount} epg=${playlist.epg.isEmpty ? 0 : 1} '
+      'head=$preview',
+    );
+    return LiveLoad(
+      playlist: playlist,
+      bytes: bytes,
+      format: format,
+      preview: preview,
+    );
+  }
+
+  /// 认不出格式时用来判断对方给的是什么（空白折叠后取前 80 字）。
+  String _previewOf(String text) {
+    final String flat = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (flat.length <= 80) {
+      return flat;
+    }
+    return '${flat.substring(0, 80)}…';
+  }
+
+  /// 按字节取回（带一次重试）。直播源与订阅信封共用这条底层通路，
+  /// 但解码不同：订阅走 `decodeSubscriptionBytes`（含 JSON 注释清洗），
+  /// 直播清单必须走 `decodeLiveText`，否则 M3U 里的 `//host` 会被当注释吃掉。
+  Future<List<int>> _getBytes(String url) async {
+    Future<List<int>> once() async {
       final response = await _dio.get<List<int>>(
         url,
         options: Options(
@@ -461,18 +499,7 @@ class CatVodRepository {
           },
         ),
       );
-      final bytes = response.data ?? const <int>[];
-      try {
-        return decodeSubscriptionBytes(bytes);
-      } on SubscriptionEnvelopeException catch (error) {
-        // HTML 错误页与空正文交回上层：发现层还要从网页里抽配置链接，
-        // 这里直接抛会把「导航页」这条路堵死。其余两种（信封损坏、2423 解不开）
-        // 属于确定性失败，带错误码上抛，节点日志里能看清是哪一类。
-        if (error.code == 'htmlPayload' || error.code == 'emptyPayload') {
-          return utf8.decode(bytes, allowMalformed: true);
-        }
-        rethrow;
-      }
+      return response.data ?? const <int>[];
     }
 
     try {
@@ -480,6 +507,21 @@ class CatVodRepository {
     } on DioException {
       // 移动网络下 TLS 握手/首包偶尔超时，给一次重试的机会，避免误判「源挂了」
       return await once();
+    }
+  }
+
+  Future<String> _getText(String url) async {
+    final bytes = await _getBytes(url);
+    try {
+      return decodeSubscriptionBytes(bytes);
+    } on SubscriptionEnvelopeException catch (error) {
+      // HTML 错误页与空正文交回上层：发现层还要从网页里抽配置链接，
+      // 这里直接抛会把「导航页」这条路堵死。其余两种（信封损坏、2423 解不开）
+      // 属于确定性失败，带错误码上抛，节点日志里能看清是哪一类。
+      if (error.code == 'htmlPayload' || error.code == 'emptyPayload') {
+        return utf8.decode(bytes, allowMalformed: true);
+      }
+      rethrow;
     }
   }
 
