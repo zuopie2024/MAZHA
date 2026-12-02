@@ -148,4 +148,46 @@ SOURCE_03_D switchline.probe groups=2 flag=自检线路A hasOther=true next=自�
 - **PASS**：点播与直播的失败文案分开，直播不再指向不存在的「换线路」入口。
 - **PARTIAL**：直播失败目前仍只有「重试 / 重新解析」，没有「换下一个频道」这类跨频道跳转（要动频道列表状态，另立一片）。
 
+## 8. 2026-12-03 追加：直播失败给「下一个频道」真入口
+
+§7 留的 PARTIAL（直播失败只有重试/重新解析）本轮补上：
+
+- `lib/ui/live/live_view.dart`：
+  - `_play` 改为 `unawaited(_openPlayer(group, channel, url))`；
+  - 新增 `List<LiveChannel> _visibleChannels(LiveGroup group)`（按搜索框 `_filter` 过滤，与界面顺序一致）与
+    `LiveChannel? _nextChannelAfter(LiveGroup group, LiveChannel channel)`（按 `name` + `urls.first` 定位，
+    **最后一条返回 null，不循环、不编造**）；
+  - `Future<void> _openPlayer(...)` 用 `Navigator.push<bool>(MaterialPageRoute<bool>(...))`，
+    把 `hasNextChannel: next != null` 交给播放器；播放器返回 `true` 时记
+    `LIVE play.next from=… to=… of=…` 并接着播下一个。
+- `lib/ui/player/player_view.dart`：增 `final bool hasNextChannel;`（默认 false）；
+  舞台调用处加 `onNextChannel: widget.isLive && widget.hasNextChannel ? () => Navigator.of(context).maybePop(true) : null`。
+- `player_stage.dart`：增 `onNextChannel`；失败卡第三个动作改成
+  `tertiaryActionLabel: onSwitchLine != null ? '换一条线路' : (onNextChannel == null ? null : '下一个频道')`，
+  `onTertiaryAction: onSwitchLine ?? onNextChannel`；两处布局传 `onSwitchLine: widget.onSwitchLine ?? widget.onNextChannel`
+  与 `switchLineLabel: onSwitchLine != null ? '换一条线路' : '下一个频道'`。
+- `player_status_overlay.dart` 与两个布局：新增 `switchLineLabel`（默认「换一条线路」）并透传，
+  使同一个第三动作在点播/直播下显示不同文案。
+- 测试 `test/p8_next_channel_label_test.dart` **2 passed**（直播显示「下一个频道」且点击只触发它；点播默认仍是「换一条线路」），
+  与 `p8_live_error_hint_test.dart`(4)、`p8_error_switch_line_test.dart`(4) 合跑 10 passed。
+
+真机（晴彩频道，8 个频道全部打不开，APK **2318** `40,140,052 B` /
+`SHA256 24A74876008D38E11D88D6C2376AB9DADE2C431B2966E8E17D0264E2ECB76750`）：
+
+| 点第几次「下一个频道」 | 日志 | 界面 |
+|---|---|---|
+| 1 | `from=睛彩广场舞 to=睛彩广场舞`（源 1/2 → 源 2/2） | 播下一个，仍失败，卡上仍有「下一个频道」 |
+| 2 | `from=睛彩广场舞 to=睛彩竞技` | 换到竞技 源 1/2 |
+| 3 | `from=睛彩竞技 to=睛彩竞技` | 竞技 源 2/2 |
+| 4~6 | `→ 睛彩篮球 → 睛彩篮球 → 睛彩青少` | 顺序与列表一致 |
+| 7 | `from=睛彩青少 to=睛彩青少`（组内最后一条） | 再失败时 **没有**「下一个频道」，只剩 重新解析 / 重试 |
+
+证据：`p8_14_live_next_channel_button_2318.png`、`p8_15_live_last_channel_no_next_2318.png`、
+`p8_16_live_next_channel_log_2318.txt`。
+
+**PASS**：直播失败有真入口，按界面顺序逐个试，走到组内最后一条自动收起（不循环、不伪造成功）。
+**PARTIAL**：只有单组内推进（不跨分组）；`晴彩频道` 整组都不通时得连点，没有「跳过已知失败频道」的记忆。
+**踩坑**：APK **2317** 打出来按钮仍不出现——`player_stage.dart` 只把 `onSwitchLine` 传给布局，
+`onNextChannel` 没往下走；改成 `onSwitchLine ?? onNextChannel` 后 2318 才生效（同上一轮「两套渲染路径」的坑）。
+
 

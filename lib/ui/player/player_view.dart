@@ -124,6 +124,7 @@ class PlayerView extends ConsumerStatefulWidget {
     this.vod,
     this.route,
     this.isLive = false,
+    this.hasNextChannel = false,
   });
 
   final String siteKey;
@@ -134,6 +135,9 @@ class PlayerView extends ConsumerStatefulWidget {
   /// 直播没有「续播」语义；不区分的话「我的 → 继续观看」会被频道名占满，
   /// 观看记录里也会混进一堆 `CCTV1 · 还剩 1 分钟`。
   final bool isLive;
+
+  /// 直播：同一分组里还有下一个频道 —— 失败卡上给「下一个频道」入口。
+  final bool hasNextChannel;
 
   /// 当前集的身份（与内核/历史同一口径）。选集高亮与观看记录都用它。
   final String episodeId;
@@ -956,6 +960,9 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
               onRetry: _retryPlayback,
               onReparse: () => unawaited(_reparse()),
               onSwitchLine: _hasOtherLine ? _switchToNextLine : null,
+              onNextChannel: widget.isLive && widget.hasNextChannel
+                  ? () => Navigator.of(context).maybePop(true)
+                  : null,
               onRefreshSession: _refreshSession,
               onPlaybackError: _onPlaybackError,
               onFacadeReady: _bindPlaybackGuard,

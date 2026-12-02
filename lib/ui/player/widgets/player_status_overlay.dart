@@ -20,6 +20,7 @@ class PlayerStatusOverlay extends StatelessWidget {
     this.onRetry,
     this.onReparse,
     this.onSwitchLine,
+    this.switchLineLabel = '换一条线路',
     this.isLive = false,
   });
 
@@ -42,6 +43,9 @@ class PlayerStatusOverlay extends StatelessWidget {
   /// 文案一直写着「换一条线路试试」，用户得真有这个入口（与舞台层同一口径）。
   final VoidCallback? onSwitchLine;
 
+  /// 第三个动作的文案：点播是「换一条线路」，直播是「下一个频道」。
+  final String switchLineLabel;
+
   /// 直播：失败文案改成「换个频道」（没有线路可换）。
   final bool isLive;
 
@@ -62,7 +66,7 @@ class PlayerStatusOverlay extends StatelessWidget {
         onAction: onRetry,
         secondaryActionLabel: onReparse == null ? null : '重新解析',
         onSecondaryAction: onReparse,
-        tertiaryActionLabel: onSwitchLine == null ? null : '换一条线路',
+        tertiaryActionLabel: onSwitchLine == null ? null : switchLineLabel,
         onTertiaryAction: onSwitchLine,
       ),
       PlayerPhase.ended => PlayerEndedView(

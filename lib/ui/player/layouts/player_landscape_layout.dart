@@ -50,6 +50,7 @@ class PlayerLandscapeLayout extends StatelessWidget {
     this.onOpenAudioTracks,
     this.isLive = false,
     this.onSwitchLine,
+    this.switchLineLabel = '换一条线路',
   });
 
   /// 直播：底栏不写「剩余」，也不画可拖时间轴。
@@ -114,6 +115,9 @@ class PlayerLandscapeLayout extends StatelessWidget {
 
   /// 失败态「换一条线路」：为空时不渲染（与舞台层同一口径）。
   final VoidCallback? onSwitchLine;
+
+  /// 第三个动作的文案（直播是「下一个频道」）。
+  final String switchLineLabel;
 
   /// 音轨面板入口（P8j）：为空时 HUD 的「音轨」保持禁用并显示原因。
   final VoidCallback? onOpenAudioTracks;
@@ -305,6 +309,7 @@ class PlayerLandscapeLayout extends StatelessWidget {
           onRetry: onRetry,
           onReparse: onReparse,
           onSwitchLine: onSwitchLine,
+          switchLineLabel: switchLineLabel,
           isLive: isLive,
         ),
       ],

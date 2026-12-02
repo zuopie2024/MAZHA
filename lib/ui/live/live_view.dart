@@ -172,8 +172,46 @@ class _LiveViewState extends ConsumerState<LiveView> {
     sourceLog(
       'LIVE play group=${group.name} channel=${channel.name} urls=${channel.urls.length}',
     );
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    unawaited(_openPlayer(group, channel, url));
+  }
+
+  /// 当前分组里**界面上看得到的**频道（搜索框过滤后），用于「下一个频道」。
+  List<LiveChannel> _visibleChannels(LiveGroup group) {
+    final String keyword = _filter.trim().toLowerCase();
+    if (keyword.isEmpty) {
+      return group.channels;
+    }
+    return group.channels
+        .where((LiveChannel c) => c.name.toLowerCase().contains(keyword))
+        .toList();
+  }
+
+  /// 下一个频道：按界面上过滤后的顺序取，最后一个返回 null（不循环、不编造）。
+  LiveChannel? _nextChannelAfter(LiveGroup group, LiveChannel channel) {
+    final List<LiveChannel> list = _visibleChannels(group);
+    final int i = list.indexWhere(
+      (LiveChannel c) =>
+          c.name == channel.name &&
+          c.urls.isNotEmpty &&
+          channel.urls.isNotEmpty &&
+          c.urls.first == channel.urls.first,
+    );
+    if (i < 0 || i + 1 >= list.length) {
+      return null;
+    }
+    return list[i + 1];
+  }
+
+  Future<void> _openPlayer(
+    LiveGroup group,
+    LiveChannel channel,
+    String url,
+  ) async {
+    final LiveChannel? next = _nextChannelAfter(group, channel);
+    // 直播一个频道打不开时，文案让用户「换个频道」——这里给一条真能点的路：
+    // 播放页把「下一个频道」按钮的结果用 `true` 带回来，我们接着播下一个。
+    final bool? again = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
         builder: (_) => PlayerView(
           siteKey: 'live',
           flag: group.name.isEmpty ? '直播' : group.name,
@@ -183,9 +221,20 @@ class _LiveViewState extends ConsumerState<LiveView> {
           episodeName: channel.name,
           // 直播不写观看记录、不存进度（见 PlayerView.isLive）。
           isLive: true,
+          hasNextChannel: next != null,
         ),
       ),
     );
+    if (!mounted || again != true || next == null) {
+      return;
+    }
+    if (!next.hasUrl) {
+      return;
+    }
+    sourceLog(
+      'LIVE play.next from=${channel.name} to=${next.name} of=${group.name}',
+    );
+    await _openPlayer(group, next, next.urls.first);
   }
 
   @override

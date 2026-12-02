@@ -36,6 +36,7 @@ class PlayerStage extends ConsumerStatefulWidget {
     required this.onReparse,
     required this.onRefreshSession,
     this.onSwitchLine,
+    this.onNextChannel,
     this.onPlaybackError,
     this.episodeUrl,
     this.route,
@@ -102,6 +103,9 @@ class PlayerStage extends ConsumerStatefulWidget {
   /// 换一条线路（P8 线路恢复）：只有站源给了不止一条非空线路时才非空。
   /// 失败文案一直写着「换一条线路试试」，自动恢复回到上限时用户需要这个入口。
   final VoidCallback? onSwitchLine;
+
+  /// 直播失败：同一分组里还有下一个频道（点播恒为 null）。
+  final VoidCallback? onNextChannel;
 
   /// C2：播放失败时的原始错误文本（页面据此分类并决定恢复动作）。
   ///
@@ -1202,8 +1206,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
             onAction: widget.onRetry,
             secondaryActionLabel: '重新解析',
             onSecondaryAction: widget.onReparse,
-            tertiaryActionLabel: widget.onSwitchLine == null ? null : '换一条线路',
-            onTertiaryAction: widget.onSwitchLine,
+            tertiaryActionLabel: widget.onSwitchLine != null
+                ? '换一条线路'
+                : (widget.onNextChannel == null ? null : '下一个频道'),
+            onTertiaryAction: widget.onSwitchLine ?? widget.onNextChannel,
           ),
       ],
     );
@@ -1222,7 +1228,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       builder: (context, mode, _) => PlayerLandscapeLayout(
         window: window,
         isLive: widget.isLive,
-        onSwitchLine: widget.onSwitchLine,
+        onSwitchLine: widget.onSwitchLine ?? widget.onNextChannel,
+        switchLineLabel: widget.onSwitchLine != null ? '换一条线路' : '下一个频道',
         video: _withGestures(
           PlayerVideoSurface(
             controller: _facade.controller,
@@ -1333,7 +1340,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
           PlayerPortraitLayout(
             window: window,
             isLive: widget.isLive,
-            onSwitchLine: widget.onSwitchLine,
+            onSwitchLine: widget.onSwitchLine ?? widget.onNextChannel,
+            switchLineLabel: widget.onSwitchLine != null ? '换一条线路' : '下一个频道',
             // 字幕必须叠在**画面区**内：竖屏 C 态画面只占上半屏，
             // 整页铺满会让字幕落到下方信息区（真机 2234 实测）。
             video: _withVideoSubtitle(
