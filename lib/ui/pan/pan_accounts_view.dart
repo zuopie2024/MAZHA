@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/catvod/quark_tv_api.dart';
+import 'package:m3_catvod/catvod/aliyun_token_store.dart';
 import 'package:m3_catvod/catvod/baidu_session.dart';
 import 'package:m3_catvod/catvod/uc_session.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
@@ -30,6 +31,27 @@ final FutureProvider<bool> ucLoggedInProvider = FutureProvider<bool>((
   return UcCredential.isLoggedIn;
 });
 
+/// 阿里云盘的登录态。
+///
+/// 修的是「状态位被当成动作位」：这一卡以前把 `statusText` 硬编码成「打开网盘」
+/// 且 `statusOk: true`，于是**任何机器上都显示成已登录**，也没有未登录/已登录
+/// 两态；而夸克、百度、UC 都是从各自的凭据存储读真实状态。
+/// 这里与它们对齐：读 Keystore 里的 refresh_token（`AliyunTokenStore.hasSession`）。
+class AliyunAccountState {
+  const AliyunAccountState({this.loggedIn = false, this.nickname = ''});
+
+  final bool loggedIn;
+  final String nickname;
+}
+
+final FutureProvider<AliyunAccountState> aliyunAccountProvider =
+    FutureProvider<AliyunAccountState>((Ref ref) async {
+      final AliyunTokenStore store = AliyunTokenStore();
+      final bool loggedIn = await store.hasSession();
+      final String nick = loggedIn ? await store.loadNickName() : '';
+      return AliyunAccountState(loggedIn: loggedIn, nickname: nick);
+    });
+
 /// 网盘账号管理：MAZHA 自己的正式入口。
 ///
 /// 设计约束（第 7 项归位）：
@@ -43,6 +65,11 @@ class PanAccountsView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings s = AppStrings.of(context);
     final QuarkTvStatus quark = ref.watch(quarkTvStatusProvider);
+    // 阿里云盘的状态以前是硬编码「打开网盘 + statusOk: true」，等于永远显示已登录；
+    // 这里与夸克/百度/UC 一样，读真实凭据存储。
+    final AliyunAccountState ali =
+        ref.watch(aliyunAccountProvider).value ??
+        const AliyunAccountState();
 
     return Scaffold(
       appBar: AppBar(title: Text(s.id('pan.title'))),
@@ -98,23 +125,35 @@ class PanAccountsView extends ConsumerWidget {
           const SizedBox(height: 12),
           _PanAccountCard(
             title: s.id('pan.aliyun'),
-            statusText: s.id('pan.manage'),
-            statusOk: true,
-            detail: s.id('pan.yunTokenHint'),
+            statusText: ali.loggedIn
+                ? s.id('pan.loggedIn')
+                : s.id('pan.notLoggedIn'),
+            statusOk: ali.loggedIn,
+            detail: ali.loggedIn && ali.nickname.isNotEmpty
+                ? ali.nickname
+                : s.id('pan.yunTokenHint'),
             actions: <Widget>[
               // 一级入口：直接弹出与夸克同一套扫码抽屉，不再先进二级页面。
+              // 已登录时文案变「重新授权」，与夸克卡的按钮口径一致。
               FilledButton.icon(
-                onPressed: () => showAliyunQrLoginDrawer(context),
+                onPressed: () async {
+                  await showAliyunQrLoginDrawer(context);
+                  ref.invalidate(aliyunAccountProvider);
+                },
                 icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-                label: Text(s.id('pan.qrLogin')),
-              ),
-              const SizedBox(width: 8),
-              TextButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const AliyunView()),
+                label: Text(
+                  ali.loggedIn ? s.id('pan.reauthorize') : s.id('pan.qrLogin'),
                 ),
-                child: Text(s.id('pan.manage')),
               ),
+              if (ali.loggedIn) ...<Widget>[
+                const SizedBox(width: 8),
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const AliyunView()),
+                  ),
+                  child: Text(s.id('pan.manage')),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 12),
