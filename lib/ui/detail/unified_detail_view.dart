@@ -1244,7 +1244,20 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
             children: <Widget>[
               CustomScrollView(
                 controller: _scroll,
-                slivers: <Widget>[SliverList.list(children: pageChildren)],
+                // 超宽窗口（平板横屏 / 桌面窗口）里把正文收在 720dp 内居中：
+                // 否则简介、演员、操作键会一路铺到 1000dp 以上，一行几十个字。
+                // 手机（≤720dp）宽度不变，等于原样。
+                slivers: <Widget>[
+                  SliverToBoxAdapter(
+                    child: Center(
+                      child: ConstrainedBox(
+                        key: const ValueKey<String>('detail-content-max-width'),
+                        constraints: const BoxConstraints(maxWidth: 720),
+                        child: Column(children: pageChildren),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               Positioned(
                 left: 0,

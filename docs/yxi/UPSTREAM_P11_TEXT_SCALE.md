@@ -279,4 +279,29 @@ mainAxisExtent:     56 + (textScale - 1) * 30,    // 1.0 →  56，2.0 →  86�
 无 `RenderFlex overflowed`；取证后 `wm size reset` / `wm density reset` / `font_scale 1.0` 还原
 （`Physical size: 1856x2160`、`Physical density: 420`、`1.0`）。
 
+### 8.7 超宽窗口（1066dp）正文限宽居中
+
+`wm size 1600x2560` + `wm density 240`（≈1066dp，桌面窗口量级）+ `font_scale 1.0`：
+
+- 修前（APK 2309）：详情页铺满全宽 —— 简介虽已限宽 560/680，但**演员一行铺到 1066dp**（四十多个字一行）、
+  操作键被拉成 330dp 宽、`选集 N` 行两侧相距上千 dp。证据 `p11_50_wide_1066dp_detail_full_bleed_before_2309.png`。
+- 修法：`lib/ui/detail/unified_detail_view.dart` 的 `CustomScrollView` 由
+  `slivers: [SliverList.list(children: pageChildren)]` 改为
+  `slivers: [SliverToBoxAdapter(child: Center(child: ConstrainedBox(key: ValueKey('detail-content-max-width'), constraints: BoxConstraints(maxWidth: 720), child: Column(children: pageChildren))))]`。
+  选 `SliverToBoxAdapter` 而不是给每个区块包一层：`pageChildren` 本来就已经全部构建，
+  换掉 `SliverList` 不损失懒加载，却能一次性把整页（含 hero）收在同一个宽度里。
+- 验证：
+  - `test/p11_detail_max_width_test.dart` **2 passed**：1066dp 时内容宽 ≤ 720 且左右留白相差 ≤ 2dp；
+    393dp 手机宽度时内容宽仍等于 393（不受影响）。
+  - `detail_view_l10n_test`(9) + `detail_scroll_tap_test` + `p5d_detail_enrich_test` 合计 **18 passed**；
+    `flutter analyze lib --no-pub` 0 error。
+  - APK **2310** `40,126,612 B` / `SHA256 9370907DC01E8735C48E6C45BC45262289CB41F383C681969674888BB76F9E50`。
+  - 真机 1066dp（`p11_51_wide_1066dp_detail_centered_2310.png`）：正文收进中间 720dp，两侧留背景色；
+    hero 同步收窄居中；操作键、演员、选集行都回到可读宽度。
+  - 真机 707dp（`p11_52_phone_707dp_detail_unchanged_2310.png`）：与改前一致，操作键仍是全宽 ——
+    因为 707 < 720，上限不触发。
+
+**结论**：超宽窗口从「一行四十多个字」变成「居中 720dp 单栏」；手机与平板（≤720dp）零变化。
+`≥1200dp` 桌面窗口与横屏平板尚未实测（同一个上限会继续生效，但没有截图）。
+
 
