@@ -5,6 +5,7 @@ import '../../common/haptics.dart';
 import '../../metadata/tmdb_models.dart';
 import '../../providers/tmdb_providers.dart';
 import 'detail_dynamic_colors.dart';
+import 'episode_selection.dart';
 import '../typography.dart';
 import '../../catvod/episode_normalizer.dart';
 import '../widgets/connected_button_group.dart';
@@ -223,20 +224,24 @@ class DetailAirEntry extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle.caption1.of(context).copyWith(
-                        color: DetailDynamicScope.of(context).textPrimary,
-                        height: 1.3,
-                      ),
+                      style: AppTextStyle.caption1
+                          .of(context)
+                          .copyWith(
+                            color: DetailDynamicScope.of(context).textPrimary,
+                            height: 1.3,
+                          ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle.caption2.of(context).copyWith(
-                        color: DetailDynamicScope.of(context).textSecondary,
-                        height: 1.25,
-                      ),
+                      style: AppTextStyle.caption2
+                          .of(context)
+                          .copyWith(
+                            color: DetailDynamicScope.of(context).textSecondary,
+                            height: 1.25,
+                          ),
                     ),
                   ],
                 ),
@@ -358,12 +363,12 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
                   height: 40,
                   showLabels: true,
                   accent: dyn.accent,
-                            primaryFill: dyn.buttonPrimary,
-                            onPrimaryFill: dyn.onButtonPrimary,
-                            idleFill: dyn.segmentIdle,
-                            idleFg: dyn.onSegmentIdle,
-                            selectedEmphasis: dyn.segmentSelected,
-                            onSelectedEmphasis: dyn.onSegmentSelected,
+                  primaryFill: dyn.buttonPrimary,
+                  onPrimaryFill: dyn.onButtonPrimary,
+                  idleFill: dyn.segmentIdle,
+                  idleFg: dyn.onSegmentIdle,
+                  selectedEmphasis: dyn.segmentSelected,
+                  onSelectedEmphasis: dyn.onSegmentSelected,
                   selectedFill: dyn.accentFill,
                   unselectedFill: dyn.surface,
                   unselectedFg: dyn.textSecondary,
@@ -480,10 +485,9 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
       padding: const EdgeInsets.only(top: 12, bottom: 6),
       child: Text(
         '$label · $count',
-        style: AppTextStyle.caption2.of(context).copyWith(
-          color: dyn.textSecondary,
-          fontWeight: FontWeight.w600,
-        ),
+        style: AppTextStyle.caption2
+            .of(context)
+            .copyWith(color: dyn.textSecondary, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -525,11 +529,7 @@ class _AirGrid extends StatelessWidget {
           ),
           itemCount: episodes.length,
           itemBuilder: (BuildContext context, int index) {
-            return _AirTile(
-              episode: episodes[index],
-              now: now,
-              colors: colors,
-            );
+            return _AirTile(episode: episodes[index], now: now, colors: colors);
           },
         );
       },
@@ -679,6 +679,13 @@ class _EpisodePickerSheet extends ConsumerStatefulWidget {
 class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
   late int _season = widget.initialSeason <= 0 ? 1 : widget.initialSeason;
 
+  /// 正序/倒序（MM `MobileDetailScreen.java:1266-1275` 同语义）。
+  EpisodeOrder _order = EpisodeOrder.ascending;
+
+  /// 每 [kEpisodePageSize] 集一页；265 集的线路一次性铺 265 张卡又长又费，
+  /// 分组后每页最多 50 张，页码条直接给「1-50 / 51-100 / …」。
+  int _page = 0;
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme base = Theme.of(context).colorScheme;
@@ -697,6 +704,24 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
       for (final TmdbEpisodeAir e in official) e.episode: e,
     };
     final int rows = official.isEmpty ? total : official.length;
+    // 分页 + 正序/倒序：265 集的线路一次性铺 265 张卡既长又卡，
+    // 这里每页最多 kEpisodePageSize 张，页码条写清「1-50 / 51-100 / …」。
+    final int pages = episodePageCount(rows);
+    final int page = _page.clamp(0, pages - 1);
+    final int mappedPage = _order == EpisodeOrder.ascending
+        ? page
+        : pages - 1 - page;
+    final (int pageStart, int pageEnd) = episodePageBounds(rows, mappedPage);
+    final List<int> shownRows = <int>[
+      for (int i = pageStart; i < pageEnd; i++) i,
+    ];
+    if (_order == EpisodeOrder.descending) {
+      // 倒序时页内也从大到小，与「第 265 集 → 第 216 集」一致。
+      final List<int> flipped = shownRows.reversed.toList(growable: false);
+      shownRows
+        ..clear()
+        ..addAll(flipped);
+    }
     return SafeArea(
       top: false,
       child: ConstrainedBox(
@@ -745,12 +770,12 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                   height: 40,
                   showLabels: true,
                   accent: dyn.accent,
-                            primaryFill: dyn.buttonPrimary,
-                            onPrimaryFill: dyn.onButtonPrimary,
-                            idleFill: dyn.segmentIdle,
-                            idleFg: dyn.onSegmentIdle,
-                            selectedEmphasis: dyn.segmentSelected,
-                            onSelectedEmphasis: dyn.onSegmentSelected,
+                  primaryFill: dyn.buttonPrimary,
+                  onPrimaryFill: dyn.onButtonPrimary,
+                  idleFill: dyn.segmentIdle,
+                  idleFg: dyn.onSegmentIdle,
+                  selectedEmphasis: dyn.segmentSelected,
+                  onSelectedEmphasis: dyn.onSegmentSelected,
                   selectedFill: dyn.accentFill,
                   unselectedFill: dyn.surface,
                   unselectedFg: dyn.textSecondary,
@@ -769,152 +794,243 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                   ],
                 ),
               ),
+            // 正序/倒序 + 页码：只有一页时只留下排序开关，页数 > 1 才出页码条。
+            if (rows > 1)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 2, 20, 0),
+                child: Row(
+                  children: <Widget>[
+                    Text(
+                      episodePageLabel(rows, mappedPage),
+                      style: AppTextStyle.caption2
+                          .of(context)
+                          .copyWith(color: dyn.textSecondary),
+                    ),
+                    const Spacer(),
+                    TextButton.icon(
+                      onPressed: () {
+                        Haptics.tap();
+                        setState(() {
+                          _order = _order == EpisodeOrder.ascending
+                              ? EpisodeOrder.descending
+                              : EpisodeOrder.ascending;
+                          _page = 0;
+                        });
+                      },
+                      icon: Icon(
+                        _order == EpisodeOrder.ascending
+                            ? Icons.south_rounded
+                            : Icons.north_rounded,
+                        size: 16,
+                        color: dyn.accent,
+                      ),
+                      label: Text(
+                        _order == EpisodeOrder.ascending ? '正序' : '倒序',
+                        style: AppTextStyle.caption1
+                            .of(context)
+                            .copyWith(color: dyn.accent),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (pages > 1)
+              SizedBox(
+                height: 44,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  itemCount: pages,
+                  separatorBuilder: (BuildContext _, int __) =>
+                      const SizedBox(width: 8),
+                  itemBuilder: (BuildContext context, int p) {
+                    // 倒序时第 0 个分组就是最后一页，标签跟着显示顺序走，
+                    // 否则会出现「点 1-50 却看到 251-265」。
+                    final int labelPage = _order == EpisodeOrder.ascending
+                        ? p
+                        : pages - 1 - p;
+                    final bool selected = p == page;
+                    return Center(
+                      child: TextButton(
+                        onPressed: () {
+                          if (selected) return;
+                          Haptics.tap();
+                          setState(() => _page = labelPage);
+                        },
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 32),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          backgroundColor: selected
+                              ? dyn.accentFill
+                              : dyn.surface,
+                          foregroundColor: selected
+                              ? dyn.accent
+                              : dyn.textSecondary,
+                        ),
+                        child: Text(
+                          episodePageLabel(rows, labelPage),
+                          style: AppTextStyle.caption1.of(context),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
             const SizedBox(height: 4),
             // 抽屉高度跟着内容走：3 集时不该撑满大半屏（用户看到的是「片子只有 3 集，
             // 下面却空出一大片」）。只在内容超过上限时才变成长列表滚动。
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: episodePickerGridMaxHeight(
-                  MediaQuery.sizeOf(context).height,
+            // Flexible(loose)：新加的「页码 + 正序/倒序」行会吃掉高度，
+            // 用 loose flex 让网格在剩余空间里收缩，而不是把 Column 顶出 19px
+            // （真机 4.0 字号/小屏时同样会挤）。
+            Flexible(
+              fit: FlexFit.loose,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: episodePickerGridMaxHeight(
+                    MediaQuery.sizeOf(context).height,
+                  ),
                 ),
-              ),
-              child: rows == 0
-                  ? Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
-                      child: Text(
-                        '这个线路没有集数',
-                        style: AppTextStyle.caption1
-                            .of(context)
-                            .copyWith(color: dyn.textMuted),
-                      ),
-                    )
-                  : GridView.builder(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: MediaQuery.sizeOf(context).width >= 760
-                            ? 3
-                            : MediaQuery.sizeOf(context).width >= 520
-                            ? 2
-                            : 1,
-                        mainAxisSpacing: 8,
-                        crossAxisSpacing: 8,
-                        mainAxisExtent: 104,
-                      ),
-                      itemCount: rows,
-                      itemBuilder: (BuildContext context, int i) {
-                        // 集号优先按集名解析（`S02E05` / `第05集` / `EP05` / `更新至22集`），
-                        // 解析不出来才退回列表下标 —— 站源从第 11 集起排时，
-                        // 用下标会整体错位，剧照和集号就全串了。
-                        final int number = episodeNumberOf(
-                          widget.episodeNames,
-                          i,
-                        );
-                        final bool playable = number <= total;
-                        final TmdbEpisodeAir? meta = byNumber[number];
-                        final String title = playable
-                            ? widget.episodeNames[i]
-                            : (meta != null && meta.name.isNotEmpty
-                                  ? meta.name
-                                  : '第 $number 集');
-                        final bool selected =
-                            playable && i == widget.selectedIndex;
-                        return Opacity(
-                          opacity: playable ? 1 : 0.5,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: playable
-                                ? () {
-                                    Haptics.tap();
-                                    Navigator.of(context).maybePop();
-                                    widget.onPlay(i);
-                                  }
-                                : null,
-                            child: Container(
-                              margin: const EdgeInsets.symmetric(vertical: 3),
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? dyn.thumbnailSelected.withValues(
-                                        alpha: 0.14,
-                                      )
-                                    : dyn.surface,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Row(
-                                children: <Widget>[
-                                  EpisodeThumb(
-                                    episodeNumber: number,
-                                    url: meta?.stillUrl ?? '',
-                                    width: 118,
-                                    height: 66,
-                                    radius: 8,
-                                    colors: dyn,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: <Widget>[
-                                        Text(
-                                          '第 $number 集',
-                                          style: AppTextStyle.caption2
-                                              .of(context)
-                                              .copyWith(
-                                                color: dyn.textMuted,
-                                              ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          playable
-                                              ? (meta != null &&
-                                                        meta.name.isNotEmpty &&
-                                                        meta.name != title
-                                                    ? meta.name
-                                                    : '')
-                                              : '站源无此集 · ${meta?.name ?? ''}',
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: AppTextStyle.caption1
-                                              .of(context)
-                                              .copyWith(
-                                                color: dyn.textPrimary,
-                                                height: 1.3,
-                                              ),
-                                        ),
-                                        if (playable &&
-                                            (meta?.runtimeMinutes ?? 0) > 0)
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                              top: 2,
-                                            ),
-                                            child: Text(
-                                              '${meta!.runtimeMinutes} 分钟',
-                                              style: AppTextStyle.caption2
-                                                  .of(context)
-                                                  .copyWith(
-                                                    color: dyn.textMuted,
-                                                  ),
-                                            ),
+                child: rows == 0
+                    ? Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+                        child: Text(
+                          '这个线路没有集数',
+                          style: AppTextStyle.caption1
+                              .of(context)
+                              .copyWith(color: dyn.textMuted),
+                        ),
+                      )
+                    : GridView.builder(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount:
+                              MediaQuery.sizeOf(context).width >= 760
+                              ? 3
+                              : MediaQuery.sizeOf(context).width >= 520
+                              ? 2
+                              : 1,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                          mainAxisExtent: 104,
+                        ),
+                        itemCount: shownRows.length,
+                        itemBuilder: (BuildContext context, int slot) {
+                          // slot 是「本页第几张」，i 才是站源列表里的真实下标。
+                          final int i = shownRows[slot];
+                          // 集号优先按集名解析（`S02E05` / `第05集` / `EP05` / `更新至22集`），
+                          // 解析不出来才退回列表下标 —— 站源从第 11 集起排时，
+                          // 用下标会整体错位，剧照和集号就全串了。
+                          final int number = episodeNumberOf(
+                            widget.episodeNames,
+                            i,
+                          );
+                          final bool playable = number <= total;
+                          final TmdbEpisodeAir? meta = byNumber[number];
+                          final String title = playable
+                              ? widget.episodeNames[i]
+                              : (meta != null && meta.name.isNotEmpty
+                                    ? meta.name
+                                    : '第 $number 集');
+                          final bool selected =
+                              playable && i == widget.selectedIndex;
+                          return Opacity(
+                            opacity: playable ? 1 : 0.5,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: playable
+                                  ? () {
+                                      Haptics.tap();
+                                      Navigator.of(context).maybePop();
+                                      widget.onPlay(i);
+                                    }
+                                  : null,
+                              child: Container(
+                                margin: const EdgeInsets.symmetric(vertical: 3),
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: selected
+                                      ? dyn.thumbnailSelected.withValues(
+                                          alpha: 0.14,
+                                        )
+                                      : dyn.surface,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  children: <Widget>[
+                                    EpisodeThumb(
+                                      episodeNumber: number,
+                                      url: meta?.stillUrl ?? '',
+                                      width: 118,
+                                      height: 66,
+                                      radius: 8,
+                                      colors: dyn,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: <Widget>[
+                                          Text(
+                                            '第 $number 集',
+                                            style: AppTextStyle.caption2
+                                                .of(context)
+                                                .copyWith(color: dyn.textMuted),
                                           ),
-                                      ],
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            playable
+                                                ? (meta != null &&
+                                                          meta
+                                                              .name
+                                                              .isNotEmpty &&
+                                                          meta.name != title
+                                                      ? meta.name
+                                                      : '')
+                                                : '站源无此集 · ${meta?.name ?? ''}',
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: AppTextStyle.caption1
+                                                .of(context)
+                                                .copyWith(
+                                                  color: dyn.textPrimary,
+                                                  height: 1.3,
+                                                ),
+                                          ),
+                                          if (playable &&
+                                              (meta?.runtimeMinutes ?? 0) > 0)
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                top: 2,
+                                              ),
+                                              child: Text(
+                                                '${meta!.runtimeMinutes} 分钟',
+                                                style: AppTextStyle.caption2
+                                                    .of(context)
+                                                    .copyWith(
+                                                      color: dyn.textMuted,
+                                                    ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  if (selected)
-                                    Icon(
-                                      Icons.play_circle_fill_rounded,
-                                      size: 22,
-                                      color: dyn.thumbnailSelected,
-                                    ),
-                                ],
+                                    if (selected)
+                                      Icon(
+                                        Icons.play_circle_fill_rounded,
+                                        size: 22,
+                                        color: dyn.thumbnailSelected,
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                          );
+                        },
+                      ),
+              ),
             ),
           ],
         ),
@@ -951,8 +1067,5 @@ int episodeNumberOf(List<String> names, int index) {
 }
 
 /// 按集名解析的集号取剧照；集名解析不出来时按列表下标取。
-String stillForEpisodeAt(
-  TmdbSeasonInfo? info,
-  List<String> names,
-  int index,
-) => stillForEpisode(info, episodeNumberOf(names, index));
+String stillForEpisodeAt(TmdbSeasonInfo? info, List<String> names, int index) =>
+    stillForEpisode(info, episodeNumberOf(names, index));
