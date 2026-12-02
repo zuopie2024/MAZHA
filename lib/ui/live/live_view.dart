@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart';
 import 'package:m3_catvod/catvod/live/epg_parser.dart';
 import 'package:m3_catvod/catvod/live/live_parser.dart';
+import 'package:m3_catvod/catvod/live/live_route_tags.dart';
 import 'package:m3_catvod/catvod/live/live_probe.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
@@ -195,6 +196,8 @@ class _LiveViewState extends ConsumerState<LiveView> {
               .where((c) => c.name.toLowerCase().contains(keyword))
               .toList();
     final DateTime now = DateTime.now();
+    // 同名渠道标签按当前（可能被过滤后的）列表算，序号与界面上看到的顺序一致。
+    final List<String?> routeTags = liveRouteTags(channels);
     int liveShows = 0;
     for (final LiveChannel channel in group.channels) {
       final String? id = _epgIdOf(channel);
@@ -286,6 +289,10 @@ class _LiveViewState extends ConsumerState<LiveView> {
                             channel: channel,
                             theme: theme,
                             nowTitle: show?.title,
+                            // 同名渠道（播放列表里同一频道给了多条不同地址）要能分清。
+                            routeTag: i < routeTags.length
+                                ? routeTags[i]
+                                : null,
                             onTap: () => _play(group, channel),
                           );
                         },
@@ -336,6 +343,7 @@ class _ChannelTile extends StatelessWidget {
     required this.theme,
     required this.onTap,
     this.nowTitle,
+    this.routeTag,
   });
 
   final LiveChannel channel;
@@ -345,9 +353,20 @@ class _ChannelTile extends StatelessWidget {
   /// 当前在播节目名（节目单命中时才有）。没有就退回「几路地址」。
   final String? nowTitle;
 
+  /// 同名渠道序号（`源 2/2`）。名字在同一分组里唯一时为 null。
+  final String? routeTag;
+
   @override
   Widget build(BuildContext context) {
     final bool multi = channel.urls.length > 1;
+    final String primary = nowTitle?.isNotEmpty == true
+        ? nowTitle!
+        : (multi ? '${channel.urls.length} 路地址' : '单路地址');
+    // 同名渠道标签放在前面：「源 2/2 · 新闻联播」比「新闻联播」更能区分两条入口。
+    // 没有节目单命中时只写标签 —— 再拼「单路地址」会把唯一有信息的部分挤出瓦片。
+    final String subtitle = routeTag == null
+        ? primary
+        : (nowTitle?.isNotEmpty == true ? '$routeTag · $primary' : routeTag!);
     return Material(
       color: theme.colorScheme.surfaceContainerHigh,
       shape: AppShape.md,
@@ -380,9 +399,7 @@ class _ChannelTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      nowTitle?.isNotEmpty == true
-                          ? nowTitle!
-                          : (multi ? '${channel.urls.length} 路地址' : '单路地址'),
+                      subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyle.caption2
