@@ -60,7 +60,27 @@
 
 APK 2273：`40,051,448 B` / `SHA256 D8F6B5CA830958636D005BCF78C7BC9C4E393519A78B65329D93FB2194AAE55A`。
 
-## 6. 结论
+## 6. 第一版真机暴露的真问题：直播把「继续观看」占满了
+
+第一版（APK 2273）播完 CCTV1 回到「我的」，顶部出现一张
+`CCTV1 · 还剩 1 分钟` 的续播卡，观看记录里也多了一条 —— 直播没有「续播」语义，
+被写进 VOD 历史纯属副作用。
+
+修法（APK 2274）：`PlayerView` 增 `this.isLive = false` + `final bool isLive;`，
+`onPositionChanged` 里把 `savePosition` 与 `watchHistoryProvider.upsert`
+一起放进 `if (!widget.isLive) { … }`；`LiveView` 推播放器时传 `isLive: true`。
+
+真机复验（先「记录 → 清空」把历史清成 `还没有观看记录`）：
+
+- 播 CCTV1（`LIVE play group=央视频道 channel=CCTV1 urls=1`）与 CCTV15
+  （`… channel=CCTV15 urls=1`）各十几秒；
+- 回「记录」：仍是 `还没有观看记录 / 看过的片子会自动出现在这里`；
+- 回「我的」顶部：没有续播卡。
+
+证据：`p4_21_live_play_log_2274.txt`、`p4_22_history_empty_after_live_2274.png`、
+`p4_23_mine_top_no_continue_after_live_2274.png`。
+
+## 7. 结论
 
 | 项 | 结论 |
 | --- | --- |

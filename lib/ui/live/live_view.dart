@@ -106,6 +106,8 @@ class _LiveViewState extends ConsumerState<LiveView> {
           episodeUrl: url,
           vodName: channel.name,
           episodeName: channel.name,
+          // 直播不写观看记录、不存进度（见 PlayerView.isLive）。
+          isLive: true,
         ),
       ),
     );

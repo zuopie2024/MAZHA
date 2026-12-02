@@ -121,10 +121,17 @@ class PlayerView extends ConsumerStatefulWidget {
     this.episodeUrl,
     this.vod,
     this.route,
+    this.isLive = false,
   });
 
   final String siteKey;
   final String flag;
+
+  /// 直播频道：不写观看记录、不存播放进度。
+  ///
+  /// 直播没有「续播」语义；不区分的话「我的 → 继续观看」会被频道名占满，
+  /// 观看记录里也会混进一堆 `CCTV1 · 还剩 1 分钟`。
+  final bool isLive;
 
   /// 当前集的身份（与内核/历史同一口径）。选集高亮与观看记录都用它。
   final String episodeId;
@@ -858,39 +865,41 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                 episodeUrl: saveEpisodeId,
               ),
               onPositionChanged: (position, duration) {
-                // 2.12-1：写进度时把当前时长一起交给范围校验，
-                // 换集残留的超长进度会被按时长截断，不会再起播即片尾。
-                ref
-                    .read(playbackSettingsProvider.notifier)
-                    .savePosition(
-                      savePositionKey,
-                      position,
-                      durationMs: duration,
-                    );
-                // 观看记录：同一集更新进度，不同集插到最前面
-                final vod = widget.vod;
-                ref
-                    .read(watchHistoryProvider.notifier)
-                    .upsert(
-                      WatchRecord(
-                        sourceKey:
-                            ref.read(activeSourceProvider).value?.sourceKey ??
-                            '',
-                        origin: ref.read(activeSourceProvider).value?.url ?? '',
-                        siteKey: widget.siteKey,
-                        vodId: saveVodId,
-                        vodName: saveVodName,
-                        vodPic: vod?.vodPic ?? '',
-                        flag: saveFlag,
-                        episodeName: saveEpisodeName,
-                        episodeUrl: saveEpisodeId,
-                        positionMs: position,
+                // 观看记录：同一集更新进度，不同集插到最前面。
+                // 直播两样都不做：既没有续播语义，也会把频道塞进「继续观看」。
+                if (!widget.isLive) {
+                  ref
+                      .read(playbackSettingsProvider.notifier)
+                      .savePosition(
+                        savePositionKey,
+                        position,
                         durationMs: duration,
-                        updatedAt: DateTime.now().millisecondsSinceEpoch,
-                        routeTrack: widget.route?.track ?? '',
-                        routeFingerprint: widget.route?.fingerprint ?? '',
-                      ),
-                    );
+                      );
+                  final vod = widget.vod;
+                  ref
+                      .read(watchHistoryProvider.notifier)
+                      .upsert(
+                        WatchRecord(
+                          sourceKey:
+                              ref.read(activeSourceProvider).value?.sourceKey ??
+                              '',
+                          origin:
+                              ref.read(activeSourceProvider).value?.url ?? '',
+                          siteKey: widget.siteKey,
+                          vodId: saveVodId,
+                          vodName: saveVodName,
+                          vodPic: vod?.vodPic ?? '',
+                          flag: saveFlag,
+                          episodeName: saveEpisodeName,
+                          episodeUrl: saveEpisodeId,
+                          positionMs: position,
+                          durationMs: duration,
+                          updatedAt: DateTime.now().millisecondsSinceEpoch,
+                          routeTrack: widget.route?.track ?? '',
+                          routeFingerprint: widget.route?.fingerprint ?? '',
+                        ),
+                      );
+                }
               },
               onSwitchEpisode: _switchTo,
               onRetry: _retryPlayback,
