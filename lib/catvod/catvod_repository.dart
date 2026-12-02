@@ -747,10 +747,12 @@ class CatVodRepository {
     required int page,
     bool quick = false,
     Map<String, String> filters = const {},
-  }) => _dispatch(
-    siteKey,
-    'CATEGORY',
-    () async => CategoryContent.fromJson(
+  }) => _dispatch(siteKey, 'CATEGORY', () async {
+    final TvBoxSite? jsSite = _jsSiteOrNull(siteKey);
+    if (jsSite != null) {
+      return _categoryWithJsSite(jsSite, tid, page);
+    }
+    return CategoryContent.fromJson(
       decodeKernelJson(
         await _api.category(
           siteKey: siteKey,
@@ -760,8 +762,8 @@ class CatVodRepository {
           filters: filters,
         ),
       ),
-    ),
-  );
+    );
+  });
 
   Future<Vod?> detail(String siteKey, String vodId) =>
       _dispatch(siteKey, 'DETAIL', () async {
@@ -1415,6 +1417,33 @@ class CatVodRepository {
     } on Object catch (error) {
       // 不静默：内核拿不到的东西，JS 侧也拿不到时要说清是谁的问题。
       sourceLog('SOURCE_03_C js.search site=${site.key} failed=$error');
+      rethrow;
+    }
+  }
+
+  /// JS 站源分类：与搜索共用同一个客户端缓存与脚本缓存。
+  Future<CategoryContent> _categoryWithJsSite(
+    TvBoxSite site,
+    String tid,
+    int page,
+  ) async {
+    try {
+      final JsSiteClient client = _jsClients[site.key] ??=
+          await JsSiteClient.open(site: site, cache: _scriptCache);
+      final List<Vod> items = await client.category(tid, page: page);
+      sourceLog(
+        'SOURCE_03_C js.category site=${site.key} tid.len=${tid.length} '
+        'page=$page hits=${items.length} fetches=${client.fetches}',
+      );
+      return CategoryContent(
+        page: page,
+        pageCount: items.isEmpty ? 1 : page + 1,
+        total: items.length,
+        limit: items.length,
+        list: items,
+      );
+    } on Object catch (error) {
+      sourceLog('SOURCE_03_C js.category site=${site.key} failed=$error');
       rethrow;
     }
   }

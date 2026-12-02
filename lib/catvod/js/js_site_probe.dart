@@ -18,6 +18,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:m3_catvod/catvod/js/js_script_cache.dart';
 import 'package:m3_catvod/catvod/js/js_spider_engine.dart';
+import 'package:m3_catvod/catvod/js/js_vod_parse.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 
 /// 一次 JS 探针的结论。
@@ -179,11 +180,22 @@ Future<JsSiteProbeResult> probeJsSite({
           return searched;
         }
       }
+      // 分类探针：首页只给分类表（`{"class":[…]}`）时，再按第一个 tid 打一次
+      // `categoryContent` —— 真实蜘蛛大多在分类里才吐内容，这也是「能不能
+      // 真的用起来」的唯一硬证据（列表条数）。
+      final _CategoryProbe cat = await _probeCategoryStage(
+        engine: engine,
+        fetch: fetch,
+        homeRaw: text,
+      );
+      final String catNote = cat.hits > 0
+          ? ' · 分类 ${cat.tid} ${cat.hits} 条'
+          : (cat.tid.isEmpty ? '' : ' · 分类 ${cat.tid} 无内容');
       return JsSiteProbeResult(
         siteKey: siteKey,
         ok: true,
         action: action,
-        detail: '$action 有返回',
+        detail: '$action 有返回$catNote',
         scriptBytes: api.length,
         preview: _truncate(text),
         hostReady: engine.hostReady,
@@ -377,4 +389,63 @@ Future<String> dioJsHttpFetch(JsHttpRequest request) async {
   );
   final List<int> bytes = response.data ?? const <int>[];
   return utf8.decode(bytes, allowMalformed: true);
+}
+
+/// 一次分类探针的结果（`tid` 为空表示首页没给分类表）。
+class _CategoryProbe {
+  const _CategoryProbe({required this.tid, required this.hits});
+
+  final String tid;
+  final int hits;
+}
+
+/// 从首页返回里取第一个分类 tid，再打一次 `categoryContent`，数出真实条数。
+///
+/// 这条链是「JS 站源能不能用」的硬证据：有 tid + 有列表 = 蜘蛛真的通了；
+/// 取不到 tid 或跑不通都只是「没有证据」，不冒充成功。
+Future<_CategoryProbe> _probeCategoryStage({
+  required JsSpiderEngine engine,
+  required JsHttpFetcher fetch,
+  required String homeRaw,
+}) async {
+  final String tid = _firstCategoryTid(homeRaw);
+  if (tid.isEmpty) {
+    return const _CategoryProbe(tid: '', hits: 0);
+  }
+  try {
+    final String raw = await engine.invokeWithHttp('categoryContent', <Object?>[
+      tid,
+      1,
+      false,
+      const <String, String>{},
+    ], fetcher: fetch);
+    return _CategoryProbe(tid: tid, hits: parseVodList(raw).length);
+  } on Object {
+    return _CategoryProbe(tid: tid, hits: 0);
+  }
+}
+
+/// 首页 JSON 里第一个 `type_id` / `tid`（上游蜘蛛两种字段名都有）。
+String _firstCategoryTid(String homeRaw) {
+  try {
+    final Object? decoded = jsonDecode(homeRaw);
+    if (decoded is! Map) {
+      return '';
+    }
+    final Object? classes = decoded['class'] ?? decoded['classes'];
+    if (classes is! List) {
+      return '';
+    }
+    for (final Object? item in classes) {
+      if (item is Map) {
+        final Object? id = item['type_id'] ?? item['tid'] ?? item['id'];
+        if (id != null && '$id'.trim().isNotEmpty) {
+          return '$id'.trim();
+        }
+      }
+    }
+  } on Object {
+    return '';
+  }
+  return '';
 }

@@ -151,3 +151,22 @@ SOURCE_03_C js.search site=虎牙js       kw.len=3 hits=0 fetches=0
 
 - **PASS**：JS 站源的搜索真的走了 Dart 侧 QuickJS（三条 `js.search` 全部命中真实站源 key，且**没有** `failed=` 行）；`dr_兔小贝` 未出现在搜索里是它 `searchable=0`，属预期。
 - **PARTIAL**：`hits=0 fetches=0` —— 这三个是直播站源，`searchContent` 对 `FBI`/`LOL` 真的没有内容可返回（不发网络即返回空表），所以「真机 JS 搜索拿到非空列表」这条还没有证据；能证明取网络+解析的是单测（`p4_js_site_client_test` 里 `fetches==1` 且解析出 2 条 Vod）。
+## 9. JS 站源分类也接进仓储层 + 探针给分类结论（APK 2260）
+
+上一节只接了 `search()`。分类页同样走 `_api.category()`，JS 站源在那边必然空 —— 补同一条路由：
+
+- `category()` 的 `_dispatch` 闭包开头同样先问 `_jsSiteOrNull(siteKey)`，是 JS 源就走 `_categoryWithJsSite(site, tid, page)`：复用同一个客户端缓存与脚本缓存，`client.category(tid, page: page)` → `CategoryContent(page, pageCount, total, limit, list)`，日志 `SOURCE_03_C js.category site=… tid.len=… page=… hits=… fetches=…`，异常 `failed=` 后 `rethrow`。
+- 探针补「分类探针」：`JsSiteProbeResult.detail` 在有分类时追加 `· 分类 <tid> <N> 条`（`N>0`）或 `· 分类 <tid> 无内容`，实现是 `_probeCategoryStage` + `_firstCategoryTid`（认 `type_id` / `tid` / `id`）；取不到 tid 就不打请求、不冒充成功。
+- `parseVodList` 从 `js_site_client.dart` 拆到 `lib/catvod/js/js_vod_parse.dart`（client `import` + `export` 保持旧调用点可用），避免 probe ↔ client 互相 import 成环。
+
+真机（APK **2260**，`39,982,120 B`，`SHA256 BF3E5AC3FBD2BEBB3C749746679CF06ECACA64E57E5C3C929FA5B8388E19175B`）：
+
+| 观察 | 现场 |
+| --- | --- |
+| Dart JS 引擎探针卡片 | `虎牙js 已由 Dart 侧 QuickJS 执行成功：home 返回：{"class":[]}` |
+| 每站源日志 | `JS_PROBE site=虎牙js ok=true fetches=0 action=home detail=home 有返回`（斗鱼js / dr_兔小贝 同形；file_axios_min `ok=false … 缺少方法：homeContent`） |
+
+结论：
+
+- **PASS**：分类路由已接（与搜索同一套判定与缓存），并有客户端级测试（`categoryContent` 参数与 URL 断言、`page: 3` 传出）。
+- **PARTIAL**：真机没有分类条数证据 —— 这台订阅的 4 个 JS 站源 `home` 返回的就是 `{"class":[]}`（空分类表），拿不到 tid，探针按设计不打 `categoryContent`。要想取到非空列表，需要订阅里出现带真实分类的 JS 源。

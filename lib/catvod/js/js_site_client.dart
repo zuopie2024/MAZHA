@@ -4,6 +4,9 @@ import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/js/js_script_cache.dart';
 import 'package:m3_catvod/catvod/js/js_site_probe.dart';
 import 'package:m3_catvod/catvod/js/js_spider_engine.dart';
+import 'package:m3_catvod/catvod/js/js_vod_parse.dart';
+
+export 'package:m3_catvod/catvod/js/js_vod_parse.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 
 /// 把一个 JS 站源变成「能返回真实列表」的客户端。
@@ -95,82 +98,6 @@ class JsSiteClient {
 ///
 /// 认三种常见形状：`{"list":[…]}`、`{"data":{"list":[…]}}`、裸数组 `[…]`。
 /// 认不出或字段缺失时返回空表 —— 不猜、不补默认内容。
-List<Vod> parseVodList(String raw) {
-  final String text = raw.trim();
-  if (text.isEmpty) {
-    return const <Vod>[];
-  }
-  final Object? decoded = _tryDecode(text);
-  if (decoded == null) {
-    return const <Vod>[];
-  }
-  final Object? list = _listOf(decoded);
-  if (list is! List) {
-    return const <Vod>[];
-  }
-  final List<Vod> out = <Vod>[];
-  for (final Object? item in list) {
-    if (item is! Map) {
-      continue;
-    }
-    final Map<String, dynamic> map = item.cast<String, dynamic>();
-    final String id = _firstText(map, <String>['vod_id', 'id']);
-    final String name = _firstText(map, <String>['vod_name', 'name', 'title']);
-    if (id.isEmpty || name.isEmpty) {
-      continue;
-    }
-    out.add(
-      Vod(
-        vodId: id,
-        vodName: name,
-        vodPic: _firstText(map, <String>['vod_pic', 'pic', 'img']),
-      ),
-    );
-  }
-  return out;
-}
-
-Object? _tryDecode(String text) {
-  try {
-    return jsonDecode(text);
-  } on FormatException {
-    return null;
-  }
-}
-
-Object? _listOf(Object decoded) {
-  if (decoded is List) {
-    return decoded;
-  }
-  if (decoded is Map) {
-    final Object? direct = decoded['list'];
-    if (direct is List) {
-      return direct;
-    }
-    final Object? data = decoded['data'];
-    if (data is Map) {
-      final Object? nested = data['list'];
-      if (nested is List) {
-        return nested;
-      }
-    }
-  }
-  return null;
-}
-
-String _firstText(Map<String, dynamic> map, List<String> keys) {
-  for (final String key in keys) {
-    final Object? value = map[key];
-    if (value == null) {
-      continue;
-    }
-    final String text = value.toString().trim();
-    if (text.isNotEmpty && text != 'null') {
-      return text;
-    }
-  }
-  return '';
-}
 
 /// 这个 api 是不是 JS 站源形态（`js:` / `js_` / `*.js`）。
 bool isJsSiteApi(String? api) {
