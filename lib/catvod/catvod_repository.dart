@@ -19,6 +19,8 @@ import 'package:m3_catvod/catvod/quark_tv_api.dart';
 import 'package:m3_catvod/catvod/quark_web_api.dart';
 import 'package:m3_catvod/catvod/maccms.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
+import 'package:m3_catvod/catvod/js/js_script_cache.dart';
+import 'package:m3_catvod/catvod/js/js_site_client.dart';
 import 'package:m3_catvod/catvod/media_plan.dart';
 import 'package:m3_catvod/catvod/pan_provider.dart';
 import 'package:m3_catvod/config/subscription.dart';
@@ -247,11 +249,13 @@ class CatVodRepository {
       // 但业务入口会等这一次算完（_applying），避免首个观测落成 missing。
       final Future<void> pending = _applyRoutes(kernelJson);
       _applying = pending;
-      unawaited(pending.whenComplete(() {
-        if (identical(_applying, pending)) {
-          _applying = null;
-        }
-      }));
+      unawaited(
+        pending.whenComplete(() {
+          if (identical(_applying, pending)) {
+            _applying = null;
+          }
+        }),
+      );
     }
     return count;
   }
@@ -365,7 +369,9 @@ class CatVodRepository {
     try {
       final String applied = await _routeClient.setMode(_routeMode);
       _sessionOpen = applied == routeModeName(_routeMode);
-      debugPrint('ROUTE reopen want=${routeModeName(_routeMode)} got=$applied ok=$_sessionOpen');
+      debugPrint(
+        'ROUTE reopen want=${routeModeName(_routeMode)} got=$applied ok=$_sessionOpen',
+      );
     } catch (error) {
       debugPrint('ROUTE reopen failed: $error');
       _sessionOpen = false;
@@ -405,6 +411,8 @@ class CatVodRepository {
   Future<void> _doClose(String reason) async {
     // 先置位再 await：任何后续请求都必须先重开会话，不能「关了还当开着」。
     _sessionOpen = false;
+    // JS 站源的 QuickJS 引擎跟着会话一起收，避免关会话后还留着运行时。
+    _disposeJsClients();
     final String? key = _activeSiteKey;
     try {
       if (key != null && key.isNotEmpty) {
@@ -637,7 +645,8 @@ class CatVodRepository {
     if (RegExp(r'/(tv|index|box)(\?|/|$)').hasMatch(lower)) {
       score += 2;
     }
-    if (RegExp(r'\.(png|jpe?g|webp|gif|svg|ico|css|js)(\?|$)').hasMatch(lower)) {
+    if (RegExp(r'\.(png|jpe?g|webp|gif|svg|ico|css|js)(\?|$)')
+        .hasMatch(lower)) {
       score -= 6;
     }
     if (lower.contains('pan.quark') ||
@@ -656,24 +665,25 @@ class CatVodRepository {
   ///
   /// 只认「像路径」的形状，避免把 `ext` 里塞的规整 JSON 误当 URL 处理。
   String? resolveExt(String? ext, String baseUrl) {
-  final String value = (ext ?? '').trim();
-  if (value.isEmpty || value.startsWith('{') || value.startsWith('[')) {
-    return ext;
+    final String value = (ext ?? '').trim();
+    if (value.isEmpty || value.startsWith('{') || value.startsWith('[')) {
+      return ext;
+    }
+    final Uri? uri = Uri.tryParse(value);
+    if (uri != null && uri.hasScheme) {
+      return ext;
+    }
+    final String head = value.split(';').first;
+    final bool looksLikePath =
+        head.startsWith('./') ||
+        head.startsWith('/') ||
+        head.endsWith('.js') ||
+        head.endsWith('.json');
+    if (!looksLikePath) {
+      return ext;
+    }
+    return Uri.parse(baseUrl).resolve(head).toString();
   }
-  final Uri? uri = Uri.tryParse(value);
-  if (uri != null && uri.hasScheme) {
-    return ext;
-  }
-  final String head = value.split(';').first;
-  final bool looksLikePath = head.startsWith('./') ||
-      head.startsWith('/') ||
-      head.endsWith('.js') ||
-      head.endsWith('.json');
-  if (!looksLikePath) {
-    return ext;
-  }
-  return Uri.parse(baseUrl).resolve(head).toString();
-}
 
   /// `spider` 字段可能是 `url`、`url;md5;hash`、`a.jar|b.jar`，也可能是相对路径。
   ///
@@ -764,7 +774,11 @@ class CatVodRepository {
           stage: DiagStage.detail,
           outcome: DiagOutcome.success,
           site: siteKey,
-          payload: <String, Object?>{'id_kind': 'vod', 'id_len': vodId.length, 'ms': 0},
+          payload: <String, Object?>{
+            'id_kind': 'vod',
+            'id_len': vodId.length,
+            'ms': 0,
+          },
         );
         try {
           final root = _macCmsRoot(siteKey);
@@ -812,7 +826,9 @@ class CatVodRepository {
     if (groups.isEmpty) {
       return vod;
     }
-    final String firstUrl = groups.first.episodes.isEmpty ? '' : groups.first.episodes.first.url;
+    final String firstUrl = groups.first.episodes.isEmpty
+        ? ''
+        : groups.first.episodes.first.url;
     final RegExp shareRe = RegExp(r'pan\.quark\.cn/s/([A-Za-z0-9_\-]+)');
     final RegExpMatch? hit = shareRe.firstMatch(firstUrl);
     if (hit == null) {
@@ -824,11 +840,16 @@ class CatVodRepository {
     try {
       // 列目录不需要登录，但与播放共用同一个网页桥，省一套会话。
       if (QuarkWebApi.instance.ready) {
-        final String stoken = await QuarkWebApi.instance.shareToken(pwdId, passcode);
+        final String stoken = await QuarkWebApi.instance.shareToken(
+          pwdId,
+          passcode,
+        );
         final List<({String fid, String name, int size})> files =
             await QuarkWebApi.instance.listShare(pwdId, stoken);
         if (files.isNotEmpty) {
-          debugPrint('QUARK share $pwdId files=${files.length} first=${files.first.name}');
+          debugPrint(
+            'QUARK share $pwdId files=${files.length} first=${files.first.name}',
+          );
           sourceLog(
             'SOURCE_03_B pan.share.extract src=web pwdId.len=${pwdId.length} '
             'passcode.len=${passcode.length} files=${files.length} '
@@ -836,7 +857,10 @@ class CatVodRepository {
           );
           final List<Episode> eps = <Episode>[
             for (final ({String fid, String name, int size}) f in files)
-              Episode(name: '[${_sizeText(f.size)}] ${f.name}', url: 'quark://$pwdId/${f.fid}'),
+              Episode(
+                name: '[${_sizeText(f.size)}] ${f.name}',
+                url: 'quark://$pwdId/${f.fid}',
+              ),
           ];
           return vod.withEpisodes(<EpisodeGroup>[
             for (final EpisodeGroup g in groups)
@@ -859,10 +883,15 @@ class CatVodRepository {
       if (files.isEmpty) {
         return vod;
       }
-      debugPrint('QUARK share $pwdId files=${files.length} first=${files.first.name}');
+      debugPrint(
+        'QUARK share $pwdId files=${files.length} first=${files.first.name}',
+      );
       final List<Episode> eps = <Episode>[
         for (final QuarkFile f in files)
-          Episode(name: '[${f.sizeText}] ${f.name}', url: 'quark://$pwdId/${f.fid}'),
+          Episode(
+            name: '[${f.sizeText}] ${f.name}',
+            url: 'quark://$pwdId/${f.fid}',
+          ),
       ];
       return vod.withEpisodes(<EpisodeGroup>[
         for (final EpisodeGroup g in groups)
@@ -889,6 +918,10 @@ class CatVodRepository {
     bool quick = false,
     String? taskId,
   }) => _dispatch(siteKey, 'SEARCH', () async {
+    final TvBoxSite? jsSite = _jsSiteOrNull(siteKey);
+    if (jsSite != null) {
+      return _searchWithJsSite(jsSite, keyword);
+    }
     final String raw = await _api.search(
       siteKey: siteKey,
       keyword: keyword,
@@ -911,10 +944,13 @@ class CatVodRepository {
     if (list is! List) {
       return const <Vod>[];
     }
-    return PerfProbe.instance.measureSync('search.vodFromJson', () => <Vod>[
-      for (final item in list)
-        if (item is Map) Vod.fromJson(item.cast<String, dynamic>()),
-    ]);
+    return PerfProbe.instance.measureSync(
+      'search.vodFromJson',
+      () => <Vod>[
+        for (final item in list)
+          if (item is Map) Vod.fromJson(item.cast<String, dynamic>()),
+      ],
+    );
   });
 
   Future<PlayerContent> player({
@@ -930,7 +966,9 @@ class CatVodRepository {
     final PanDetection pan = detectPanProvider(id: id, lineName: flag);
     if (pan.evidence == PanEvidence.scheme ||
         pan.evidence == PanEvidence.shareUrl) {
-      sourceLog('SOURCE_03_C pan.detect site=$siteKey line=$flag ${pan.summary}');
+      sourceLog(
+        'SOURCE_03_C pan.detect site=$siteKey line=$flag ${pan.summary}',
+      );
     }
     if (pan.provider == PanProvider.quark) {
       // 站源给的就是 quark:// 时保持原有链路；分享链接形态另说（需要 stoken）。
@@ -966,9 +1004,7 @@ class CatVodRepository {
       );
     }
     final content = PlayerContent.fromJson(
-      decodeKernelJson(
-        await _api.player(siteKey: siteKey, flag: flag, id: id),
-      ),
+      decodeKernelJson(await _api.player(siteKey: siteKey, flag: flag, id: id)),
     );
     final url = content.url.isNotEmpty ? content.url : content.playUrl;
     sourceLog(
@@ -1044,17 +1080,18 @@ class CatVodRepository {
     required MediaRefreshSource refresh,
   }) async {
     final _MediaProbe probe = await _probeMedia(url);
-    final MediaTransportPlan plan = MediaPlanBuilder.build(
-      url: url,
-      headers: content.header,
-      refresh: refresh,
-      contentLength: probe.contentLength,
-      mimeHint: probe.mime,
-      forceProxy: forceProxy,
-    ).withProbe(
-      supportsRange: probe.supportsRange,
-      contentLength: probe.contentLength,
-    );
+    final MediaTransportPlan plan =
+        MediaPlanBuilder.build(
+          url: url,
+          headers: content.header,
+          refresh: refresh,
+          contentLength: probe.contentLength,
+          mimeHint: probe.mime,
+          forceProxy: forceProxy,
+        ).withProbe(
+          supportsRange: probe.supportsRange,
+          contentLength: probe.contentLength,
+        );
     sourceLog('SOURCE_03_C media.plan ${plan.summary()}');
     if (!plan.needsProxy) {
       return content.withTransport(plan);
@@ -1104,12 +1141,11 @@ class CatVodRepository {
         ),
       );
       final status = response.statusCode ?? 0;
-      final type =
-          (response.headers.value(Headers.contentTypeHeader) ?? '')
-              .toLowerCase();
-      final String rangeHeader =
-          response.headers.value('content-range') ?? '';
-      final int? length = _lengthFromRange(rangeHeader) ??
+      final type = (response.headers.value(Headers.contentTypeHeader) ?? '')
+          .toLowerCase();
+      final String rangeHeader = response.headers.value('content-range') ?? '';
+      final int? length =
+          _lengthFromRange(rangeHeader) ??
           _toInt(response.headers.value(Headers.contentLengthHeader));
       // 206 = 服务端按区间返回；200 = 忽略了 Range（整段返回）。
       final bool? supportsRange = status == 206
@@ -1186,7 +1222,9 @@ class CatVodRepository {
     }
     final String pwdId = body.substring(0, slash);
     final String fid = body.substring(slash + 1);
-    debugPrint('QUARK play begin pwdId=$pwdId fid=$fid tv=${QuarkCredential.isLoggedIn}');
+    debugPrint(
+      'QUARK play begin pwdId=$pwdId fid=$fid tv=${QuarkCredential.isLoggedIn}',
+    );
     sourceLog(
       'SOURCE_03_B pan.play.begin pwdId.len=${pwdId.length} fid.len=${fid.length} '
       'tv=${QuarkCredential.isLoggedIn}',
@@ -1207,8 +1245,10 @@ class CatVodRepository {
         throw QuarkAuthRequired(pwdId: pwdId, fid: fid, detail: '需要一次夸克网盘授权');
       }
       final String url0 = (direct?['url'] as String?) ?? '';
-      debugPrint('QUARK play tv-direct src=${direct?['src']} ok=${direct?['ok']} '
-          'url.len=${url0.length} msg=${direct?['message']}');
+      debugPrint(
+        'QUARK play tv-direct src=${direct?['src']} ok=${direct?['ok']} '
+        'url.len=${url0.length} msg=${direct?['message']}',
+      );
       // 网页会话是否具备取直链的前提（cookie 里有 __puus）。没有的话，转存也拿不到直链。
       final bool pcReady = await quarkTvApi.pcReady();
       debugPrint('QUARK play pc.ready=$pcReady');
@@ -1245,9 +1285,11 @@ class CatVodRepository {
         'elapsedMs=${saveWatch.elapsedMilliseconds} '
         'host=${Uri.tryParse(url1)?.host ?? ''}',
       );
-      debugPrint('QUARK play fid-save ok=${saved?['ok']} '
-          'needLogin=${saved?['needLogin']} url.len=${url1.length} '
-          'name=${saved?['name']} msg=${saved?['message']}');
+      debugPrint(
+        'QUARK play fid-save ok=${saved?['ok']} '
+        'needLogin=${saved?['needLogin']} url.len=${url1.length} '
+        'name=${saved?['name']} msg=${saved?['message']}',
+      );
       sourceLog(
         'SOURCE_03_B pan.share.save.status ok=${saved?['ok']} '
         'needLogin=${saved?['needLogin']} url.len=${url1.length} '
@@ -1279,11 +1321,9 @@ class CatVodRepository {
       // 把转存环节的原话带上，否则错误页只会误导人去重新登录。
       final String text = saveMsg.isNotEmpty
           ? (saveMsg.startsWith('夸克网盘空间不足')
-              ? '$saveMsg，这集暂时播不了'
-              : '分享文件没能转存到你的网盘（$saveMsg），这集暂时播不了')
-          : (msg.isEmpty
-              ? '这个分享文件还没转存到你的网盘，无法取直链'
-              : '夸克返回：$msg');
+                ? '$saveMsg，这集暂时播不了'
+                : '分享文件没能转存到你的网盘（$saveMsg），这集暂时播不了')
+          : (msg.isEmpty ? '这个分享文件还没转存到你的网盘，无法取直链' : '夸克返回：$msg');
       if (!QuarkCredential.isLoggedIn && saveMsg.isEmpty) {
         // 没登录时不要只甩一句「文件找不到」——把待播放的意图带出去，
         // 播放页据此弹原生扫码，授权完成后按 pwdId/fid 原样重放。
@@ -1293,7 +1333,9 @@ class CatVodRepository {
       throw SourcePlayException(text);
     } catch (e, st) {
       debugPrint('QUARK play failed: $e');
-      debugPrint('QUARK play at ${st.toString().split('\n').take(3).join(' | ')}');
+      debugPrint(
+        'QUARK play at ${st.toString().split('\n').take(3).join(' | ')}',
+      );
       rethrow;
     }
   }
@@ -1302,8 +1344,10 @@ class CatVodRepository {
   Future<PlayerContent> _playQuarkOwn(String fid) async {
     final Map<dynamic, dynamic>? r = await quarkTvApi.playUrl(fid);
     final String url = (r?['url'] as String?) ?? '';
-    debugPrint('QUARK own play fid=$fid src=${r?['src']} ok=${r?['ok']} '
-        'url.len=${url.length} msg=${r?['message']}');
+    debugPrint(
+      'QUARK own play fid=$fid src=${r?['src']} ok=${r?['ok']} '
+      'url.len=${url.length} msg=${r?['message']}',
+    );
     if (url.isEmpty) {
       throw StateError((r?['message'] as String?) ?? '夸克没有返回播放地址');
     }
@@ -1328,16 +1372,60 @@ class CatVodRepository {
     }
     return '${v.toStringAsFixed(v >= 100 || i == 0 ? 0 : 1)}${units[i]}';
   }
+
   static const String _quarkUa =
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-  bool _looksLikeMedia(String url) {    final lower = url.toLowerCase();
+  bool _looksLikeMedia(String url) {
+    final lower = url.toLowerCase();
     return lower.contains('.m3u8') ||
         lower.contains('.mp4') ||
         lower.contains('.flv') ||
         lower.contains('.m4s');
   }
+
+  // ── JS 站源（进程内 QuickJS）────────────────────────────────────
+  final Map<String, JsSiteClient> _jsClients = <String, JsSiteClient>{};
+  JsScriptCache? _jsScriptCache;
+
+  JsScriptCache get _scriptCache =>
+      _jsScriptCache ??= JsScriptCache(fetcher: HttpJsScriptFetcher());
+
+  /// siteKey 是 JS 站源时返回它，否则 null（原生内核照旧走 `_api`）。
+  TvBoxSite? _jsSiteOrNull(String siteKey) {
+    final TvBoxSite? site = _sites[siteKey];
+    if (site == null) {
+      return null;
+    }
+    return isJsSiteApi(site.api) ? site : null;
+  }
+
+  /// 用 [JsSiteClient] 走真实蜘蛛搜索（`req()` 缺响应由 Dart 补取后重放）。
+  Future<List<Vod>> _searchWithJsSite(TvBoxSite site, String keyword) async {
+    try {
+      final JsSiteClient client = _jsClients[site.key] ??=
+          await JsSiteClient.open(site: site, cache: _scriptCache);
+      final List<Vod> hits = await client.search(keyword);
+      sourceLog(
+        'SOURCE_03_C js.search site=${site.key} kw.len=${keyword.length} '
+        'hits=${hits.length} fetches=${client.fetches}',
+      );
+      return hits;
+    } on Object catch (error) {
+      // 不静默：内核拿不到的东西，JS 侧也拿不到时要说清是谁的问题。
+      sourceLog('SOURCE_03_C js.search site=${site.key} failed=$error');
+      rethrow;
+    }
+  }
+
+  void _disposeJsClients() {
+    for (final JsSiteClient client in _jsClients.values) {
+      client.dispose();
+    }
+    _jsClients.clear();
+  }
+
   // ── 加固源兜底（MacCMS） ────────────────────────────────────────
   /// 这个站点的 api 是不是加固类（`csp_XXXGuard`）。
   bool _guardBroken(String siteKey) {
@@ -1356,7 +1444,8 @@ class CatVodRepository {
       debugPrint('MACCMS fallback failed: $error');
       return null;
     }
-  }}
+  }
+}
 
 /// 播放地址在仓库层就已经判定不可播（HTTP 4xx/5xx、返回网页而非媒体）。
 ///
@@ -1394,7 +1483,9 @@ class QuarkAuthRequired implements Exception {
 /// 明确不属于 MAZHA 已接入范围的网盘地址（夸克另有专门链路，不在此列）。
 bool _looksLikeUnsupportedPan(String id) {
   final String v = id.toLowerCase();
-  if (v.startsWith('yx://') || v.startsWith('dudu://') || v.startsWith('dd://')) {
+  if (v.startsWith('yx://') ||
+      v.startsWith('dudu://') ||
+      v.startsWith('dd://')) {
     return true;
   }
   const List<String> hosts = <String>[

@@ -125,3 +125,29 @@ function fetch(url, options) { return __m3HttpResponse(url, options); }
 `test/p4_js_http_replay_test.dart` 扩到 **8 passed**，新增两条：`http()` 走同一条重放且返回对象带 `content`/`status`；`request()` 是它的别名。
 
 真机复验（APK **2258** `39,963,156 B` / `SHA256 7243093A324D0FEF5D9C1A78C450A96560FA15D0F9D22BC717F6B5B1A9A15FD9`）：四个 JS 源仍是 `fetches=0 action=home`。说明这几个站源的首页与搜索在这份订阅里确实不碰网络（或搜索方法名不同），**重放分支的真机证据仍为 PARTIAL**；但 `JsSiteClient` 已把「重放拿到数据 → 变成 Vod 列表」这条链在真实 QuickJS 上跑通，接进仓储层后即可直接给搜索供数。
+
+## 8. JS 站源接进仓储层（APK 2259）
+
+问题：`JsSiteClient` 有了、`http()/request()` 别名也有了，但**没有任何调用点** —— `CatVodRepository.search()` 一律 `_api.search()` 走原生内核，而内核对 JS 站源的结论是 `KERNEL 0/51`（必须装 `com.fongmi.runtime.quickjs`）。也就是说 Dart 侧这套能力在 App 里等于不存在。
+
+接法（`lib/catvod/catvod_repository.dart`）：
+
+- `search()` 的 `_dispatch` 闭包开头先问一句「这个 siteKey 是不是 JS 站源」：`final TvBoxSite? jsSite = _jsSiteOrNull(siteKey); if (jsSite != null) { return _searchWithJsSite(jsSite, keyword); }`，否才落到原来的内核调用。**原生 CMS/JAR 源的行为完全不变**。
+- `_jsSiteOrNull` 用 `_sites[siteKey]` + `isJsSiteApi(site.api)` 判定，判定口径与探针页同一套（`js:` / `js_` / `.js` 四种形态），不存在「两处认法不一致」。
+- `_searchWithJsSite`：按 siteKey 缓存 `JsSiteClient`（`_jsClients`），共用一份 `JsScriptCache(fetcher: HttpJsScriptFetcher())`；每次搜索记 `SOURCE_03_C js.search site=… kw.len=… hits=… fetches=…`，异常记 `failed=…` 后 `rethrow`（不静默吞成空列表）。
+- `_doClose()`（关会话）里调 `_disposeJsClients()` 释放 QuickJS 运行时，避免关会话后还挂着引擎。
+
+真机（APK **2259**，`39,977,356 B`，`SHA256 540F8F212A8FED627612795434DF9E508709666C989A900114F32A1DE718CFA1`，搜索词 `FBI` 与 `LOL` 各搜一次）：
+
+```
+SOURCE_03_C js.search site=file_axios_min kw.len=3 hits=0 fetches=0
+SOURCE_03_C js.search site=斗鱼js       kw.len=3 hits=0 fetches=0
+SOURCE_03_C js.search site=虎牙js       kw.len=3 hits=0 fetches=0
+```
+
+证据：`p4_9_js_site_search_routing_2259.txt`。
+
+结论：
+
+- **PASS**：JS 站源的搜索真的走了 Dart 侧 QuickJS（三条 `js.search` 全部命中真实站源 key，且**没有** `failed=` 行）；`dr_兔小贝` 未出现在搜索里是它 `searchable=0`，属预期。
+- **PARTIAL**：`hits=0 fetches=0` —— 这三个是直播站源，`searchContent` 对 `FBI`/`LOL` 真的没有内容可返回（不发网络即返回空表），所以「真机 JS 搜索拿到非空列表」这条还没有证据；能证明取网络+解析的是单测（`p4_js_site_client_test` 里 `fetches==1` 且解析出 2 条 Vod）。

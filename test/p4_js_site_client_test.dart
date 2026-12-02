@@ -135,6 +135,42 @@ module.exports = rule;
     );
     expect(parseVodList('[{"id":"8","title":"裸数组"}]').single.vodName, '裸数组');
   });
+
+  group('JS 站源形态判定', () {
+    test('isJsSiteApi 认 js: / js_ / .js，不认普通 CMS 地址', () {
+      expect(isJsSiteApi('js:https://a.com/spider.js'), isTrue);
+      expect(isJsSiteApi('js_https://a.com/spider.js'), isTrue);
+      expect(isJsSiteApi('https://a.com/spider.js'), isTrue);
+      expect(isJsSiteApi('https://a.com/api.php/provide/vod'), isFalse);
+      expect(isJsSiteApi('csp_DouDouGuard'), isFalse);
+      expect(isJsSiteApi(''), isFalse);
+      expect(isJsSiteApi(null), isFalse);
+    });
+
+    test('jsScriptUrlOf 去 js: 前缀、只取分号前的地址', () {
+      final TvBoxSite prefixed = TvBoxSite(
+        key: 'a',
+        name: 'A',
+        type: 4,
+        api: 'js:https://a.com/spider.js;type=1',
+      );
+      expect(jsScriptUrlOf(prefixed), 'https://a.com/spider.js');
+      final TvBoxSite plain = TvBoxSite(
+        key: 'b',
+        name: 'B',
+        type: 4,
+        api: 'https://b.com/s.js',
+      );
+      expect(jsScriptUrlOf(plain), 'https://b.com/s.js');
+      final TvBoxSite cms = TvBoxSite(
+        key: 'c',
+        name: 'C',
+        type: 4,
+        api: 'https://c.com/api.php/provide/vod',
+      );
+      expect(jsScriptUrlOf(cms), '');
+    });
+  });
 }
 
 class _StaticFetcher implements JsScriptFetcher {

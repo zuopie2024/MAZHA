@@ -33,7 +33,10 @@ class JsSiteClient {
     if (loadHostLibs) {
       await engine.loadHostLibs();
     }
-    final String api = site.api ?? '';
+    final String api = jsScriptUrlOf(site);
+    if (api.isEmpty) {
+      throw JsSpiderException('站源  没有可执行的脚本地址');
+    }
     await engine.open(
       cache,
       api,
@@ -167,4 +170,27 @@ String _firstText(Map<String, dynamic> map, List<String> keys) {
     }
   }
   return '';
+}
+
+/// 这个 api 是不是 JS 站源形态（`js:` / `js_` / `*.js`）。
+bool isJsSiteApi(String? api) {
+  final String raw = (api ?? '').trim();
+  if (raw.isEmpty) {
+    return false;
+  }
+  final String lower = raw.toLowerCase();
+  return raw.startsWith('js:') ||
+      raw.startsWith('js_') ||
+      lower.endsWith('.js') ||
+      lower.contains('.js;');
+}
+
+/// 取出真正要拉的脚本地址：去 `js:` 前缀、去 `;` 之后的参数。
+String jsScriptUrlOf(TvBoxSite site) {
+  final String api = (site.api ?? '').trim();
+  if (!isJsSiteApi(api)) {
+    return '';
+  }
+  final String raw = api.startsWith('js:') ? api.substring(3) : api;
+  return raw.split(';').first.trim();
 }
