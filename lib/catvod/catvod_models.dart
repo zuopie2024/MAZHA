@@ -4,6 +4,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:m3_catvod/catvod/episode_order.dart';
 import 'package:m3_catvod/catvod/media_plan.dart';
 import 'package:m3_catvod/catvod/pan_provider.dart';
 
@@ -185,16 +186,20 @@ class Vod {
         }
       }
       if (episodes.isNotEmpty) {
+        final List<Episode> ordered = orderEpisodesByNumber(episodes);
         groups.add(EpisodeGroup(
           flag: rawFlag,
           label: slot.isEmpty ? display : '$display $slot',
-          episodes: episodes,
+          // 站源拼 playUrl 时常走无序容器，集名序号会乱（见 episode_order.dart 注释）；
+          // 全部集名都能解析出数字时才按数字升序，混合内容原样保留。
+          episodes: ordered,
           sourceName: rawName,
           lineName: display,
           slot: slot,
           mode: episodeLineModeOf(rawName),
           quality: episodeQualityOf(rawName),
-          sampleUrl: episodes.first.url,
+          // 样本地址取排序后的第一集：起播用它，不能是站源顺序里碰巧第一条的那集。
+          sampleUrl: ordered.first.url,
         ));
       }
     }
