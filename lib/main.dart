@@ -27,6 +27,7 @@ import 'package:m3_catvod/data/device_identity.dart';
 import 'package:m3_catvod/data/favorites.dart';
 import 'package:m3_catvod/data/subscription_ids.dart';
 import 'package:m3_catvod/data/tombstones.dart';
+import 'package:m3_catvod/data/watchlist.dart';
 
 /// 进程入口。
 ///
@@ -72,6 +73,9 @@ void main(List<String> args) {
     await container.read(playbackSettingsProvider.notifier).load();
     await container.read(subtitleSettingsProvider.notifier).load();
     await container.read(watchHistoryProvider.notifier).load();
+    // 追剧列表在启动时就读取：'我的' 页那一行要显示真实关注数，
+    // 以前只在打开追剧页时才 load，开机瞬间会把 4 部说成 0 部。
+    await container.read(watchlistStoreProvider.notifier).load();
     // 单文件站源要在首轮解析前就绪，否则启动那次 applyConfig 里没有它们，
     // 界面上有、内核里没有（真机 2047 复现：sites=49 而不是 50）。
     await container.read(singleFileSourcesProvider.notifier).load();

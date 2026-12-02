@@ -16,7 +16,13 @@ class WatchlistEntry extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool loaded = ref.watch(watchlistLoadedProvider);
     final int count = ref.watch(watchlistStoreProvider).length;
+    // 没读完之前不要下结论：`WatchlistStore` 的初值就是空列表，
+    // 只看 length 会把「还没读」显示成「一部都没关注」。
+    final String subtitle = !loaded
+        ? '正在读取追剧列表…'
+        : (count > 0 ? '已关注 $count 部 · 官方播出日期' : '关注后看 TMDB 官方播出');
     return Material(
       color: scheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(20),
@@ -48,7 +54,7 @@ class WatchlistEntry extends ConsumerWidget {
                       Text('追剧', style: Theme.of(context).textTheme.titleSmall),
                       const SizedBox(height: 2),
                       Text(
-                        count > 0 ? '已关注 $count 部 · 官方播出日期' : '关注后看 TMDB 官方播出',
+                        subtitle,
                         style: Theme.of(context).textTheme.bodySmall
                             ?.copyWith(color: scheme.onSurfaceVariant),
                       ),

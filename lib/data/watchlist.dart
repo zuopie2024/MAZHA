@@ -129,6 +129,16 @@ class WatchlistStore extends Notifier<List<FollowedShow>> {
   List<FollowedShow> build() => const <FollowedShow>[];
 
   Future<void> load() async {
+    try {
+      await _read();
+    } finally {
+      // 无论成功、空数据还是解析失败，都算「已尝试读完」：
+      // 入口行据此把「正在读取」换成真实结论，避免开机瞬间谎报 0 部。
+      ref.read(watchlistLoadedProvider.notifier).markLoaded();
+    }
+  }
+
+  Future<void> _read() async {
     _prefs = await SharedPreferences.getInstance();
     final String? raw = _prefs!.getString(storeKey);
     if (raw == null || raw.isEmpty) {
@@ -240,3 +250,18 @@ final NotifierProvider<WatchlistStore, List<FollowedShow>>
 watchlistStoreProvider = NotifierProvider<WatchlistStore, List<FollowedShow>>(
   WatchlistStore.new,
 );
+
+/// 追剧列表是否已经从磁盘读过。
+///
+/// 「我的 → 追剧」那行据此区分「还没读到」与「确实一部都没关注」：
+/// 读盘完成前写「正在读取追剧列表…」，否则开机瞬间会把已有的 4 部说成 0 部
+/// （`WatchlistStore.build()` 的初值就是一个空列表，光看长度分不出这两种情况）。
+class WatchlistLoaded extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void markLoaded() => state = true;
+}
+
+final NotifierProvider<WatchlistLoaded, bool> watchlistLoadedProvider =
+    NotifierProvider<WatchlistLoaded, bool>(WatchlistLoaded.new);
