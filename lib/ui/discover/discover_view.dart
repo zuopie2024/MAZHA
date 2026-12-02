@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:m3_catvod/ui/navigation/soft_fade_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -207,6 +209,10 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
         ),
       SliverToBoxAdapter(child: _FacetSection(ref: ref)),
       SliverToBoxAdapter(child: _PeopleRail(ref: ref)),
+      // P11：末尾让出底部导航（横栏占满必须让，竖挂浮条按自身高度让）。
+      SliverToBoxAdapter(
+        child: SizedBox(height: 24 + math.min(context.bottomInset, 480)),
+      ),
     ];
   }
 

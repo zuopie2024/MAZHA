@@ -84,3 +84,23 @@ double shellBottomInset({
 - 宽屏 707dp：`wm size reset` / `wm density reset` 后同样连滑到底，最后一张卡的标题完整可见
   （`p11_26_home_end_cleared_wide_707dp_2264.png`）；浮条仍浮在右下角，只是不再压住文字。
 - `flutter analyze lib --no-pub`：0 error（316 issues 不变）。
+
+## 7 发现页与点播源页同样让出末尾（2026-12-02 追加）
+
+第 6 节只改了首页 / 我的 / 记录页。同样的「末尾贴底」问题还在两处：
+
+| 文件 | 改动 |
+| --- | --- |
+| `lib/ui/site/site_view.dart` | 站源首页 feed 尾部 `const SliverToBoxAdapter(SizedBox(height: 16))` → `16 + math.min(context.bottomInset, 480)`；`SiteGridView` 的 `padding: const EdgeInsets.fromLTRB(16, 8, 16, 24)` → 底部 `24 + math.min(context.bottomInset, 480)` |
+| `lib/ui/discover/discover_view.dart` | `CustomScrollView` 的 sliver 列表末尾新增 `SliverToBoxAdapter(SizedBox(height: 24 + math.min(context.bottomInset, 480)))` |
+
+### 验证（APK 2265，`39,999,256 B` / `SHA256 FCE3A8041E9F1DD9D3C384E829A79460A94D6E6BCE0156C8E9DC603E6B068A70`）
+
+窄屏 369dp（`wm size 968x2376` + `wm density 420`，导航为横栏）：
+
+- 点播源首页连滑到底：最后一条推荐带与横栏之间留出空隙，海报与标题不被切
+  （`p11_27_site_feed_end_cleared_narrow_2265.png`）；
+- 发现页连滑到底：「本周趋势人物」圆头像整排停在横栏上方
+  （`p11_28_discover_end_cleared_narrow_2265.png`）；
+- `logcat` 无 `A RenderFlex overflowed`；`flutter analyze lib --no-pub` 0 error；
+  全量 **1460 passed / 18 failed**（与基线同集）。

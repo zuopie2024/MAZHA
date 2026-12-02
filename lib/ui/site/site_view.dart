@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,9 +65,9 @@ class SiteContentView extends ConsumerWidget {
                         ),
                         Text(
                           siteKey,
-                          style: AppTextStyle.caption2.of(context).copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
+                          style: AppTextStyle.caption2
+                              .of(context)
+                              .copyWith(color: colorScheme.onSurfaceVariant),
                         ),
                       ],
                     ),
@@ -80,10 +81,8 @@ class SiteContentView extends ConsumerWidget {
                   .when(
                     loading: () =>
                         const Center(child: CommonCircleLoading.page()),
-                    error: (error, _) => NullStatus(
-                      label: '这个站源没响应',
-                      description: '$error',
-                    ),
+                    error: (error, _) =>
+                        NullStatus(label: '这个站源没响应', description: '$error'),
                     data: (home) => _SiteBody(siteKey: siteKey, home: home),
                   ),
             ),
@@ -114,10 +113,8 @@ class _SiteBody extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: home.list.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (context, index) => VodPosterCard(
-                  vod: home.list[index],
-                  siteKey: siteKey,
-                ),
+                itemBuilder: (context, index) =>
+                    VodPosterCard(vod: home.list[index], siteKey: siteKey),
               ),
             ),
           ),
@@ -129,12 +126,12 @@ class _SiteBody extends StatelessWidget {
         if (home.list.isEmpty && home.categories.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,
-            child: NullStatus(
-              label: '这个源没有内容',
-              description: '换一个站源试试',
-            ),
+            child: NullStatus(label: '这个源没有内容', description: '换一个站源试试'),
           ),
-        const SliverToBoxAdapter(child: SizedBox(height: 16)),
+        // P11：末尾让出底部导航（横栏占满必须让，竖挂浮条按自身高度让）。
+        SliverToBoxAdapter(
+          child: SizedBox(height: 16 + math.min(context.bottomInset, 480)),
+        ),
       ],
     );
   }
@@ -150,10 +147,7 @@ class SiteGridView extends ConsumerWidget {
     final colorScheme = context.colorScheme;
     return config.when(
       loading: () => const Center(child: CommonCircleLoading.page()),
-      error: (error, _) => NullStatus(
-        label: '订阅解析失败',
-        description: '$error',
-      ),
+      error: (error, _) => NullStatus(label: '订阅解析失败', description: '$error'),
       data: (config) {
         final sites = config?.sites ?? const [];
         if (sites.isEmpty) {
@@ -163,7 +157,13 @@ class SiteGridView extends ConsumerWidget {
           );
         }
         return GridView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          // P11：末尾让出底部导航。
+          padding: EdgeInsets.fromLTRB(
+            16,
+            8,
+            16,
+            24 + math.min(context.bottomInset, 480),
+          ),
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: 180,
             mainAxisSpacing: 10,
@@ -212,9 +212,9 @@ class SiteGridView extends ConsumerWidget {
                         site.key,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyle.caption2.of(context).copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
+                        style: AppTextStyle.caption2
+                            .of(context)
+                            .copyWith(color: colorScheme.onSurfaceVariant),
                       ),
                     ],
                   ),
@@ -258,7 +258,10 @@ class SiteAvatar extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: ShapeDecoration(color: base, shape: AppShape.all(size * 0.34)),
+      decoration: ShapeDecoration(
+        color: base,
+        shape: AppShape.all(size * 0.34),
+      ),
       child: Center(
         child: Text(
           letter,
