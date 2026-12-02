@@ -305,6 +305,7 @@ class PlayerLandscapeLayout extends StatelessWidget {
           onRetry: onRetry,
           onReparse: onReparse,
           onSwitchLine: onSwitchLine,
+          isLive: isLive,
         ),
       ],
     );

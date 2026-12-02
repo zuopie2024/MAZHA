@@ -1197,6 +1197,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
             message: _errorText,
             onBack: widget.onBack,
             dense: true,
+            live: widget.isLive,
             actionLabel: '重试',
             onAction: widget.onRetry,
             secondaryActionLabel: '重新解析',

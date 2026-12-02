@@ -35,3 +35,22 @@ P3 主体已在早期交付（证据 `p3_1_home_scrolled_2195.png`、`p3_2_switc
 | 克制动效（SoftFade 转场） | PASS（`p3b_transition_2196.mp4`，本轮未改） |
 | 抽屉/弹层连贯（网盘抽屉、播放器面板） | PASS（P8n/P9 各片已各自取证） |
 | 折叠外屏（<600dp 走横向栏）下的连续滚动 | NOT TESTED（本轮只在内屏 707dp 复核） |
+
+## 4. 2026-12-03 复核（APK 2316，同一台 SM-W9025 内屏 707dp）
+
+同一轮里把三件事重新走了一遍，方法仍是**截图 SHA256 逐像素比对**：
+
+| 场景 | 步骤 | 结果 |
+| --- | --- | --- |
+| 进详情再返回 | 点播源滚到「纪录片 / 音乐」→ 点《缅北电诈覆灭纪实》→ 详情页 → 返回 | 前后两张截图 **SHA256 完全相同**（`E37EAE9E7D04487B91E0AAEA1D5E0EB430DCB8EB209DDA4030C85AC33A99179A`），滚动位置一点没动 |
+| 切 tab 再回来 | 同一位置 → 点「我的」→ 回「点播源」 | 滚动位置一致（`DB937BC2…` vs `E37EAE9E…`），差异只在 dock 高亮 |
+| 页面内选择状态 | 直播页选「晴彩频道」→ 进一个频道（`晴彩广场舞`，打不开）→ 返回 | 回来仍是「晴彩频道 8」选中（带 ✓）、列表同一组；两张只在时钟 01:10→01:11 上有差异 |
+
+证据：`p3_1_home_scrolled_before_detail_2316.png`、`p3_2_home_same_scroll_after_back_2316.png`、
+`p3_3_home_scroll_kept_across_tab_switch_2316.png`、
+`p3_4_live_tab_selected_before_channel_2316.png`、`p3_5_live_tab_selection_kept_after_channel_2316.png`。
+
+另外记一条**行为正确**的现场：那个打不开的直播频道，失败卡上**没有**「换一条线路」按钮
+（直播没有线路概念），文案也已改成「换个频道或稍后再试」（见 `UPSTREAM_P8_SWITCH_LINE.md` §7）。
+
+结论不变：本轮仍是 PASS ×3 + 「<600dp 折叠外屏」NOT TESTED。

@@ -14,6 +14,7 @@ class PlayerErrorView extends StatelessWidget {
     required this.message,
     required this.onBack,
     this.dense = false,
+    this.live = false,
     this.actionLabel,
     this.onAction,
     this.secondaryActionLabel,
@@ -25,6 +26,9 @@ class PlayerErrorView extends StatelessWidget {
   final String message;
   final VoidCallback onBack;
   final bool dense;
+
+  /// 直播失败：没有线路可换，文案里改成「换个频道」。
+  final bool live;
 
   /// 可选的操作按钮（例如夸克线路缺授权时的「去扫码授权」）。
   /// 只在这条错误真的有可执行动作时才传，不做成万能按钮。
@@ -47,7 +51,7 @@ class PlayerErrorView extends StatelessWidget {
     final String text = message.trim();
     // 错误文案分类：不同原因给不同中文说明，原文作为「诊断」照样保留，
     // 不做「全都叫播放失败」的一刀切。
-    final PlaybackErrorText info = describePlaybackError(text);
+    final PlaybackErrorText info = describePlaybackError(text, live: live);
     final bool showDiagnostic =
         info.diagnostic.isNotEmpty &&
         info.diagnostic.trim() != info.summary.trim();

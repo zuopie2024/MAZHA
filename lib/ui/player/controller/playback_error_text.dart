@@ -36,8 +36,14 @@ bool _containsAny(String s, List<String> needles) {
   return false;
 }
 
+/// 失败后用户能做什么：点播可以「换一条线路」，直播没有线路概念，只能换频道。
+String _retryHint({required bool live}) =>
+    live ? '换个频道或稍后再试' : '换一条线路试试';
+
 /// 从 `VideoPlayerValue.errorDescription`（或任意错误字符串）解析出中文说明。
-PlaybackErrorText describePlaybackError(String raw) {
+///
+/// [live] 为真时，所有「换一条线路」的建议改成「换个频道」——直播没有线路可换。
+PlaybackErrorText describePlaybackError(String raw, {bool live = false}) {
   final String text = raw.trim();
   if (text.isEmpty) {
     return const PlaybackErrorText(summary: '播放器没有给出具体原因', diagnostic: '', kind: 'unknown');
@@ -49,27 +55,29 @@ PlaybackErrorText describePlaybackError(String raw) {
       _containsAny(lower, <String>['402', '403', '404', '410'])) {
     if (_containsAny(lower, <String>['404'])) {
       return PlaybackErrorText(
-        summary: '源站返回 404：这条地址已经失效，换一条线路试试',
+        summary: '源站返回 404：这条地址已经失效，${_retryHint(live: live)}',
         diagnostic: text,
         kind: 'source',
       );
     }
     if (_containsAny(lower, <String>['403', '410'])) {
       return PlaybackErrorText(
-        summary: '源站拒绝了这次请求（403/410）：地址可能过期或需要新的鉴权，换一条线路试试',
+        summary: '源站拒绝了这次请求（403/410）：地址可能过期或需要新的鉴权，${_retryHint(live: live)}',
         diagnostic: text,
         kind: 'permission',
       );
     }
     if (_containsAny(lower, <String>['unrecognizedinputformat'])) {
       return PlaybackErrorText(
-        summary: '这个地址返回的不是可播放的视频（可能是网页或错误页），换一条线路试试',
+        summary:
+            '这个地址返回的不是可播放的视频（可能是网页或错误页），'
+            '${_retryHint(live: live)}',
         diagnostic: text,
         kind: 'format',
       );
     }
     return PlaybackErrorText(
-      summary: '源站没能提供可播放的视频流，换一条线路试试',
+      summary: '源站没能提供可播放的视频流，${_retryHint(live: live)}',
       diagnostic: text,
       kind: 'source',
     );
@@ -95,7 +103,7 @@ PlaybackErrorText describePlaybackError(String raw) {
   // 3) 解码/渲染层
   if (_containsAny(lower, <String>['decoder', 'codec', 'mediacodec', 'renderer'])) {
     return PlaybackErrorText(
-      summary: '解码失败：这路视频的编码当前设备解不了，换一条线路试试',
+      summary: '解码失败：这路视频的编码当前设备解不了，${_retryHint(live: live)}',
       diagnostic: text,
       kind: 'decoder',
     );
@@ -104,7 +112,7 @@ PlaybackErrorText describePlaybackError(String raw) {
   // 4) 容器/格式层
   if (_containsAny(lower, <String>['parser', 'container', 'format', 'malformed'])) {
     return PlaybackErrorText(
-      summary: '视频格式无法解析，换一条线路试试',
+      summary: '视频格式无法解析，${_retryHint(live: live)}',
       diagnostic: text,
       kind: 'format',
     );

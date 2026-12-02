@@ -123,3 +123,29 @@ SOURCE_03_D switchline.probe groups=2 flag=自检线路A hasOther=true next=自�
 - APK 仍是 **2315**（`40,135,840 B` / `9FE2C560B2F5438E20DB46F398E9CCC5965C1BADDCE9047E22E4FC1B720E5741`），
   本轮只补取证，没有改动代码。
 
+## 7. 2026-12-03 追加：直播失败不再叫人「换一条线路」
+
+同一轮真机顺带发现：一个打不开的直播频道（`睛彩广场舞`）失败卡写着
+「源站没能提供可播放的视频流，**换一条线路试试**」，但直播既没有线路、
+也没有换源入口 —— 文案在指一条不存在的路。
+
+- 修法：`lib/ui/player/controller/playback_error_text.dart` 的
+  `describePlaybackError(String raw, {bool live = false})` 增 `live` 参数，
+  六处「…换一条线路试试」改为 `${_retryHint(live: live)}`：
+  `live` 为真给「换个频道或稍后再试」，否则仍是「换一条线路试试」。
+- 透传链：`PlayerErrorView.live` → `player_stage.dart`（舞台层，`live: widget.isLive`）
+  → `PlayerStatusOverlay.isLive` → `player_portrait_layout.dart` / `player_landscape_layout.dart`（`isLive: isLive`）。
+- 测试 `test/p8_live_error_hint_test.dart` **4 passed**（点播保留原句、直播改写、404 分支也改、
+  状态层渲染出「换个频道」且没有「换一条线路」）。
+- 真机（APK **2316** `40,136,572 B` / `SHA256 484AD5BDAEA98CE1453ACFE3E55BEA3ADB4D2BEC744764387A4748E266381D1E`）：
+
+| 现场 | 结果 |
+|---|---|
+| 晴彩频道 → 晴彩广场舞（打不开） | 失败卡写「源站没能提供可播放的视频流，**换个频道或稍后再试**」，只有 重新解析 / 重试；没有「换一条线路」（直播没有线路） |
+| 日志 | `SOURCE_03_D recover kind=unknown action=askUser auto=false flag=睛彩频道 fails=1 next=-` |
+
+  证据 `p8_12_live_error_hint_2316.png`、`p8_13_live_recover_log_2316.txt`。
+- **PASS**：点播与直播的失败文案分开，直播不再指向不存在的「换线路」入口。
+- **PARTIAL**：直播失败目前仍只有「重试 / 重新解析」，没有「换下一个频道」这类跨频道跳转（要动频道列表状态，另立一片）。
+
+
