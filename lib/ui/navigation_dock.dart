@@ -47,6 +47,9 @@ const double _verticalFullThickness =
     _iconSize + 2 * (_edgeGutterMax + _innerGutterMax);
 const Duration _collapseDuration = Duration(milliseconds: 260);
 const double _minLabelSize = 9;
+/// 横向 dock 每格窄于这个宽度时不再画标签：折叠外屏 ≈370dp 只有 ~59dp 一格，
+/// 标签挤不下时原本会随机缺项，改成整排只留图标 + Tooltip。
+const double _labelMinPitch = 64;
 const double _pressGrowth = 1 / 8;
 const double _maxPressGrowth = 16;
 const double _lensGrowth = 8;
@@ -1675,6 +1678,10 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                       widget.destinations.length,
                     );
                     final room = layout.pitch - _labelInset * 2;
+                    // 窄屏（折叠外屏 ≈370dp）每格只有 ~59dp：标签挤不下时一律不画，
+                    // 只留图标 + Tooltip —— 比「只有随机两项被压掉」干净。
+                    final bool labelsFit =
+                        widget.labelsVisible && layout.pitch >= _labelMinPitch;
                     // 量化到 5%：字体缩放会反过来影响标签测量宽度，逐帧取整
                     // 之前会在相邻两档之间来回跳，横向导航上表现为文字频闪。
                     final double rawScale = widest <= room
@@ -1774,9 +1781,14 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                             )
                           : Row(
                               children: [
+                                // 窄屏（pitch 撑不到 _minLensWidth）时 _dockLayout 会切到
+                                // 「等距 + 两侧留白」的几何；两侧留白已由外层 Padding 用
+                                // layout.inset 加过，这里只能按 pitch 摆，不能再补 inset，
+                                // 否则整排比可用宽度多出 2*inset（真机上表现为药丸偏位）。
                                 for (final (index, destination)
                                     in widget.destinations.indexed)
-                                  Expanded(
+                                  SizedBox(
+                                    width: layout.pitch,
                                     child: _FloatingBarItem(
                                       destination: destination,
                                       selected: index == _selectedIndex,
@@ -1790,11 +1802,11 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                                       labelStyle: labelStyle.copyWith(
                                         fontSize: _labelSize * labelScale,
                                       ),
-                                      labelHeight: lineHeight,
-                                      labelOverflows:
+                                      labelHeight: labelsFit ? lineHeight : 0,
+                                      labelOverflows: !labelsFit ||
                                           labels[index].width * labelScale >
-                                          room,
-                                      labelVisible: widget.labelsVisible,
+                                              room,
+                                      labelVisible: labelsFit,
                                       onActivate: () =>
                                           widget.onSelected(index),
                                     ),
@@ -2179,25 +2191,28 @@ class _FloatingBarItemState extends State<_FloatingBarItem> {
             fill: 1,
           ),
           SizedBox(height: _labelGap * widget.iconScale),
-          AnimatedOpacity(
-            opacity: widget.labelVisible ? 1 : 0,
-            duration: _collapseDuration,
-            curve: Curves.easeOutCubic,
-            child: SizedBox(
-            height: widget.labelHeight,
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  widget.destination.label,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: widget.labelStyle?.copyWith(color: color),
+          // 标签高度为 0 表示这一档宽度放不下文字（窄屏折叠外屏）：直接不构建，
+          // 只留图标 —— 用 AnimatedOpacity 藏起来仍会占位、也会骗过读屏与测试。
+          if (widget.labelHeight > 0)
+            AnimatedOpacity(
+              opacity: widget.labelVisible ? 1 : 0,
+              duration: _collapseDuration,
+              curve: Curves.easeOutCubic,
+              child: SizedBox(
+                height: widget.labelHeight,
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      widget.destination.label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: widget.labelStyle?.copyWith(color: color),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-          ),
         ],
       ),
     );
