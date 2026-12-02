@@ -921,11 +921,29 @@ class _CategoryListViewState extends ConsumerState<CategoryListView> {
         _pageCount = content.pageCount;
         _page++;
       });
+      _fillViewportIfNeeded();
     } on Object {
       // 单页失败就停在这里，用户下拉可重试。
     } finally {
       _loading = false;
     }
+  }
+
+  /// 一页装不满屏幕时 `_onScroll` 永远不会触发（没有滚动事件），
+  /// 于是第 2 页永远不加载 —— 真机 2026-12-02 现场：8 条一页的分类页只停在 P1。
+  /// 这里在首页装下之后主动补一次，直到填满视口或没有下一页。
+  void _fillViewportIfNeeded() {
+    if (_page > _pageCount) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) {
+        return;
+      }
+      if (_scroll.position.maxScrollExtent <= 0) {
+        unawaited(_loadNext());
+      }
+    });
   }
 
   @override
