@@ -601,6 +601,16 @@ class _AirTile extends StatelessWidget {
   }
 }
 
+/// 「全部集数」抽屉里网格最多能占的高度（跟着屏高走，但留出标题区）。
+///
+/// 抽屉整体上限是屏高的 82%，扣掉拖拽柄、标题行、`线路 · 站源 N 集` 说明、
+/// 可能的季选择条与内边距后，剩下的才是网格可用高度；给一个下限，
+/// 避免超小屏 / 多季时算成负数把列表压成一条缝。
+double episodePickerGridMaxHeight(double screenHeight) {
+  final double budget = screenHeight * 0.82 - 148;
+  return budget < 180 ? 180 : budget;
+}
+
 /// 「全部集数」抽屉：站源真实可播列表 + TMDB 官方季集做封面/标题辅助。
 ///
 /// 映射规则（宁可空着也不错配）：站源第 i 集 ↔ 当前季第 i 集（`episode_number == i`）。
@@ -760,7 +770,14 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                 ),
               ),
             const SizedBox(height: 4),
-            Flexible(
+            // 抽屉高度跟着内容走：3 集时不该撑满大半屏（用户看到的是「片子只有 3 集，
+            // 下面却空出一大片」）。只在内容超过上限时才变成长列表滚动。
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: episodePickerGridMaxHeight(
+                  MediaQuery.sizeOf(context).height,
+                ),
+              ),
               child: rows == 0
                   ? Padding(
                       padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
@@ -772,6 +789,7 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                       ),
                     )
                   : GridView.builder(
+                      shrinkWrap: true,
                       padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: MediaQuery.sizeOf(context).width >= 760
