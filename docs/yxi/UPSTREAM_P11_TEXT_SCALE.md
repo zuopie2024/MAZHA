@@ -198,4 +198,55 @@ double textBlockGrowth(BuildContext context, {
 - **PARTIAL**：`tvg-chno`/行尾长动作（如 ×2.0 的「重新授权」）仍未做折行策略，只保证不被浮条遮住。
 - **NOT TESTED**：×2.0 全页回归（本轮只做 1.5）；折叠外屏（<600dp 横栏形态）与平板/桌面窗口下的 1.5 倍字号。
 
+## 8. 2026-12-02 补：×2.0 全页回归（直播瓦片写死高度）
+
+§7.4 里「×2.0 全页回归」这条本轮补上，抓到一处真问题。
+
+### 8.1 现场
+
+`settings put system font_scale 2.0` 后重启 App（APK 2308），逐页走：
+
+| 页面 | ×2.0 结果 | 证据 |
+| --- | --- | --- |
+| 点播源首页 | 片名换行成 2–3 行、卡片自适应长高，`更多` 仍在浮条左侧不被压 | —— |
+| 我的 | 行高自动变高（`数据与同步` 两行），行尾 `未登录 重新授权 ›` 完整可见 | `p11_38_mine_rows_2_0x_2309.png` |
+| 追剧 | 片名放大、副标题一行、右侧取消按钮完整 | `p11_41_watchlist_2_0x_2309.png` |
+| 统一详情 | 五个操作键不溢出；`选集 26` 右侧按钮组变挤（`查看集数` → `查看…`） | `p11_42_detail_2_0x_2309.png` |
+| **直播** | **瓦片写死 `mainAxisExtent: 56`，2.0 倍字号下副标题被裁掉半行**，只剩 `CCTV1` + 半个 `源 1/2` | `p11_39_live_tiles_clipped_before_2_0x_2308.png` |
+
+`logcat` 里没有 `RenderFlex overflowed` —— 瓦片外层有 `ClipRRect`，文字被裁而不报错，
+这也是它一直没被发现的原因。
+
+### 8.2 修法
+
+`lib/ui/live/live_view.dart` 的网格改成跟着系统字号走（`MediaQuery.textScalerOf(context).scale(1)`，
+clamp 到 `[1.0, 3.0]`）：
+
+```dart
+maxCrossAxisExtent: 168 + (textScale - 1) * 40,   // 1.0 → 168，2.0 → 208，3.0 → 248
+mainAxisExtent:     56 + (textScale - 1) * 30,    // 1.0 →  56，2.0 →  86，3.0 → 116
+```
+
+上线 3.0 而不是 2.0：Android 自己的字号档最大到 2.0，但个别 ROM/自定义档会更大；
+线性增长保证「文字多高、瓦片多高」，超过 3.0 才停（避免瓦片大到一屏只剩两列）。
+因为要读 `MediaQuery`，`GridView` 外面包了一层 `Builder`（`Expanded` 的 `child:` 是 `Builder`）。
+
+### 8.3 验证
+
+- `test/p11_live_tile_scale_test.dart` **3 passed**：1.0 → `mainAxisExtent 56 / maxCrossAxisExtent 168`；
+  2.0 → `86 / 208` 且两条频道都还在、`takeException()` 为空；3.0 → `116 / 248` 且不溢出。
+  第一版把上限写死 2.0，3.0 用例直接报 `A RenderFlex overflowed by 19 pixels on the bottom.` —— 这正是护栏的价值。
+- `flutter analyze lib --no-pub` 0 error；直播四套 + 本套合计 **19 passed**。
+- APK **2309** `40,126,232 B` / `SHA256 AE82C2A1B8CA58CECF44A00AB86A8824688459E81CA1E0CD5D172A0958EE626F`。
+- 真机 ×2.0（修后 2309，`p11_40_live_tiles_clear_2_0x_2309.png`）：`CCTV1 → 源 1/2`、`源 2/2`
+  完整两行，`CCTV5 → 源 1/2 · 2…`（节目名截断但整行可见），`CCTV5+`（唯一）显 `2026/20…`，无 `RenderFlex overflowed`。
+- 取证完 `settings put system font_scale 1.0` 还原。
+
+### 8.4 结论
+
+- **PASS**：×2.0 下我的、追剧、详情、直播四页均无裁字；直播瓦片随字号线性长高（1.0/2.0/3.0 三档单测覆盖）。
+- **PARTIAL**：详情页 `选集 N` 行右侧按钮组在 ×2.0 变挤（`查看集数` 被截成 `查看…`），只保证不溢出；
+  行尾长动作仍无折行策略。
+- **NOT TESTED**：折叠外屏（<600dp 横栏形态）与平板/桌面窗口的 ×2.0；点播源首页 ×2.0 的下拉刷新/加载更多同帧表现。
+
 

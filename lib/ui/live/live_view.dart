@@ -297,33 +297,45 @@ class _LiveViewState extends ConsumerState<LiveView> {
                         ),
                       ),
                     Expanded(
-                      child: GridView.builder(
-                        padding:
-                            const EdgeInsets.fromLTRB(16, 8, 16, 24) +
-                            EdgeInsets.only(bottom: context.bottomInset),
-                        gridDelegate:
-                            const SliverGridDelegateWithMaxCrossAxisExtent(
-                              maxCrossAxisExtent: 168,
-                              mainAxisExtent: 56,
-                              crossAxisSpacing: 10,
-                              mainAxisSpacing: 10,
-                            ),
-                        itemCount: channels.length,
-                        itemBuilder: (BuildContext context, int i) {
-                          final LiveChannel channel = channels[i];
-                          final String? id = _epgIdOf(channel);
-                          final EpgProgramme? show = id == null
-                              ? null
-                              : _epg.programmeAt(id, now);
-                          return _ChannelTile(
-                            channel: channel,
-                            theme: theme,
-                            nowTitle: show?.title,
-                            // 同名渠道（播放列表里同一频道给了多条不同地址）要能分清。
-                            routeTag: i < routeTags.length
-                                ? routeTags[i]
-                                : null,
-                            onTap: () => _play(group, channel),
+                      // 瓦片尺寸跟着系统字号走：1.0 时 168×56，2.0 时 208×86，
+                      // 3.0 时 248×116。写死 56 会在 2.0 倍字号下把副标题裁掉半行
+                      // （真机 2308 现场）；上限 3.0 是因为 Android 的字号档最大也就到
+                      // 这里，再大的自定义档位按 3.0 处理，避免瓦片无限变大。
+                      child: Builder(
+                        builder: (BuildContext context) {
+                          final double textScale = MediaQuery.textScalerOf(
+                            context,
+                          ).scale(1).clamp(1.0, 3.0);
+                          return GridView.builder(
+                            padding:
+                                const EdgeInsets.fromLTRB(16, 8, 16, 24) +
+                                EdgeInsets.only(bottom: context.bottomInset),
+                            gridDelegate:
+                                SliverGridDelegateWithMaxCrossAxisExtent(
+                                  maxCrossAxisExtent:
+                                      168 + (textScale - 1) * 40,
+                                  mainAxisExtent: 56 + (textScale - 1) * 30,
+                                  crossAxisSpacing: 10,
+                                  mainAxisSpacing: 10,
+                                ),
+                            itemCount: channels.length,
+                            itemBuilder: (BuildContext context, int i) {
+                              final LiveChannel channel = channels[i];
+                              final String? id = _epgIdOf(channel);
+                              final EpgProgramme? show = id == null
+                                  ? null
+                                  : _epg.programmeAt(id, now);
+                              return _ChannelTile(
+                                channel: channel,
+                                theme: theme,
+                                nowTitle: show?.title,
+                                // 同名渠道（播放列表里同一频道给了多条不同地址）要能分清。
+                                routeTag: i < routeTags.length
+                                    ? routeTags[i]
+                                    : null,
+                                onTap: () => _play(group, channel),
+                              );
+                            },
                           );
                         },
                       ),
