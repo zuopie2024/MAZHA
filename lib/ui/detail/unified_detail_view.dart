@@ -118,14 +118,14 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 
   /// 播放第一线路第一集：站源真实数据，直接进播放器。
   void _playFirst() {
-    final List<EpisodeGroup> groups = _primary.vod.episodeGroups;
+    final List<EpisodeGroup> groups = _vod.episodeGroups;
     if (groups.isEmpty || groups.first.episodes.isEmpty) {
       return;
     }
     playSourceEpisode(
       context,
       siteKey: _hit.site.key,
-      vod: _primary.vod,
+      vod: _vod,
       group: groups.first,
       episode: groups.first.episodes.first,
       subtitleQuery: _subtitleQuery,
@@ -170,11 +170,11 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   void _resolveAccent(TmdbInfo? tmdb, ColorScheme scheme) {
     final String poster = (tmdb?.posterUrl.isNotEmpty ?? false)
         ? tmdb!.posterUrl
-        : _primary.vod.vodPic;
+        : _vod.vodPic;
     final String backdrop = tmdb?.backdropUrl ?? '';
     final String source = backdrop.isNotEmpty
         ? backdrop
-        : (poster.isNotEmpty ? poster : _primary.vod.vodPic);
+        : (poster.isNotEmpty ? poster : _vod.vodPic);
     final String key =
         '$source|$poster|${scheme.brightness.name}|${scheme.primary.hashCode}';
     if (key == _accentKey) return;
@@ -249,10 +249,30 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 
   AggregateHit get _primary => widget.hits.first;
 
+  /// 站源详情的补取结果（按 `站点|id` 缓存）。
+  ///
+  /// 为什么需要：搜索接口只给条目，不给线路与集数；JS 站源尤其如此
+  /// （`searchContent` 返回的 `vod_play_from/vod_play_url` 是空的）。
+  /// 只看聚合结果就会永远显示「选集 0」。这里按需补一次详情，拿到真实线路。
+  final Map<String, Vod> _resolvedDetails = <String, Vod>{};
+  final Set<String> _detailPending = <String>{};
+
+  String _detailKeyOf(AggregateHit hit) => '${hit.site.key}|${hit.vod.vodId}';
+
+  /// 当前选中命中项的「可播版本」：本地已有线路就用它，否则用补取的详情，再否则原样。
+  Vod _vodOf(AggregateHit hit) {
+    if (hit.vod.episodeGroups.isNotEmpty) {
+      return hit.vod;
+    }
+    return _resolvedDetails[_detailKeyOf(hit)] ?? hit.vod;
+  }
+
+  Vod get _vod => _vodOf(_hit);
+
   TmdbQuery get _query => TmdbQuery(
     title: widget.title,
-    year: widget.year.isNotEmpty ? widget.year : _primary.vod.vodYear,
-    typeName: _primary.vod.typeName,
+    year: widget.year.isNotEmpty ? widget.year : _vod.vodYear,
+    typeName: _vod.typeName,
   );
 
   void _selectResource(int index) {
@@ -303,8 +323,57 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 
   /// 某个聚合命中项的第一组线路里的集列表。
   List<Episode> _episodesOf(AggregateHit hit) {
-    final List<EpisodeGroup> groups = hit.vod.episodeGroups;
+    final List<EpisodeGroup> groups = _vodOf(hit).episodeGroups;
     return groups.isEmpty ? const <Episode>[] : groups.first.episodes;
+  }
+
+  /// 命中项没有线路时补一次站源详情（每个 `站点|id` 只补一次）。
+  ///
+  /// 日志用 `_logDetail` 立即落盘：这是低频事件（每部作品一次），
+  /// 走 `sourceLog` 的去抖定时器会让 widget 测试以「Pending timers」误报。
+  void _logDetail(String message) {
+    sourceLog(message);
+    sourceLogFlushNow();
+  }
+
+  void _ensureDetail(AggregateHit hit) {
+    if (hit.vod.episodeGroups.isNotEmpty) {
+      return;
+    }
+    final String key = _detailKeyOf(hit);
+    if (_resolvedDetails.containsKey(key) || !_detailPending.add(key)) {
+      return;
+    }
+    unawaited(
+      ref
+          .read(
+            detailProvider((siteKey: hit.site.key, vodId: hit.vod.vodId))
+                .future,
+          )
+          .then(
+            (Vod? vod) {
+              _detailPending.remove(key);
+              if (!mounted || vod == null) {
+                _logDetail(
+                  'DETAIL enrich site=${hit.site.key} vod=${hit.vod.vodId} empty',
+                );
+                return;
+              }
+              setState(() => _resolvedDetails[key] = vod);
+              _logDetail(
+                'DETAIL enrich site=${hit.site.key} vod=${hit.vod.vodId} '
+                'groups=${vod.episodeGroups.length}',
+              );
+            },
+            onError: (Object error) {
+              _detailPending.remove(key);
+              _logDetail(
+                'DETAIL enrich site=${hit.site.key} vod=${hit.vod.vodId} '
+                'failed=$error',
+              );
+            },
+          ),
+    );
   }
 
   /// 追剧只对 TMDB 电视剧开放：电影不写关注表，也不显示入口。
@@ -347,7 +416,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     const int minResumeMs = 10000;
     const int maxGroups = 3;
     const int maxEpisodes = 400;
-    final List<EpisodeGroup> groups = _primary.vod.episodeGroups;
+    final List<EpisodeGroup> groups = _vod.episodeGroups;
     if (groups.isEmpty) {
       return null;
     }
@@ -384,7 +453,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     playSourceEpisode(
       context,
       siteKey: _hit.site.key,
-      vod: _primary.vod,
+      vod: _vod,
       group: target.group,
       episode: target.episode,
       subtitleQuery: _subtitleQuery,
@@ -393,7 +462,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 
   Future<void> _primaryAction(TmdbInfo? tmdb) async {
     unawaited(Haptics.tap());
-    final List<EpisodeGroup> groups = _primary.vod.episodeGroups;
+    final List<EpisodeGroup> groups = _vod.episodeGroups;
     final bool playable = groups.isNotEmpty && groups.first.episodes.isNotEmpty;
     if (playable) {
       _playFirst();
@@ -505,6 +574,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 
   @override
   Widget build(BuildContext context) {
+    // 搜索接口不给线路时（JS 站源常见）补一次站源详情：只补当前选中项，且只补一次。
+    _ensureDetail(_hit);
     final ColorScheme colorScheme = context.colorScheme;
     final DetailDynamicColors dyn = _semanticColors(colorScheme);
     final AsyncValue<TmdbInfo?> info = ref.watch(tmdbInfoProvider(_query));
@@ -525,7 +596,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         : widget.title;
     final String year = tmdb?.year.isNotEmpty == true
         ? tmdb!.year
-        : (widget.year.isNotEmpty ? widget.year : _primary.vod.vodYear);
+        : (widget.year.isNotEmpty ? widget.year : _vod.vodYear);
 
     // P1-D2：只取**可播放的官方**预告片；没有就整块不出现。
     final TmdbVideo? trailer = tmdb?.bestTrailer('zh');
@@ -535,7 +606,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       originalTitle: tmdb?.originalTitle ?? '',
       year: year,
       genres: tmdb?.genres ?? const <String>[],
-      area: _primary.vod.vodArea,
+      area: _vod.vodArea,
       rating: tmdb?.voteAverage ?? 0,
       runtimeMinutes: tmdb?.runtimeMinutes ?? 0,
     );
@@ -575,7 +646,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 
     final Widget people = _PeopleSection(
       tmdb: tmdb,
-      primary: _primary.vod,
+      primary: _vod,
       onOpenPerson: _openPerson,
     );
 
@@ -630,15 +701,14 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         providers: tmdb?.providers ?? const <TmdbProvider>[],
         stills: tmdb?.stills ?? const <TmdbImage>[],
         tmdb: tmdb,
-        vod: _primary.vod,
+        vod: _vod,
       ),
     ];
 
     // 目标图结构（P1-V3 纠偏）：连续一页，不分 Tab、不留"更多"界面。
     // Hero 与下方内容之间用同一份 accent 渐变 + 轻毛玻璃过渡，避免硬分割。
     final bool hasArtwork =
-        (tmdb?.backdropUrl.isNotEmpty ?? false) ||
-        _primary.vod.vodPic.isNotEmpty;
+        (tmdb?.backdropUrl.isNotEmpty ?? false) || _vod.vodPic.isNotEmpty;
     final double heroHeight = !hasArtwork
         ? (layout.shortHeight ? 260 : 320)
         : (layout.shortHeight ? 340 : 460);
@@ -655,10 +725,10 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       tagline: tmdb?.tagline ?? '',
       posterUrl: tmdb?.posterUrl.isNotEmpty == true
           ? tmdb!.posterUrl
-          : _primary.vod.vodPic,
+          : _vod.vodPic,
       backdropUrl: tmdb?.backdropUrl ?? '',
       logoUrl: tmdb?.logoUrl ?? '',
-      sourcePoster: _primary.vod.vodPic,
+      sourcePoster: _vod.vodPic,
       scrollOffset: _scrollOffset,
       height: heroHeight,
       width: heroWidth,
@@ -668,7 +738,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       compact: true,
     );
 
-    final List<EpisodeGroup> groups = _primary.vod.episodeGroups;
+    final List<EpisodeGroup> groups = _vod.episodeGroups;
     final EpisodeGroup? firstLine = groups.isEmpty
         ? null
         : groups[_lineIndex.clamp(0, groups.length - 1)];
@@ -967,7 +1037,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     // 豆瓣分来自真实接口（DoubanClient），失败/无评分就不出现，绝不用 TMDB 顶替。
     final Widget ratingRow = _RatingRow(
       rating: tmdb?.voteAverage ?? 0,
-      title: (tmdb?.title ?? _primary.vod.vodName).trim(),
+      title: (tmdb?.title ?? _vod.vodName).trim(),
     );
 
     // 06) 选集标题行：左侧「选集 + 集数」，右侧紧凑相连组（站源 → 季 → 全部集数）。
@@ -1031,7 +1101,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                       playSourceEpisode(
                         context,
                         siteKey: _hit.site.key,
-                        vod: _primary.vod,
+                        vod: _vod,
                         group: firstLine!,
                         episode: firstEpisodes[i],
                         subtitleQuery: _subtitleQuery,
@@ -1113,7 +1183,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
             child: DetailTrailerCard(video: trailer),
           ),
         const SizedBox(height: 24),
-        _DetailInfoSection(tmdb: tmdb, vod: _primary.vod),
+        _DetailInfoSection(tmdb: tmdb, vod: _vod),
         const SizedBox(height: 24),
         recommendations,
         const SizedBox(height: 40),
@@ -1199,7 +1269,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   void _shareWork() {
     unawaited(Haptics.tap());
     final String text =
-        '${_primary.vod.vodName}'
+        '${_vod.vodName}'
         '${widget.year.isEmpty ? '' : ' (${widget.year})'}'
         ' · ${_hit.site.name}';
     unawaited(Clipboard.setData(ClipboardData(text: text)));
@@ -1217,7 +1287,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     if (episodes.isEmpty) {
       return;
     }
-    final List<EpisodeGroup> groups = _primary.vod.episodeGroups;
+    final List<EpisodeGroup> groups = _vod.episodeGroups;
     showEpisodePicker(
       context,
       tvId: tmdb?.id ?? 0,
@@ -1232,7 +1302,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         playSourceEpisode(
           context,
           siteKey: _hit.site.key,
-          vod: _primary.vod,
+          vod: _vod,
           group: group ?? groups.first,
           episode: episodes[index],
           subtitleQuery: _subtitleQuery,
@@ -1372,7 +1442,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     if (tmdb != null && tmdb.overview.isNotEmpty) {
       return tmdb.overview;
     }
-    final content = _primary.vod.vodContent.trim();
+    final content = _vod.vodContent.trim();
     if (content.isNotEmpty) {
       return content.replaceAll(RegExp(r'<[^>]+>'), '').trim();
     }
