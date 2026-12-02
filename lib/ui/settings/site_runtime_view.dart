@@ -55,9 +55,17 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
   JsSiteProbeResult? _jsResult;
   String? _jsError;
 
+  /// JS 探针是否正在跑。内核探针先返回、JS 探针后跑，这一小段时间里
+  /// `_jsResult` 仍是 null；不区分「还在跑」与「没有 JS 源」会把
+  /// 「正在执行」写成「这份订阅里没有 JS 站源」，是真机上真骗过人的那种错。
+  bool _jsProbing = false;
+
   /// 直播源解析结论（null = 这份订阅里没写直播源）。
   LiveProbeSummary? _liveResult;
   String? _liveError;
+
+  /// 直播探针是否正在跑（同一个坑：null 既可能是「没有直播源」也可能是「还没跑完」）。
+  bool _liveProbing = false;
   bool _probing = true;
 
   @override
@@ -128,6 +136,13 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
   }
 
   Future<void> _probe() async {
+    // 三条探针是顺序跑的：后面的还没开始，卡片上却是 null。先把「进行中」全部
+    // 打开，每条自己跑完再关，避免中途把「还没跑」写成「没有这类站源」。
+    setState(() {
+      _probing = true;
+      _jsProbing = true;
+      _liveProbing = true;
+    });
     try {
       final List<SiteRouteInfo> routes =
           await (widget.routeProbe ?? _nativeProbe)();
@@ -147,6 +162,7 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
         }
         setState(() {
           _jsResult = js;
+          _jsProbing = false;
         });
       } on Object catch (error) {
         if (!mounted) {
@@ -154,6 +170,7 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
         }
         setState(() {
           _jsError = error.toString();
+          _jsProbing = false;
         });
       }
       // 直播源与站源是两条独立能力：JS 探针失败也不该跳过它。
@@ -165,6 +182,7 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
         }
         setState(() {
           _liveResult = live;
+          _liveProbing = false;
         });
       } on Object catch (error) {
         if (!mounted) {
@@ -172,6 +190,7 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
         }
         setState(() {
           _liveError = error.toString();
+          _liveProbing = false;
         });
       }
     } on Object catch (error) {
@@ -218,12 +237,18 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
                 note: _probeNote,
               ),
               const SizedBox(height: 12),
-              _JsProbeCard(theme: theme, result: _jsResult, error: _jsError),
+              _JsProbeCard(
+                theme: theme,
+                result: _jsResult,
+                error: _jsError,
+                probing: _jsProbing,
+              ),
               const SizedBox(height: 12),
               _LiveProbeCard(
                 theme: theme,
                 result: _liveResult,
                 error: _liveError,
+                probing: _liveProbing,
               ),
               const SizedBox(height: 12),
               _RuntimeNotes(theme: theme),
@@ -275,11 +300,19 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
 /// 内核那一条轨道是空的（真机 51 个站源 KERNEL 0 条），所以「JS 源能不能跑」
 /// 只能由进程内 QuickJS 回答：这一卡显示它是真的执行成功，还是卡在哪一步。
 class _JsProbeCard extends StatelessWidget {
-  const _JsProbeCard({required this.theme, this.result, this.error});
+  const _JsProbeCard({
+    required this.theme,
+    this.result,
+    this.error,
+    this.probing = false,
+  });
 
   final ThemeData theme;
   final JsSiteProbeResult? result;
   final String? error;
+
+  /// 探针还在跑。此时 [result] 必为空，不能据此断言「这份订阅里没有 JS 站源」。
+  final bool probing;
 
   @override
   Widget build(BuildContext context) {
@@ -287,6 +320,8 @@ class _JsProbeCard extends StatelessWidget {
     final JsSiteProbeResult? r = result;
     if (error != null) {
       body = 'Dart JS 引擎探针异常：$error';
+    } else if (r == null && probing) {
+      body = '正在用 Dart 侧 QuickJS 跑站源脚本（req() 缺响应会自动补取后重放）…';
     } else if (r == null) {
       body = '这份订阅里没有 JS 站源（api 不是 .js / js: 形态），无需探针。';
     } else if (r.ok) {
@@ -330,11 +365,19 @@ class _JsProbeCard extends StatelessWidget {
 /// 「直播源加载成功」这句话本身没有信息量：真正要回答的是解析出多少分组、
 /// 多少频道、有没有节目单。取不回来就写原因，取回来是空清单也照实说。
 class _LiveProbeCard extends StatelessWidget {
-  const _LiveProbeCard({required this.theme, this.result, this.error});
+  const _LiveProbeCard({
+    required this.theme,
+    this.result,
+    this.error,
+    this.probing = false,
+  });
 
   final ThemeData theme;
   final LiveProbeSummary? result;
   final String? error;
+
+  /// 探针还在跑时 [result] 必为空，不能写成「这份订阅里没有直播源」。
+  final bool probing;
 
   @override
   Widget build(BuildContext context) {
@@ -342,6 +385,8 @@ class _LiveProbeCard extends StatelessWidget {
     final LiveProbeSummary? r = result;
     if (error != null) {
       body = '直播源探针异常：$error';
+    } else if (r == null && probing) {
+      body = '正在拉取订阅里的直播源（M3U / TXT）并解析频道…';
     } else if (r == null) {
       body = '这份订阅里没有直播源（lives 为空），无需探针。';
     } else {

@@ -1,0 +1,3 @@
+﻿2026-12-02T18:20:13.936835 JS_PROBE site=demo_js ok=true fetches=2 action=homeContent detail=homeContent 有返回 · 分类 demo 2 条
+2026-12-02T18:20:13.936844 JS_PROBE site=demo_js_b ok=true fetches=2 action=homeContent detail=homeContent 有返回 · 分类 demo 2 条
+2026-12-02T18:20:13.936846 JS_PROBE site=file_axios_min ok=false fetches=0 action=homeVod detail=homeContent 报错：{"__error":"缺少方法：homeContent"}

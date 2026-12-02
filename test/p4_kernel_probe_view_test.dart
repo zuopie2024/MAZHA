@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/js/js_site_probe.dart';
+import 'package:m3_catvod/catvod/live/live_probe.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
@@ -39,6 +42,7 @@ void main() {
     WidgetTester tester, {
     Future<List<SiteRouteInfo>> Function()? probe,
     Future<JsSiteProbeResult?> Function()? jsProbe,
+    Future<LiveProbeSummary?> Function()? liveProbe,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -46,7 +50,11 @@ void main() {
           subscriptionProvider.overrideWith((Ref _) async => configOf()),
         ],
         child: MaterialApp(
-          home: SiteRuntimeView(routeProbe: probe, jsProbe: jsProbe),
+          home: SiteRuntimeView(
+            routeProbe: probe,
+            jsProbe: jsProbe,
+            liveProbe: liveProbe,
+          ),
         ),
       ),
     );
@@ -117,5 +125,40 @@ void main() {
     );
 
     expect(find.textContaining('这份订阅里没有 JS 站源'), findsOneWidget);
+  });
+
+  testWidgets('JS 探针还没跑完时不能写成「没有 JS 站源」', (WidgetTester tester) async {
+    final Completer<JsSiteProbeResult?> gate = Completer<JsSiteProbeResult?>();
+    await pumpView(
+      tester,
+      probe: () async => <SiteRouteInfo>[kernelRoute],
+      jsProbe: () => gate.future,
+    );
+
+    // 内核探针先回话、JS 探针还在跑：这段时间 result 为 null，
+    // 但「null」不代表没有 JS 源，必须是运行态而不是结论。
+    expect(find.textContaining('正在用 Dart 侧 QuickJS 跑站源脚本'), findsOneWidget);
+    expect(find.textContaining('这份订阅里没有 JS 站源'), findsNothing);
+
+    gate.complete(null);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('这份订阅里没有 JS 站源'), findsOneWidget);
+  });
+
+  testWidgets('直播探针还没跑完时不能写成「没有直播源」', (WidgetTester tester) async {
+    final Completer<LiveProbeSummary?> gate = Completer<LiveProbeSummary?>();
+    await pumpView(
+      tester,
+      probe: () async => <SiteRouteInfo>[kernelRoute],
+      jsProbe: () async => null,
+      liveProbe: () => gate.future,
+    );
+
+    expect(find.textContaining('正在拉取订阅里的直播源'), findsOneWidget);
+    expect(find.textContaining('这份订阅里没有直播源'), findsNothing);
+
+    gate.complete(null);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('这份订阅里没有直播源'), findsOneWidget);
   });
 }
