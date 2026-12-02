@@ -36,6 +36,7 @@ import 'package:m3_catvod/ui/detail/detail_layout.dart';
 import 'package:m3_catvod/ui/detail/detail_season_section.dart';
 import 'package:m3_catvod/ui/detail/detail_trailer_card.dart';
 import 'package:m3_catvod/ui/detail/episode_selection.dart';
+import 'package:m3_catvod/ui/detail/source_line_summary.dart';
 import 'package:m3_catvod/data/watchlist.dart';
 import 'package:m3_catvod/ui/detail/detail_air_bar.dart';
 import 'package:m3_catvod/data/favorite_scope.dart';
@@ -109,6 +110,12 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   /// 最近一次点播的集下标（选集缩略图与「全部集数」抽屉的选中态）。
   int _playingIndex = -1;
 
+  /// 最近一次点播用的**线路 flag**（站源原始 flag，不是显示名）。
+  ///
+  /// 只用于换源菜单里标出「当前线路」；没播过时保持空串，菜单就不显示这一项，
+  /// 避免把「第一条线路」冒充成「正在播的线路」。
+  String _currentFlag = '';
+
   /// 选集/播出使用的 TMDB 季：优先官方「下一集」的季号，否则第 1 季。
   int get _seasonForPicker {
     final TmdbInfo? info = ref.read(tmdbInfoProvider(_query)).value;
@@ -122,6 +129,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     if (groups.isEmpty || groups.first.episodes.isEmpty) {
       return;
     }
+    _currentFlag = groups.first.flag;
     playSourceEpisode(
       context,
       siteKey: _hit.site.key,
@@ -450,6 +458,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   void _playResume(
     ({int index, Episode episode, EpisodeGroup group, int ms}) target,
   ) {
+    _currentFlag = target.group.flag;
     playSourceEpisode(
       context,
       siteKey: _hit.site.key,
@@ -1097,7 +1106,10 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                     borderRadius: BorderRadius.circular(12),
                     onTap: () {
                       Haptics.tap();
-                      setState(() => _playingIndex = i);
+                      setState(() {
+                        _playingIndex = i;
+                        _currentFlag = firstLine!.flag;
+                      });
                       playSourceEpisode(
                         context,
                         siteKey: _hit.site.key,
@@ -1311,12 +1323,16 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       selectedIndex: _playingIndex,
       colors: _semanticColors(context.colorScheme),
       onPlay: (int index) {
-        setState(() => _playingIndex = index);
+        final EpisodeGroup target = group ?? groups.first;
+        setState(() {
+          _playingIndex = index;
+          _currentFlag = target.flag;
+        });
         playSourceEpisode(
           context,
           siteKey: _hit.site.key,
           vod: _vod,
-          group: group ?? groups.first,
+          group: target,
           episode: episodes[index],
           subtitleQuery: _subtitleQuery,
         );
@@ -1346,10 +1362,17 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                 for (int i = 0; i < widget.hits.length; i++)
                   ListTile(
                     selected: i == _selected,
+                    // P5：换源菜单以前只写站源名 + 站源备注，用户看不出「这一源有几条线路、
+                    // 现在播的是哪条线路」；而播放器顶栏显示的是线路名（如「自检线路A」），
+                    // 两处口径不一致。这里把线路数/集数与当前线路补上，仍不编造任何线路。
                     title: Text(widget.hits[i].site.name),
-                    subtitle: widget.hits[i].vod.vodRemarks.isEmpty
-                        ? null
-                        : Text(widget.hits[i].vod.vodRemarks),
+                    subtitle: Text(
+                      switchLineSummary(
+                        groups: widget.hits[i].vod.episodeGroups,
+                        currentFlag: i == _selected ? _currentFlag : '',
+                        remarks: widget.hits[i].vod.vodRemarks,
+                      ),
+                    ),
                     trailing: i == _selected
                         ? Icon(
                             Icons.check_rounded,
