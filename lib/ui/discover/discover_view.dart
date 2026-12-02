@@ -11,6 +11,7 @@ import 'package:m3_catvod/metadata/tmdb_card.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
 import 'package:m3_catvod/metadata/tmdb_config.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
+import 'package:m3_catvod/metadata/douban_client.dart';
 import 'package:m3_catvod/metadata/tmdb_module.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/ui/widgets/rating_badges.dart';
@@ -22,6 +23,7 @@ import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
 import 'package:m3_catvod/metadata/tmdb_image_service.dart';
 import 'package:m3_catvod/ui/discover/collection_providers.dart';
 import 'package:m3_catvod/ui/discover/discover_modules.dart';
+import 'package:m3_catvod/ui/discover/douban_module_section.dart';
 import 'package:m3_catvod/ui/discover/hero_palette.dart';
 import 'package:m3_catvod/ui/discover/immersive_hero.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
@@ -165,6 +167,46 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
     return visible.isEmpty ? <String>[kDiscoverModuleIds.first] : visible;
   }
 
+  /// 一个模块对应的区块：豆瓣两栏走豆瓣接口，其余走 TMDB。
+  Widget _moduleSection(BuildContext context, WidgetRef ref, String id) {
+    final TmdbModule module = TmdbModule.byId(id)!;
+    if (module.isDouban) {
+      return DoubanModuleSection(
+        kind: module.kind,
+        titleKey: module.labelKey,
+        onOpen: (DoubanHot item) => _openDouban(context, ref, item),
+      );
+    }
+    return DiscoverModuleSection(
+      module: module,
+      tint: _palette?.primary,
+      onOpen: (TmdbCard card) => _openWork(context, ref, card),
+    );
+  }
+
+  /// 豆瓣榜单点一张卡：拿片名做聚合搜索，进统一详情挑线路。
+  Future<void> _openDouban(
+    BuildContext context,
+    WidgetRef ref,
+    DoubanHot item,
+  ) async {
+    List<AggregateHit> hits = const <AggregateHit>[];
+    try {
+      hits = await ref.read(aggregateSearchProvider(item.title).future);
+    } on Object {
+      hits = const <AggregateHit>[];
+    }
+    if (!context.mounted) {
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            UnifiedDetailView(title: item.title, year: '', hits: hits),
+      ),
+    );
+  }
+
   List<Widget> _sections(BuildContext context, WidgetRef ref) {
     return <Widget>[
       SliverToBoxAdapter(
@@ -200,13 +242,7 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
       ),
       // 用户自定义顺序 + 显隐：只影响展示，不删业务数据。
       for (final String id in _visibleModules(ref))
-        SliverToBoxAdapter(
-          child: DiscoverModuleSection(
-            module: TmdbModule.byId(id)!,
-            tint: _palette?.primary,
-            onOpen: (TmdbCard card) => _openWork(context, ref, card),
-          ),
-        ),
+        SliverToBoxAdapter(child: _moduleSection(context, ref, id)),
       SliverToBoxAdapter(child: _FacetSection(ref: ref)),
       SliverToBoxAdapter(child: _PeopleRail(ref: ref)),
       // P11：末尾让出底部导航（横栏占满必须让，竖挂浮条按自身高度让）。

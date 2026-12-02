@@ -2,12 +2,13 @@ import 'package:flutter/widgets.dart';
 
 import 'package:m3_catvod/ui/typography.dart';
 
-/// 发现页内容模块：每个模块对应一个真实 TMDB 接口。
+/// 发现页内容模块：每个模块对应一个真实数据源。
 ///
 /// 说明：
 /// - `path` / `query` 就是最终打给 TMDB 的原始参数，写在这里便于文档与排查。
-/// - 豆瓣两个模块没有稳定、合法的公开接口，`blocked` 会直接给出阻断说明，
-///   不会用 TMDB 数据冒充豆瓣榜单。
+/// - 豆瓣两个模块（`isDouban`）不走 TMDB：数据来自豆瓣免登接口
+///   `movie.douban.com/j/search_subjects`，由 `DoubanModuleSection` 单独渲染；
+///   接口失败就空着，不用 TMDB 数据冒充豆瓣榜单。
 enum TmdbModule {
   movieTrending(
     id: 'movie_trending',
@@ -59,14 +60,12 @@ enum TmdbModule {
     labelKey: 'discover.module.doubanMovie',
     kind: 'movie',
     path: '',
-    blocked: 'discover.doubanBlocked',
   ),
   doubanTv(
     id: 'douban_tv',
     labelKey: 'discover.module.doubanTv',
     kind: 'tv',
     path: '',
-    blocked: 'discover.doubanBlocked',
   );
 
   const TmdbModule({
@@ -88,6 +87,9 @@ enum TmdbModule {
   final String? blocked;
 
   bool get isBlocked => blocked != null;
+
+  /// 豆瓣榜单模块：数据来自豆瓣免登接口，不经过 TMDB。
+  bool get isDouban => id == 'douban_movie' || id == 'douban_tv';
 
   static TmdbModule? byId(String id) {
     for (final TmdbModule module in values) {

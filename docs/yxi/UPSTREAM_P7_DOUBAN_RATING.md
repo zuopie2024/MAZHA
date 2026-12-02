@@ -70,3 +70,70 @@
 - **PASS**：真实接口接入、真实分数展示、与 TMDB 分离、失败/无评分不显示假分数、缓存与熔断有单测。
 - **PARTIAL**：无豆瓣分的作品（例如 2026 年新剧）在真机上没抓到一张「豆瓣徽标消失」的对照图，该分支只有单测覆盖；同名片（重名/翻拍）只按长度比打分，没有年份时准确率下降，未做规模统计。
 - **NOT TESTED**：豆瓣 403/429 风控在真机上的真实触发（本机网络未触发）；豆瓣的演职员头像、影评、相关推荐（本轮不移植）。
+
+## 9. 本轮追加：发现页「豆瓣热门电影 / 热门综艺」真实榜单
+
+### 9.1 缺口
+
+`lib/metadata/tmdb_module.dart` 里两个豆瓣模块原本是 `path: ''` + `blocked: 'discover.doubanBlocked'`，发现页因此显示「豆瓣没有稳定且合规的公开接口，本版模块不接入」；而 `discover.doubanHotSeries`、`discover.doubanPending` 与 `discover_view.dart` 里的 `_DoubanPending` 都是**没有任何引用**的死代码 —— 文案与实现互相矛盾。
+
+### 9.2 接口（PC 实测，与上游同一入口）
+
+| 用途 | URL | 实测 |
+| --- | --- | --- |
+| 热门电影 | `https://movie.douban.com/j/search_subjects?type=movie&tag=热门&sort=recommend&page_limit=20&page_start=0` | 200 / 1410 B，`subjects[].rate` 可用（可能的爱 8.6、峡谷 8.0） |
+| 热门综艺 | 同上 `type=tv` | 200，`两京十五日 8.5`、`我的有罪之人 8.5` |
+| 封面 | `https://img3.doubanio.com/view/photo/s_ratio_poster/public/p….jpg` | 带 `Referer: https://movie.douban.com/` → 200 / 19,137 B；**不带 → 418** |
+
+上游对应实现：`C:\pt\up\TV\app\src\main\java\com\fongmi\android\tv\api\DiscoverApi.java:45` `DOUBAN_LIST`。
+
+### 9.3 落地
+
+- `lib/metadata/douban_client.dart`：`DoubanHot{id,title,rate,coverUrl,url,episodesInfo; bool get hasScore}`、`parseDoubanHotList`（认 `{subjects:[]}` / `{data:[]}` / 裸数组，缺 id/title 丢弃）、`DoubanClient.hotList({type, tag, limit})`（30 分钟缓存、熔断感知、失败返回空表）、`hotListUrl`、`hotTtl`。
+- `lib/providers/douban_providers.dart`：`doubanHotProvider = FutureProvider.family<List<DoubanHot>, String>`，测试环境（`networkEnabled=false`）直接空表。
+- `lib/ui/discover/douban_module_section.dart`：`DoubanModuleSection({kind, titleKey, onOpen})`，空/失败显示 `discover.doubanEmpty` + 重试；卡片 108 宽、2:3 海报、片名 1 行、评分写 `豆瓣 x.x`。
+- `lib/metadata/tmdb_module.dart`：去掉两个模块的 `blocked`，新增 `isDouban`。
+- `lib/ui/discover/discover_view.dart`：`_moduleSection` 按 `module.isDouban` 分流；`_openDouban` 用 `aggregateSearchProvider(item.title)` 拿 hits 后推统一详情页（不在发现页自己造线路）。
+- `lib/l10n/discover_strings.dart`：`discover.doubanEmpty`（七语言）。
+
+### 9.4 封面 403 的归因（本轮最花时间的一段）
+
+1. 首版用 `Image.network(url, headers: {'Referer': …, 'User-Agent': …})` → 真机全是灰块。
+2. release 构建不打印 `NetworkImageLoadException`，于是在 `errorBuilder` 里临时打点，拿到原文：
+   `DOUBAN image fail err=HTTP request failed, statusCode: 403, https://img3.doubanio.com/…`
+3. 同一台设备上用 Dart `HttpClient` 手动设头直连，一次性探了 4 种组合：
+
+   | 组合 | 状态码 |
+   | --- | --- |
+   | `Referer: movie.douban.com` + 移动 UA | **200** |
+   | `Referer: m.douban.com` + 移动 UA | **200** |
+   | `Referer: movie.douban.com` + 桌面 UA | **200** |
+   | 只带 UA、不带 Referer | 418 |
+
+   → 结论：豆瓣认 Referer，而 `Image.network(headers:)` 在真机上这条链路拿不到 200（用同样的头、同样的机器，`HttpClient` 就是 200）。
+4. 换成自建 ImageProvider `lib/ui/widgets/douban_cover_image.dart`：`HttpClient` 自己取字节 → `ui.ImmutableBuffer` → `decode`，`key/==` 按 url，失败抛 `NetworkImageLoadException` 让上层 `errorBuilder` 出占位色块。真机海报随即正常（见 9.6）。
+
+### 9.5 测试
+
+`test/p7_douban_hot_parse_test.dart` 5 条 + `test/p7_douban_module_section_test.dart` 3 条 = **8 passed**：
+榜单解析（`subjects` / `data` / 裸数组 / 缺字段丢弃）、空表文案不编造、点卡回调带出条目、`rate` 空串 `hasScore=false`。
+全量 `flutter test --no-pub`：**1513 passed / 18 failed**（18 条与基线同源，无新增）。
+
+### 9.6 真机结果（SM-W9025）
+
+APK 2286（`40,106,940 B` / `SHA-256 BAF6CD2F539D68090422654F27C67D9C66FFDFA64D0D9C89D8A97E4099622086`）：
+
+```
+豆瓣热门电影：可能的爱 8.6 / 峡湾 8.0 / 你是电影 6.3 / DB 7.2 / 灵魂摆渡·公主梦 6.9 / 黑球 8.7
+豆瓣热门综艺：两京十五日 8.5 / 我的有罪之人 8.5 / 满院亲戚全是上… 7.9 / 一昭成名 8.4 / 愚者之夜 7.5 / 今天是太阳雨 7.9
+```
+
+海报为豆瓣真实海报（`p7_1_douban_rails_with_posters_2286.png`）。
+同屏还能看到 TMDB 侧的「网络不可达 NETWORK · 连接超过 6s」——那一刻 TMDB 超时、豆瓣正常，两套数据源互不回退，正是 P6/P7 各自要保的性质。
+
+### 9.7 结论
+
+- **PASS**：榜单真实接口、真实片名与分数、海报在真机正常渲染、失败时给空态说明而不拿 TMDB 顶替、点卡进统一详情。
+- **PARTIAL**：榜单条目不返回评价人数，所以这里只写 `豆瓣 8.x` 而不复用 `RatingBadgeRow`（该组件 `RatingSource.douban` 要求 votes ≥ 10）；「点卡 → 详情页」的真机截图未拍（逻辑与追剧行/收藏行同一条 `aggregateSearchProvider` 路径，有单测）。
+- **NOT TESTED**：豆瓣榜单接口的风控（403/429）在真机上的触发；换页加载更多（当前只取首页 20 条）。
+

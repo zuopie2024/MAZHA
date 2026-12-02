@@ -201,9 +201,76 @@ DoubanRating? parseDoubanRating(
   );
 }
 
+/// 豆瓣榜单条目（`j/search_subjects` 一行）。
+///
+/// 只有片名/评分/海报/条目 id，没有简介与演员——榜单只用来「发现」，
+/// 点进去仍然走站源搜索拿真实线路，不在豆瓣数据上编造剧集。
+class DoubanHot {
+  const DoubanHot({
+    required this.id,
+    required this.title,
+    this.rate = '',
+    this.coverUrl = '',
+    this.url = '',
+    this.episodesInfo = '',
+  });
+
+  final String id;
+  final String title;
+
+  /// 可能是空串（豆瓣对未开分条目返回 `rate: ""`）。
+  final String rate;
+  final String coverUrl;
+  final String url;
+  final String episodesInfo;
+
+  bool get hasScore {
+    final double? value = double.tryParse(rate);
+    return value != null && value > 0;
+  }
+}
+
+/// 解析 `j/search_subjects` 的响应体：`{"subjects":[{...}]}`。
+///
+/// 认不出结构就返回空表——榜单宁可空着，也不编造条目。
+List<DoubanHot> parseDoubanHotList(Object? body) {
+  Object? list;
+  if (body is Map) {
+    list = body['subjects'] ?? body['data'];
+  } else if (body is List) {
+    list = body;
+  }
+  if (list is! List) {
+    return const <DoubanHot>[];
+  }
+  final List<DoubanHot> out = <DoubanHot>[];
+  for (final Object? raw in list) {
+    if (raw is! Map) {
+      continue;
+    }
+    final String id = (raw['id'] ?? '').toString().trim();
+    final String title = (raw['title'] ?? '').toString().trim();
+    if (id.isEmpty || title.isEmpty) {
+      continue;
+    }
+    out.add(
+      DoubanHot(
+        id: id,
+        title: title,
+        rate: (raw['rate'] ?? '').toString().trim(),
+        coverUrl: (raw['cover'] ?? '').toString().trim(),
+        url: (raw['url'] ?? '').toString().trim(),
+        episodesInfo: (raw['episodes_info'] ?? '').toString().trim(),
+      ),
+    );
+  }
+  return out;
+}
+
 /// 取一个 URL 的 JSON（测试可注入）。
-typedef DoubanJsonFetcher =
-    Future<({int status, Object? body})> Function(String url);
+typedef DoubanJsonFetcher = Future<({int status, Object? body})> Function(
+  String url,
+);
 
 /// 豆瓣评分客户端：联想 → 详情，带 24h/6h 缓存与 10 分钟熔断。
 ///
@@ -223,8 +290,10 @@ class DoubanClient {
 
   static const String rexxarBase = 'https://m.douban.com/rexxar/api/v2';
   static const String suggestUrl = 'https://movie.douban.com/j/subject_suggest';
+  static const String hotListUrl = 'https://movie.douban.com/j/search_subjects';
   static const Duration subjectTtl = Duration(hours: 24);
   static const Duration ratingTtl = Duration(hours: 6);
+  static const Duration hotTtl = Duration(minutes: 30);
   static const Duration breakerCooldown = Duration(minutes: 10);
   static const int breakerThreshold = 3;
 
@@ -243,6 +312,8 @@ class DoubanClient {
       <String, ({DateTime at, DoubanSubject? value})>{};
   final Map<String, ({DateTime at, DoubanRating? value})> _ratingCache =
       <String, ({DateTime at, DoubanRating? value})>{};
+  final Map<String, ({DateTime at, List<DoubanHot> value})> _hotCache =
+      <String, ({DateTime at, List<DoubanHot> value})>{};
 
   int _blockedStreak = 0;
   DateTime? _breakerUntil;
@@ -268,7 +339,10 @@ class DoubanClient {
     }
   }
 
-  Future<({int status, Object? body})> _get(String url) async {
+  Future<({int status, Object? body})> _get(
+    String url, {
+    String? referer,
+  }) async {
     final DoubanJsonFetcher? fetcher = _fetcher;
     if (fetcher != null) {
       return fetcher(url);
@@ -283,7 +357,13 @@ class DoubanClient {
     try {
       final Response<String> res = await dio.get<String>(
         url,
-        options: Options(headers: headers, responseType: ResponseType.plain),
+        options: Options(
+          headers: <String, String>{
+            ...headers,
+            if (referer != null) 'Referer': referer,
+          },
+          responseType: ResponseType.plain,
+        ),
       );
       Object? body;
       final String? text = res.data;
@@ -346,7 +426,8 @@ class DoubanClient {
     }
     final String key = '$want|$year';
     final ({DateTime at, DoubanRating? value})? cached = _ratingCache[key];
-    if (cached != null && _now().isBefore(cached.value?.expiresAt ?? cached.at)) {
+    if (cached != null &&
+        _now().isBefore(cached.value?.expiresAt ?? cached.at)) {
       return cached.value;
     }
     final DoubanSubject? subject = await findSubject(want, year: year);
@@ -373,10 +454,43 @@ class DoubanClient {
     return rating;
   }
 
+  /// 榜单：`j/search_subjects`，豆瓣网页「热门」列表自己在用的免登接口。
+  ///
+  /// 与评分链路共用熔断与缓存纪律：403/429 连续 3 次熔断 10 分钟；
+  /// 任何失败都返回空表，界面显示「暂无」而不是编造榜单。
+  Future<List<DoubanHot>> hotList({
+    String type = 'movie',
+    String tag = '热门',
+    int limit = 20,
+  }) async {
+    final String kind = type == 'tv' ? 'tv' : 'movie';
+    final String key = '$kind|$tag|$limit';
+    final ({DateTime at, List<DoubanHot> value})? cached = _hotCache[key];
+    if (cached != null && _now().difference(cached.at) < hotTtl) {
+      return cached.value;
+    }
+    if (breakerOpen) {
+      return const <DoubanHot>[];
+    }
+    final ({int status, Object? body}) res = await _get(
+      '$hotListUrl?type=$kind&tag=${Uri.encodeQueryComponent(tag)}'
+      '&sort=recommend&page_limit=$limit&page_start=0',
+      referer: 'https://movie.douban.com/',
+    );
+    _noteStatus(res.status);
+    if (res.status != 200) {
+      return const <DoubanHot>[];
+    }
+    final List<DoubanHot> items = parseDoubanHotList(res.body);
+    _hotCache[key] = (at: _now(), value: items);
+    return items;
+  }
+
   /// 测试用：清空缓存与熔断状态。
   void resetForTest() {
     _subjectCache.clear();
     _ratingCache.clear();
+    _hotCache.clear();
     _blockedStreak = 0;
     _breakerUntil = null;
     _suggestBlockedUntil = null;
