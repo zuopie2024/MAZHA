@@ -87,8 +87,36 @@ bool _hasAny(String lower, List<String> needles) {
 
 /// 把「原始错误文本 + 已知状态码」归成 [PlaybackFailureKind]。
 ///
-/// 优先级：用户取消 > 明确状态码 > Range 协议 > 解码器 > 格式 > 网络 > 未知。
+/// 优先级：用户取消 > 明确状态码 > Range 协议 > 内核错误码符号 > 解码器 > 格式 > 网络 > 未知。
 /// 先判状态码再判文案，避免 `HTTP 403` 被文案里的 `source error` 抢先归错。
+/// [PlaybackFailureKind] 只有这么几种，因此符号按**恢复路径**归靠：
+/// 地址层（重新解析）／网络层（先重试）／解码层（与地址无关，交用户）。
+const List<(String, PlaybackFailureKind)> _exoCodeKinds =
+    <(String, PlaybackFailureKind)>[
+      ('error_code_io_file_not_found', PlaybackFailureKind.notFound),
+      // 内核只说「HTTP 状态码不对」，不知道具体是 4xx 还是 5xx：
+      // 归地址层（重新解析 → 换线路）比归解码层有用得多。
+      ('error_code_io_bad_http_status', PlaybackFailureKind.forbidden),
+      ('error_code_io_network_connection_failed', PlaybackFailureKind.network),
+      ('error_code_io_network_connection_timeout', PlaybackFailureKind.timeout),
+      ('error_code_io_read', PlaybackFailureKind.network),
+      ('error_code_io_unexpected_load_error', PlaybackFailureKind.network),
+      ('error_code_parsing_manifest_malformed', PlaybackFailureKind.format),
+      ('error_code_parsing_manifest_unsupported', PlaybackFailureKind.format),
+      ('error_code_parsing_container_malformed', PlaybackFailureKind.format),
+      ('error_code_parsing_container_unsupported', PlaybackFailureKind.format),
+      ('error_code_decoder_init_failed', PlaybackFailureKind.decoder),
+      ('error_code_decoder_query_failed', PlaybackFailureKind.decoder),
+      ('error_code_decoder_decoding_failed', PlaybackFailureKind.decoder),
+      ('error_code_audio_track_init_failed', PlaybackFailureKind.decoder),
+      ('error_code_audio_sink_init_failed', PlaybackFailureKind.decoder),
+      // DRM 解不开属于「地址无关」：刷新地址不会好转，交给用户换源。
+      ('error_code_drm_', PlaybackFailureKind.format),
+      // 直播落后窗口：重新拉流就能回到直播点。
+      ('error_code_behind_live_window', PlaybackFailureKind.timeout),
+      ('error_code_timeout', PlaybackFailureKind.timeout),
+    ];
+
 PlaybackFailure classifyPlaybackFailure({
   String? raw,
   int? statusCode,
@@ -148,6 +176,15 @@ PlaybackFailure classifyPlaybackFailure({
     return withCode(PlaybackFailureKind.rangeInvalid);
   }
 
+  // ExoPlayer 的 `ERROR_CODE_*` 符号：比自然语言文案稳定，先认它们。
+  // 有些符号语义不精确（例如 `BAD_HTTP_STATUS` 既可能是 4xx 也可能是 5xx），
+  // 这里按**恢复路径**归：地址层问题 → 重新解析；网络层 → 先重试；解码层 → 与地址无关。
+  for (final (String symbol, PlaybackFailureKind kind) in _exoCodeKinds) {
+    if (lower.contains(symbol)) {
+      return withCode(kind);
+    }
+  }
+
   if (_hasAny(lower, <String>[
     'decoder',
     'mediacodec',
@@ -170,16 +207,23 @@ PlaybackFailure classifyPlaybackFailure({
     return withCode(PlaybackFailureKind.format);
   }
 
-  if (_hasAny(lower, <String>['401', 'unauthorized', 'invalid token', 'need login'])) {
+  // 数字码只在**不是集号**时才算：`第404集` 不该被当成 404 去重新解析。
+  final String scrubbed = lower.replaceAll(RegExp(r'第\s*\d+\s*[集话期]'), ' ');
+
+  if (_hasAny(lower, <String>['unauthorized', 'invalid token', 'need login']) ||
+      _hasAny(scrubbed, <String>['401'])) {
     return withCode(PlaybackFailureKind.unauthorized);
   }
-  if (_hasAny(lower, <String>['403', 'forbidden', 'hotlink', '签名', '防盗链'])) {
+  if (_hasAny(lower, <String>['forbidden', 'hotlink', '签名', '防盗链']) ||
+      _hasAny(scrubbed, <String>['403'])) {
     return withCode(PlaybackFailureKind.forbidden);
   }
-  if (_hasAny(lower, <String>['410', 'expired', '已失效', '过期'])) {
+  if (_hasAny(lower, <String>['expired', '已失效', '过期']) ||
+      _hasAny(scrubbed, <String>['410'])) {
     return withCode(PlaybackFailureKind.gone);
   }
-  if (_hasAny(lower, <String>['404', 'not found', '不存在'])) {
+  if (_hasAny(lower, <String>['not found', '不存在']) ||
+      _hasAny(scrubbed, <String>['404'])) {
     return withCode(PlaybackFailureKind.notFound);
   }
 
