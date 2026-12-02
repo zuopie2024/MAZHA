@@ -68,6 +68,9 @@ module.exports = rule;
         api: 'https://stub.local/demo.js',
       ),
       cache: JsScriptCache(fetcher: _StaticFetcher(spider), cacheDir: temp),
+      // 这些用例只验编排与解析，蜘蛛不用 cheerio/CryptoJS：不装宿主库，
+      // 否则每个用例都要把 560 KB 宿主脚本塞进 QuickJS，全量跑会超时。
+      loadHostLibs: false,
       httpFetcher: (JsHttpRequest request) async {
         urls.add(request.url);
         if (request.url.startsWith('/api/search')) {
@@ -105,8 +108,13 @@ module.exports = rule;
   }
 
   tearDown(() {
-    if (temp.existsSync()) {
+    if (!temp.existsSync()) {
+      return;
+    }
+    try {
       temp.deleteSync(recursive: true);
+    } on FileSystemException {
+      // Windows 上引擎句柄还没释放时删不掉，留给系统临时目录自己清理。
     }
   });
 

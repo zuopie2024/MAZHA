@@ -1,4 +1,4 @@
-﻿import 'package:m3_catvod/ui/item_position.dart';
+import 'package:m3_catvod/ui/item_position.dart';
 import 'package:m3_catvod/ui/sheet.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,6 +49,30 @@ class BottomInsetScope extends InheritedWidget {
   @override
   bool updateShouldNotify(BottomInsetScope oldWidget) {
     return inset != oldWidget.inset;
+  }
+}
+
+/// 竖挂浮条占掉的右侧宽度（P11：宽窗口）。
+///
+/// 只有「内容整条贴到屏幕最右边」的组件需要读它（记录卡的大号百分比、
+/// 我的页卡片尾部的按钮）：给它们留出浮条宽度，内容就不会被压在浮条下面。
+/// 普通列表不吃这个值 —— 全局加右留白会画出一条空带。
+class DockGutterScope extends InheritedWidget {
+  /// 浮条自身宽度 + 它到右边缘的间距。
+  final double right;
+
+  const DockGutterScope({super.key, required this.right, required super.child});
+
+  static double of(BuildContext context) {
+    final double value =
+        context.dependOnInheritedWidgetOfExactType<DockGutterScope>()?.right ??
+        0;
+    return value.isFinite && value > 0 ? value : 0;
+  }
+
+  @override
+  bool updateShouldNotify(DockGutterScope oldWidget) {
+    return right != oldWidget.right;
   }
 }
 
@@ -261,8 +285,9 @@ class SheetScrollScope extends InheritedWidget {
       createController != oldWidget.createController;
 }
 
-typedef SheetScrollControllerFactory =
-    ScrollController Function({double initialScrollOffset});
+typedef SheetScrollControllerFactory = ScrollController Function({
+  double initialScrollOffset,
+});
 
 ScrollController sheetScrollController(
   BuildContext context, {

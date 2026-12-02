@@ -5,6 +5,7 @@ import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
+import 'package:m3_catvod/ui/inherited.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
@@ -211,7 +212,14 @@ class _HistoryCardState extends State<HistoryCard> {
                         ),
                       ),
                       Padding(
-                        padding: const EdgeInsets.all(10),
+                        // P11：宽窗口下竖挂浮条浮在右下角，卡片最右边的大号百分比
+                        // 会被压在浮条下面。这里按浮条占的宽度留出右侧空隙。
+                        padding: EdgeInsets.fromLTRB(
+                          10,
+                          10,
+                          10 + DockGutterScope.of(context),
+                          10,
+                        ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[

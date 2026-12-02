@@ -11,6 +11,7 @@ import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/ui/animated_visibility.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/history/history_view.dart';
+import 'package:m3_catvod/ui/shell/shell_inset.dart';
 import 'package:m3_catvod/ui/home/home_view.dart';
 import 'package:m3_catvod/ui/discover/discover_view.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
@@ -234,17 +235,31 @@ class _AppShellState extends ConsumerState<AppShell>
               child: Padding(
                 padding: EdgeInsets.zero,
                 child: BottomInsetScope(
-                  inset: floating ? 0 : NavigationDock.insetOf(context),
-                  child: FadeTransition(
-                    opacity: _pageEnter,
-                    child: ScaleTransition(
-                      scale: Tween<double>(begin: 0.99, end: 1).animate(
-                        CurvedAnimation(
-                          parent: _pageEnter,
-                          curve: Curves.easeOutCubic,
+                  // P11：竖挂浮条也占住底部空间，否则页面最后一行永远压在它下面
+                  // （我的页「重新授权」、记录页大号百分比都撞过）。右侧那圈空带
+                  // 仍然不画 —— 那是横向留白的老问题，不靠底部 inset 解决。
+                  inset: shellBottomInset(
+                    floating: floating,
+                    dockHeight: NavigationDock.heightOf(context),
+                    cornerMargin: NavigationDock.cornerMarginOf(context),
+                    barInset: NavigationDock.insetOf(context),
+                  ),
+                  child: DockGutterScope(
+                    // 只有贴到最右边的组件读它（记录卡百分比、我的页尾部按钮）。
+                    right: floating
+                        ? NavigationDock.verticalInsetOf(context)
+                        : 0,
+                    child: FadeTransition(
+                      opacity: _pageEnter,
+                      child: ScaleTransition(
+                        scale: Tween<double>(begin: 0.99, end: 1).animate(
+                          CurvedAnimation(
+                            parent: _pageEnter,
+                            curve: Curves.easeOutCubic,
+                          ),
                         ),
+                        child: page,
                       ),
-                      child: page,
                     ),
                   ),
                 ),
