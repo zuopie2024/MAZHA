@@ -18,6 +18,8 @@ class PlayerErrorView extends StatelessWidget {
     this.onAction,
     this.secondaryActionLabel,
     this.onSecondaryAction,
+    this.tertiaryActionLabel,
+    this.onTertiaryAction,
   });
 
   final String message;
@@ -34,6 +36,11 @@ class PlayerErrorView extends StatelessWidget {
   final String? secondaryActionLabel;
   final VoidCallback? onSecondaryAction;
 
+  /// 第三个动作（P8 线路恢复）：失败文案一直写着「换一条线路试试」，
+  /// 但自动恢复回到上限/被手动钉线挡住时，界面上必须有这个入口。
+  final String? tertiaryActionLabel;
+  final VoidCallback? onTertiaryAction;
+
   @override
   Widget build(BuildContext context) {
     final tokens = PlayerTokens.of(context);
@@ -42,7 +49,8 @@ class PlayerErrorView extends StatelessWidget {
     // 不做「全都叫播放失败」的一刀切。
     final PlaybackErrorText info = describePlaybackError(text);
     final bool showDiagnostic =
-        info.diagnostic.isNotEmpty && info.diagnostic.trim() != info.summary.trim();
+        info.diagnostic.isNotEmpty &&
+        info.diagnostic.trim() != info.summary.trim();
     // 舞台级卡片落在面板层上（浅色主题会是浅色面板），所以用 onPanel；
     // 页面级错误直接把整屏压在视频画布上，仍用中性白。
     final Color titleColor = dense ? tokens.onPanel : tokens.onMedia;
@@ -72,30 +80,37 @@ class PlayerErrorView extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyle.caption2.of(context).copyWith(
-              color: bodyColor.withValues(alpha: 0.7),
-              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-            ),
+            style: AppTextStyle.caption2
+                .of(context)
+                .copyWith(
+                  color: bodyColor.withValues(alpha: 0.7),
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
+                ),
           ),
         ],
         if ((actionLabel != null && onAction != null) ||
-            (secondaryActionLabel != null && onSecondaryAction != null)) ...[
+            (secondaryActionLabel != null && onSecondaryAction != null) ||
+            (tertiaryActionLabel != null && onTertiaryAction != null)) ...[
           const SizedBox(height: 16),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             alignment: WrapAlignment.center,
             children: <Widget>[
+              if (tertiaryActionLabel != null && onTertiaryAction != null)
+                TextButton(
+                  onPressed: onTertiaryAction,
+                  child: Text(tertiaryActionLabel!),
+                ),
               if (secondaryActionLabel != null && onSecondaryAction != null)
                 TextButton(
                   onPressed: onSecondaryAction,
                   child: Text(secondaryActionLabel!),
                 ),
               if (actionLabel != null && onAction != null)
-                FilledButton(
-                  onPressed: onAction,
-                  child: Text(actionLabel!),
-                ),
+                FilledButton(onPressed: onAction, child: Text(actionLabel!)),
             ],
           ),
         ],

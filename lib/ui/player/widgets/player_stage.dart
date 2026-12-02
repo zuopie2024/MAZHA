@@ -35,6 +35,7 @@ class PlayerStage extends ConsumerStatefulWidget {
     required this.onRetry,
     required this.onReparse,
     required this.onRefreshSession,
+    this.onSwitchLine,
     this.onPlaybackError,
     this.episodeUrl,
     this.route,
@@ -97,6 +98,10 @@ class PlayerStage extends ConsumerStatefulWidget {
   final VoidCallback onRetry;
   final VoidCallback onReparse;
   final VoidCallback onRefreshSession;
+
+  /// 换一条线路（P8 线路恢复）：只有站源给了不止一条非空线路时才非空。
+  /// 失败文案一直写着「换一条线路试试」，自动恢复回到上限时用户需要这个入口。
+  final VoidCallback? onSwitchLine;
 
   /// C2：播放失败时的原始错误文本（页面据此分类并决定恢复动作）。
   ///
@@ -1196,6 +1201,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
             onAction: widget.onRetry,
             secondaryActionLabel: '重新解析',
             onSecondaryAction: widget.onReparse,
+            tertiaryActionLabel: widget.onSwitchLine == null ? null : '换一条线路',
+            onTertiaryAction: widget.onSwitchLine,
           ),
       ],
     );
@@ -1214,6 +1221,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       builder: (context, mode, _) => PlayerLandscapeLayout(
         window: window,
         isLive: widget.isLive,
+        onSwitchLine: widget.onSwitchLine,
         video: _withGestures(
           PlayerVideoSurface(
             controller: _facade.controller,
@@ -1324,6 +1332,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
           PlayerPortraitLayout(
             window: window,
             isLive: widget.isLive,
+            onSwitchLine: widget.onSwitchLine,
             // 字幕必须叠在**画面区**内：竖屏 C 态画面只占上半屏，
             // 整页铺满会让字幕落到下方信息区（真机 2234 实测）。
             video: _withVideoSubtitle(

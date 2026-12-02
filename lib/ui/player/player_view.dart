@@ -69,6 +69,7 @@ import 'widgets/subtitle_picker.dart';
 
 import 'package:m3_catvod/ui/feedback/message_capsule.dart';
 
+import 'controller/next_line.dart';
 import 'controller/player_hud_actions.dart';
 import '../../l10n/player_option_strings.dart';
 
@@ -600,6 +601,14 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     manualFlag: _manualFlag,
   );
 
+  /// 除当前线路外还有没有别的非空线路 —— 决定失败卡上是否出现「换一条线路」。
+  bool get _hasOtherLine =>
+      nextEpisodeGroup(
+        widget.vod?.episodeGroups ?? const <EpisodeGroup>[],
+        currentFlag: _flag,
+      ) !=
+      null;
+
   /// C4：换到指定线路，尽量保持当前集的序号（选集名匹配不上就取第 1 集）。
   void _switchToRanked(RankedLine line) {
     final List<EpisodeGroup> groups =
@@ -666,6 +675,45 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
         }
         _switchToRanked(next);
     }
+  }
+
+  /// 失败卡上的「换一条线路」：用户手动要求换线时**不受**自动恢复预算与
+  /// 手动钉线限制 —— 他已经明确表达了「这条不行」。
+  ///
+  /// 目标集按序号对齐（先按集名，再按下标，最后退回第 1 集），不做按 URL 猜。
+  void _switchToNextLine() {
+    final List<EpisodeGroup> groups =
+        widget.vod?.episodeGroups ?? const <EpisodeGroup>[];
+    final EpisodeGroup? target = nextEpisodeGroup(groups, currentFlag: _flag);
+    if (target == null) {
+      sourceLog(
+        'SOURCE_03_D line.manual.skip from=$_flag reason=no-other-line',
+      );
+      return;
+    }
+    final EpisodeGroup current = groups.firstWhere(
+      (EpisodeGroup g) => g.flag == _flag,
+      orElse: () => target,
+    );
+    final int currentIndex = current.episodes.indexWhere(
+      (Episode e) => e.url == _episodeId,
+    );
+    final Episode? episode = episodeInGroupAt(
+      target,
+      episodeName: _episodeName,
+      currentIndex: currentIndex >= 0 ? currentIndex : null,
+    );
+    if (episode == null) {
+      sourceLog('SOURCE_03_D line.manual.skip to=${target.flag} reason=empty');
+      return;
+    }
+    sourceLog(
+      'SOURCE_03_D line.manual from=$_flag to=${target.flag} '
+      'ep=${episode.name}',
+    );
+    // 手动换线要清掉钉线，否则下一次自动恢复仍然不会离开这条新线路。
+    _manualFlag = null;
+    _switchTo(target.flag, episode, manual: true);
   }
 
   @override
@@ -907,6 +955,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
               onSwitchEpisode: _switchTo,
               onRetry: _retryPlayback,
               onReparse: () => unawaited(_reparse()),
+              onSwitchLine: _hasOtherLine ? _switchToNextLine : null,
               onRefreshSession: _refreshSession,
               onPlaybackError: _onPlaybackError,
               onFacadeReady: _bindPlaybackGuard,

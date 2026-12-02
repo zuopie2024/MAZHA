@@ -1,0 +1,4 @@
+﻿2026-12-03T00:48:50.150436 SOURCE_03_D recover kind=unknown action=askUser auto=false flag=自检线路A fails=2 next=- reason=恢复窗口（20 秒）已过，停止自动恢复
+2026-12-03T00:55:28.793883 SOURCE_03_D recover kind=unknown action=askUser auto=false flag=自检线路A fails=1 next=自检线路B reason=无法归类的失败，不编造原因
+2026-12-03T00:55:48.323861 SOURCE_03_D line.manual from=自检线路A to=自检线路B ep=第1集
+2026-12-03T00:55:51.425455 SOURCE_03_D recover kind=unknown action=askUser auto=false flag=自检线路B fails=1 next=- reason=恢复窗口（20 秒）已过，停止自动恢复

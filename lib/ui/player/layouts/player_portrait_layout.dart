@@ -59,6 +59,7 @@ class PlayerPortraitLayout extends StatelessWidget {
     this.onReparse,
     this.onOpenAudioTracks,
     this.isLive = false,
+    this.onSwitchLine,
   });
 
   /// 直播：底栏不写「剩余」，时间只写「直播 + 已播」。
@@ -139,6 +140,9 @@ class PlayerPortraitLayout extends StatelessWidget {
   /// 失败态入口：重试 / 重新解析；为空时不渲染按钮。
   final VoidCallback? onRetry;
   final VoidCallback? onReparse;
+
+  /// 失败态「换一条线路」：为空时不渲染（与舞台层同一口径）。
+  final VoidCallback? onSwitchLine;
 
   /// 音轨面板入口（P8j）：为空时 HUD 的「音轨」保持禁用并显示原因。
   final VoidCallback? onOpenAudioTracks;
@@ -363,6 +367,7 @@ class PlayerPortraitLayout extends StatelessWidget {
                       onNext: onNext,
                       onRetry: onRetry,
                       onReparse: onReparse,
+                      onSwitchLine: onSwitchLine,
                     ),
                   ],
                 ),

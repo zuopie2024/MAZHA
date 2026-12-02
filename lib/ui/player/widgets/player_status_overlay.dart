@@ -19,6 +19,7 @@ class PlayerStatusOverlay extends StatelessWidget {
     this.onNext,
     this.onRetry,
     this.onReparse,
+    this.onSwitchLine,
   });
 
   final PlayerPhase phase;
@@ -36,6 +37,10 @@ class PlayerStatusOverlay extends StatelessWidget {
   final VoidCallback? onRetry;
   final VoidCallback? onReparse;
 
+  /// 失败态：还有别的非空线路时才有「换一条线路」。
+  /// 文案一直写着「换一条线路试试」，用户得真有这个入口（与舞台层同一口径）。
+  final VoidCallback? onSwitchLine;
+
   @override
   Widget build(BuildContext context) {
     final Widget? child = switch (phase) {
@@ -52,6 +57,8 @@ class PlayerStatusOverlay extends StatelessWidget {
         onAction: onRetry,
         secondaryActionLabel: onReparse == null ? null : '重新解析',
         onSecondaryAction: onReparse,
+        tertiaryActionLabel: onSwitchLine == null ? null : '换一条线路',
+        onTertiaryAction: onSwitchLine,
       ),
       PlayerPhase.ended => PlayerEndedView(
         title: title,
