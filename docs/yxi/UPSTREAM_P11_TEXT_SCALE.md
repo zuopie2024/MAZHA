@@ -161,3 +161,41 @@ double textBlockGrowth(BuildContext context, {
 - 宽屏（823dp）下**浮动 dock 会压住右侧内容**：×2.0 的我的页「网盘账号 … 重新授权」被 dock 遮住右半（`p11_19_mine_text_2_0_2244.png`），记录页大号百分比同样被遮（`p11_20_history_text_2_0_2244.png`）。这是 P11 第二片「≥600dp 用右下浮动 rail」的设计取舍，不是字号 bug；若要根治需要给页面右侧预留 dock 宽度，属另一个改动，本轮不动。
 - 「网盘账号」行尾动作文字在 ×2.0 下与数值同行过挤，未加折行策略。
 
+## 7. 2026-12-02 收口：右侧让开浮条（含 1.5 倍字号回归）
+
+§6.4 那两条本轮都收掉了，做法是把「浮条占了多宽」变成页面可读的一份上下文，再让贴右的组件自己让开。
+
+### 7.1 机制
+
+- `lib/ui/inherited.dart` 的 `DockGutterScope`：`static double of(BuildContext)`，非浮条形态返回 0，浮条形态返回浮条栏宽（`NavigationDock.verticalInsetOf`）；`lib/ui/shell/app_shell.dart` 在 `BottomInsetScope` 外再包一层。
+- 消费方（按落地顺序）：
+  - `lib/ui/history/history_card.dart`：`EdgeInsets.fromLTRB(10, 10, 10 + DockGutterScope.of(context), 10)` —— 记录卡的大号百分比不再被浮条遮。
+  - `lib/ui/home/home_view.dart` 的 `SectionHeader`：`rightPad = gutter > 0 ? gutter + 20 : 16`，`EdgeInsets.fromLTRB(16, 18, max(16, rightPad), 10)` —— `+20` 是因为浮条的**可点区域比视觉宽度更宽**，只让到边缘点击仍会被吃掉。
+  - `lib/ui/mine/mine_row.dart`（本轮新增，从 `mine_view.dart` 的私有 `_Row` 提取成组件）：`EdgeInsets.fromLTRB(16, 10, 16 + gutter, 10)`。
+
+### 7.2 顺带修掉的第二个真问题：行高写死
+
+`_Row` 原来是 `Container(height: 58)`。系统字号到 1.5 倍时标题会换行，58 高直接裁字。现在换成 `constraints: BoxConstraints(minHeight: 58)` + 上下各 10 的内边距 —— 1.0 倍时行高不变，放大时自己长高。
+
+### 7.3 验证
+
+- 单测 `test/p11_mine_row_gutter_test.dart` **2 passed**：gutter 0 时行尾值右边界 ≤ 行右 − 16；gutter 96 时 ≤ 行右 − 96 − 16，且比前者再左移 60 以上；1.5 倍字号下 `MineRow` 高度 ≥ 58、标题文字底边不超行底、`takeException()` 为空。
+- `flutter analyze lib --no-pub`：0 error。
+- APK **2302** `40,121,724 B` / `SHA256 AF662D161ADD9C3B885BAE3AFD4314F6038523336729FDBB5481057793C40B4A`。
+- 真机（`font_scale` 用 `settings put system font_scale 1.5` 后重启 App，取证完已还原 1.0）：
+
+| 场景 | 结果 | 证据 |
+| --- | --- | --- |
+| 我的页 ×1.5（修前 2301） | `重新授权`、`中文（简体）`、`倍数与手势`、`JS / Py / ja…` 全被浮条压住或裁掉 | `p11_33_mine_rows_under_dock_before_1_5x_2301.png` |
+| 我的页 ×1.5（修后 2302） | `外观与配色 ›`、`中文（简体）›`、`倍数与手势 ›`、`JS / Py / jar ›`、`TMDB ›`、`解析 2001 ms ›` 全部完整可见，直播行两行标题也不裁 | `p11_34_mine_rows_clear_1_5x_2302.png` |
+| 直播页 ×1.5 | 每个瓦片的台标 26、频道名与当期节目两行都在格内，无 `RenderFlex overflowed` | `p11_35_live_page_1_5x_2302.png` |
+| 追剧页 ×1.5 | 片名放大后仍一行、副标题一行、右侧取消按钮可见 | `p11_36_watchlist_1_5x_2302.png` |
+| 统一详情 ×1.5 | 五个操作键（搜索片源 / 换源 / 追剧 / 收藏 / 日历）自适应不溢出，`选集 0` 与线路名照常截断 | `p11_37_detail_page_1_5x_2302.png` |
+
+### 7.4 结论
+
+- **PASS**：浮条右侧遮挡在「我的页行尾」「记录卡百分比」「区块标题的更多」三处都已消除；1.5 倍字号下我的页、直播页、追剧页、详情页均无裁字与溢出。
+- **PARTIAL**：`tvg-chno`/行尾长动作（如 ×2.0 的「重新授权」）仍未做折行策略，只保证不被浮条遮住。
+- **NOT TESTED**：×2.0 全页回归（本轮只做 1.5）；折叠外屏（<600dp 横栏形态）与平板/桌面窗口下的 1.5 倍字号。
+
+

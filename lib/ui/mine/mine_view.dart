@@ -19,8 +19,10 @@ import 'package:m3_catvod/ui/about/about_view.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/data/data_hub_entry.dart';
 import 'package:m3_catvod/ui/favorites/favorites_entry.dart';
+import 'package:m3_catvod/ui/inherited.dart';
 import 'package:m3_catvod/ui/live/live_entry.dart';
 import 'package:m3_catvod/ui/mine/continue_watching_card.dart';
+import 'package:m3_catvod/ui/mine/mine_row.dart';
 import 'package:m3_catvod/ui/watchlist/watchlist_entry.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/settings/site_runtime_view.dart';
@@ -525,56 +527,13 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme cs = context.colorScheme;
-    return Pressable(
+    return MineRow(
+      glyph: glyph,
+      label: label,
+      trailing: trailing,
       onTap: onTap,
-      child: Container(
-        height: 58,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: SurfaceLevel.card.colorOf(cs),
-          borderRadius: AppRadius.lg,
-        ),
-        child: Row(
-          children: <Widget>[
-            GlyphIcon(glyph, size: 20, color: cs.onSurface),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: cs.onSurface,
-                ),
-              ),
-            ),
-            if (trailing.isNotEmpty)
-              Text(
-                trailing,
-                style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
-              ),
-            if (actionLabel != null) ...<Widget>[
-              const SizedBox(width: 8),
-              TextButton(
-                onPressed: onAction,
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  minimumSize: const Size(0, 34),
-                ),
-                child: Text(actionLabel!, style: const TextStyle(fontSize: 12)),
-              ),
-            ],
-            const SizedBox(width: 6),
-            GlyphIcon(
-              AppGlyphs.chevronForward,
-              size: 16,
-              color: cs.onSurfaceVariant,
-            ),
-          ],
-        ),
-      ),
+      actionLabel: actionLabel,
+      onAction: onAction,
     );
   }
 }
