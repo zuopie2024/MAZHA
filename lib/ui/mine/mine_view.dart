@@ -19,6 +19,7 @@ import 'package:m3_catvod/ui/about/about_view.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/data/data_hub_entry.dart';
 import 'package:m3_catvod/ui/favorites/favorites_entry.dart';
+import 'package:m3_catvod/ui/live/live_entry.dart';
 import 'package:m3_catvod/ui/mine/continue_watching_card.dart';
 import 'package:m3_catvod/ui/watchlist/watchlist_entry.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
@@ -137,6 +138,7 @@ class MineView extends ConsumerWidget {
         const FavoritesEntry(),
         const SizedBox(height: 10),
         const WatchlistEntry(),
+        const LiveEntry(),
         const SizedBox(height: 22),
         _SectionLabel(AppStrings.of(context).id('mine.preferences')),
         const SizedBox(height: 10),

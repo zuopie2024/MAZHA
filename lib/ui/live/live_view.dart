@@ -1,0 +1,299 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:m3_catvod/catvod/catvod_repository.dart';
+import 'package:m3_catvod/catvod/live/live_parser.dart';
+import 'package:m3_catvod/catvod/live/live_probe.dart';
+import 'package:m3_catvod/config/tvbox_config.dart';
+import 'package:m3_catvod/diag/diag_log.dart';
+import 'package:m3_catvod/providers/catvod_providers.dart';
+import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/player/player_view.dart';
+import 'package:m3_catvod/ui/shape.dart';
+import 'package:m3_catvod/ui/typography.dart';
+
+/// 直播页（P4 直播源）。
+///
+/// 数据来自订阅里的第一条直播源：`repository.loadLive` 取回并按 M3U / TXT 解析，
+/// 分组做横向选择、频道做网格。点频道直接用 `PlayerView` 播放直链 ——
+/// 播放器里 `player()` 对 `http(s)` 地址走的是既有的直链分支，不需要为直播另开一条。
+class LiveView extends ConsumerStatefulWidget {
+  const LiveView({super.key, this.loader, this.onPlay});
+
+  /// 取数入口。缺省取订阅第一条直播源；测试注入假数据，不碰网络。
+  final Future<LiveLoad?> Function()? loader;
+
+  /// 播种回调（测试用）：不给就推真实的 `PlayerView`。
+  final void Function(
+    BuildContext context,
+    LiveGroup group,
+    LiveChannel channel,
+  )?
+  onPlay;
+
+  @override
+  ConsumerState<LiveView> createState() => _LiveViewState();
+}
+
+class _LiveViewState extends ConsumerState<LiveView> {
+  LiveLoad? _load;
+  String? _error;
+  bool _loading = true;
+  int _groupIndex = 0;
+  String _filter = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    try {
+      final LiveLoad? load = await (widget.loader ?? _nativeLoad)();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _load = load;
+        _loading = false;
+      });
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _error = '$error';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<LiveLoad?> _nativeLoad() async {
+    final TvBoxConfig? config = ref.read(subscriptionProvider).value;
+    if (config == null || config.lives.isEmpty) {
+      return null;
+    }
+    final CatVodRepository repository = ref.read(catVodRepositoryProvider);
+    final LiveLoad load = await repository.loadLive(config.lives.first);
+    sourceLog(
+      'LIVE page load groups=${load.playlist.groups.length} '
+      'channels=${load.playlist.channelCount} format=${load.format}',
+    );
+    return load;
+  }
+
+  void _play(LiveGroup group, LiveChannel channel) {
+    if (!channel.hasUrl) {
+      return;
+    }
+    final void Function(BuildContext, LiveGroup, LiveChannel)? hook =
+        widget.onPlay;
+    if (hook != null) {
+      hook(context, group, channel);
+      return;
+    }
+    final String url = channel.urls.first;
+    sourceLog(
+      'LIVE play group=${group.name} channel=${channel.name} urls=${channel.urls.length}',
+    );
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PlayerView(
+          siteKey: 'live',
+          flag: group.name.isEmpty ? '直播' : group.name,
+          episodeId: url,
+          episodeUrl: url,
+          vodName: channel.name,
+          episodeName: channel.name,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('直播')),
+      body: _body(theme),
+    );
+  }
+
+  Widget _body(ThemeData theme) {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return _hint(theme, '直播源读取失败', _error!);
+    }
+    final LiveLoad? load = _load;
+    if (load == null) {
+      return _hint(theme, '还没有直播源', '订阅里没有写直播源（lives）。到「订阅」里换一份带直播的配置再来。');
+    }
+    final LivePlaylist playlist = load.playlist;
+    if (playlist.groups.isEmpty) {
+      return _hint(
+        theme,
+        '这份直播源解析不出频道',
+        '取到 ${load.bytes} 字节，形态 ${load.format.isEmpty ? 'unknown' : load.format}，'
+            '既没有分组也没有频道。',
+      );
+    }
+    final int index = _groupIndex.clamp(0, playlist.groups.length - 1);
+    final LiveGroup group = playlist.groups[index];
+    final String keyword = _filter.trim().toLowerCase();
+    final List<LiveChannel> channels = keyword.isEmpty
+        ? group.channels
+        : group.channels
+              .where((c) => c.name.toLowerCase().contains(keyword))
+              .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        SizedBox(
+          height: 48,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            itemCount: playlist.groups.length,
+            separatorBuilder: (BuildContext context, int i) =>
+                const SizedBox(width: 8),
+            itemBuilder: (BuildContext context, int i) {
+              final LiveGroup g = playlist.groups[i];
+              final bool on = i == index;
+              return ChoiceChip(
+                label: Text(
+                  '${g.name.isEmpty ? '未分组' : g.name} ${g.channels.length}',
+                ),
+                selected: on,
+                onSelected: (_) => setState(() {
+                  _groupIndex = i;
+                  _filter = '';
+                }),
+              );
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: TextField(
+            decoration: const InputDecoration(
+              isDense: true,
+              prefixIcon: Icon(Icons.search_rounded, size: 20),
+              hintText: '过滤频道名',
+            ),
+            onChanged: (String value) => setState(() => _filter = value),
+          ),
+        ),
+        Expanded(
+          child: channels.isEmpty
+              ? _hint(theme, '没有匹配的频道', '这一组里没有名字含「$_filter」的频道。')
+              : GridView.builder(
+                  padding:
+                      const EdgeInsets.fromLTRB(16, 8, 16, 24) +
+                      EdgeInsets.only(bottom: context.bottomInset),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 168,
+                    mainAxisExtent: 56,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                  ),
+                  itemCount: channels.length,
+                  itemBuilder: (BuildContext context, int i) {
+                    final LiveChannel channel = channels[i];
+                    return _ChannelTile(
+                      channel: channel,
+                      theme: theme,
+                      onTap: () => _play(group, channel),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _hint(ThemeData theme, String title, String body) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(
+              Icons.live_tv_rounded,
+              size: 40,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 12),
+            Text(title, style: AppTextStyle.title3.of(context)),
+            const SizedBox(height: 8),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    height: 1.5,
+                  ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChannelTile extends StatelessWidget {
+  const _ChannelTile({
+    required this.channel,
+    required this.theme,
+    required this.onTap,
+  });
+
+  final LiveChannel channel;
+  final ThemeData theme;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool multi = channel.urls.length > 1;
+    return Material(
+      color: theme.colorScheme.surfaceContainerHigh,
+      shape: AppShape.md,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Text(
+                channel.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.caption1
+                    .of(context)
+                    .copyWith(
+                      color: theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                multi ? '${channel.urls.length} 路地址' : '单路地址',
+                style: AppTextStyle.caption2
+                    .of(context)
+                    .copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
