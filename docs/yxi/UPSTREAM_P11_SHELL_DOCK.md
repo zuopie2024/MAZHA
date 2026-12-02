@@ -104,3 +104,23 @@ double shellBottomInset({
   （`p11_28_discover_end_cleared_narrow_2265.png`）；
 - `logcat` 无 `A RenderFlex overflowed`；`flutter analyze lib --no-pub` 0 error；
   全量 **1460 passed / 18 failed**（与基线同集）。
+
+## 8 搜索页末尾 + 平板/横屏宽度回归（2026-12-02 追加）
+
+搜索页两处列表补同样的末尾让位（`lib/ui/search/search_view.dart`）：
+结果网格 `padding` 底部 `24` → `24 + math.min(context.bottomInset, 480)`；
+最近搜索列表同改。
+
+### 宽度回归（APK 2266，`40,000,040 B` / `SHA256 392E42F30B6DDAD76AC9E3BA7904E20F67BD8F2D29DB742D8D0343C1A8D4317C`）
+
+| 形态 | 设置 | 结果 |
+| --- | --- | --- |
+| 平板 800dp | `wm size 1600x2560` + `wm density 320` | 导航**竖挂浮条**贴右下，推荐带按宽度铺满 6–7 张卡，无溢出、无裁切（`p11_29_tablet_800dp_2266.png`） |
+| 横屏 1280×800dp | `wm size 2560x1600` + `wm density 320` | 横屏后横向推荐带一屏 9–10 张，浮条仍在右下，`logcat` 无 `A RenderFlex overflowed`（`p11_30_landscape_1280x800_2266.png`） |
+
+取证后已 `wm size reset` / `wm density reset` 复位。
+
+`flutter analyze lib --no-pub`：0 error；全量 **1460 passed / 18 failed**（与基线同集）。
+
+已知仍存在（PARTIAL）：浮条模式下最右一列海报的标题会被浮条压住一角（竖挂浮条是角上的浮动件，
+`DockGutterScope` 目前只有记录卡与列表末尾消费）。

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
@@ -148,15 +149,11 @@ class _SearchViewState extends ConsumerState<SearchView> {
     Haptics.select();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => UnifiedDetailView(
-          title: title,
-          year: year,
-          hits: alive,
-        ),
+        builder: (_) =>
+            UnifiedDetailView(title: title, year: year, hits: alive),
       ),
     );
   }
-
 
   void _submit(String keyword) {
     if (keyword.trim().isEmpty) {
@@ -201,7 +198,8 @@ class _SearchViewState extends ConsumerState<SearchView> {
         description: _s(context).id('search.noSourceHint'),
       );
     }
-    final fallbackKey = ref.read(selectedSiteProvider) ??
+    final fallbackKey =
+        ref.read(selectedSiteProvider) ??
         ref.read(searchableSitesProvider).first.key;
     // 没输入：实时热词（最近搜索 + 当前源热词）
     final keyword = _keyword;
@@ -243,8 +241,8 @@ class _SearchViewState extends ConsumerState<SearchView> {
           elapsedMs: session.elapsedMs,
         );
       }
-      final failed = session
-          .count(SourceSearchStatus.timeout) +
+      final failed =
+          session.count(SourceSearchStatus.timeout) +
           session.count(SourceSearchStatus.failed);
       final network = session.count(SourceSearchStatus.networkError);
       final unknown = session.count(SourceSearchStatus.unknown);
@@ -253,25 +251,41 @@ class _SearchViewState extends ConsumerState<SearchView> {
       final unhealthy = session.count(SourceSearchStatus.unhealthy);
       final notes = <String>[
         if (failed > 0)
-          _s(context).idf('search.note.failed', <String, String>{'count': '$failed'}),
+          _s(context)
+              .idf('search.note.failed', <String, String>{'count': '$failed'}),
         if (network > 0)
-          _s(context).idf('search.note.network', <String, String>{'count': '$network'}),
+          _s(
+            context,
+          ).idf('search.note.network', <String, String>{'count': '$network'}),
         if (unknown > 0)
-          _s(context).idf('search.note.unknown', <String, String>{'count': '$unknown'}),
+          _s(
+            context,
+          ).idf('search.note.unknown', <String, String>{'count': '$unknown'}),
         if (busy > 0)
-          _s(context).idf('search.note.busy', <String, String>{'count': '$busy'}),
+          _s(context)
+              .idf('search.note.busy', <String, String>{'count': '$busy'}),
         if (unhealthy > 0)
-          _s(context).idf('search.note.unhealthy', <String, String>{'count': '$unhealthy'}),
+          _s(context).idf('search.note.unhealthy', <String, String>{
+            'count': '$unhealthy',
+          }),
         if (isolated > 0)
-          _s(context).idf('search.note.isolated', <String, String>{'count': '$isolated'}),
+          _s(
+            context,
+          ).idf('search.note.isolated', <String, String>{'count': '$isolated'}),
       ];
       final int unavailable =
           failed + network + unknown + busy + isolated + unhealthy;
       return NullStatus(
         label: _s(context).id('search.noResult'),
         description: notes.isEmpty
-            ? _s(context).idf('search.noResultAll', <String, String>{'keyword': keyword, 'count': '${session.sources.length - isolated - unhealthy}'})
-            : _s(context).idf('search.noResultPartial', <String, String>{'keyword': keyword, 'notes': notes.join(_s(context).id('search.noteSep'))}),
+            ? _s(context).idf('search.noResultAll', <String, String>{
+                'keyword': keyword,
+                'count': '${session.sources.length - isolated - unhealthy}',
+              })
+            : _s(context).idf('search.noResultPartial', <String, String>{
+                'keyword': keyword,
+                'notes': notes.join(_s(context).id('search.noteSep')),
+              }),
         action: unavailable > 0
             ? TextButton(
                 onPressed: () => ref.invalidate(searchSessionProvider(keyword)),
@@ -295,10 +309,14 @@ class _SearchViewState extends ConsumerState<SearchView> {
       for (final group in groups)
         for (final hit in group.hits) hit.identity: group,
     };
-    final active = _activeSiteKey != null && ranked.any((s) => s.sourceKey == _activeSiteKey)
+    final active =
+        _activeSiteKey != null &&
+            ranked.any((s) => s.sourceKey == _activeSiteKey)
         ? _activeSiteKey
         : null;
-    final visibleHits = active == null ? const <AggregateHit>[] : session.hitsOf(active);
+    final visibleHits = active == null
+        ? const <AggregateHit>[]
+        : session.hitsOf(active);
     final itemCount = active == null ? groups.length : visibleHits.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -337,16 +355,24 @@ class _SearchViewState extends ConsumerState<SearchView> {
             child: Text(
               session.done
                   ? session.statusSummary
-                  : _s(context).idf('search.stillSearching', <String, String>{'summary': session.statusSummary}),
-              style: AppTextStyle.caption2.of(context).copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
+                  : _s(context).idf('search.stillSearching', <String, String>{
+                      'summary': session.statusSummary,
+                    }),
+              style: AppTextStyle.caption2
+                  .of(context)
+                  .copyWith(color: context.colorScheme.onSurfaceVariant),
             ),
           ),
         const SizedBox(height: 6),
         Expanded(
           child: GridView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            // P11：末尾让出底部导航（横栏占满必须让，竖挂浮条按自身高度让）。
+            padding: EdgeInsets.fromLTRB(
+              16,
+              4,
+              16,
+              24 + math.min(context.bottomInset, 480),
+            ),
             // 列数由可用宽度决定：折叠态约 3 列，展开态自动多列。
             // 固定 crossAxisCount: 3 在展开态会把海报拉得过大，一屏只
             // 剩一行，读起来像「不能多行预览」。
@@ -421,7 +447,10 @@ class _SearchViewState extends ConsumerState<SearchView> {
     final sources = group.hits.map((h) => h.sourceName).toSet();
     final sourceText = sources.length <= 2
         ? sources.join(' / ')
-        : _s(context).idf('search.plusSources', <String, String>{'names': sources.take(2).join(' / '), 'count': '${sources.length}'});
+        : _s(context).idf('search.plusSources', <String, String>{
+            'names': sources.take(2).join(' / '),
+            'count': '${sources.length}',
+          });
     return [if (year.isNotEmpty) year, sourceText].join(' · ');
   }
 }
@@ -447,12 +476,19 @@ class _SearchProgress extends StatelessWidget {
           const CommonCircleLoading(),
           const SizedBox(height: 12),
           Text(
-            _s(context).idf('search.progress', <String, String>{'status': status.isEmpty ? _s(context).id('search.searching') : status, 'keyword': keyword}),
+            _s(context).idf('search.progress', <String, String>{
+              'status': status.isEmpty
+                  ? _s(context).id('search.searching')
+                  : status,
+              'keyword': keyword,
+            }),
             textAlign: TextAlign.center,
             style: AppTextStyle.caption1.of(context),
           ),
           Text(
-            _s(context).idf('search.elapsed', <String, String>{'seconds': '${elapsedMs ~/ 1000}'}),
+            _s(context).idf('search.elapsed', <String, String>{
+              'seconds': '${elapsedMs ~/ 1000}',
+            }),
             style: AppTextStyle.caption2.of(context),
           ),
         ],
@@ -519,11 +555,13 @@ class _HitPoster extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(left: 4),
                   child: Text(
-                    _s(context).idf('search.sourceCount', <String, String>{'count': '$sourceCount'}),
+                    _s(context).idf('search.sourceCount', <String, String>{
+                      'count': '$sourceCount',
+                    }),
                     key: ValueKey('search-multi-${hit.identity}'),
-                    style: AppTextStyle.caption2.of(context).copyWith(
-                      color: colorScheme.primary,
-                    ),
+                    style: AppTextStyle.caption2
+                        .of(context)
+                        .copyWith(color: colorScheme.primary),
                   ),
                 ),
             ],
@@ -533,9 +571,9 @@ class _HitPoster extends StatelessWidget {
               _subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyle.caption2.of(context).copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
+              style: AppTextStyle.caption2
+                  .of(context)
+                  .copyWith(color: colorScheme.onSurfaceVariant),
             ),
         ],
       ),
@@ -588,10 +626,14 @@ class _SourceChip extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle.caption1.of(context).copyWith(
-                    color: fg,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  ),
+                  style: AppTextStyle.caption1
+                      .of(context)
+                      .copyWith(
+                        color: fg,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                      ),
                 ),
               ),
               if (badge > 0) ...<Widget>[
@@ -609,10 +651,9 @@ class _SourceChip extends StatelessWidget {
                   ),
                   child: Text(
                     '$badge',
-                    style: AppTextStyle.caption2.of(context).copyWith(
-                      color: fg,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppTextStyle.caption2
+                        .of(context)
+                        .copyWith(color: fg, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -671,9 +712,9 @@ class _AggregateResultCard extends StatelessWidget {
                       vod.vodRemarks,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle.caption1.of(context).copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                      style: AppTextStyle.caption1
+                          .of(context)
+                          .copyWith(color: colorScheme.onSurfaceVariant),
                     ),
                   ],
                   const SizedBox(height: 10),
@@ -708,9 +749,11 @@ class _AggregateResultCard extends StatelessWidget {
                                 hit.site.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTextStyle.caption1.of(context).copyWith(
-                                  color: colorScheme.onPrimaryContainer,
-                                ),
+                                style: AppTextStyle.caption1
+                                    .of(context)
+                                    .copyWith(
+                                      color: colorScheme.onPrimaryContainer,
+                                    ),
                               ),
                             ),
                           ),
@@ -790,7 +833,12 @@ class _HotWords extends ConsumerWidget {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        0,
+        16,
+        24 + math.min(context.bottomInset, 480),
+      ),
       children: [
         Row(
           children: [
@@ -801,7 +849,10 @@ class _HotWords extends ConsumerWidget {
               ),
             ),
             if (history.isNotEmpty)
-              TextButton(onPressed: onClearHistory, child: Text(_s(context).id('search.clear'))),
+              TextButton(
+                onPressed: onClearHistory,
+                child: Text(_s(context).id('search.clear')),
+              ),
           ],
         ),
         const SizedBox(height: 6),
@@ -812,7 +863,10 @@ class _HotWords extends ConsumerWidget {
           style: AppTextStyle.headline.of(context, emphasized: true),
         ),
         const SizedBox(height: 6),
-        chips(hot ?? const <String>[], emptyHint: _s(context).id('search.noHotWords')),
+        chips(
+          hot ?? const <String>[],
+          emptyHint: _s(context).id('search.noHotWords'),
+        ),
       ],
     );
   }
