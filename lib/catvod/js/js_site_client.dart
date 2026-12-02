@@ -77,6 +77,35 @@ class JsSiteClient {
     return parseVodList(raw);
   }
 
+  /// 首页：返回该源自己的分类与推荐位。
+  ///
+  /// 生态里首页动作有三种写法：drpy 系多数实现 `homeContent(filter)`，也有只写
+  /// `home` / `homeVod` 的。按顺序试，第一个能给出非空 `class`/`list` 的胜出；
+  /// 全都拿不到就返回空 [HomeContent]（页面显示空态），不编造分类。
+  Future<HomeContent> home() async {
+    for (final String action in _kHomeActions) {
+      try {
+        final String raw = await _engine.invokeWithHttp(action, <Object?>[
+          true,
+        ], fetcher: _fetch);
+        final Object? decoded = _tryDecodeJson(raw);
+        if (decoded is! Map) {
+          continue;
+        }
+        final HomeContent home = HomeContent.fromJson(
+          decoded.cast<String, dynamic>(),
+        );
+        if (home.categories.isNotEmpty || home.list.isNotEmpty) {
+          return home;
+        }
+      } on Object {
+        // 这个动作脚本里没有 / 跑失败：换下一个写法，别把整页搞崩。
+        continue;
+      }
+    }
+    return const HomeContent();
+  }
+
   /// 分类列表：`tid` 是站源自己的分类 id，`page` 从 1 开始。
   Future<List<Vod>> category(String tid, {int page = 1}) async {
     final String id = tid.trim();
@@ -230,3 +259,7 @@ String jsScriptUrlOf(TvBoxSite site) {
   final String raw = api.startsWith('js:') ? api.substring(3) : api;
   return raw.split(';').first.trim();
 }
+
+/// 首页动作的尝试顺序（与探针的 `kJsHomeActions` 同口径，这里独立一份是为了
+/// 让 client 不依赖 probe，避免 probe ↔ client 互相 import 成环）。
+const List<String> _kHomeActions = <String>['homeContent', 'home', 'homeVod'];

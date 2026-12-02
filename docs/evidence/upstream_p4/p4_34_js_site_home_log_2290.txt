@@ -1,0 +1,2 @@
+﻿2026-12-02T18:42:54.440137 SOURCE_03_C js.home site=demo_js categories=1 list=2 fetches=1
+2026-12-02T18:42:54.507550 SOURCE_03_C js.category site=demo_js tid.len=4 page=1 hits=2 fetches=2

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/js/js_script_cache.dart';
 import 'package:m3_catvod/catvod/js/js_site_client.dart';
 import 'package:m3_catvod/catvod/js/js_site_probe.dart';
@@ -19,10 +20,12 @@ void main() {
   const String spider = r'''
 var rule = {
   init: function(ext) { this.ext = ext || ''; },
+  homeContent: function(filter) {
+    return req('/api/home');
+  },
   searchContent: function(key) {
     if (!key) { return JSON.stringify({ list: [] }); }
-    var body = req('/api/search?wd=' + encodeURIComponent(key));
-    var parsed = JSON.parse(body);
+    var body = req('/api/search?wd=' + encodeURIComponent(key));    var parsed = JSON.parse(body);
     var list = [];
     for (var i = 0; i < parsed.items.length; i++) {
       list.push({
@@ -57,7 +60,7 @@ module.exports = rule;
   late Directory temp;
   late List<String> urls;
 
-  Future<JsSiteClient> openClient() async {
+  Future<JsSiteClient> openClient({String? script}) async {
     temp = Directory.systemTemp.createTempSync('m3_js_client_');
     urls = <String>[];
     return JsSiteClient.open(
@@ -67,12 +70,25 @@ module.exports = rule;
         type: 4,
         api: 'https://stub.local/demo.js',
       ),
-      cache: JsScriptCache(fetcher: _StaticFetcher(spider), cacheDir: temp),
+      cache: JsScriptCache(
+        fetcher: _StaticFetcher(script ?? spider),
+        cacheDir: temp,
+      ),
       // 这些用例只验编排与解析，蜘蛛不用 cheerio/CryptoJS：不装宿主库，
       // 否则每个用例都要把 560 KB 宿主脚本塞进 QuickJS，全量跑会超时。
       loadHostLibs: false,
       httpFetcher: (JsHttpRequest request) async {
         urls.add(request.url);
+        if (request.url.startsWith('/api/home')) {
+          return jsonEncode(<String, Object>{
+            'class': <Object>[
+              <String, String>{'type_id': 'movie', 'type_name': '电影'},
+            ],
+            'list': <Object>[
+              <String, String>{'vod_id': '301', 'vod_name': '首页片'},
+            ],
+          });
+        }
         if (request.url.startsWith('/api/search')) {
           return jsonEncode(<String, Object>{
             'items': <Object>[
@@ -218,6 +234,51 @@ module.exports = rule;
     expect(parseVodDetail('{"vod_id":"9"}'), isNull);
     expect(parseVodDetail('{"vod_id":"9","vod_name":"X"}')!.vodId, '9');
     expect(parseVodDetail('not json'), isNull);
+  });
+
+  group('JS 站源首页', () {
+    test('homeContent 带回真实分类与推荐位', () async {
+      final JsSiteClient client = await openClient();
+      addTearDown(client.dispose);
+
+      final HomeContent home = await client.home();
+      expect(home.categories.single.typeName, '电影');
+      expect(home.list.single.vodName, '首页片');
+      expect(urls.single, '/api/home');
+      expect(client.fetches, 1);
+    });
+
+    test('只写了 homeVod 的脚本也能拿到首页，不要求 homeContent', () async {
+      const String onlyHomeVod = r'''
+var rule = {
+  init: function(ext) {},
+  homeVod: function() {
+    return JSON.stringify({ list: [{ vod_id: '401', vod_name: '备用首页' }] });
+  }
+};
+module.exports = rule;
+''';
+      final JsSiteClient client = await openClient(script: onlyHomeVod);
+      addTearDown(client.dispose);
+
+      final HomeContent home = await client.home();
+      expect(home.list.single.vodName, '备用首页');
+      // 脚本自己就是答案，没有走网络。
+      expect(client.fetches, 0);
+    });
+
+    test('三种首页动作都没有时返回空首页，不抛也不编分类', () async {
+      const String bare = r'''
+var rule = { init: function(ext) {} };
+module.exports = rule;
+''';
+      final JsSiteClient client = await openClient(script: bare);
+      addTearDown(client.dispose);
+
+      final HomeContent home = await client.home();
+      expect(home.categories, isEmpty);
+      expect(home.list, isEmpty);
+    });
   });
 
   group('JS 站源形态判定', () {

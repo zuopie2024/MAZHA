@@ -785,27 +785,34 @@ class CatVodRepository {
   /// 这四段等于在边界上被再次丢弃（字段保留 ≠ 字段生效）。
   String _toKernelJson(TvBoxConfig config) => kernelConfigJson(config);
 
-  Future<HomeContent> home(String siteKey) =>
-      _dispatch(siteKey, 'HOME', () async {
-        final root = _macCmsRoot(siteKey);
-        if (root != null && _guardBroken(siteKey)) {
-          final viaMac = await _tryMacCms(() => _macCms.home(root));
-          if (viaMac != null) {
-            return viaMac;
-          }
+  Future<HomeContent> home(String siteKey) {
+    // JS 站源必须先走进程内 QuickJS：内核通道跑不动脚本，落回去只会得到空首页
+    // （真机上就是「点进站源一片空白」）。这条分流与搜索/分类/详情/播放同口径。
+    final TvBoxSite? jsSite = _jsSiteOrNull(siteKey);
+    if (jsSite != null) {
+      return _homeWithJsSite(jsSite);
+    }
+    return _dispatch(siteKey, 'HOME', () async {
+      final root = _macCmsRoot(siteKey);
+      if (root != null && _guardBroken(siteKey)) {
+        final viaMac = await _tryMacCms(() => _macCms.home(root));
+        if (viaMac != null) {
+          return viaMac;
         }
-        final raw = await _api.home(siteKey);
-        final map = decodeKernelJson(raw);
-        // 诊断：class 是缺键，还是类型不对（列表 / 字符串）
-        final classValue = map['class'];
-        debugPrint(
-          'HOME[$siteKey] rawLen=${raw.length} '
-          'keys=${map.keys.toList()} '
-          'classType=${classValue.runtimeType} '
-          'classLen=${classValue is List ? classValue.length : -1}',
-        );
-        return HomeContent.fromJson(map);
-      });
+      }
+      final raw = await _api.home(siteKey);
+      final map = decodeKernelJson(raw);
+      // 诊断：class 是缺键，还是类型不对（列表 / 字符串）
+      final classValue = map['class'];
+      debugPrint(
+        'HOME[$siteKey] rawLen=${raw.length} '
+        'keys=${map.keys.toList()} '
+        'classType=${classValue.runtimeType} '
+        'classLen=${classValue is List ? classValue.length : -1}',
+      );
+      return HomeContent.fromJson(map);
+    });
+  }
 
   Future<CategoryContent> category({
     required String siteKey,
@@ -1550,6 +1557,23 @@ class CatVodRepository {
   }
 
   /// JS 站源分类：与搜索共用同一个客户端缓存与脚本缓存。
+  Future<HomeContent> _homeWithJsSite(TvBoxSite site) async {
+    try {
+      final JsSiteClient client = _jsClients[site.key] ??=
+          await JsSiteClient.open(site: site, cache: _scriptCache);
+      final HomeContent home = await client.home();
+      sourceLog(
+        'SOURCE_03_C js.home site=${site.key} '
+        'categories=${home.categories.length} list=${home.list.length} '
+        'fetches=${client.fetches}',
+      );
+      return home;
+    } on Object catch (error) {
+      sourceLog('SOURCE_03_C js.home site=${site.key} failed=$error');
+      rethrow;
+    }
+  }
+
   Future<CategoryContent> _categoryWithJsSite(
     TvBoxSite site,
     String tid,
