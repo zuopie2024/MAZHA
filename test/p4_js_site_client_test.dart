@@ -38,7 +38,17 @@ var rule = {
     return body;
   },
   detailContent: function(ids) {
-    return JSON.stringify({ list: [{ vod_id: ids[0], vod_name: '占位' }] });
+    var body = req('/api/detail?id=' + ids[0]);
+    var one = JSON.parse(body);
+    return JSON.stringify({ list: [{
+      vod_id: one.id,
+      vod_name: one.name,
+      vod_play_from: 'm3u8$$$直链',
+      vod_play_url: '第1集$http://video.local/1.m3u8'
+    }] });
+  },
+  playerContent: function(flag, id) {
+    return req('/api/play?flag=' + flag + '&id=' + id);
   }
 };
 module.exports = rule;
@@ -77,6 +87,16 @@ module.exports = rule;
             'list': <Object>[
               <String, String>{'vod_id': '201', 'vod_name': '分类片'},
             ],
+          });
+        }
+        if (request.url.startsWith('/api/detail')) {
+          return jsonEncode(<String, Object>{'id': '101', 'name': '第一部'});
+        }
+        if (request.url.startsWith('/api/play')) {
+          return jsonEncode(<String, Object>{
+            'parse': 0,
+            'url': 'http://video.local/1.m3u8',
+            'header': <String, String>{'Referer': 'https://site.local/'},
           });
         }
         throw StateError('unexpected ${request.url}');
@@ -134,6 +154,62 @@ module.exports = rule;
       '7',
     );
     expect(parseVodList('[{"id":"8","title":"裸数组"}]').single.vodName, '裸数组');
+  });
+
+  test('详情：detailContent 带回 play_from / play_url，线路与选集不丢', () async {
+    final JsSiteClient client = await openClient();
+    addTearDown(client.dispose);
+
+    final dynamic vod = await client.detail('101');
+    expect(vod, isNotNull);
+    expect(vod.vodId, '101');
+    expect(vod.vodName, '第一部');
+    expect(vod.vodPlayFrom, 'm3u8\$\$\$直链');
+    expect(vod.vodPlayUrl, '第1集\$http://video.local/1.m3u8');
+    expect(urls.single, '/api/detail?id=101');
+    expect(client.fetches, 1);
+  });
+
+  test('播放：playerContent 的 parse / url / header 原样带回', () async {
+    final JsSiteClient client = await openClient();
+    addTearDown(client.dispose);
+
+    final JsPlayUrl? play = await client.play('m3u8', '101');
+    expect(play, isNotNull);
+    expect(play!.parse, 0);
+    expect(play.url, 'http://video.local/1.m3u8');
+    expect(play.header['Referer'], 'https://site.local/');
+    expect(urls.single, '/api/play?flag=m3u8&id=101');
+    expect(client.fetches, 1);
+  });
+
+  test('详情/播放的空 id 不发请求', () async {
+    final JsSiteClient client = await openClient();
+    addTearDown(client.dispose);
+
+    expect(await client.detail('  '), isNull);
+    expect(await client.play('m3u8', ''), isNull);
+    expect(client.fetches, 0);
+    expect(urls, isEmpty);
+  });
+
+  test('playerContent 解析口径：裸地址/字符串 parse/缺 url', () {
+    expect(parsePlayerContent('http://a/b.m3u8')!.url, 'http://a/b.m3u8');
+    expect(parsePlayerContent('http://a/b.m3u8')!.isDirect, isTrue);
+    expect(
+      parsePlayerContent('{"parse":"1","url":"http://a/c.m3u8"}')!.parse,
+      1,
+    );
+    expect(parsePlayerContent('{"parse":0}'), isNull);
+    expect(parsePlayerContent('not json'), isNull);
+    expect(parsePlayerContent('  '), isNull);
+  });
+
+  test('parseVodDetail 口径：缺 id/name 返回 null，裸对象可解', () {
+    expect(parseVodDetail('{"vod_id":"","vod_name":"X"}'), isNull);
+    expect(parseVodDetail('{"vod_id":"9"}'), isNull);
+    expect(parseVodDetail('{"vod_id":"9","vod_name":"X"}')!.vodId, '9');
+    expect(parseVodDetail('not json'), isNull);
   });
 
   group('JS 站源形态判定', () {

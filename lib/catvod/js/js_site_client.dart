@@ -38,7 +38,7 @@ class JsSiteClient {
     }
     final String api = jsScriptUrlOf(site);
     if (api.isEmpty) {
-      throw JsSpiderException('站源  没有可执行的脚本地址');
+      throw JsSpiderException('站源 ${site.key} 没有可执行的脚本地址');
     }
     await engine.open(
       cache,
@@ -91,7 +91,116 @@ class JsSiteClient {
     return parseVodList(raw);
   }
 
+  /// 详情：`detailContent [id]`。返回 null 表示这条 id 拿不到可播详情
+  /// （蜘蛛返回空、或被站源判为无效）—— 调用方按「详情缺失」处理。
+  Future<Vod?> detail(String vodId) async {
+    final String id = vodId.trim();
+    if (id.isEmpty) {
+      return null;
+    }
+    // 上游口径是 `detailContent(ids)`：参数本身是数组，所以这里要再套一层。
+    final String raw = await _engine.invokeWithHttp('detailContent', <Object?>[
+      <Object?>[id],
+    ], fetcher: _fetch);
+    return parseVodDetail(raw);
+  }
+
+  /// 播放地址：`playerContent [flag, id]`。
+  ///
+  /// 上游口径是 `{parse, url, header}`：`parse == 0` 当直链放，
+  /// `parse == 1` 需要外部解析器。解析不出 url 时返回 null，不编地址。
+  Future<JsPlayUrl?> play(String flag, String vodId) async {
+    final String id = vodId.trim();
+    if (id.isEmpty) {
+      return null;
+    }
+    final String raw = await _engine.invokeWithHttp('playerContent', <Object?>[
+      flag,
+      id,
+    ], fetcher: _fetch);
+    return parsePlayerContent(raw);
+  }
+
   void dispose() => _engine.dispose();
+}
+
+/// 蜘蛛返回的播放信息（上游 `{parse, url, header}`）。
+class JsPlayUrl {
+  const JsPlayUrl({
+    required this.parse,
+    required this.url,
+    this.header = const <String, String>{},
+  });
+
+  final int parse;
+  final String url;
+  final Map<String, String> header;
+
+  bool get isDirect => parse == 0;
+}
+
+/// 解析 `playerContent` 的返回：认 `{"parse":0,"url":"…","header":{…}}`
+/// 与直接给字符串 URL 两种形态；认不出返回 null。
+JsPlayUrl? parsePlayerContent(String raw) {
+  final String text = raw.trim();
+  if (text.isEmpty) {
+    return null;
+  }
+  if (!text.startsWith('{') && !text.startsWith('[')) {
+    // 有些蜘蛛直接返回一条地址。
+    return text.startsWith('http') ? JsPlayUrl(parse: 0, url: text) : null;
+  }
+  final Object? decoded = _tryDecodeJson(text);
+  if (decoded is! Map) {
+    return null;
+  }
+  final Map<String, dynamic> map = decoded.cast<String, dynamic>();
+  final String url = _firstJsonText(map, <String>[
+    'url',
+    'play_url',
+    'playUrl',
+  ]);
+  if (url.isEmpty) {
+    return null;
+  }
+  final Object? parseRaw = map['parse'];
+  final int parse = parseRaw is num
+      ? parseRaw.toInt()
+      : int.tryParse('${parseRaw ?? ''}'.trim()) ?? 0;
+  final Map<String, String> header = <String, String>{};
+  final Object? headerRaw = map['header'];
+  if (headerRaw is Map) {
+    headerRaw.forEach((Object? key, Object? value) {
+      final String k = '${key ?? ''}'.trim();
+      final String v = '${value ?? ''}'.trim();
+      if (k.isNotEmpty && v.isNotEmpty) {
+        header[k] = v;
+      }
+    });
+  }
+  return JsPlayUrl(parse: parse, url: url, header: header);
+}
+
+Object? _tryDecodeJson(String text) {
+  try {
+    return jsonDecode(text);
+  } on FormatException {
+    return null;
+  }
+}
+
+String _firstJsonText(Map<String, dynamic> map, List<String> keys) {
+  for (final String key in keys) {
+    final Object? value = map[key];
+    if (value == null) {
+      continue;
+    }
+    final String text = value.toString().trim();
+    if (text.isNotEmpty && text != 'null') {
+      return text;
+    }
+  }
+  return '';
 }
 
 /// 把蜘蛛返回的列表 JSON 解析成 [Vod]。

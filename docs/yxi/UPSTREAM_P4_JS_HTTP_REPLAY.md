@@ -170,3 +170,55 @@ SOURCE_03_C js.search site=虎牙js       kw.len=3 hits=0 fetches=0
 
 - **PASS**：分类路由已接（与搜索同一套判定与缓存），并有客户端级测试（`categoryContent` 参数与 URL 断言、`page: 3` 传出）。
 - **PARTIAL**：真机没有分类条数证据 —— 这台订阅的 4 个 JS 站源 `home` 返回的就是 `{"class":[]}`（空分类表），拿不到 tid，探针按设计不打 `categoryContent`。要想取到非空列表，需要订阅里出现带真实分类的 JS 源。
+## 10. JS 站源详情与播放也接到 Dart 侧（APK 2261）
+
+搜索/分类能出条目之后，还差最后两跳：`detail()` 与 `player()`。这两跳原来也只能走内核，
+JS 站源照样拿不到 —— 所以一并接上：
+
+**`lib/catvod/js/js_vod_parse.dart`** 新增 `Vod? parseVodDetail(String raw)`：认
+`{"list":[one]}` / `{"data":{"list":[one]}}` / 裸对象 / 裸数组，取第一条；带出
+`vod_play_from`（`play_from`）、`vod_play_url`（`play_url`）、`vod_content`、`vod_actor`、
+`vod_director`、`vod_year`、`vod_area`、`type_name`、`vod_remarks`；缺 `vod_id` 或
+`vod_name` 返回 `null`（不造空壳，详情页就别假装有内容）。
+
+**`lib/catvod/js/js_site_client.dart`** 新增：
+
+- `Future<Vod?> detail(String vodId)` → `detailContent`。**参数要再套一层**：
+  上游口径是 `detailContent(ids)`，`ids` 本身是数组；第一次写成 `[id]` 时脚本拿到的是
+  字符串，`ids[0]` 取到首字符（真机/测试都表现为 `/api/detail?id=1`），套成 `[[id]]` 才对。
+- `Future<JsPlayUrl?> play(String flag, String vodId)` → `playerContent [flag, id]`，
+  返回 `JsPlayUrl{parse, url, header}`；`parse == 0` 是直链。`parsePlayerContent(String)`
+  认 `{"parse":0,"url":"…","header":{…}}` 与「直接给一条 http 地址」两种形态，
+  认不出返回 `null`（不编地址）。
+
+**`lib/catvod/catvod_repository.dart`**：
+
+- `detail()` 的 `_dispatch` 闭包开头先问 `_jsSiteOrNull(siteKey)`，命中走
+  `_detailWithJsSite`（复用同一客户端缓存，日志
+  `SOURCE_03_C js.detail site=… has=… lines=… fetches=…`，`lines` 是
+  `vod_play_from` 按 `$$$` 拆出的线路数）。
+- `player()` 开头同样先问 JS 站点，命中直接 `return _playerWithJsSite(site, flag, id)`
+  （**先于网盘判定**：蜘蛛自己可能就给一条网盘分享链接，但那是它算好的，不该再被当成需要登录的网盘地址）。日志
+  `SOURCE_03_C js.play site=… parse=… url.host=… header=N fetches=…`；蜘蛛不给地址时抛
+  `站源 X 没有返回播放地址`，不返回空 PlayerContent。
+
+**测试**（`test/p4_js_site_client_test.dart` 扩到 **11 passed**，真实 QuickJS）：
+
+| 用例 | 断言 |
+| --- | --- |
+| 详情带回线路与选集 | `vodPlayFrom == 'm3u8$$$直链'`、`vodPlayUrl == '第1集$…m3u8'`、`urls.single == '/api/detail?id=101'`、`fetches == 1` |
+| 播放三位一体 | `parse == 0`、`url` 原样、`header['Referer']` 带出、`urls.single == '/api/play?flag=m3u8&id=101'` |
+| 空 id 不发请求 | `detail('  ')`/`play('m3u8','')` 均为 null，`fetches == 0`、`urls` 空 |
+| `playerContent` 解析口径 | 裸地址可解且直链、`"parse":"1"` 转成 1、缺 `url`/非 JSON/空串 → null |
+| `parseVodDetail` 口径 | 缺 id 或 name → null，裸对象可解，非 JSON → null |
+
+**真机（APK 2261，`39,996,600 B` / `SHA256 79F12C0EE388295A8CB2D0ABDDE12DB7546E2015BCB7B6A5C694E2702EC7216A`）**：
+搜索 `FBI` 后四源仍 `js.search … hits=0 fetches=0`（没有条目可点，详情/播放两跳在真机上走不到），
+App 全程正常、无 `failed=`、无崩溃。
+
+结论：
+
+- **PASS**：`detailContent` / `playerContent` 已由 Dart 侧执行并解析，线路、选集、`parse`、
+  `header` 都按上游口径带回；`[[id]]` 的数组套法有测试固定住。
+- **PARTIAL**：真机端到端「JS 源搜索 → 详情 → 播放」没有证据 —— 这台订阅的 JS 源搜索结果为空，
+  要补这段得换一个有内容的 JS 订阅。

@@ -39,6 +39,53 @@ List<Vod> parseVodList(String raw) {
   return out;
 }
 
+/// 解析详情：`detailContent` 返回的条目带 `vod_play_from` / `vod_play_url`，
+/// 这两个字段是后面「选线路、选集」的依据，缺了就等于详情页没有可播内容。
+///
+/// 认 `{"list":[one]}`、`{"data":{"list":[one]}}` 与裸对象/裸数组；
+/// 取第一条（蜘蛛的详情接口本来就只回一条），认不出就返回 null —— 不造空壳。
+Vod? parseVodDetail(String raw) {
+  final String text = raw.trim();
+  if (text.isEmpty) {
+    return null;
+  }
+  final Object? decoded = _tryDecode(text);
+  if (decoded == null) {
+    return null;
+  }
+  Object? first;
+  final Object? list = _listOf(decoded);
+  if (list is List) {
+    first = list.isEmpty ? null : list.first;
+  } else if (decoded is Map) {
+    first = decoded;
+  }
+  if (first is! Map) {
+    return null;
+  }
+  final Map<String, dynamic> map = first.cast<String, dynamic>();
+  final String id = _firstText(map, <String>['vod_id', 'id']);
+  final String name = _firstText(map, <String>['vod_name', 'name', 'title']);
+  if (id.isEmpty || name.isEmpty) {
+    return null;
+  }
+  return Vod(
+    vodId: id,
+    vodName: name,
+    vodPic: _firstText(map, <String>['vod_pic', 'pic', 'img']),
+    vodRemarks: _firstText(map, <String>['vod_remarks', 'remarks', 'note']),
+    vodYear: _firstText(map, <String>['vod_year', 'year']),
+    vodArea: _firstText(map, <String>['vod_area', 'area']),
+    typeName: _firstText(map, <String>['type_name', 'typeName']),
+    vodContent: _firstText(map, <String>['vod_content', 'content', 'desc']),
+    vodActor: _firstText(map, <String>['vod_actor', 'actor']),
+    vodDirector: _firstText(map, <String>['vod_director', 'director']),
+    vodPlayFrom: _firstText(map, <String>['vod_play_from', 'play_from']),
+    vodPlayUrl: _firstText(map, <String>['vod_play_url', 'play_url']),
+    vodTag: _firstText(map, <String>['vod_tag', 'tag']),
+  );
+}
+
 Object? _tryDecode(String text) {
   try {
     return jsonDecode(text);

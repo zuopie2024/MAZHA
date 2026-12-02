@@ -21,6 +21,7 @@ import 'package:m3_catvod/catvod/maccms.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/catvod/js/js_script_cache.dart';
 import 'package:m3_catvod/catvod/js/js_site_client.dart';
+import 'package:m3_catvod/catvod/js/js_spider_engine.dart';
 import 'package:m3_catvod/catvod/media_plan.dart';
 import 'package:m3_catvod/catvod/pan_provider.dart';
 import 'package:m3_catvod/config/subscription.dart';
@@ -783,6 +784,13 @@ class CatVodRepository {
           },
         );
         try {
+          // P4：JS 站源在内核里没有通道（KERNEL 0/51），详情走 Dart 侧蜘蛛。
+          final TvBoxSite? jsSite = _jsSiteOrNull(siteKey);
+          if (jsSite != null) {
+            final Vod? viaJs = await _detailWithJsSite(jsSite, vodId);
+            diagOk = viaJs != null;
+            return viaJs;
+          }
           final root = _macCmsRoot(siteKey);
           if (root != null && _guardBroken(siteKey)) {
             final viaMac = await _tryMacCms(() async {
@@ -961,6 +969,12 @@ class CatVodRepository {
     required String id,
     bool forceProxy = false,
   }) => _dispatch(siteKey, 'PLAY', () async {
+    // P4：JS 站源的播放地址由蜘蛛自己给（内核里这类站源根本跑不起来），
+    // 先于网盘判定 —— 蜘蛛可能直接返回一条网盘分享链接，但那是它自己算好的。
+    final TvBoxSite? jsSite = _jsSiteOrNull(siteKey);
+    if (jsSite != null) {
+      return _playerWithJsSite(jsSite, flag, id);
+    }
     // E-W1：先认网盘，再决定用哪个解析器。
     // 顺序很关键 —— 分享链接（`https://pan.baidu.com/s/…`、
     // `https://drive.uc.cn/s/…`）同样是 http(s)，如果先走直链分支就会被当成
@@ -1417,6 +1431,55 @@ class CatVodRepository {
     } on Object catch (error) {
       // 不静默：内核拿不到的东西，JS 侧也拿不到时要说清是谁的问题。
       sourceLog('SOURCE_03_C js.search site=${site.key} failed=$error');
+      rethrow;
+    }
+  }
+
+  /// JS 站源详情：内核没有这条通道（KERNEL 0/51），走 Dart 侧蜘蛛。
+  Future<Vod?> _detailWithJsSite(TvBoxSite site, String vodId) async {
+    try {
+      final JsSiteClient client = _jsClients[site.key] ??=
+          await JsSiteClient.open(site: site, cache: _scriptCache);
+      final Vod? vod = await client.detail(vodId);
+      final int lines = vod == null || vod.vodPlayFrom.isEmpty
+          ? 0
+          : vod.vodPlayFrom.split(r'$$$').length;
+      sourceLog(
+        'SOURCE_03_C js.detail site=${site.key} has=${vod != null} '
+        'lines=$lines fetches=${client.fetches}',
+      );
+      return vod;
+    } on Object catch (error) {
+      sourceLog('SOURCE_03_C js.detail site=${site.key} failed=$error');
+      rethrow;
+    }
+  }
+
+  /// JS 站源播放地址：蜘蛛的 `playerContent` 直接给最终地址与请求头。
+  Future<PlayerContent> _playerWithJsSite(
+    TvBoxSite site,
+    String flag,
+    String id,
+  ) async {
+    try {
+      final JsSiteClient client = _jsClients[site.key] ??=
+          await JsSiteClient.open(site: site, cache: _scriptCache);
+      final JsPlayUrl? play = await client.play(flag, id);
+      if (play == null) {
+        throw JsSpiderException('站源 ${site.key} 没有返回播放地址');
+      }
+      sourceLog(
+        'SOURCE_03_C js.play site=${site.key} parse=${play.parse} '
+        'url.host=${Uri.tryParse(play.url)?.host ?? ""} '
+        'header=${play.header.length} fetches=${client.fetches}',
+      );
+      return PlayerContent(
+        parse: play.parse,
+        url: play.url,
+        header: play.header,
+      );
+    } on Object catch (error) {
+      sourceLog('SOURCE_03_C js.play site=${site.key} failed=$error');
       rethrow;
     }
   }
