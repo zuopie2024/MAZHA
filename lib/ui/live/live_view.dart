@@ -355,35 +355,108 @@ class _ChannelTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: Row(
             children: <Widget>[
-              Text(
-                channel.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.caption1
-                    .of(context)
-                    .copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.w600,
+              // 台标：M3U 的 tvg-logo。取不到（没写/404/超时）就退回首字方块，
+              // 不占位留白，也不因为一张图挂掉整个网格。
+              _ChannelLogo(channel: channel, theme: theme),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Text(
+                      channel.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyle.caption1
+                          .of(context)
+                          .copyWith(
+                            color: theme.colorScheme.onSurface,
+                            fontWeight: FontWeight.w600,
+                          ),
                     ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                nowTitle?.isNotEmpty == true
-                    ? nowTitle!
-                    : (multi ? '${channel.urls.length} 路地址' : '单路地址'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.caption2
-                    .of(context)
-                    .copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    const SizedBox(height: 2),
+                    Text(
+                      nowTitle?.isNotEmpty == true
+                          ? nowTitle!
+                          : (multi ? '${channel.urls.length} 路地址' : '单路地址'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyle.caption2
+                          .of(context)
+                          .copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 频道台标（`tvg-logo`）。空值或加载失败都落到首字方块。
+class _ChannelLogo extends StatelessWidget {
+  const _ChannelLogo({required this.channel, required this.theme});
+
+  static const double size = 26;
+
+  final LiveChannel channel;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    final String logo = channel.logo.trim();
+    final Widget fallback = _LogoFallback(name: channel.name, theme: theme);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: ClipRRect(
+        borderRadius: AppRadius.all(7),
+        child: logo.isEmpty
+            ? fallback
+            : Image.network(
+                logo,
+                width: size,
+                height: size,
+                fit: BoxFit.contain,
+                // 台标多是透明 PNG，垫一层底色才看得清。
+                errorBuilder: (_, _, _) => fallback,
+              ),
+      ),
+    );
+  }
+}
+
+class _LogoFallback extends StatelessWidget {
+  const _LogoFallback({required this.name, required this.theme});
+
+  final String name;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    final String initial = name.trim().isEmpty
+        ? '?'
+        : name.trim().characters.first.toUpperCase();
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+      ),
+      child: Center(
+        child: Text(
+          initial,
+          style: AppTextStyle.caption2
+              .of(context)
+              .copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              ),
         ),
       ),
     );
