@@ -263,6 +263,20 @@ mainAxisExtent:     56 + (textScale - 1) * 30,    // 1.0 →  56，2.0 →  86�
 无 `RenderFlex overflowed`。取证后 `wm size reset` / `wm density reset` / `font_scale 1.0` 全部还原
 （`Physical size: 1856x2160`、`Physical density: 420`、`1.0`）。
 
-平板/桌面窗口（≥840dp）的 ×2.0 仍未测，见 §8.4 NOT TESTED。
+平板/桌面窗口（≥840dp）的 ×2.0：本轮补了 800dp 档，见 §8.6；≥840dp 仍是未测。
+
+### 8.6 平板（800dp 浮动 rail 形态）× 2.0 回归
+
+`wm size 1600x2560` + `wm density 320`（= 800dp，≥600dp 断点的浮动竖栏形态）+ `font_scale 2.0`，同一个 APK 2309：
+
+| 页面 | 结果 | 证据 |
+| --- | --- | --- |
+| 点播源首页 | 一屏 6 列，片名两行，`更多` 在浮条左侧不被压 | `p11_46_tablet_800dp_home_2_0x_2309.png` |
+| 我的 | 行尾 `未登录 重新授权 ›`、`外观与配色 ›`…`JS / Py / jar ›` 全部完整，直播行两行副标题不裁 | `p11_47_tablet_800dp_mine_2_0x_2309.png` |
+| 直播 | 瓦片 208×86、4 列，`CCTV1 / 源 1/2` 两行完整；`CCTV风云…` 三条名字不同故无 `源 n/m` 标签（helper 口径正确） | `p11_48_tablet_800dp_live_2_0x_2309.png` |
+| 统一详情（收藏 → 缅北电诈覆灭纪实） | 分类 chips 一行五个、六个操作键完整、`选集 4` 行右侧 `玩偶… / 查看集数` **在平板宽度下不再截断**（§8.4 的 PARTIAL 只出现在窄屏）、选集卡四列文字都在卡内 | `p11_49_tablet_800dp_detail_2_0x_2309.png` |
+
+无 `RenderFlex overflowed`；取证后 `wm size reset` / `wm density reset` / `font_scale 1.0` 还原
+（`Physical size: 1856x2160`、`Physical density: 420`、`1.0`）。
 
 
