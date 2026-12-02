@@ -60,3 +60,27 @@ double shellBottomInset({
 - **PARTIAL**：只有记录卡消费 `DockGutterScope`；其它「内容贴最右」的组件（发现页横向卡片末端、
   点播源列表尾部）没有逐一改造，仍是浮条下方的老样子。
 - **NOT TESTED**：折叠外屏（968×2376，宽度 < 600dp 走横栏）与平板/桌面窗口的回归。
+
+## 6 页面末尾让出底部导航（2026-12-02 追加）
+
+第 1 节的 `shellBottomInset` 只把值放进 `BottomInsetScope`，真正消费它的是
+`lib/ui/context.dart:49` 的 `context.bottomInset`。三个列表页各自写死底部留白，
+所以窄屏（折叠外屏 968×2376 / 420dpi ≈ 369dp，导航是**横栏**）滚到末尾时，
+最后一条推荐带会被横栏压住，宽屏（707dp，**竖挂浮条**）时最后一张卡的标题压在浮条下。
+
+三处改成按 `context.bottomInset` 追加，并统一钳到 480dp（防止极端值把列表尾巴拉空）：
+
+| 文件 | 改动 |
+| --- | --- |
+| `lib/ui/home/home_view.dart` | 尾部 `const SliverToBoxAdapter(SizedBox(height: 12))` → `SizedBox(height: 12 + math.min(context.bottomInset, 480))` |
+| `lib/ui/mine/mine_view.dart` | `padding: EdgeInsets.fromLTRB(20, 12, 20, 120)` → 底部 `120 + footGap`，`footGap = math.min(context.bottomInset, 480)` |
+| `lib/ui/history/history_view.dart` | `_historyBody` 里算 `bottomFoot = BottomInsetScope.of(context) + MediaQuery.paddingOf(context).bottom`，列表底部 `28` → `28 + math.min(bottomFoot, 480)` |
+
+### 验证（APK 2264，`39,999,388 B` / `SHA256 BCC6D89CF4FDD90AF6B04AC701FD7A22B502A685E67CD5157DBCA2C3AAE92318`）
+
+- 窄屏 369dp：`wm size 968x2376` + `wm density 420`，首页连滑到底 —— 修复前最后一条推荐带的海报与标题被横栏切掉
+  （`p11_24_home_end_under_bar_before_2263.png`），修复后整条带完整停在横栏上方
+  （`p11_25_home_end_cleared_narrow_369dp_2264.png`）；`logcat` 无 `A RenderFlex overflowed`。
+- 宽屏 707dp：`wm size reset` / `wm density reset` 后同样连滑到底，最后一张卡的标题完整可见
+  （`p11_26_home_end_cleared_wide_707dp_2264.png`）；浮条仍浮在右下角，只是不再压住文字。
+- `flutter analyze lib --no-pub`：0 error（316 issues 不变）。

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart';
@@ -85,9 +87,12 @@ class MineView extends ConsumerWidget {
     final String cost = parsed?.elapsedMs != null
         ? '${parsed!.elapsedMs} ms'
         : (timing?.millis != null ? '${timing!.millis} ms' : '—');
+    // P11：滚动到末尾要让出底部导航（横栏占满、竖挂浮条按自身高度），
+    // 否则最后一组卡片会压在导航下面。
+    final double footGap = math.min(context.bottomInset, 480);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 120 + footGap),
       children: <Widget>[
         _Hero(
           sites: sites,

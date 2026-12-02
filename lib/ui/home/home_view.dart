@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
 
@@ -301,7 +304,11 @@ class _HomeBodyState extends State<_HomeBody> {
               ),
             ),
           ),
-        const SliverToBoxAdapter(child: SizedBox(height: 12)),
+        // P11：滚动到末尾时让出底部导航（横栏占满是必须让的，竖挂浮条按它自己的
+        // 高度让），否则最后一条推荐带会被导航压住看不见。
+        SliverToBoxAdapter(
+          child: SizedBox(height: 12 + math.min(context.bottomInset, 480)),
+        ),
       ],
     );
   }

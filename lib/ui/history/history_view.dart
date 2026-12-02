@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/common/haptics.dart';
@@ -5,6 +7,7 @@ import 'package:m3_catvod/data/watchlist.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/history_scope.dart';
 import 'package:m3_catvod/ui/history/history_card.dart';
+import 'package:m3_catvod/ui/inherited.dart';
 import 'package:m3_catvod/ui/motion.dart';
 import 'package:m3_catvod/ui/null_status.dart';
 import 'package:m3_catvod/ui/player/player_view.dart';
@@ -130,6 +133,9 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
     List<WatchRecord> records,
     WatchHistoryNotifier notifier,
   ) {
+    // P11：末尾要让出底部导航（横栏占满必须让，竖挂浮条按它自己的高度让）。
+    final double bottomFoot =
+        BottomInsetScope.of(context) + MediaQuery.paddingOf(context).bottom;
     if (records.isEmpty) {
       return const NullStatus(
         label: '还没有观看记录',
@@ -137,7 +143,8 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
       );
     }
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+      // P11：末尾要让出底部导航，否则最后一条记录的进度压在导航下面。
+      padding: EdgeInsets.fromLTRB(16, 4, 16, 28 + math.min(bottomFoot, 480)),
       itemCount: records.length,
       // 记录条按唯一 key 复用，删除后不会被邻座顶掉状态。
       findChildIndexCallback: (Key key) {
