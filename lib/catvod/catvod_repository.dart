@@ -825,7 +825,7 @@ class CatVodRepository {
     if (jsSite != null) {
       return _categoryWithJsSite(jsSite, tid, page, filters: filters);
     }
-    return CategoryContent.fromJson(
+    final CategoryContent content = CategoryContent.fromJson(
       decodeKernelJson(
         await _api.category(
           siteKey: siteKey,
@@ -836,6 +836,14 @@ class CatVodRepository {
         ),
       ),
     );
+    // 内核站源（Java/CMS）此前**一条 category 日志都没有**：分类页到底翻了
+    // 第几页、这一页回来多少条，只能靠肉眼截图数格子。这里对齐 JS 站源的
+    // `js.category` 口径（不记 tid 原文，只记长度）。
+    sourceLog(
+      'SOURCE_03_C category site=$siteKey tid.len=${tid.length} page=$page '
+      'hits=${content.list.length} pages=${content.pageCount}',
+    );
+    return content;
   });
 
   Future<Vod?> detail(String siteKey, String vodId) =>
