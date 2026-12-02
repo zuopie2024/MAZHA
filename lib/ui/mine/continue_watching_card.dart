@@ -2,9 +2,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/watch_progress.dart';
 import 'package:m3_catvod/common/haptics.dart';
+import 'package:m3_catvod/diag/diag_log.dart';
+import 'package:m3_catvod/diag/log_safe.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/history_scope.dart';
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/feedback/message_capsule.dart';
 import 'package:m3_catvod/ui/player/player_view.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
@@ -121,12 +124,67 @@ class ContinueWatchingCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 10),
+              // 「接着看哪个」这条记录以前**没有任何出口**：选错集、或在片尾
+              // 被记成 1% 的记录会一直占着这张卡，用户只能把它播完。
+              // 这里给一个显式的移除入口（带确认，避免误删整条观看记录）。
+              IconButton(
+                onPressed: () => _dismiss(context, ref, record),
+                tooltip: '从继续观看移除',
+                visualDensity: VisualDensity.compact,
+                iconSize: 18,
+                color: scheme.onSurfaceVariant,
+                icon: const Icon(Icons.close_rounded),
+              ),
               Icon(Icons.play_circle_fill_rounded, color: scheme.primary),
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// 移除这条续播记录：只删观看历史里的这一条，不动收藏/追剧。
+  ///
+  /// 先确认再删 —— 这张卡与「记录」页共用同一条 `WatchRecord`，删掉之后
+  /// 记录页也看不到它了，误触的代价不该是"再去重新找这部片"。
+  Future<void> _dismiss(
+    BuildContext context,
+    WidgetRef ref,
+    WatchRecord record,
+  ) async {
+    Haptics.tap();
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('从继续观看移除？'),
+        content: Text(
+          '只删掉「${record.vodName} · ${record.episodeName}」这一条观看记录，'
+          '收藏和追剧不受影响。下次播放会重新记录进度。',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('移除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) {
+      return;
+    }
+    await ref.read(watchHistoryProvider.notifier).remove(record);
+    sourceLog(
+      'P10 continue.dismiss site=${record.siteKey} '
+      'vod=${logDescribeRef(record.vodId)} flag=${record.flag}',
+    );
+    if (!context.mounted) {
+      return;
+    }
+    AppFeedback.info(context, '已从继续观看移除：${record.vodName}');
   }
 }
 
