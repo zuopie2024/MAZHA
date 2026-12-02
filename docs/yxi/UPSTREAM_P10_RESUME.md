@@ -197,3 +197,38 @@ class ContinueWatchingCard extends ConsumerWidget { ... }
 - **PASS**：入口只挑「在看」的一条、剩余时长与进度真实、点击真的续播到原位置；无记录时整块消失。
 - **PARTIAL**：海报列对没有 `vodPic` 的记录显示占位灰块（未做「无图则不占位」的自适应）；卡片只给一条，不做左右滑动切换。
 - **NOT TESTED**：多设备/多季作品的「下一集提示」未做（需要站源集数真源，属 P5 范畴）。
+
+## 18. 2026-12-03 追加：可播流下的「记录 → 续播」全链复验（APK 2323）
+
+之前的 P10 验证用的都是站源真实片源（时长/进度来自公网 CDN），本轮把本地夹具
+`C:\pt\jsdemo` 改成**真的能播**的地址，好在受控环境里反复复现：
+
+- `server.py` 新增 `MEDIA_A = https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8`
+  （Apple 公开演示流，10 分钟、多音轨多字幕），`PLAY_A` / `PLAY_B` 都指向它；
+- **同一个坑**：详情里给了新地址还不够，玩家实际走的是 JS 钩子 `playerContent` →
+  `/api/player`，那里此前硬编码 `http://127.0.0.1:8899/media/demo.m3u8`（本机不存在）。
+  日志表现为 `js.play … url.host=127.0.0.1` + `recover kind=unknown`；
+  把 `/api/player` 也改成 `MEDIA_A` 后才真正出画面。
+
+真机链路（本地订阅 `http://127.0.0.1:8899/config.json`，`adb reverse tcp:8899`）：
+
+| 步骤 | 结果 | 证据 |
+| --- | --- | --- |
+| 自检片 A → 播放 | 出画面，左下 `00:27 / -09:32`（流自带 10:00 总时长） | `p10_17_play_stream_00_27_2323.png` |
+| 退出 → 记录 | 卡片：`自检片 A / 自检线路A · 第1集 / 来源 127.0.0.1 / 看到 01:20 / 10:00`，右侧 **13%** | `p10_18_history_card_13pct_2323.png` |
+| 点该卡 | 直接落到流内 `00:01:45`（不是从头），日志 `history.write … pos=105389 dur=600000` 继续滚动 | `p10_19_resume_from_history_2323.png`、`p10_20_history_write_log_2323.txt` |
+
+日志形态（每 5 秒一条，`pos` 单调递增到 `372983`）说明写入节流在真实播放中工作：
+
+```
+SOURCE_03_B history.write site=demo_js vod=url(scheme=https,host=devstreaming-cdn.apple.com,ext=m3u8,len=100)
+  flag=自检线路A ep.len=100 pos=352886 dur=600000
+```
+
+**结论**：PASS（真实可播流下「播放 → 落记录 → 卡片百分比 → 点击续播」闭环成立）；
+本轮不改代码，只补夹具与取证。
+
+**顺带发现（未修，转 P8）**：播放器底部把「音轨」列为可用项（`buildPlayerHudActions(canSwitchAudio: true)`），
+`uiautomator` 也确认该胶囊真实存在（`bounds=[326,905][441,994]`，中心 (383,949)），
+但本轮两次点它都没有触发 `player.tracks open` 日志 —— 目前**无法判定**是点击时序（控制层正在淡出）
+还是入口真的不响应，需要在 P8 里用「先确保控制层常显再点」的方式复验。

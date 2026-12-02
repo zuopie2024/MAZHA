@@ -1,0 +1,5 @@
+﻿2026-12-03T02:49:19.054822 SOURCE_03_B history.write site=demo_js vod=url(scheme=https,host=devstreaming-cdn.apple.com,ext=m3u8,len=100) flag=自检线路A ep.len=100 pos=352886 dur=600000
+2026-12-03T02:49:24.055298 SOURCE_03_B history.write site=demo_js vod=url(scheme=https,host=devstreaming-cdn.apple.com,ext=m3u8,len=100) flag=自检线路A ep.len=100 pos=357883 dur=600000
+2026-12-03T02:49:29.057400 SOURCE_03_B history.write site=demo_js vod=url(scheme=https,host=devstreaming-cdn.apple.com,ext=m3u8,len=100) flag=自检线路A ep.len=100 pos=362886 dur=600000
+2026-12-03T02:49:34.155046 SOURCE_03_B history.write site=demo_js vod=url(scheme=https,host=devstreaming-cdn.apple.com,ext=m3u8,len=100) flag=自检线路A ep.len=100 pos=367987 dur=600000
+2026-12-03T02:49:39.154830 SOURCE_03_B history.write site=demo_js vod=url(scheme=https,host=devstreaming-cdn.apple.com,ext=m3u8,len=100) flag=自检线路A ep.len=100 pos=372983 dur=600000
