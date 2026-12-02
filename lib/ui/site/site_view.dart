@@ -121,7 +121,11 @@ class _SiteBody extends StatelessWidget {
         ],
         for (final category in home.categories.take(16))
           SliverToBoxAdapter(
-            child: CategoryStrip(siteKey: siteKey, category: category),
+            child: CategoryStrip(
+              siteKey: siteKey,
+              category: category,
+              filters: home.filters[category.typeId] ?? const <FilterGroup>[],
+            ),
           ),
         if (home.list.isEmpty && home.categories.isEmpty)
           const SliverFillRemaining(

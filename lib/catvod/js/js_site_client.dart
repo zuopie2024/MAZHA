@@ -107,14 +107,27 @@ class JsSiteClient {
   }
 
   /// 分类列表：`tid` 是站源自己的分类 id，`page` 从 1 开始。
-  Future<List<Vod>> category(String tid, {int page = 1}) async {
+  /// 分类：`categoryContent [tid, page, false, filters]`。
+  ///
+  /// 第四个参数是站源在首页 `filters` 里声明的筛选值（类型/地区/年份…），
+  /// 蜘蛛自己按需读取；没有筛选项时传空表，与上游 FongMi 的口径一致。
+  Future<List<Vod>> category(
+    String tid, {
+    int page = 1,
+    Map<String, String> filters = const <String, String>{},
+  }) async {
     final String id = tid.trim();
     if (id.isEmpty) {
       return const <Vod>[];
     }
     final String raw = await _engine.invokeWithHttp(
       'categoryContent',
-      <Object?>[id, page, false, <String, Object?>{}],
+      <Object?>[
+        id,
+        page,
+        false,
+        <String, Object?>{...filters},
+      ],
       fetcher: _fetch,
     );
     return parseVodList(raw);

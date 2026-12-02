@@ -1,0 +1,4 @@
+﻿2026-12-02T20:21:48.059268 SOURCE_03_C js.category site=demo_js tid.len=4 page=1 filters=1 hits=1 fetches=3
+2026-12-02T20:35:35.771039 SOURCE_03_C js.category site=demo_js tid.len=4 page=1 filters=0 hits=1 fetches=2
+2026-12-02T20:36:09.656959 SOURCE_03_C js.category site=demo_js tid.len=4 page=1 filters=0 hits=1 fetches=2
+2026-12-02T20:36:20.372520 SOURCE_03_C js.category site=demo_js tid.len=4 page=1 filters=1 hits=1 fetches=3

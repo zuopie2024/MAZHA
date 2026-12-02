@@ -823,7 +823,7 @@ class CatVodRepository {
   }) => _dispatch(siteKey, 'CATEGORY', () async {
     final TvBoxSite? jsSite = _jsSiteOrNull(siteKey);
     if (jsSite != null) {
-      return _categoryWithJsSite(jsSite, tid, page);
+      return _categoryWithJsSite(jsSite, tid, page, filters: filters);
     }
     return CategoryContent.fromJson(
       decodeKernelJson(
@@ -1577,15 +1577,21 @@ class CatVodRepository {
   Future<CategoryContent> _categoryWithJsSite(
     TvBoxSite site,
     String tid,
-    int page,
-  ) async {
+    int page, {
+    Map<String, String> filters = const <String, String>{},
+  }) async {
     try {
       final JsSiteClient client = _jsClients[site.key] ??=
           await JsSiteClient.open(site: site, cache: _scriptCache);
-      final List<Vod> items = await client.category(tid, page: page);
+      final List<Vod> items = await client.category(
+        tid,
+        page: page,
+        filters: filters,
+      );
       sourceLog(
         'SOURCE_03_C js.category site=${site.key} tid.len=${tid.length} '
-        'page=$page hits=${items.length} fetches=${client.fetches}',
+        'page=$page filters=${filters.length} hits=${items.length} '
+        'fetches=${client.fetches}',
       );
       return CategoryContent(
         page: page,

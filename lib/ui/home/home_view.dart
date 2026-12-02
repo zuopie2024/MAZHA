@@ -23,6 +23,7 @@ import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/unified_open.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
+import 'package:m3_catvod/ui/inherited.dart';
 import 'package:m3_catvod/ui/loading.dart';
 import 'package:m3_catvod/ui/navigation_dock.dart';
 import 'package:m3_catvod/ui/null_status.dart';
@@ -288,6 +289,10 @@ class _HomeBodyState extends State<_HomeBody> {
             child: CategoryStrip(
               siteKey: widget.siteKey,
               category: category,
+              // 首页为该分类声明的筛选项（类型/地区/年份…）：带进「更多」的分类页，
+              // 缺了它分类页就没有筛选条，只剩翻页。
+              filters:
+                  widget.home.filters[category.typeId] ?? const <FilterGroup>[],
               onLoaded: _onStripLoaded,
             ),
           ),
@@ -320,11 +325,15 @@ class CategoryStrip extends ConsumerStatefulWidget {
     super.key,
     required this.siteKey,
     required this.category,
+    this.filters = const <FilterGroup>[],
     this.onLoaded,
   });
 
   final String siteKey;
   final VodCategory category;
+
+  /// 首页为该分类声明的筛选项；点「更多」进分类页时原样带过去。
+  final List<FilterGroup> filters;
 
   /// 加载完通知父级：这一带有没有内容（用来决定要不要退回分类网格）
   final ValueChanged<bool>? onLoaded;
@@ -445,6 +454,7 @@ class _CategoryStripState extends ConsumerState<CategoryStrip> {
                     siteKey: widget.siteKey,
                     typeId: widget.category.typeId,
                     title: widget.category.typeName,
+                    filters: widget.filters,
                   ),
                 ),
               );
@@ -548,8 +558,13 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 浮条形态下右侧会盖住内容：标题行的 trailing（「更多」等按钮）必须让开。
+    // 让开的距离比浮条的视觉宽度再多一截——浮条的可点区域比看上去宽，
+    // 只让到边缘时按钮仍会被它吃掉点击（真机实测点不动）。
+    final double gutter = DockGutterScope.of(context);
+    final double rightPad = gutter > 0 ? gutter + 20 : 16;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+      padding: EdgeInsets.fromLTRB(16, 18, math.max(16, rightPad), 10),
       child: Row(
         children: [
           Expanded(
@@ -560,6 +575,94 @@ class SectionHeader extends StatelessWidget {
           ),
           if (trailing != null) trailing!,
         ],
+      ),
+    );
+  }
+}
+
+/// 分类页顶部的筛选条：一组筛选 = 一个 key（类型/地区/年份…），点芯片即选中。
+/// 站源没声明筛选项时整条不出现（`CategoryListView.filters` 为空）。
+class _FilterBar extends StatelessWidget {
+  const _FilterBar({
+    required this.groups,
+    required this.selected,
+    required this.onPick,
+  });
+
+  final List<FilterGroup> groups;
+  final Map<String, String> selected;
+  final void Function(FilterGroup group, FilterValue value) onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 44,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        children: [
+          for (final group in groups) ...[
+            Center(
+              child: Text(
+                group.name,
+                style: AppTextStyle.caption1
+                    .of(context)
+                    .copyWith(color: context.colorScheme.onSurfaceVariant),
+              ),
+            ),
+            const SizedBox(width: 8),
+            for (final value in group.values) ...[
+              _FilterChip(
+                label: value.name,
+                selected: selected[group.key] == value.value,
+                onTap: () => onPick(group, value),
+              ),
+              const SizedBox(width: 8),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return Center(
+      child: Material(
+        color: selected
+            ? colorScheme.primaryContainer
+            : SurfaceLevel.card.colorOf(colorScheme),
+        borderRadius: AppRadius.all(999),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            child: Text(
+              label,
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(
+                    color: selected
+                        ? colorScheme.onPrimaryContainer
+                        : colorScheme.onSurface,
+                  ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -725,11 +828,15 @@ class CategoryListView extends ConsumerStatefulWidget {
     required this.siteKey,
     required this.typeId,
     required this.title,
+    this.filters = const <FilterGroup>[],
   });
 
   final String siteKey;
   final String typeId;
   final String title;
+
+  /// 站源在首页为该分类声明的筛选项（类型/地区/年份…）。空表就不显示筛选条。
+  final List<FilterGroup> filters;
 
   @override
   ConsumerState<CategoryListView> createState() => _CategoryListViewState();
@@ -741,6 +848,35 @@ class _CategoryListViewState extends ConsumerState<CategoryListView> {
   int _page = 1;
   int _pageCount = 1;
   bool _loading = false;
+
+  /// 当前选中的筛选值（key → value）。切换后清空已加载内容，从第 1 页重拉，
+  /// 否则新条件的结果会拼在旧结果后面，看起来像「筛了但没变」。
+  final Map<String, String> _selected = <String, String>{};
+
+  Future<void> _reload() async {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _items.clear();
+      _page = 1;
+      _pageCount = 1;
+    });
+    await _loadNext();
+  }
+
+  void _pick(FilterGroup group, FilterValue value) {
+    Haptics.tap();
+    final bool same = _selected[group.key] == value.value;
+    setState(() {
+      if (same) {
+        _selected.remove(group.key);
+      } else {
+        _selected[group.key] = value.value;
+      }
+    });
+    unawaited(_reload());
+  }
 
   @override
   void initState() {
@@ -771,7 +907,12 @@ class _CategoryListViewState extends ConsumerState<CategoryListView> {
     try {
       final content = await ref
           .read(catVodRepositoryProvider)
-          .category(siteKey: widget.siteKey, tid: widget.typeId, page: _page);
+          .category(
+            siteKey: widget.siteKey,
+            tid: widget.typeId,
+            page: _page,
+            filters: _selected,
+          );
       if (!mounted) {
         return;
       }
@@ -794,6 +935,14 @@ class _CategoryListViewState extends ConsumerState<CategoryListView> {
       body: CustomScrollView(
         controller: _scroll,
         slivers: [
+          if (widget.filters.isNotEmpty)
+            SliverToBoxAdapter(
+              child: _FilterBar(
+                groups: widget.filters,
+                selected: _selected,
+                onPick: _pick,
+              ),
+            ),
           SliverPadding(
             padding: const EdgeInsets.all(16),
             sliver: SliverGrid(
