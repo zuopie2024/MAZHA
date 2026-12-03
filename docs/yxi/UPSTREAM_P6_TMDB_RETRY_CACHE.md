@@ -60,3 +60,7 @@ Future<T> retryTmdb<T>(Future<T> Function() attempt, {
 - **真机未做「弱网/断网」注入**（没有可复现的网络抖动环境），退避与失败隔离由单测覆盖 → 弱网真机表现 **NOT TESTED**。
 - 缓存命中带来的**具体耗时差**没有测（没加计时埋点）→ 只证明功能正确，不声称「快了多少」。
 - 断网时 `_fallback` 双 Base 切换后的真实回退未在真机断网复验 → PARTIAL。
+
+> 后续：上面第 1、2 条已在 `docs/yxi/UPSTREAM_P6_WEAK_NETWORK.md` 里用「可调延迟的 TMDB 替身」量化（51 ms / 2511 ms / 8004 ms 三档 + 检索缓存命中 0 次请求），
+> 并因此修掉一个真 bug：`discover()` 的 8 s 超时曾以 `TimeoutException` 逃出，而不是归成 `NETWORK`。
+> 第 3 条（`_fallback` 双 Base）仍是 NOT TESTED。

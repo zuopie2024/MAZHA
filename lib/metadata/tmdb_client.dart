@@ -5,6 +5,8 @@
 /// 统一详情页退回站源资料继续展示与播放。
 library;
 
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 
 import 'package:m3_catvod/metadata/tmdb_card.dart';
@@ -788,6 +790,20 @@ class TmdbClient {
             ? _classifyStatus(error.response!.statusCode ?? 0)
             : TmdbFailureKind.network,
         message: timedOut ? '连接 TMDB 超时，请稍后重试' : '网络不可达，请稍后重试',
+      );
+    } on Object catch (error) {
+      // `.timeout(timeout)` 那一刀抛的是 dart:async 的 TimeoutException，**不是**
+      // DioException（P6 弱网夹具实测：上游挂死 12 s 时整页拿到的是一句
+      // `TimeoutException after 0:00:08`，而不是一条 NETWORK 结果）。
+      // 这里把它和别的非 Dio 异常一起归类，保证「资料层永不阻断资源层」仍然成立。
+      return TmdbFeed<TmdbCard>(
+        items: const <TmdbCard>[],
+        failure: error is TimeoutException
+            ? TmdbFailureKind.network
+            : _classifyError(error),
+        message: error is TimeoutException
+            ? '连接 TMDB 超时，请稍后重试'
+            : 'TMDB 请求失败，请稍后重试',
       );
     }
   }
