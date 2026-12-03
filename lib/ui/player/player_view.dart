@@ -12,6 +12,7 @@ import 'package:m3_catvod/catvod/position_key.dart';
 import 'package:m3_catvod/catvod/subtitle/subtitle_service.dart';
 import 'package:m3_catvod/catvod/subtitle/subtitle_settings.dart';
 import 'package:m3_catvod/catvod/subtitle/subtitle_text.dart';
+import 'package:m3_catvod/ui/player/controller/subtitle_carry.dart';
 import 'package:m3_catvod/ui/player/widgets/subtitle_overlay.dart';
 import 'package:m3_catvod/catvod/pending_playback.dart';
 import 'package:m3_catvod/catvod/playback_guard.dart';
@@ -22,6 +23,7 @@ import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_bridge.dart';
 import 'package:m3_catvod/diag/diag_event.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
+import 'package:m3_catvod/diag/log_safe.dart';
 import 'package:m3_catvod/diag/playback_diag.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_entry.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_hub.dart';
@@ -317,6 +319,13 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     Haptics.select();
     // P2-08B1：切集/换线是同一会话内的新 epoch，不新开会话。
     PlaybackDiag.instance.nextEpoch();
+    // 换集必须清掉上一集的字幕：cue 的时间轴是按上一集算的，套到新一集上
+    // 会对不上（真机上表现为「字幕内容跟画面无关」）；同时把 `_subtitleTried`
+    // 复位，新一集才有机会重新取一次。
+    final bool episodeChanged = _subtitleCarry.isEpisodeChange(
+      previousUrl: _episodeUrl,
+      nextUrl: episode.url,
+    );
     if (flag != _flag) {
       // 换了线路 = 换了地址来源：恢复预算重新计。
       _recovery.resetOnNewAddress();
@@ -331,7 +340,18 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       _episodeName = episode.name;
       _attempts = 0;
       _attemptKey = '';
+      if (episodeChanged) {
+        _subtitle = null;
+        _subtitleTried = false;
+      }
     });
+    if (episodeChanged) {
+      sourceLog(
+        'SUBTITLE reset reason=episode_change ep=${logDescribeRef(episode.url)} '
+        'manual=${_subtitleCarry.hasManual ? 'kept' : 'auto'}',
+      );
+      unawaited(_loadSubtitle());
+    }
     sourceLog(
       'SOURCE_03_D line.select flag=$_flag manual=$manual '
       'pinned=${_manualFlag ?? '-'}',
@@ -352,6 +372,9 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
 
   /// 只尝试一次，失败不反复重试（字幕取不到不该拖慢播放）。
   bool _subtitleTried = false;
+
+  /// 换集时字幕怎么处置（清旧 cue + 记住手选那条），判定在 `SubtitleCarry` 里。
+  final SubtitleCarry _subtitleCarry = SubtitleCarry();
 
   /// 直链低速采样会话（只看时间域：缓冲前沿增长 vs 播放速度）。
   PlaybackGuard? _guard;
@@ -375,6 +398,12 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       return;
     }
     _subtitleTried = true;
+    // 用户已经挑过一条字幕：换集时沿用它，而不是重新按片名猜一条。
+    final SubtitleOffer? manual = _subtitleCarry.offerForReload();
+    if (manual != null) {
+      await _applySubtitleOffer(manual, silent: true);
+      return;
+    }
     final SubtitleSettings prefs = ref.read(subtitleSettingsProvider);
     final List<String> candidates = subtitleSearchCandidates(
       widget.vodName,
@@ -425,7 +454,10 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   ///
   /// 与自动取字幕的区别只有来源：这里用的是用户明确点选的那一条，
   /// 不再按语言偏好重排；失败照样只记日志 + 提示，不静默装作成功。
-  Future<void> _applySubtitleOffer(SubtitleOffer offer) async {
+  Future<void> _applySubtitleOffer(
+    SubtitleOffer offer, {
+    bool silent = false,
+  }) async {
     final SubtitleService service = ref.read(subtitleServiceProvider);
     try {
       final SubtitleTrack track = await service.load(offer);
@@ -433,14 +465,18 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
         return;
       }
       setState(() => _subtitle = track);
+      _subtitleCarry.remember(offer);
       sourceLog(
         'SUBTITLE manual lang=${track.language} cues=${track.cues.length} '
-        'fallback=${track.usedFallbackDecode} truncated=${track.truncated}',
+        'fallback=${track.usedFallbackDecode} truncated=${track.truncated} '
+        'silent=$silent',
       );
-      AppFeedback.info(
-        context,
-        '已切换字幕：${track.language.isEmpty ? '未标注语言' : track.language}',
-      );
+      if (!silent) {
+        AppFeedback.info(
+          context,
+          '已切换字幕：${track.language.isEmpty ? '未标注语言' : track.language}',
+        );
+      }
     } on SubtitleException catch (error) {
       sourceLog(
         'SUBTITLE manual fail code=${error.code} detail=${error.detail}',
