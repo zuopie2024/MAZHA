@@ -126,8 +126,8 @@ cd C:\pt\baseline_f77f7cc\M3CatVod && flutter pub get && D:\dev\flutter\bin\flut
 | `app_smoke_test` / `l10n_keys_test` / `player_tracks_test` | 各 1 |
 
 **口径**：本节之后引用全量测试时一律写「当前 N passed / 47 failed（与 `f77f7cc` 同集）」，
-不再写「18 failed」。证据：`docs/evidence/upstream_p11/p7_25_current_full_test.txt`、
-`p7_26_baseline_f77f7cc_full_test.txt`、`p7_27`（比对脚本）、`p7_28`（比对输出）。
+不再写「18 failed」。证据：`docs/evidence/upstream_p7/p7_25_full_suite_current_2354.txt`、
+`p7_26_full_suite_baseline_f77f7cc.txt`、`p7_27_failure_set_diff.py`、`p7_28_failure_set_diff_output.txt`。
 
 ### 5.2 证据清点（每阶段 ≥10 项）
 
