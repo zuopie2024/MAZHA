@@ -246,3 +246,8 @@ D:\dev\flutter\bin\flutter.bat test
 **P11 字号那条要特别说清**：系统 `font_scale=3.0` 在 MAZHA 里会按 **2.0** 渲染
 （`lib/ui/text_scale.dart:24` `kMaxCombinedTextScale = 2.0`），
 所以「369dp × 3.0」不是没测，是**到不了**；护栏在 `test/p11_text_scale_test.dart`。
+
+补记（2026-12-04，APK 2360）：竖版导航栏收缩档图标偏左 9 dp 已修（`lib/ui/navigation_dock.dart` 图标套
+`Center`，让整列撑满药丸横向宽度），新增 `test/vertical_dock_icon_center_test.dart`。全量随之来到
+**1766 passed / 0 failed**（`docs/evidence/upstream_p11/p11_83_full_suite_after_dock_fix_1766.txt`）。
+真机像素测量与修法见 `docs/yxi/UPSTREAM_P11_NARROW_DOCK.md` §6。
