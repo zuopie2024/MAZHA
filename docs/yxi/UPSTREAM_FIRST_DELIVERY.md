@@ -150,7 +150,7 @@ cd C:\pt\baseline_f77f7cc\M3CatVod && flutter pub get && D:\dev\flutter\bin\flut
 | P3 | **PASS** | 海报 Hero 共享元素 **PARTIAL**（同 tag 重复会抛异常，主动放弃） |
 | P4 | **PASS** | EPG 跨天刷新 **NOT TESTED**（需要跨零点）；分类条 `_loadMore` 的重叠样本 **NOT TESTED** |
 | P5 | **PASS** | 跨源同集真机端到端 **PARTIAL**（订阅里同一作品只有单源）；265 集分页/倒序已真机验 |
-| P6 | **PASS** | 弱网**已在客户端层量化**（`97bbdfc`：51 / 2531 / 8003 ms 三档 + 检索缓存命中 0 请求）；仍未闭合：真机无线电层弱网、`_fallback` 双 Base 的 401 回退 **NOT TESTED** |
+| P6 | **PASS** | 弱网**已在客户端层量化**（`97bbdfc`：51 / 2531 / 8003 ms 三档 + 检索缓存命中 0 请求）；顺带修掉「`discover()` 不带凭据、401 不换凭据」两个真 bug（`d752ff6`）；仍未闭合：真机无线电层弱网 **NOT TESTED** |
 | P7 | **PASS** | 「电影 `tag=热门` 只给 6 条」**BLOCKED**（上游限流）；369dp × 3.0 **BLOCKED**（App 把字号钳在 2.0） |
 | P8 | **PASS** | 多音轨互切 **PARTIAL**（样本单轨）；低速换流 **PARTIAL**（无网盘直链样本）；HLS 内嵌字幕 **BLOCKED**（`video_player` 平台接口无 text track）；MPV 双内核 **NOT APPLICABLE**（上游 Android 也没有） |
 | P9 | **PASS**（链路）/ **PARTIAL**（登录） | 真实扫码登录 **PARTIAL**（无账号，保留人工入口）；凭证过期/多设备/退出清凭据 **NOT TESTED** |
