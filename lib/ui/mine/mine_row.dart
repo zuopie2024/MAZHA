@@ -11,11 +11,15 @@ import 'package:m3_catvod/ui/widgets/pressable.dart';
 
 /// 「我的」页的一行：左图标 + 标题 + 行尾值/按钮 + 箭头。
 ///
-/// 两件事只在真机上才看得出来，所以单独成组件便于回归：
+/// 三件事只在真机上才看得出来，所以单独成组件便于回归：
 /// - **让开浮条**：浮条（竖挂那个胶囊）压在页面右侧，行尾的值与箭头会被它盖住，
 ///   所以右侧内边距加上 `DockGutterScope.of(context)`。
 /// - **不写死高度**：系统字号调到 1.5 倍时标题会换行，固定 58 高会裁字，
 ///   改成 `minHeight: 58` + 上下各 10 的内边距，让它自己长高。
+/// - **窄屏大字号改成上下两段**：369dp 折叠外屏 + 2.0 字号时，一行里
+///   标题、行尾值、重新授权按钮、箭头四样东西挤不下 —— 单行省略会把标题压成
+///   「网…」（真机 2026-12-03 现场），不省略则「网盘账号」被排成一行一个字。
+///   所以字号放大到 1.6 倍以上时，把「标题」放第一行、把「行尾值 + 动作」放第二行。
 class MineRow extends StatelessWidget {
   const MineRow({
     super.key,
@@ -36,10 +40,47 @@ class MineRow extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// 超过这个字号倍数就走「标题一行、行尾一行」的堆叠布局。
+  static const double stackFromTextScale = 1.6;
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme cs = context.colorScheme;
     final double gutter = DockGutterScope.of(context);
+    final bool stacked =
+        MediaQuery.textScalerOf(context).scale(1) >= stackFromTextScale;
+
+    final TextStyle titleStyle = TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+      color: cs.onSurface,
+    );
+    final Widget trailingText = Text(
+      trailing,
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.ellipsis,
+      textAlign: stacked ? TextAlign.start : TextAlign.end,
+      style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+    );
+    final Widget? action = actionLabel == null
+        ? null
+        : TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              minimumSize: const Size(0, 34),
+            ),
+            child: Text(
+              actionLabel!,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12),
+            ),
+          );
+
     return Pressable(
       onTap: onTap,
       child: Container(
@@ -54,31 +95,47 @@ class MineRow extends StatelessWidget {
             GlyphIcon(glyph, size: 20, color: cs.onSurface),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: cs.onSurface,
-                ),
-              ),
+              child: stacked
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: titleStyle,
+                        ),
+                        if (trailing.isNotEmpty || action != null) ...<Widget>[
+                          const SizedBox(height: 4),
+                          Row(
+                            children: <Widget>[
+                              if (trailing.isNotEmpty)
+                                Flexible(child: trailingText),
+                              if (action != null) ...<Widget>[
+                                const SizedBox(width: 8),
+                                action,
+                              ],
+                            ],
+                          ),
+                        ],
+                      ],
+                    )
+                  : Text(
+                      label,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: titleStyle,
+                    ),
             ),
-            if (trailing.isNotEmpty)
-              Text(
-                trailing,
-                style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
-              ),
-            if (actionLabel != null) ...<Widget>[
-              const SizedBox(width: 8),
-              TextButton(
-                onPressed: onAction,
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  minimumSize: const Size(0, 34),
-                ),
-                child: Text(actionLabel!, style: const TextStyle(fontSize: 12)),
-              ),
+            if (!stacked) ...<Widget>[
+              // 非堆叠时行尾值**不要**包 Flexible：Row 里 Expanded 的标题负责
+              // 吃掉剩余宽度，行尾值才会被推到右侧内边距上；包了 Flexible 会
+              // 和标题平分空间，行尾值反而落到行中间
+              // （`test/p11_mine_row_gutter_test.dart` 抓到过这个回归）。
+              if (trailing.isNotEmpty) trailingText,
+              if (action != null) ...<Widget>[const SizedBox(width: 8), action],
             ],
             const SizedBox(width: 6),
             GlyphIcon(

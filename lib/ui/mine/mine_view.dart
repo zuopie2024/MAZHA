@@ -347,6 +347,26 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme cs = context.colorScheme;
     final AppStrings s = AppStrings.of(context);
+    // 三列统计：369dp 折叠外屏 + 2.0 字号时每列只剩 ~100dp，
+    //「1485 ms」会被截成「1485…」（真机 2026-12-03 现场）。
+    // 字号放大到 1.6 倍以上就改成两行（2 + 1），数值不再被省略号吃掉。
+    final Widget costMetric = _Metric(
+      value: cost,
+      label: AppStrings.of(context).id('mine.parseTime'),
+    );
+    final Widget urlsMetric = _Metric(
+      value: AppStrings.of(context)
+          .idf('mine.itemsCount', <String, String>{'count': '$urls'}),
+      label: AppStrings.of(context).id('mine.subscriptionUrl'),
+    );
+    final Widget readyMetric = _Metric(
+      value: ready
+          ? AppStrings.of(context).id('mine.statusReady')
+          : AppStrings.of(context).id('mine.statusNotLoaded'),
+      label: AppStrings.of(context).id('mine.kernel'),
+    );
+    final bool stackedMetrics =
+        MediaQuery.textScalerOf(context).scale(1) >= 1.6;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -418,27 +438,12 @@ class _Hero extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Row(
-              children: <Widget>[
-                _Metric(
-                  value: cost,
-                  label: AppStrings.of(context).id('mine.parseTime'),
-                ),
-                _Metric(
-                  value: AppStrings.of(context).idf(
-                    'mine.itemsCount',
-                    <String, String>{'count': '${urls}'},
-                  ),
-                  label: AppStrings.of(context).id('mine.subscriptionUrl'),
-                ),
-                _Metric(
-                  value: ready
-                      ? AppStrings.of(context).id('mine.statusReady')
-                      : AppStrings.of(context).id('mine.statusNotLoaded'),
-                  label: AppStrings.of(context).id('mine.kernel'),
-                ),
-              ],
-            ),
+            if (stackedMetrics) ...<Widget>[
+              Row(children: <Widget>[costMetric, urlsMetric]),
+              const SizedBox(height: 10),
+              Row(children: <Widget>[readyMetric]),
+            ] else
+              Row(children: <Widget>[costMetric, urlsMetric, readyMetric]),
           ],
         ),
       ),

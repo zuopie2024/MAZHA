@@ -326,4 +326,71 @@ mainAxisExtent:     56 + (textScale - 1) * 30,    // 1.0 →  56，2.0 →  86�
 仍 **NOT TESTED**：≥1200dp 的超宽桌面窗口（同一上限会生效，但未截图）、折叠机内屏 ≥800dp 且 ×2.0 的真实设备（本机是用 `wm size` 模拟）。
 另外说明：`wm size` 覆盖后系统状态栏会画到窗口上沿之外（截图顶部时钟被裁），这是覆盖尺寸的副作用，不是 App 的 inset 问题。
 
+## 10. 2026-12-03：369dp 折叠外屏 × 2.0 —— 「我的」行标题被排成竖排
 
+第 9 节把 ≥840dp 那一档补上了，反过来最窄的一档（**369dp 折叠外屏**）在 ×2.0 下
+还剩两处真缺陷。模拟方式 `wm size 968x2376` + `wm density 420`（≈369dp）+ `font_scale 2.0`。
+
+### 10.1 现场（APK 2338）
+
+| 位置 | 现象 |
+|---|---|
+| 我的 → 库 → 网盘账号 | 标题被排成**一行一个字**：「网 / 盘 / 账 / 号」竖着往下掉，行高被撑到 4 行 |
+| 我的 → Hero 三列统计 | 「1485 ms」被截成「**1485…**」，「解析耗时」标签还完整，数值反而是残缺的那个 |
+
+根因（`lib/ui/mine/mine_row.dart`）：行是
+`Row[图标, 14, Expanded(标题), 行尾值, 重新授权按钮, 6, 箭头]`。
+2.0 字号下「未登录」「重新授权」「箭头」三样把宽度吃掉，`Expanded` 只剩约一个汉字的宽度，
+中文于是在每个字之间换行 —— Flutter 不会像英文那样按词换行，所以看起来就是"竖排"。
+
+### 10.2 修法一：单行省略（被测掉的那一版，APK 2338 内部试过）
+
+标题 `maxLines: 1 + softWrap: false + ellipsis`。竖排没了，但真机显示成
+「**网…**」「**未…**」—— 比竖排更糟：读者连"这个入口叫网盘账号"都看不出来。
+所以改成布局切换，而不是硬压字体。
+
+### 10.3 修法二：字号 ≥1.6 倍时改成上下两段（现行）
+
+```dart
+static const double stackFromTextScale = 1.6;
+final bool stacked = MediaQuery.textScalerOf(context).scale(1) >= stackFromTextScale;
+```
+
+- stacked：`Row[图标, Expanded(Column[标题(maxLines:2), 4, Row[行尾值(Flexible), 动作按钮]]), 箭头]`
+  —— 标题独占第一行，行尾值与「重新授权」落到第二行，箭头仍在最右侧；
+- 非 stacked：保持原来的单行布局（标题 `maxLines:1` 省略、行尾值也用 `Flexible` 省略）。
+
+Hero 三列统计同理（`lib/ui/mine/mine_view.dart` 的 `_Hero`）：`stackedMetrics`
+时把三列拆成 `Row[解析耗时, 订阅地址]` + `Row[内核]` 两段，数值不再被省略号吃掉。
+两处阈值都写 `1.6`，与既有的"1.5 倍就要能显示"验收线留一点余量。
+
+### 10.4 测试
+
+| 文件 | 用例 | 断言 |
+|---|---|---|
+| `test/p11_mine_row_narrow_test.dart` | 369dp × 2.0 | 标题宽 > 高且 > 60dp；「未登录」顶部不低于标题底部（第二段） |
+| 同上 | 393dp × 1.0 | 仍是单行：标题与行尾值顶部相差 < 12dp |
+| `test/p11_mine_hero_metrics_test.dart` | 369dp × 2.0 | 「内核」顶部比「订阅地址」低 20dp 以上（换行了） |
+| 同上 | 393dp × 1.0 | 两者在同一行（相差 < 12dp） |
+
+字号用 `MediaQuery.withClampedTextScaling(minScaleFactor: scale, maxScaleFactor: scale)`
+模拟，不依赖真机设置。
+
+### 10.5 真机复核
+
+| APK | 结果 | 证据 |
+|---|---|---|
+| 2338 | 竖排缺陷现场（修前） | `p11_62_mine_row_vertical_title_369dp_2_0x_2338.png` |
+| 2339 | 行改成两段：`网盘账号` 一行、`未登录 重新授权` 第二行、箭头在右 | `p11_63_mine_row_stacked_369dp_2_0x_2339.png` |
+| 2340 | Hero 三列换成两行：`1414 ms 解析耗时 / 5 条 订阅地址 / 已就绪 内核`，数值完整 | `p11_64_hero_metrics_wrapped_369dp_2_0x_2340.png` |
+
+APK 2340：`40,187,824 B` / `SHA256 EFCD919BD9E1639A30D4518A2F50C2C4F9EC23E473A2DC105B71FED21818E0B6`。
+APK 2341：`40,187,548 B` / `SHA256 28E8E69F3F602D6CC802530C5F7DF15870B1DEB16DEAB610E80B6C1B3F0FA29F`
+（2341 只回滚了"非堆叠时行尾值包 Flexible"那一版：包了之后行尾值会和标题平分空间、
+跑到行中间，被既有的 `test/p11_mine_row_gutter_test.dart`「行尾值让开浮条」当场抓到；
+现在非堆叠分支的 trailing 是裸 `Text`，靠 `Expanded` 的标题把它顶到右内边距。）
+三档（369dp / 707dp / 960dp）× 2.0 与 1.0 均无 `RenderFlex overflowed`。
+
+**结论**：369dp × 2.0 的「我的」页 PASS（行与 Hero 都不再裁字）。
+仍 **NOT TESTED**：369dp × 3.0（系统最大档）；折叠机在**内屏**打开时的接续动画；
+同一行 `actionLabel` 为空但有 trailing 时的堆叠形态（本轮只有网盘账号这一行同时具备两者）。
