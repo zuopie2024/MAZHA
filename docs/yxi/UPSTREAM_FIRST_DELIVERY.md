@@ -165,15 +165,30 @@ D:\dev\flutter\bin\flutter.bat test
 后来同一台机器上 PATH 少了这一项（47 条）。两边**不是代码回归**，是运行环境差异；
 47 − 29 = 18，正好对上。证据 `docs/evidence/upstream_p6/p6_53_full_suite_with_quickjs_on_path.txt`。
 
-剩下 18 条的性质（尚未修，留作下一轮）：
+剩下 18 条的性质（health 那 11 条已修，余 7 条留作下一轮）：
 
 | 文件 | 现象 | 初判 |
 | --- | --- | --- |
-| `source_health*` 11 条 | **7 条已修**：冷却窗口常量早从 24 h 收到 30 min（`lib/catvod/source_health.dart:77` 注释写明缘由），但 `test/source_health_test.dart` / `test/source_health_persistence_test.dart` 仍按 24 h 写边界，且 `store.canParticipate()` 走挂钟、用例时间轴固定在 2026-11-10 → 一律按 30 分钟重写边界、需要时改用 `canParticipateAt(now: …)`。剩 **4 条**（全在 `source_health_e2e_test.dart`：1/3/9/12 号）仍红：期望 `unhealthy` 实得 `candidate`，怀疑「上一轮迟到的 300 ms 结果在本轮被记成 `empty`、把 `consecutiveFaults` 清零」，未确认 |
+| `source_health*` 11 条 | **11 条全修**：冷却窗口常量早从 24 h 收到 30 min（`lib/catvod/source_health.dart:77` 注释写明缘由），但三个测试文件仍按 24 h 写边界，且 `store.canParticipate()` 走挂钟、用例时间轴固定在 2026-11-10 → 一律按 30 分钟重写边界、需要处改用 `canParticipateAt(now: …)`；`source_health_e2e_test.dart` 的 1/3 号原来用「spider 延迟 300 ms 返回空」冒充超时，而前台预算到点只记 `unknown`（`aggregate_search_coordinator.dart` 的 P3-2/N2 规则），改为抛真实 `SiteTimeout` 后才真正降级。三套件现 **71 passed**（`docs/evidence/upstream_p6/p6_54_health_suites_after_clock_fix.txt`） |
 | `vertical_dock_geometry_test` 2 条 | 行几何断言 | 与 P11 窄屏 dock 改动相关，需重算期望 |
 | `l10n_coverage_test` 2 条 / `l10n_keys_test` 1 条 | `pan.*` 键缺失、`mine_view.dart` 仍有中文字面量 | 真实 i18n 欠账 |
 | `app_smoke_test` 1 条 | `WebViewPlatform.instance` 未设置 | 测试夹具缺桩 |
 | `player_tracks_test` 1 条 | 加载失败 | 需看首个 error |
+
+### 5.1.2 health 修完之后的全量：1747 passed / 7 failed
+
+三个 health 文件修完（含把 e2e 的"假超时"换成真实 `SiteTimeout`）后，用同一套带 QuickJS 的 PATH 重跑全量：
+
+```powershell
+D:\dev\flutter\bin\flutter.bat test
+# → 1747 passed / 7 failed
+```
+
+剩下的 7 条与 §5.1.1 表里那四项一一对应，**没有新增**：
+`app_smoke_test` 1、`l10n_coverage_test` 2、`l10n_keys_test` 1、`player_tracks_test` 1（加载失败）、`vertical_dock_geometry_test` 2。
+证据 `docs/evidence/upstream_p6/p6_55_full_suite_after_health_fix_1736_to_1747.txt`。
+
+结论：**仓库里"既存红灯"从 47 → 7，且这 7 条都不是本轮改动引入的**；下一步逐条定性（i18n 欠账、dock 几何期望、WebView 桩、player_tracks 加载失败）。
 
 ### 5.2 证据清点（每阶段 ≥10 项）
 
