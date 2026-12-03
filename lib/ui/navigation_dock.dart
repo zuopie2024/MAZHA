@@ -2184,11 +2184,16 @@ class _FloatingBarItemState extends State<_FloatingBarItem> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          GlyphIcon(
-            widget.destination.glyph,
-            size: _iconSize * widget.iconScale,
-            color: color,
-            fill: 1,
+          // Center 让图标这一列撑满药丸的横向可用宽度。折叠档没有标签时，
+          // 整列只有图标那么宽，而 items 是被 Stack 的 start 对齐摆的，
+          // 于是图标贴在药丸左壁、看起来像没居中（实测偏左约 11dp）。
+          Center(
+            child: GlyphIcon(
+              widget.destination.glyph,
+              size: _iconSize * widget.iconScale,
+              color: color,
+              fill: 1,
+            ),
           ),
           SizedBox(height: _labelGap * widget.iconScale),
           // 标签高度为 0 表示这一档宽度放不下文字（窄屏折叠外屏）：直接不构建，
