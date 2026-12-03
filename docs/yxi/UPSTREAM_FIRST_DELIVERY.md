@@ -119,7 +119,6 @@ P6 收口后再跑一次全量（`45443e7`）：**1701 passed / 47 failed**，�
 逐文件计数仍是 `10/9/8/4/4/3/2/2/2/1/1/1`（新增两例全绿、失败集合未变）。
 
 47 条的真实分布（与「18」的差别在于：早期只数了部分文件，且把 `[E]` 行当成了装饰）：
-
 | 文件 | 条数 |
 | --- | --- |
 | `p4_host_dsl_test` | 10 |
@@ -136,6 +135,45 @@ P6 收口后再跑一次全量（`45443e7`）：**1701 passed / 47 failed**，�
 **口径**：本节之后引用全量测试时一律写「当前 N passed / 47 failed（与 `f77f7cc` 同集）」，
 不再写「18 failed」。证据：`docs/evidence/upstream_p7/p7_25_full_suite_current_2354.txt`、
 `p7_26_full_suite_baseline_f77f7cc.txt`、`p7_27_failure_set_diff.py`、`p7_28_failure_set_diff_output.txt`。
+
+### 5.1.1 更正：那 47 条里有 29 条是「本机缺 QuickJS 动态库」，不是代码问题
+
+`flutter test` 在 Windows 上跑 `p4_host_dsl` / `p4_js_site_client` / `p4_js_http_replay` /
+`p4_js_category_filters` 时全部报同一条：
+
+```
+Invalid argument(s): Failed to load dynamic library 'quickjs_c_bridge.dll':
+The specified module could not be found. (error code: 126)
+  package:flutter_js/quickjs/ffi.dart 118:26  _qjsLib
+```
+
+这个 DLL 就在 pub 缓存里，只是不在进程的搜索路径上：
+`C:\Users\Administrator\AppData\Local\Pub\Cache\hosted\pub.dev\flutter_js-0.8.7\windows\shared\quickjs_c_bridge.dll`。
+把它加进 PATH 再跑同一套命令：
+
+```powershell
+$env:PATH = "$env:PATH;C:\Users\Administrator\AppData\Local\Pub\Cache\hosted\pub.dev\flutter_js-0.8.7\windows\shared"
+D:\dev\flutter\bin\flutter.bat test
+# → 1736 passed / 18 failed
+```
+
+失败的 18 条：`source_health_test` 4 / `source_health_e2e_test` 4 / `source_health_persistence_test` 3 /
+`vertical_dock_geometry_test` 2 / `l10n_coverage_test` 2 / `app_smoke_test`、`l10n_keys_test`、
+`player_tracks_test` 各 1。
+
+**这也解释了「18」与「47」的来历**：早前那批数字是在 DLL 可见的环境里跑的（18 条），
+后来同一台机器上 PATH 少了这一项（47 条）。两边**不是代码回归**，是运行环境差异；
+47 − 29 = 18，正好对上。证据 `docs/evidence/upstream_p6/p6_53_full_suite_with_quickjs_on_path.txt`。
+
+剩下 18 条的性质（尚未修，留作下一轮）：
+
+| 文件 | 现象 | 初判 |
+| --- | --- | --- |
+| `source_health*` 11 条 | 期望 `unhealthy`／`false`，实得 `candidate`／`true` | 状态机与用例口径漂移（阈值/半开计时）待逐条对 |
+| `vertical_dock_geometry_test` 2 条 | 行几何断言 | 与 P11 窄屏 dock 改动相关，需重算期望 |
+| `l10n_coverage_test` 2 条 / `l10n_keys_test` 1 条 | `pan.*` 键缺失、`mine_view.dart` 仍有中文字面量 | 真实 i18n 欠账 |
+| `app_smoke_test` 1 条 | `WebViewPlatform.instance` 未设置 | 测试夹具缺桩 |
+| `player_tracks_test` 1 条 | 加载失败 | 需看首个 error |
 
 ### 5.2 证据清点（每阶段 ≥10 项）
 
