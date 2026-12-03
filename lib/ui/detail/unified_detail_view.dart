@@ -20,6 +20,10 @@ import 'package:m3_catvod/metadata/tmdb_image_service.dart';
 import 'package:m3_catvod/catvod/episode_align_season.dart';
 import 'package:m3_catvod/catvod/episode_normalizer.dart';
 import 'package:m3_catvod/catvod/pan_line_label.dart';
+import 'package:m3_catvod/catvod/pan_line_login.dart';
+import 'package:m3_catvod/catvod/pan_provider.dart';
+import 'package:m3_catvod/catvod/quark_pan.dart';
+import 'package:m3_catvod/ui/pan/pan_login_center.dart';
 import 'package:m3_catvod/catvod/position_key.dart';
 import 'package:m3_catvod/providers/playback_providers.dart';
 import 'package:m3_catvod/metadata/douban_client.dart';
@@ -345,8 +349,26 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     sourceLogFlushNow();
   }
 
-  void _ensureDetail(AggregateHit hit) {
-    if (hit.vod.episodeGroups.isNotEmpty) {
+  /// 选到云盘线路时，若这一家还没登录，就**当场**开它的码（对照映匣的第 4 条）。
+  ///
+  /// 目前只接夸克：它的登录态是同步可读的（`quarkLoginProvider`）；
+  /// 百度 / UC / 阿里要先 await 读 Keystore，等阶段 E 一起接。
+  void _maybePromptPanLogin(EpisodeGroup group) {
+    final PanProvider? provider = panLoginProviderFor(group);
+    if (provider != PanProvider.quark) {
+      return;
+    }
+    if (ref.read(quarkLoginProvider)) {
+      return;
+    }
+    _logDetail(
+      'DETAIL pan.login.prompt provider=quark line=${group.lineName} '
+      'flag=${group.flag}',
+    );
+    unawaited(showPanLoginForProvider(context, PanProvider.quark));
+  }
+
+  void _ensureDetail(AggregateHit hit) {    if (hit.vod.episodeGroups.isNotEmpty) {
       return;
     }
     final String key = _detailKeyOf(hit);
@@ -780,6 +802,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                             _lineIndex = i;
                             _episodesExpanded = false;
                           });
+                          _maybePromptPanLogin(groups[i]);
                         },
                       ),
                     ),

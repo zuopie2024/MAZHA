@@ -233,6 +233,18 @@
 | UC | 缺 | 缺 | 有（官方网页登录） | 分享解析 + 取址 |
 | 阿里 | 缺（`aliyun_pan.dart:176/194` 明确"需要令牌、不返回假数据"） | 缺 | 有（WebView 取码） | 分享解析 + refresh_token 链 |
 
+## 5.4 阶段 C 补丁：选到云盘线路就当场开码（对照任务书 §四 第 1–3 条）
+
+剧情原来是：选线路 → 播放 → 失败 → 用户再点「去扫码授权」。任务书要求的是
+**点了夸克线路、需要授权时直接开夸克专属二维码**，不要先让用户吃一次失败。
+
+- 判定抽成纯函数 `lib/catvod/pan_line_login.dart`：`panLoginProviderFor(group)`（`pan.known` 为假或 provider 未知就返回 null）、`shouldPromptPanLogin({group, signedIn})`（未登录才弹）。
+- 接线在详情页线路 chip 的 `onSelected`（`lib/ui/detail/unified_detail_view.dart` 的 `_lineIndex` 那段）：选中后调 `_maybePromptPanLogin(groups[i])`，`provider == quark && !ref.read(quarkLoginProvider)` 时打一条
+  `DETAIL pan.login.prompt provider=quark line=… flag=…` 并 `showPanLoginForProvider(context, PanProvider.quark)`。
+- **为什么只接夸克**：夸克的登录态可以同步读（`lib/catvod/quark_pan.dart:480` 的 `quarkLoginProvider` → `QuarkCredential.isLoggedIn`）；百度 / UC / 阿里要先 `await Credential().load()` 才知道登录态，塞进 chip 的同步回调会变成「先弹再判」的假动作，留到阶段 E 用异步预取一起做。
+- 测试 `test/cloud_pan_line_login_test.dart` **4 passed**：分享链接识别成夸克且未登录要弹、已登录不弹、直链不识别也不弹、线路名只是弱证据不误弹。与 `p5_source_line_summary`、`p5_episode_picker_height` 合跑 **17 passed**，`analyze lib` 0 error。
+- 状态：**PARTIAL**。代码与单测在位，但「真机上点夸克线路立刻出码」这一帧**没有截到**（设备本轮全程离线，见 §6），不写 E2E_VERIFIED。
+
 ## 6. 证据与未验证
 
 - `docs/evidence/cloud_e2e/a1_pan_line_detail_shows_raw_share_url_2354.png`：网盘线路详情把分享链接当正文。
