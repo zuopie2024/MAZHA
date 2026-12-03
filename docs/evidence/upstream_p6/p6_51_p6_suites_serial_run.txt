@@ -1,0 +1,91 @@
+﻿Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 110.0.0 (111.0.0 available)
+  analyzer 14.6.0 (14.7.0 available)
+  built_collection 5.1.2 (6.0.0 available)
+  built_value 8.13.0 (8.13.1 available)
+  cached_network_image 3.4.1 (4.0.7 available)
+  cached_network_image_platform_interface 4.1.1 (5.0.4 available)
+  cached_network_image_web 1.3.1 (2.0.5 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cupertino_ui 1.1.4 (1.1.7 available)
+  flutter_cache_manager 3.4.5 (3.5.0 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  hooks 2.0.2 (2.2.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.8.0 (1.12.0 available)
+  meta 1.18.3 (1.19.0 available)
+  objective_c 9.5.0 (9.6.4 available)
+  octo_image 2.1.2 (2.3.0 available)
+! path_provider_android 2.2.23 (overridden) (2.3.1 available)
+  qr 4.0.0 (4.0.1 available)
+  record_use 0.6.0 (1.1.1 available)
+  riverpod 3.4.3 (3.5.0 available)
+  riverpod_annotation 4.0.7 (4.0.8 available)
+! shared_preferences_android 2.4.28 (overridden) (2.5.5 available)
+  shared_preferences_foundation 2.5.7 (2.6.2 available)
+  sqflite 2.4.5 (2.4.6 available)
+  sqflite_android 2.4.5 (2.4.6 available)
+  sqflite_common 2.5.14 (2.5.17 available)
+  sqflite_darwin 2.4.4+1 (2.4.6 available)
+  sqflite_platform_interface 2.4.3 (2.4.4 available)
+  synchronized 3.5.0 (3.6.1+1 available)
+  test_api 0.7.12 (0.7.15 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  vector_math 2.4.0 (2.4.4 available)
+  video_player_android 2.12.2 (2.13.0 available)
+  video_player_avfoundation 2.12.3 (2.12.5 available)
+Got dependencies!
+35 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_fallback_test.dart
+00:00 +0: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_fallback_test.dart: (setUpAll)
+00:00 +0: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_fallback_test.dart: 只有失效凭据：401 归成鉴权失败，且只打一次
+00:00 +1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_fallback_test.dart: 配了兜底凭据：第一次 401，第二次换 key 拿到 200（同一主机）
+P6D authMode=api_key keyLen=3 fallbackKeyLen=4
+00:00 +2: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_fallback_test.dart: usingBuiltin 的实例不再兜底（不套娃）
+00:00 +3: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_fallback_test.dart: resolve：坏 key + 好兜底，搜索结果与详情都靠兜底拿到
+P6E resolve title=The Matrix id=603 searchHits=2 detailHits=2
+00:00 +4: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_fallback_test.dart: resolve：没有兜底时坏 key 直接返回 null，不空转
+00:00 +5: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_fallback_test.dart: (tearDownAll)
+00:00 +5: loading D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_weak_network_test.dart
+00:00 +5: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_weak_network_test.dart: (setUpAll)
+00:01 +5: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_weak_network_test.dart: 正常上游：discover 走通且远快于 8s 超时
+P6A normal_upstream elapsed=48ms items=1 failure=ok
+00:01 +6: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_weak_network_test.dart: 慢但没超时（2.5s）：不误判成失败
+P6B slow_2500 elapsed=2555ms failure=ok
+00:03 +7: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_weak_network_test.dart: 挂死（12s）：8s 处判 NETWORK（返回结果，不抛异常），且这条路径不重试
+P6C hang_12000 elapsed=8010ms failure=network message=连接 TMDB 超时，请稍后重试 fixtureHits=1
+00:16 +8: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_weak_network_test.dart: 缓存边界：第二遍不再打 search，但 detail 仍会重取
+00:22 +9: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_weak_network_test.dart: (tearDownAll)
+00:22 +9: loading D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_retry_test.dart
+00:23 +9: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_retry_test.dart: retryTmdb 首次成功不重试
+00:23 +10: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_retry_test.dart: retryTmdb 连续失败后成功：按次数重试并最终返回值
+00:23 +11: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_retry_test.dart: retryTmdb 全部失败：抛出最后一次错误，且调用次数等于 attempts
+00:23 +12: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_retry_test.dart: retryTmdb retryIf 返回 false 时立即放弃（401 不该重试）
+00:23 +13: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_retry_test.dart: retryTmdb onRetry 报出每次等待，退避按 2 的幂增长
+00:23 +14: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_retry_test.dart: TmdbTtlCache 未过期命中、过期失效
+00:23 +15: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_retry_test.dart: TmdbTtlCache 容量上限按 LRU 淘汰最久未用
+00:23 +16: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_retry_test.dart: TmdbTtlCache memoize 并发只打一次网络
+00:23 +17: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_retry_test.dart: TmdbTtlCache clear 清空且长度归零
+00:23 +18: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/p6_tmdb_retry_test.dart: 随机源可注入：等待时间落在预期区间
+00:23 +19: loading D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_match_test.dart
+00:24 +19: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_match_test.dart: normalizeWorkTitle 去空白、标点与书名号后小写
+00:24 +20: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_match_test.dart: TmdbQuery 类型提示：电影/剧场版 → movie，动漫/剧/综艺 → tv
+00:24 +21: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_match_test.dart: TmdbQuery 年份取值忽略非数字
+00:24 +22: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_match_test.dart: scoreCandidate 片名同年份同类型：高分
+00:24 +23: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_match_test.dart: scoreCandidate 年份差 1 年仍可接受，差 2 年直接排除
+00:24 +24: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_match_test.dart: scoreCandidate 类型冲突直接排除
+00:24 +25: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_match_test.dart: scoreCandidate 片名对不上直接排除
+00:24 +26: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_match_test.dart: scoreCandidate 只有原名匹配也算命中
+00:24 +27: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_match_test.dart: pickBestCandidate 唯一可信候选被选中
+00:24 +28: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_match_test.dart: pickBestCandidate 两条同分候选（同年同名不同版本）不强行关联
+00:24 +29: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_match_test.dart: pickBestCandidate 分差足够时选高分那条
+00:24 +30: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_match_test.dart: pickBestCandidate 分数不足阈值返回 null
+00:24 +31: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_match_test.dart: pickBestCandidate 空候选返回 null
+00:24 +32: loading D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_linkage_test.dart
+00:25 +32: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_linkage_test.dart: zh 的 TMDB 请求参数联动 language/region/image_language
+00:25 +33: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_linkage_test.dart: en 的 TMDB 请求参数联动 language/region/image_language
+00:25 +34: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_linkage_test.dart: fr 的 TMDB 请求参数联动 language/region/image_language
+00:25 +35: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/tmdb_linkage_test.dart: 三种语言的 language 参数互不相同且与映射表一致
+00:25 +36: All tests passed!

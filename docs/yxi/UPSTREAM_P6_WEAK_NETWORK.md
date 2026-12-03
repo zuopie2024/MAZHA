@@ -109,6 +109,30 @@ API /3/discover/movie -> 200 key='good'
 
 三个 P6 套件合跑 **17 passed**（`p6_tmdb_fallback` 3 + `p6_weak_network` 4 + `p6_tmdb_retry` 10），`analyze lib` 0 error。
 
+### 5.2 再往下追一层：搜索与详情也得会换凭据
+
+`discover()` 修好之后还剩半截状态：**首页靠兜底有片、点进详情却查不到资料**。原因是 `resolve()`（`lib/metadata/tmdb_client.dart:338`）先 `_search` 再 `_detail`，这两个方法都没接兜底。
+
+改法两处：
+
+- `_searchUncached` 循环里改调 `Future<({List<TmdbCandidate> items, bool auth})> _searchKeyword(keyword)`，累计 `sawAuth`；若 `results.isEmpty && sawAuth && _fallback != null` → `return fallback._searchUncached(query, keywords);`。
+- `_detail` 先判 `response.statusCode == 401` 再解析（**关键**：Dio 默认 `validateStatus: status < 500`，401 是"正常响应"，只写 `on DioException` 那一支在真机上打不到——第一次只加异常分支时测试里 `detailHits=1`、`info=null` 就是这个坑）。
+
+`test/p6_tmdb_fallback_test.dart` 扩到 **5 passed**，两条新例的实测：
+
+| 用例 | 期望 | 实测 |
+|---|---|---|
+| 坏 key + 好兜底，`resolve('The Matrix')` | 搜索与详情各打两遍后拿到片子 | ✅ `P6E resolve title=The Matrix id=603 searchHits=2 detailHits=2` |
+| 只有坏 key，`resolve()` | 返回 null 且不空转 | ✅ `null`，`/3/search/multi` ×1、`/3/movie/603` ×0 |
+
+夹具这一轮也补了两处（`C:\pt\slow_tmdb\slow_tmdb.py`）：`/3/movie/<id>`、`/3/tv/<id>` 现在回**详情体**（原先回的是 search 形状 `{"page":1,"results":[]}`，`_parseDetail` 取不到 `title` 就返回 null，把夹具缺陷误读成客户端缺陷）；`/ctl/auth?ok_key=` 是进程级共享状态，`p6_weak_network_test` 的 12 s 挂死会把并行跑的其它用例一起拖超时，因此夹具相关的套件要串行跑：
+
+```powershell
+flutter test --concurrency=1 test/p6_tmdb_fallback_test.dart test/p6_weak_network_test.dart `
+  test/p6_tmdb_retry_test.dart test/tmdb_match_test.dart test/tmdb_linkage_test.dart
+# → 36 passed
+```
+
 ## 6. 缓存边界（别把它说成「整页都缓存了」）
 - 只有 `_search` 被缓存：`lib/metadata/tmdb_client.dart:356` `_searchCache.memoize(cacheKey, () => _searchUncached(query, keywords))`，key = `'${keywords.join('\u0001')}\u0002$language'`，TTL 10 分钟。
 - `resolve()` 每次都 `_detail(candidate)`（`:340-344`），**详情不缓存**。
@@ -124,6 +148,8 @@ API /3/discover/movie -> 200 key='good'
 | 详情缓存的耗时收益 | **N/A（设计如此）** | `resolve()` 不缓存 detail |
 | 真机弱网（蜂窝/丢包）注入 | **NOT TESTED** | 本轮是在回环上用延迟模拟，没有无线电层与环境噪声 |
 | 401 时`_fallback` 换凭据再打（`discover()`） | **PASS** | §5 三例 + `p6_47`/`p6_48`；顺带修掉「`discover()` 不带凭据」 |
+| 401 时换凭据（`resolve()` 的 search + detail） | **PASS（单测）** | §5.2 两例：`searchHits=2 detailHits=2` 拿到片子；只有坏 key 时 null 且不空转 |
+| 真机「发现页从 401 到有数据」的肉眼复验 | **NOT TESTED** | 设备本轮全程离线（`adb devices` 空、无 AVD），只能在 PC 侧用真 socket + 真 `TmdbClient` 量 |
 | 重试（`retryTmdb`）在弱网下的退避曲线 | **PASS（单测）** | 早前 `test/p6_tmdb_retry_test.dart` 10 条已覆盖，本轮不重复 |
 
 ## 8. 复现命令

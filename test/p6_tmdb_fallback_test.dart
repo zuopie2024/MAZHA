@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:m3_catvod/metadata/tmdb_client.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
+import 'package:m3_catvod/metadata/tmdb_match.dart';
+import 'package:m3_catvod/metadata/tmdb_models.dart';
 
 /// P6 最后一条 NOT TESTED：**自定义凭据 401 时，`_fallback` 会不会换凭据重打**。
 ///
@@ -136,6 +138,60 @@ void main() {
 
     expect(feed.failure, TmdbFailureKind.auth);
     expect(hitsOf(hits, '/3/discover/movie'), 1);
+    await ctl('/auth?ok_key=');
+  }, timeout: const Timeout(Duration(seconds: 40)));
+
+  test('resolve：坏 key + 好兜底，搜索结果与详情都靠兜底拿到', () async {
+    if (!up) {
+      markTestSkipped('slow_tmdb fixture is not running on $base');
+      return;
+    }
+    await ctl('/auth?ok_key=good');
+    await ctl('/reset');
+    // 夹具是进程级共享状态：`p6_weak_network_test` 会把延迟调到 12 s，
+    // 并行跑时会串到这里，所以每个用例自己先把延迟清零。
+    await ctl('?ms=0');
+    final TmdbClient probe = TmdbClient(
+      apiKey: 'bad',
+      fallbackApiKey: 'good',
+      baseUrl: api,
+    );
+    final TmdbInfo? info = await probe.resolve(
+      const TmdbQuery(title: 'The Matrix', year: '1999'),
+    );
+    final Map<String, int> hits = await stats();
+    // ignore: avoid_print
+    print(
+      'P6E resolve title=${info?.title} id=${info?.id} '
+      'searchHits=${hitsOf(hits, '/3/search/multi')} '
+      'detailHits=${hitsOf(hits, '/3/movie/603')}',
+    );
+
+    expect(info, isNotNull);
+    expect(info!.id, 603);
+    // 搜索与详情各打两遍：第一遍用自己的坏 key(401)，第二遍用兜底 key(200)。
+    expect(hitsOf(hits, '/3/search/multi'), 2);
+    expect(hitsOf(hits, '/3/movie/603'), 2);
+    await ctl('/auth?ok_key=');
+  }, timeout: const Timeout(Duration(seconds: 40)));
+
+  test('resolve：没有兜底时坏 key 直接返回 null，不空转', () async {
+    if (!up) {
+      markTestSkipped('slow_tmdb fixture is not running on $base');
+      return;
+    }
+    await ctl('/auth?ok_key=good');
+    await ctl('/reset');
+    final TmdbInfo? info = await TmdbClient(
+      apiKey: 'bad',
+      baseUrl: api,
+    ).resolve(const TmdbQuery(title: 'The Matrix', year: '1999'));
+    final Map<String, int> hits = await stats();
+
+    expect(info, isNull);
+    // 只搜了一次就放弃，没有因为 401 反复重试。
+    expect(hitsOf(hits, '/3/search/multi'), 1);
+    expect(hitsOf(hits, '/3/movie/603'), 0);
     await ctl('/auth?ok_key=');
   }, timeout: const Timeout(Duration(seconds: 40)));
 }

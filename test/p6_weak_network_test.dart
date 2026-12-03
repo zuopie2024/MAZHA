@@ -81,6 +81,9 @@ void main() {
     }
     if (up) {
       await ctl('?ms=0');
+      // 夹具的「只认某把 key」是全局状态，p6_tmdb_fallback_test 会设成 good；
+      // 这里先清零，否则本文件的请求全部 401，测的就不是弱网了。
+      await ctl('/auth?ok_key=');
     }
   });
 

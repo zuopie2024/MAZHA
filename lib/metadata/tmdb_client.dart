@@ -363,45 +363,69 @@ class TmdbClient {
     Set<String> keywords,
   ) async {
     final results = <TmdbCandidate>[];
+    bool sawAuth = false;
     for (final keyword in keywords) {
-      try {
-        final response = await retryTmdb(
-          () => _dio
-              .get<Map<String, Object?>>(
-                '/search/multi',
-                queryParameters: <String, Object?>{
-                  ..._auth,
-                  'query': keyword,
-                  'language': language,
-                  'include_adult': 'false',
-                  'page': 1,
-                },
-                options: _options,
-              )
-              .timeout(timeout),
-          retryIf: _retryable,
-          base: const Duration(milliseconds: 220),
-        );
-        final list = response.data?['results'];
-        if (list is! List) {
-          continue;
-        }
+      final ({List<TmdbCandidate> items, bool auth}) one = await _searchKeyword(
+        keyword,
+      );
+      sawAuth = sawAuth || one.auth;
+      results.addAll(one.items);
+      if (results.isNotEmpty) {
+        // 首个关键词（站源标题）优先，避免原名搜出一堆同名结果。
+        break;
+      }
+    }
+    if (results.isEmpty && sawAuth) {
+      // 自定义凭据被判 401：和 discover/trending 一致，换内置凭据再找一次。
+      // 不加这一步的话，用户密钥失效时「首页推荐有片、点进详情却查不到资料」，
+      // 看起来像数据缺失，其实是凭据问题。
+      final TmdbClient? fallback = _fallback;
+      if (fallback != null) {
+        return fallback._searchUncached(query, keywords);
+      }
+    }
+    return pickBestCandidate(results, query);
+  }
+
+  /// 单个关键词的一次检索；`auth` 为真表示这一次是被 401 拒掉的（区别于「就是没结果」）。
+  Future<({List<TmdbCandidate> items, bool auth})> _searchKeyword(
+    String keyword,
+  ) async {
+    final results = <TmdbCandidate>[];
+    try {
+      final response = await retryTmdb(
+        () => _dio
+            .get<Map<String, Object?>>(
+              '/search/multi',
+              queryParameters: <String, Object?>{
+                ..._auth,
+                'query': keyword,
+                'language': language,
+                'include_adult': 'false',
+                'page': 1,
+              },
+              options: _options,
+            )
+            .timeout(timeout),
+        retryIf: _retryable,
+        base: const Duration(milliseconds: 220),
+      );
+      final bool auth = response.statusCode == 401;
+      final list = response.data?['results'];
+      if (list is List) {
         for (final raw in list) {
           final candidate = _parseCandidate(raw);
           if (candidate != null) {
             results.add(candidate);
           }
         }
-      } on Object {
-        // 单个关键词失败不影响另一个；整体失败最终返回 null。
-        continue;
       }
-      if (results.isNotEmpty) {
-        // 首个关键词（站源标题）优先，避免原名搜出一堆同名结果。
-        break;
-      }
+      return (items: results, auth: auth);
+    } on Object catch (error) {
+      final bool auth = error is DioException &&
+          error.response?.statusCode == 401;
+      return (items: results, auth: auth);
     }
-    return pickBestCandidate(results, query);
   }
 
   /// 只有网络抖动与服务端 5xx/429 值得重试；凭据错(401)与解析失败重试也没意义。
@@ -472,10 +496,30 @@ class TmdbClient {
         base: const Duration(milliseconds: 220),
       );
       final data = response.data;
+      if (response.statusCode == 401) {
+        // Dio 默认把 401 当"正常响应"返回（validateStatus < 500），所以状态码
+        // 这一支才是真机上最常见的入口：换内置凭据再取一次，避免出现
+        // 「搜索靠兜底找到了片子、详情却还是空的」这种半截状态。
+        final TmdbClient? fallback = _fallback;
+        if (fallback != null) {
+          return fallback._detail(candidate);
+        }
+        return null;
+      }
       if (data == null) {
         return null;
       }
       return _parseDetail(data, candidate.kind);
+    } on DioException catch (error) {
+      // 详情页也一样：自定义凭据 401 时换内置凭据再取一次，
+      // 否则会出现「搜索靠兜底找到了片子、详情却还是空的」这种半截状态。
+      if (error.response?.statusCode == 401) {
+        final TmdbClient? fallback = _fallback;
+        if (fallback != null) {
+          return fallback._detail(candidate);
+        }
+      }
+      return null;
     } on Object {
       return null;
     }
