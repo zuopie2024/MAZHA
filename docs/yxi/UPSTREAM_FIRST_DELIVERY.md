@@ -105,10 +105,14 @@ cd C:\pt\baseline_f77f7cc\M3CatVod && flutter pub get && D:\dev\flutter\bin\flut
 | 代码状态 | 结果 |
 | --- | --- |
 | `f77f7cc`（基线） | **1650 passed / 47 failed** |
-| 当前树 | **1674 passed / 47 failed** |
+| 当时的工作树（`206425c`） | **1674 passed / 47 failed** |
+| P6 收口后（`45443e7`，含 `p6_weak_network` 4 + `p6_tmdb_fallback` 3） | **1701 passed / 47 failed**（证据 `docs/evidence/upstream_p6/p6_49_full_suite_after_discover_fix.txt`） |
 
 把两份日志归一化（去掉各自根路径，只留 `test/xxx.dart: 用例名`）后比较：
 **`identical set: True`**，只在当前出现 0 条、只在基线出现 0 条 —— 没有新增、也没有消失。
+
+P6 收口后再跑一次全量（`45443e7`）：**1701 passed / 47 failed**，逐文件 `[E]` 计数与上表**逐行一致**
+（10/9/8/4/4/3/2/2/2/1/1/1），即新增的 27 条全绿、失败集合没被这次改动碰过。
 
 47 条的真实分布（与「18」的差别在于：早期只数了部分文件，且把 `[E]` 行当成了装饰）：
 
