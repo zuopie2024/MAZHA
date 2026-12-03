@@ -27,6 +27,8 @@ PNG_1PX = base64.b64decode(
 )
 
 DELAY_MS = 0
+OK_KEY = ''
+INVALID_KEY_BODY = b'{"status_code":7,"status_message":"Invalid API key"}'
 HITS: dict[str, int] = {}
 
 DISCOVER_BODY = (
@@ -92,6 +94,17 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, b"reset", "text/plain; charset=utf-8")
             return
 
+        if path == "/ctl/auth":
+            global OK_KEY
+            # 只认某一个 api_key，其余一律 401（模拟「自定义凭据失效」，
+            # 用来验证 TmdbClient 的 _fallback 是否会换凭据重打一次）。
+            query = parse_qs(parsed.query)
+            OK_KEY = (query.get("ok_key") or [""])[0]
+            body = f"ok_key={OK_KEY or '(accept all)'}".encode()
+            log(f"CTL ok_key={OK_KEY or '(accept all)'}")
+            self._send(200, body, "text/plain; charset=utf-8")
+            return
+
         if path.startswith("/t/p/"):
             log(f"IMG {path} -> 200 png")
             self._send(200, PNG_1PX, "image/png")
@@ -101,11 +114,24 @@ class Handler(BaseHTTPRequestHandler):
             HITS[path] = HITS.get(path, 0) + 1
             if DELAY_MS:
                 time.sleep(DELAY_MS / 1000.0)
+            key = (parse_qs(parsed.query).get("api_key") or [""])[0]
+            if not key:
+                auth = self.headers.get("Authorization") or ""
+                if auth.lower().startswith("bearer "):
+                    key = auth[7:].strip()
+            if OK_KEY and key != OK_KEY:
+                elapsed = int((time.time() - started) * 1000)
+                log(f"API {self.path} delay={DELAY_MS}ms served_after={elapsed}ms -> 401 key={key!r}")
+                try:
+                    self._send(401, INVALID_KEY_BODY, "application/json")
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+                return
             body = SEARCH_BODY if path.startswith("/3/search/") else (
                 DISCOVER_BODY if path.startswith("/3/discover/") else b'{"page":1,"results":[],"total_pages":1}'
             )
             elapsed = int((time.time() - started) * 1000)
-            log(f"API {path} delay={DELAY_MS}ms served_after={elapsed}ms -> 200")
+            log(f"API {path} delay={DELAY_MS}ms served_after={elapsed}ms -> 200 key={key!r}")
             try:
                 self._send(200, body, "application/json")
             except (BrokenPipeError, ConnectionResetError):

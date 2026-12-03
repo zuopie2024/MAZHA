@@ -1,0 +1,47 @@
+21:48:11 listening on 127.0.0.1:8899 (delay=0)
+21:48:24 CTL delay_ms=0
+21:48:24 CTL ok_key=good
+21:48:24 API /3/discover/movie?language=zh-CN&sort_by=popularity.desc&page=1 delay=0ms served_after=0ms -> 401 key=''
+21:48:24 API /3/discover/movie?language=zh-CN&sort_by=popularity.desc&page=1 delay=0ms served_after=0ms -> 401 key=''
+21:48:48 CTL delay_ms=0
+21:48:48 CTL ok_key=good
+21:48:48 API /3/discover/movie?language=zh-CN&sort_by=popularity.desc&page=1 delay=0ms served_after=0ms -> 401 key=''
+21:48:48 API /3/discover/movie?language=zh-CN&sort_by=popularity.desc&page=1 delay=0ms served_after=0ms -> 401 key=''
+21:49:16 CTL delay_ms=0
+21:49:16 CTL ok_key=good
+21:49:16 API /3/discover/movie?api_key=bad&language=zh-CN&sort_by=popularity.desc&page=1 delay=0ms served_after=0ms -> 401 key='bad'
+21:49:16 CTL ok_key=(accept all)
+21:49:16 CTL ok_key=good
+21:49:16 API /3/discover/movie?api_key=bad&language=zh-CN&sort_by=popularity.desc&page=1 delay=0ms served_after=0ms -> 401 key='bad'
+21:49:16 API /3/discover/movie delay=0ms served_after=0ms -> 200 key='good'
+21:49:16 CTL ok_key=(accept all)
+21:49:16 CTL ok_key=good
+21:49:16 API /3/discover/movie?api_key=bad&language=zh-CN&sort_by=popularity.desc&page=1 delay=0ms served_after=0ms -> 401 key='bad'
+21:49:16 CTL ok_key=(accept all)
+21:49:50 CTL delay_ms=0
+21:49:50 CTL ok_key=good
+21:49:50 API /3/discover/movie?api_key=bad&language=zh-CN&sort_by=popularity.desc&page=1 delay=0ms served_after=0ms -> 401 key='bad'
+21:49:50 CTL ok_key=(accept all)
+21:49:50 CTL ok_key=good
+21:49:50 API /3/discover/movie?api_key=bad&language=zh-CN&sort_by=popularity.desc&page=1 delay=0ms served_after=0ms -> 401 key='bad'
+21:49:50 API /3/discover/movie delay=0ms served_after=0ms -> 200 key='good'
+21:49:50 CTL ok_key=(accept all)
+21:49:50 CTL ok_key=good
+21:49:50 API /3/discover/movie?api_key=bad&language=zh-CN&sort_by=popularity.desc&page=1 delay=0ms served_after=0ms -> 401 key='bad'
+21:49:50 CTL ok_key=(accept all)
+21:49:50 CTL delay_ms=0
+21:49:50 CTL delay_ms=0
+21:49:50 API /3/discover/movie delay=0ms served_after=0ms -> 200 key='fixture'
+21:49:50 CTL delay_ms=2500
+21:49:53 API /3/discover/movie delay=2500ms served_after=2500ms -> 200 key='fixture'
+21:49:53 CTL delay_ms=0
+21:49:53 CTL delay_ms=12000
+21:50:01 CTL delay_ms=0
+21:50:05 API /3/discover/movie delay=0ms served_after=12000ms -> 200 key='fixture'
+21:50:06 CTL delay_ms=0
+21:50:06 API /3/search/multi delay=0ms served_after=0ms -> 200 key='fixture'
+21:50:06 API /3/movie/603 delay=0ms served_after=0ms -> 200 key='fixture'
+21:50:06 CTL delay_ms=3000
+21:50:09 API /3/movie/603 delay=3000ms served_after=3000ms -> 200 key='fixture'
+21:50:12 API /3/search/multi delay=3000ms served_after=3000ms -> 200 key='fixture'
+21:50:12 CTL delay_ms=0

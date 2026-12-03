@@ -735,6 +735,10 @@ class TmdbClient {
     }
     final String type = kind == 'tv' ? 'tv' : 'movie';
     final Map<String, Object?> params = <String, Object?>{
+      // 这行曾经漏了：`discover()` 是唯一一条不带凭据的请求，
+      // 用 api_key 的用户在真机上永远 401（页面显示「TMDB 网络不可达」），
+      // 而首页 trending 却正常——同一份配置两种结果。
+      ..._auth,
       'language': language,
       'sort_by': sortBy,
       'page': page,
@@ -750,6 +754,28 @@ class TmdbClient {
           .timeout(timeout);
       final int status = response.statusCode ?? 0;
       final TmdbFailureKind result = _classifyStatus(status);
+      if (result == TmdbFailureKind.auth) {
+        // 和 `trendingFeed`（:1109）同一条规矩：自定义凭据 401 就换内置凭据再打一次。
+        // 之前只有 trending 有这段，于是「发现页」在用户密钥失效时直接空白，
+        // 而首页横滑条却出得来——同一份配置两种结果，说不通。
+        final TmdbClient? fallback = _fallback;
+        if (fallback != null) {
+          final TmdbFeed<TmdbCard> retry = await fallback.discover(
+            kind: kind,
+            query: query,
+            page: page,
+            sortBy: sortBy,
+          );
+          if (retry.failure == TmdbFailureKind.ok) {
+            return TmdbFeed<TmdbCard>(
+              items: retry.items,
+              failure: TmdbFailureKind.ok,
+              message: '自定义凭据已失效，本次使用内置凭据',
+              usedFallback: true,
+            );
+          }
+        }
+      }
       if (result != TmdbFailureKind.ok) {
         return TmdbFeed<TmdbCard>(
           items: const <TmdbCard>[],
@@ -784,11 +810,25 @@ class TmdbClient {
           error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.receiveTimeout ||
           error.type == DioExceptionType.sendTimeout;
+      final TmdbFailureKind failureKind = error.response != null
+          ? _classifyStatus(error.response!.statusCode ?? 0)
+          : TmdbFailureKind.network;
+      if (failureKind == TmdbFailureKind.auth) {
+        // Dio 默认把 401 当异常抛，所以「换凭据再试」必须放在这里，
+        // 而不是放在上面根据 `statusCode` 判断成功的那条路上。
+        final TmdbFeed<TmdbCard>? retry = await _discoverWithFallback(
+          kind: kind,
+          query: query,
+          page: page,
+          sortBy: sortBy,
+        );
+        if (retry != null) {
+          return retry;
+        }
+      }
       return TmdbFeed<TmdbCard>(
         items: const <TmdbCard>[],
-        failure: error.response != null
-            ? _classifyStatus(error.response!.statusCode ?? 0)
-            : TmdbFailureKind.network,
+        failure: failureKind,
         message: timedOut ? '连接 TMDB 超时，请稍后重试' : '网络不可达，请稍后重试',
       );
     } on Object catch (error) {
@@ -806,6 +846,34 @@ class TmdbClient {
             : 'TMDB 请求失败，请稍后重试',
       );
     }
+  }
+
+  /// 401 时用内置凭据把同一次 `discover` 再打一遍；拿到结果就返回，否则 null 让调用方按原样降级。
+  Future<TmdbFeed<TmdbCard>?> _discoverWithFallback({
+    required String kind,
+    required Map<String, Object?> query,
+    required int page,
+    required String sortBy,
+  }) async {
+    final TmdbClient? fallback = _fallback;
+    if (fallback == null) {
+      return null;
+    }
+    final TmdbFeed<TmdbCard> retry = await fallback.discover(
+      kind: kind,
+      query: query,
+      page: page,
+      sortBy: sortBy,
+    );
+    if (retry.failure != TmdbFailureKind.ok) {
+      return null;
+    }
+    return TmdbFeed<TmdbCard>(
+      items: retry.items,
+      failure: TmdbFailureKind.ok,
+      message: '自定义凭据已失效，本次使用内置凭据',
+      usedFallback: true,
+    );
   }
 
   /// 当前地区的播出平台（Watch Providers），带官方 Logo 路径。

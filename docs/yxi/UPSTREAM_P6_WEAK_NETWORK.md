@@ -78,13 +78,43 @@ TimeoutException after 0:00:08.000000: Future not completed
 
 同时补 `import 'dart:async';`。修前 `failure=unknown`（异常逃逸），修后 `failure=network` + 明确文案。
 
-## 5. 缓存边界（别把它说成「整页都缓存了」）
+## 5. 顺着这条线又抓到两个真 bug（都在 `discover()` 上）
 
+做「401 时换凭据」的验证时发现，`discover()` 和别的方法不一样：
+
+**bug ①：`discover()` 根本不带凭据。** 参数表里只有 `language / sort_by / page / query`，没有 `..._auth`（`lib/metadata/tmdb_client.dart:737-742` 原样如此），而 `trendingFeed`（`:1176`）与 `_searchUncached`（`:367`）都带了。夹具流水是最直接的证据：修之前那条请求长这样——
+
+```
+API /3/discover/movie?language=zh-CN&sort_by=popularity.desc&page=1 -> 401 key=''
+```
+
+也就是说：**用 api_key 的用户在真机上「发现页」永远是 401**，界面显示「TMDB 网络不可达」，可同一份配置下首页横滑条正常。这正是 P7 那轮看到的「TMDB 网络不可达 NETWORK」的另一半原因——不全是网络。
+
+**bug ②：401 换凭据只有 trending 有。** `_fallback` 的注释写「仅当自定义凭据返回 401 时使用」，但实际只有 `trendingFeed`（`:1172-1185`）和 `configuration()` 接了这段，`discover()` 拿到 401 直接降级。现在抽出 `_discoverWithFallback(...)`，**Dio 异常分支与状态码分支都调用它**（Dio 默认 `validateStatus: status < 500` 时 401 会走状态码分支，但配了自定义 Dio 时可能抛异常，两条路都要覆盖），返回 `usedFallback: true` + 「自定义凭据已失效，本次使用内置凭据」。
+
+修后同一场景的夹具流水（先 401 再换 key 拿 200）：
+
+```
+API /3/discover/movie?api_key=bad&… -> 401 key='bad'
+API /3/discover/movie -> 200 key='good'
+```
+
+`test/p6_tmdb_fallback_test.dart` **3 passed**：
+
+| 用例 | 期望 | 实测 |
+|---|---|---|
+| 只有失效凭据 | `auth`，只打 1 次 | ✅ `auth`，`/3/discover/movie` ×1 |
+| 配了兜底凭据 | 第一次 401、第二次换 key 拿到 200，且**同一主机** | ✅ 2 次请求、1 条路径、`ok` + 1 条结果 |
+| `usingBuiltin` 实例 | 不再兜底（不套娃） | ✅ `auth`，×1 |
+
+三个 P6 套件合跑 **17 passed**（`p6_tmdb_fallback` 3 + `p6_weak_network` 4 + `p6_tmdb_retry` 10），`analyze lib` 0 error。
+
+## 6. 缓存边界（别把它说成「整页都缓存了」）
 - 只有 `_search` 被缓存：`lib/metadata/tmdb_client.dart:356` `_searchCache.memoize(cacheKey, () => _searchUncached(query, keywords))`，key = `'${keywords.join('\u0001')}\u0002$language'`，TTL 10 分钟。
 - `resolve()` 每次都 `_detail(candidate)`（`:340-344`），**详情不缓存**。
 - 所以「同一部片第二次打开」省的是 search 那一次请求，不是整次 resolve。上一版文档里「只证明功能正确、不声称快了多少」这句话现在可以升级成：**检索省掉 1 次网络**；但详情仍会打，真实耗时取决于 detail 接口本身。
 
-## 6. 结论
+## 7. 结论
 
 | 项 | 状态 | 依据 |
 |---|---|---|
@@ -93,10 +123,10 @@ TimeoutException after 0:00:08.000000: Future not completed
 | 检索缓存命中（请求级，不是耗时级） | **PASS** | §5 + `p6_46` 流水 |
 | 详情缓存的耗时收益 | **N/A（设计如此）** | `resolve()` 不缓存 detail |
 | 真机弱网（蜂窝/丢包）注入 | **NOT TESTED** | 本轮是在回环上用延迟模拟，没有无线电层与环境噪声 |
-| `_fallback` 双 Base 切换的真实回退 | **NOT TESTED** | 需要「首 Base 返回 401、次 Base 可用」的线上条件 |
+| 401 时`_fallback` 换凭据再打（`discover()`） | **PASS** | §5 三例 + `p6_47`/`p6_48`；顺带修掉「`discover()` 不带凭据」 |
 | 重试（`retryTmdb`）在弱网下的退避曲线 | **PASS（单测）** | 早前 `test/p6_tmdb_retry_test.dart` 10 条已覆盖，本轮不重复 |
 
-## 7. 复现命令
+## 8. 复现命令
 
 ```powershell
 # 1) 起夹具
