@@ -54,7 +54,9 @@ void main() {
       expect(record.state, SourceHealthState.unhealthy);
       expect(record.consecutiveTimeouts, 3);
       expect(record.lastChangeReason, 'consecutive_timeouts(3)');
-      expect(store.canParticipate('视界'), isFalse);
+      // 半开窗口按「注入时钟」算：无参的 canParticipate 走的是挂钟，
+      // 而本文件的时间轴固定在 2026-11-10，用挂钟会误判成「已过 24 h」。
+      expect(store.canParticipateAt('视界', now: t(3)), isFalse);
     });
 
     test('连续执行异常 → unhealthy', () {
@@ -152,17 +154,20 @@ void main() {
     });
   });
 
-  group('恢复：24 h 半开 + 逐级', () {
-    test('未满 24 h 不放行半开，满 24 h 才允许参与一次试探', () {
+  // 冷却窗口是 30 分钟（`kHealthHalfOpenAfter`）：原为 24 小时，实测一次网络抖动
+  // 就能把十几个源同时打入 unhealthy、用户当天没有恢复入口，故收敛。本组用例
+  // 按 30 分钟写边界，别再按 24 h 断言。
+  group('恢复：30 分钟半开 + 逐级', () {
+    test('未满 30 分钟不放行半开，满 30 分钟才允许参与一次试探', () {
       final store = SourceHealthStore(configVersion: 'fp2:a.b');
       for (var i = 0; i < 3; i++) {
         store.recordSearch('Dm84', HealthOutcome.timeout, now: t(0));
       }
-      expect(store.canParticipateAt('Dm84', now: t(60)), isFalse);
-      expect(store.canHalfOpen('Dm84', now: t(60 * 23)), isFalse);
-      expect(store.canParticipateAt('Dm84', now: t(60 * 23)), isFalse);
-      expect(store.canHalfOpen('Dm84', now: t(60 * 24)), isTrue);
-      expect(store.canParticipateAt('Dm84', now: t(60 * 24)), isTrue);
+      expect(store.canParticipateAt('Dm84', now: t(10)), isFalse);
+      expect(store.canHalfOpen('Dm84', now: t(29)), isFalse);
+      expect(store.canParticipateAt('Dm84', now: t(29)), isFalse);
+      expect(store.canHalfOpen('Dm84', now: t(31)), isTrue);
+      expect(store.canParticipateAt('Dm84', now: t(31)), isTrue);
     });
 
     test('半开成功 → 先降为 candidate，不是直接 verified', () {
@@ -208,33 +213,36 @@ void main() {
       expect(store.recordOf('Dm84').lastChangeReason, 'verified_by_success');
     });
 
-    test('未满 24 h 的一次成功不能解锁（防止"一次成功就放行"）', () {
+    test('冷却期内的一次成功不能解锁（防止"一次成功就放行"）', () {
       final store = SourceHealthStore(configVersion: 'fp2:a.b');
       for (var i = 0; i < 3; i++) {
         store.recordSearch('Dm84', HealthOutcome.timeout, now: t(0));
       }
-      store.recordSearch('Dm84', HealthOutcome.hasResults, now: t(30));
+      store.recordSearch('Dm84', HealthOutcome.hasResults, now: t(10));
       final record = store.recordOf('Dm84');
       expect(record.state, SourceHealthState.unhealthy);
       expect(record.lastChangeReason, 'success_while_unhealthy');
-      expect(store.canParticipateAt('Dm84', now: t(31)), isFalse);
+      expect(store.canParticipateAt('Dm84', now: t(11)), isFalse);
     });
 
-    test('半开失败 → 重新隔离并重置 24 h 计时', () {
+    test('半开失败 → 重新隔离并重置 30 分钟计时', () {
       final store = SourceHealthStore(configVersion: 'fp2:a.b');
       for (var i = 0; i < 3; i++) {
         store.recordSearch('Dm84', HealthOutcome.timeout, now: t(0));
       }
-      final probeAt = t(60 * 24);
+      final probeAt = t(31);
       expect(store.canHalfOpen('Dm84', now: probeAt), isTrue);
 
       store.recordSearch('Dm84', HealthOutcome.timeout, now: probeAt);
       final record = store.recordOf('Dm84');
       expect(record.state, SourceHealthState.unhealthy);
       expect(record.unhealthySince, probeAt);
-      expect(store.canHalfOpen('Dm84', now: probeAt.add(const Duration(hours: 1))), isFalse);
       expect(
-        store.canHalfOpen('Dm84', now: probeAt.add(const Duration(hours: 25))),
+        store.canHalfOpen('Dm84', now: probeAt.add(const Duration(minutes: 10))),
+        isFalse,
+      );
+      expect(
+        store.canHalfOpen('Dm84', now: probeAt.add(const Duration(minutes: 31))),
         isTrue,
       );
     });

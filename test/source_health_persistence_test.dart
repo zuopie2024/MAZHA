@@ -92,7 +92,7 @@ void main() {
       expect(record.unhealthySince!.isAtSameMomentAs(base), isTrue);
     });
 
-    test('3) 未满 24 h 重启：仍不放行', () async {
+    test('3) 冷却未满 30 分钟就重启：仍不放行', () async {
       final disk = MemoryHealthPersistence();
       final first = _store(disk);
       for (var i = 0; i < 3; i++) {
@@ -100,7 +100,7 @@ void main() {
       }
       await first.flush();
 
-      final later = base.add(const Duration(hours: 12));
+      final later = base.add(const Duration(minutes: 10));
       final second = _store(disk, now: later);
       await second.restore();
       expect(second.canParticipateAt('Dm84', now: later), isFalse);
@@ -139,7 +139,7 @@ void main() {
       expect(second.recordOf('Dm84').unhealthySince, isNull);
     });
 
-    test('6) 半开失败后重启：仍不健康，且 24 h 从失败时刻重算', () async {
+    test('6) 半开失败后重启：仍不健康，且 30 分钟从失败时刻重算', () async {
       final disk = MemoryHealthPersistence();
       final first = _store(disk);
       for (var i = 0; i < 3; i++) {
@@ -150,12 +150,21 @@ void main() {
       expect(first.recordOf('Dm84').unhealthySince, probeAt);
       await first.flush();
 
-      final second = _store(disk, now: probeAt.add(const Duration(hours: 2)));
+      final second = _store(disk, now: probeAt.add(const Duration(minutes: 10)));
       await second.restore();
       expect(second.recordOf('Dm84').state, SourceHealthState.unhealthy);
-      expect(second.canHalfOpen('Dm84', now: probeAt.add(const Duration(hours: 2))), isFalse);
       expect(
-        second.canHalfOpen('Dm84', now: probeAt.add(const Duration(hours: 25))),
+        second.canHalfOpen(
+          'Dm84',
+          now: probeAt.add(const Duration(minutes: 10)),
+        ),
+        isFalse,
+      );
+      expect(
+        second.canHalfOpen(
+          'Dm84',
+          now: probeAt.add(const Duration(minutes: 31)),
+        ),
         isTrue,
       );
     });
@@ -507,7 +516,7 @@ void main() {
         SourceHealthState.unhealthy,
         reason: '上次的 unhealthy 必须冷启动立刻生效',
       );
-      expect(store.canParticipate('Dm84'), isFalse);
+      expect(store.canParticipateAt('Dm84', now: base), isFalse);
       expect(store.recordOf('AiDj').manualIsolated, isTrue);
 
       // 真实指纹与磁盘一致：原样保留，不清零。

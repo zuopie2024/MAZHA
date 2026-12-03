@@ -169,7 +169,7 @@ D:\dev\flutter\bin\flutter.bat test
 
 | 文件 | 现象 | 初判 |
 | --- | --- | --- |
-| `source_health*` 11 条 | 期望 `unhealthy`／`false`，实得 `candidate`／`true` | 状态机与用例口径漂移（阈值/半开计时）待逐条对 |
+| `source_health*` 11 条 | **7 条已修**：冷却窗口常量早从 24 h 收到 30 min（`lib/catvod/source_health.dart:77` 注释写明缘由），但 `test/source_health_test.dart` / `test/source_health_persistence_test.dart` 仍按 24 h 写边界，且 `store.canParticipate()` 走挂钟、用例时间轴固定在 2026-11-10 → 一律按 30 分钟重写边界、需要时改用 `canParticipateAt(now: …)`。剩 **4 条**（全在 `source_health_e2e_test.dart`：1/3/9/12 号）仍红：期望 `unhealthy` 实得 `candidate`，怀疑「上一轮迟到的 300 ms 结果在本轮被记成 `empty`、把 `consecutiveFaults` 清零」，未确认 |
 | `vertical_dock_geometry_test` 2 条 | 行几何断言 | 与 P11 窄屏 dock 改动相关，需重算期望 |
 | `l10n_coverage_test` 2 条 / `l10n_keys_test` 1 条 | `pan.*` 键缺失、`mine_view.dart` 仍有中文字面量 | 真实 i18n 欠账 |
 | `app_smoke_test` 1 条 | `WebViewPlatform.instance` 未设置 | 测试夹具缺桩 |

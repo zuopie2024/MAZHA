@@ -1,0 +1,156 @@
+﻿Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 110.0.0 (111.0.0 available)
+  analyzer 14.6.0 (14.7.0 available)
+  built_collection 5.1.2 (6.0.0 available)
+  built_value 8.13.0 (8.13.1 available)
+  cached_network_image 3.4.1 (4.0.7 available)
+  cached_network_image_platform_interface 4.1.1 (5.0.4 available)
+  cached_network_image_web 1.3.1 (2.0.5 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cupertino_ui 1.1.4 (1.1.7 available)
+  flutter_cache_manager 3.4.5 (3.5.0 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  hooks 2.0.2 (2.2.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.8.0 (1.12.0 available)
+  meta 1.18.3 (1.19.0 available)
+  objective_c 9.5.0 (9.6.4 available)
+  octo_image 2.1.2 (2.3.0 available)
+! path_provider_android 2.2.23 (overridden) (2.3.1 available)
+  qr 4.0.0 (4.0.1 available)
+  record_use 0.6.0 (1.1.1 available)
+  riverpod 3.4.3 (3.5.0 available)
+  riverpod_annotation 4.0.7 (4.0.8 available)
+! shared_preferences_android 2.4.28 (overridden) (2.5.5 available)
+  shared_preferences_foundation 2.5.7 (2.6.2 available)
+  sqflite 2.4.5 (2.4.6 available)
+  sqflite_android 2.4.5 (2.4.6 available)
+  sqflite_common 2.5.14 (2.5.17 available)
+  sqflite_darwin 2.4.4+1 (2.4.6 available)
+  sqflite_platform_interface 2.4.3 (2.4.4 available)
+  synchronized 3.5.0 (3.6.1+1 available)
+  test_api 0.7.12 (0.7.15 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  vector_math 2.4.0 (2.4.4 available)
+  video_player_android 2.12.2 (2.13.0 available)
+  video_player_avfoundation 2.12.3 (2.12.5 available)
+Got dependencies!
+35 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart
+00:00 +0: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 降级：只有真实故障才计数 连续 3 次真实超时 → unhealthy，前两次不降级
+00:00 +1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 降级：只有真实故障才计数 连续执行异常 → unhealthy
+00:00 +2: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 降级：只有真实故障才计数 超时与异常交替属于"连续故障"，累计 3 次同样降级
+00:00 +3: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 降级：只有真实故障才计数 中间有一次成功就清零，不降级
+00:00 +4: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 降级：只有真实故障才计数 EMPTY 不计失败：连续多次空结果也不降级，并清掉连续故障计数
+00:00 +5: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 降级：只有真实故障才计数 BUSY 不计失败：只留痕，不动计数与状态
+00:00 +6: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 降级：只有真实故障才计数 未参与 / 质量隔离 完全不进统计
+00:00 +7: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 降级：只有真实故障才计数 NEEDS_AUTH 进入认证态（不是运行故障）
+00:00 +8: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 恢复：30 分钟半开 + 逐级 未满 30 分钟不放行半开，满 30 分钟才允许参与一次试探
+00:00 +9: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 恢复：30 分钟半开 + 逐级 半开成功 → 先降为 candidate，不是直接 verified
+00:00 +10: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 恢复：30 分钟半开 + 逐级 半开成功后逐级恢复：仍需搜索两个关键词 + 一次详情才算 verified
+00:00 +11: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 恢复：30 分钟半开 + 逐级 冷却期内的一次成功不能解锁（防止"一次成功就放行"）
+00:00 +12: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 恢复：30 分钟半开 + 逐级 半开失败 → 重新隔离并重置 30 分钟计时
+00:00 +13: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 人工隔离优先级最高 人工隔离后即使连续成功也不恢复、不参与
+00:00 +14: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 人工隔离优先级最高 解除人工隔离后回到 candidate，需要重新验证
+00:00 +15: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 配置变化与隔离 配置指纹变化 → 记录降级为 candidate、计数清零，人工隔离保留
+00:00 +16: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 配置变化与隔离 同一配置重复绑定 → 记录不动（不产生虚假的 config_changed）
+00:00 +17: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 配置变化与隔离 不同 siteKey 的健康度互不污染
+00:00 +18: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 播放等级与排序 播放等级只升不降，且不影响搜索计数
+00:00 +19: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 自动健康度跨重启恢复 1) 同一指纹重启：计数、能力标记、状态原样回来
+00:00 +20: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 自动健康度跨重启恢复 1) 同一指纹重启：计数、能力标记、状态原样回来
+00:00 +21: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 自动健康度跨重启恢复 1) 同一指纹重启：计数、能力标记、状态原样回来
+00:00 +22: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 自动健康度跨重启恢复 1) 同一指纹重启：计数、能力标记、状态原样回来
+00:00 +23: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 自动健康度跨重启恢复 1) 同一指纹重启：计数、能力标记、状态原样回来
+00:00 +24: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 自动健康度跨重启恢复 1) 同一指纹重启：计数、能力标记、状态原样回来
+00:00 +25: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 自动健康度跨重启恢复 1) 同一指纹重启：计数、能力标记、状态原样回来
+00:00 +26: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 自动健康度跨重启恢复 1) 同一指纹重启：计数、能力标记、状态原样回来
+00:00 +27: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 自动健康度跨重启恢复 1) 同一指纹重启：计数、能力标记、状态原样回来
+00:00 +28: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 自动健康度跨重启恢复 1) 同一指纹重启：计数、能力标记、状态原样回来
+00:00 +29: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_test.dart: 能力分层：搜索成功不等于站点可用（P2-06-2.1） 播放等级上升不会把搜索能力一起抬高
+00:00 +30: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 自动健康度跨重启恢复 2) unhealthy 重启后仍然不健康
+00:00 +31: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 自动健康度跨重启恢复 3) 冷却未满 30 分钟就重启：仍不放行
+00:00 +32: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 自动健康度跨重启恢复 4) 满 24 h 重启：允许半开试探
+00:00 +33: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 自动健康度跨重启恢复 5) 半开成功后重启：状态是 candidate，不是 verified
+00:00 +34: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 自动健康度跨重启恢复 6) 半开失败后重启：仍不健康，且 30 分钟从失败时刻重算
+00:00 +35: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 人工隔离的生命周期 7) 人工隔离跨重启保留（原因/时间/来源都不丢）
+00:00 +36: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 人工隔离的生命周期 8) 自动恢复不会解除人工隔离
+00:00 +37: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 人工隔离的生命周期 9) 解除人工隔离后，记录回到 candidate 并落盘
+00:00 +38: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 配置指纹绑定 10) 指纹变化：自动段整段丢弃，人工段保留
+00:00 +39: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 配置指纹绑定 11) 旧格式指纹（非 fp2:）不恢复自动健康度
+00:00 +40: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 配置指纹绑定 12) 不同 siteKey 绝不串用记录
+00:00 +41: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 配置指纹绑定 13) 站点停用再启用（指纹变化）后不继承过期健康度
+00:00 +42: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 损坏与异常降级 14) JSON 损坏：安全降级，不抛异常
+00:00 +43: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+00:00 +44: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+00:00 +45: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+00:00 +46: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+00:00 +47: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+00:00 +48: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+00:00 +49: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+00:00 +50: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+00:00 +51: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+00:00 +52: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+00:00 +53: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+00:00 +54: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+00:00 +55: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+00:00 +55: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_persistence_test.dart: 冷启动后 coordinator 的实际准入 27) 恢复后落盘的仍是同一指纹与同一条 unhealthy，不会被空记录覆盖
+AGG health restore assumed_fp=fp2:aaaa.1111 (cold start)
+AGG health restore ok v=1 schema_ok=true fp_match=true fp=fp2:aaaa.1111 auto=1 manual=0 dropped=0 pruned=0 records=1
+AGG health restore assumed_fp=fp2:aaaa.1111 (cold start)
+AGG health restore ok v=1 schema_ok=true fp_match=true fp=fp2:aaaa.1111 auto=1 manual=0 dropped=0 pruned=0 records=1
+00:00 +56: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+00:00 +56 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求 [E]
+  Expected: SourceHealthState:<SourceHealthState.unhealthy>
+    Actual: SourceHealthState:<SourceHealthState.candidate>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\source_health_e2e_test.dart 108:7              main.<fn>.<fn>
+  
+00:00 +56 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 2) 连续 3 次执行异常 → unhealthy
+00:00 +57 -1: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 3) TIMEOUT 与 FAILED 交替累计 3 次 → unhealthy
+00:00 +57 -2: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 3) TIMEOUT 与 FAILED 交替累计 3 次 → unhealthy [E]
+  Expected: SourceHealthState:<SourceHealthState.unhealthy>
+    Actual: SourceHealthState:<SourceHealthState.candidate>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\source_health_e2e_test.dart 152:7              main.<fn>.<fn>
+  
+00:00 +57 -2: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 4) EMPTY 不触发降级
+00:00 +58 -2: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 5) BUSY 不触发降级，也不算命中
+00:06 +59 -2: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 6) NETWORK_ERROR 计入真实故障并单独记账
+00:06 +60 -2: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 7) JS 源的空结果记为 UNKNOWN，不冒充 EMPTY
+00:06 +61 -2: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 8) NEEDS_AUTH 进入认证态且仍然参与搜索
+00:06 +62 -2: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 9) 未满 24 h 的成功不能解除隔离
+00:06 +62 -3: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 9) 未满 24 h 的成功不能解除隔离 [E]
+  Expected: SourceSearchStatus:<SourceSearchStatus.unhealthy>
+    Actual: SourceSearchStatus:<SourceSearchStatus.hasResults>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\source_health_e2e_test.dart 254:7              main.<fn>.<fn>
+  
+00:06 +62 -3: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 10) 满 24 h 后的一次成功只进半开 candidate
+00:06 +63 -3: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 11) 半开成功后仍需能力证据才逐级恢复 verified
+00:06 +64 -3: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 12) 半开再次失败 → 继续保持不健康并重置 24 h 计时
+00:06 +64 -4: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 12) 半开再次失败 → 继续保持不健康并重置 24 h 计时 [E]
+  Expected: false
+    Actual: <true>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\source_health_e2e_test.dart 317:7              main.<fn>.<fn>
+  
+00:06 +64 -4: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 13) 人工隔离优先：自动恢复不解除人工隔离
+00:06 +65 -4: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 14) 配置指纹变化：自动健康重置、人工隔离保留
+00:06 +66 -4: D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 15) 不同 siteKey 的健康记录互不影响
+00:06 +67 -4: Some tests failed.
+
+Failing tests:
+  D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求
+  D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 12) 半开再次失败 → 继续保持不健康并重置 24 h 计时
+  D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 3) TIMEOUT 与 FAILED 交替累计 3 次 → unhealthy
+  D:/Programs/DeepSeek Harness/ANDMD3/M3CatVod/test/source_health_e2e_test.dart: 降级与恢复（端到端） 9) 未满 24 h 的成功不能解除隔离
