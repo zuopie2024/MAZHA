@@ -1185,6 +1185,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       children: <Widget>[
         // P2I：恢复横向实时缩略图选集；站源/季/全部集数挂在标题行右侧。
         episodeHeader,
+        // 线路 chip 行：站源返回多条线路时才出现（LineChips 内部自行收敛）。
+        // 之前这一行只声明、没插进树里，真机上永远看不到「这条是夸克网盘」。
+        lineChips,
         const SizedBox(height: 10),
         episodeStrip,
         const SizedBox(height: 24),

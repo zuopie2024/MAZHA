@@ -170,14 +170,41 @@
 |---|---|
 | lib/ui/detail/line_chips.dart（新） | 把详情页的线路 chip 行抽成 `LineChips({groups, selectedIndex, onSelected})`：≥2 条线路才渲染、文案走 `panLineTitle(group)`（`线路名 · 夸克网盘`）、`selectedIndex` 越界收敛到最后一条、没有 `DetailDynamicScope` 时用主题色兜住（组件可在详情页之外复用） |
 | lib/ui/detail/unified_detail_view.dart | 原来内联的 `ChoiceChip` 循环换成 `LineChips(...)`；点击仍走 `_maybePromptPanLogin(groups[i])` |
-| 	est/cloud_line_chips_test.dart（新） | 4 条：单线路不占位、网盘线路 chip 写明品牌、点第二条回传下标 1、越界不崩 |
+| `test/cloud_line_chips_test.dart`（新） | 4 条：单线路不占位、网盘线路 chip 写明品牌、点第二条回传下标 1、越界不崩 |
 
 验证：`flutter analyze lib --no-pub` errors 0；`cloud_line_chips_test` 4 + `cloud_pan_line_label_test` 12 +
 `cloud_pan_line_login_test` 4 = **20 passed**；APK **2358** `40,224,908 B` / `E34CF064D289F0B1DFEB723F3B516B82BDE7B94A24DD32C4FEAC333AA6F1A8EB` 已装机。
 
-仍缺：真机上"多线路且含网盘线路"的样本帧——本轮试了《奥特曼起源》（换源面板写「9 条线路」，
-但 `全部集数` 抽屉只有 `夸父原 1` 一组，`episodeGroups` 实际 1 条），chip 行因此不渲染，
-拍不到 `· 夸克网盘`。
+### 5.2.2 真机闭环：chip 行渲染 + 点网盘线路当场出码（PASS·夹具样本）
+
+上一轮拍不到这一帧有两个原因，都已定位并修掉：
+
+1. **chip 行根本没进 widget 树**：`unified_detail_view.dart` 里 `final Widget lineChips = …` 只声明、从未插进树
+   （`grep lineChips` 当时只有声明那一处）。所以《奥特曼起源》即便有 9 条线路，页面上也从来不出现 chip ——
+   这不是"样本不好找"，是代码漏接线。修法：在 `pageChildrenBody` 的 `episodeHeader` 之后插入 `lineChips,`（`d4a61d3`）。
+2. **没有"多线路含网盘线路"的现成样本**：玩偶的《奥特曼起源》`episodeGroups` 实际只有 1 组（换源面板那句
+   「9 条线路」是站源数，不是线路数）。于是给本地夹具补了第三条线路。
+
+夹具改动（`C:\pt\jsdemo\server.py`，端口由 `sys.argv[1]` 决定）：
+
+```python
+"vod_play_from": "自检线路A$$$自检线路B$$$轉存原畫",
+"vod_play_url":  PLAY_A + "$$$" + PLAY_A + "$$$"
+                 + "第1集$quark://a1b2c3d4e5f6/0123456789abcdef0123456789abcdef",
+```
+
+真机（APK **2359** `40,230,960 B` / `SHA256 037CE94E39BCF4AA4C4EE9ADE024029CD294A967F5F61E23D0E64EF5A59536C2`，
+订阅 `http://127.0.0.1:8899/config.json`，`adb reverse tcp:8899`）：
+
+| 环节 | 实测 | 结论 |
+|---|---|---|
+| 线路 chip 行 | 《自检片 A》详情出现 `自检线路A`（选中 ✓）/ `自检线路B` / **`夸父原 · 夸克网盘`** | PASS（`c6`） |
+| 点网盘线路 | 直接弹出**只有夸克**的抽屉：「夸克网盘 / 扫码后回到原线路继续播放，不用重新搜片」+「夸克网盘授权」+ 真二维码 + `刷新二维码`，**无四家 chips** | PASS（`c7`） |
+| 日志 | `DETAIL pan.login.prompt provider=quark line=夸父原 flag=轉存原畫` | PASS（`c8`） |
+
+诚实边界：这一帧用的是**自建夹具**的网盘线路，不是玩偶站真实返回的网盘线路；真实站源那一帧仍未拍到
+（需要一条确实以网盘线路为当前线路的作品）。扫码→登录成功→恢复原线路原集数仍缺账号，按 §5.3 交人工验证。
+
 
 **改了哪里**
 
@@ -265,7 +292,9 @@
   `DETAIL pan.login.prompt provider=quark line=… flag=…` 并 `showPanLoginForProvider(context, PanProvider.quark)`。
 - **为什么只接夸克**：夸克的登录态可以同步读（`lib/catvod/quark_pan.dart:480` 的 `quarkLoginProvider` → `QuarkCredential.isLoggedIn`）；百度 / UC / 阿里要先 `await Credential().load()` 才知道登录态，塞进 chip 的同步回调会变成「先弹再判」的假动作，留到阶段 E 用异步预取一起做。
 - 测试 `test/cloud_pan_line_login_test.dart` **4 passed**：分享链接识别成夸克且未登录要弹、已登录不弹、直链不识别也不弹、线路名只是弱证据不误弹。与 `p5_source_line_summary`、`p5_episode_picker_height` 合跑 **17 passed**，`analyze lib` 0 error。
-- 状态：**PARTIAL**。代码与单测在位，但「真机上点夸克线路立刻出码」这一帧**没有截到**（设备本轮全程离线，见 §6），不写 E2E_VERIFIED。
+- 状态：**PASS（夹具样本）/ PARTIAL（真实站源）**。2026-12-03 23:21 在 APK 2359 上已拍到「点夸克线路立刻出夸克专属码」这一帧
+  （`c6` / `c7` / `c8`，见 §5.2.2）；但样本是自建夹具的网盘线路，玩偶站真实返回的网盘线路那一帧仍未拍到。
+  扫码成功后的恢复播放仍需账号，不写 E2E_VERIFIED。
 
 ## 6. 证据与未验证
 
@@ -276,6 +305,9 @@
 - `docs/evidence/cloud_e2e/c3_selected_provider_drawer_no_chips_2357.png`：**只弹夸克、无四家选择器**（阶段 C 关键证据）。
 - `docs/evidence/cloud_e2e/c4_apk_2356_2357.txt`、`c5_stage_c_tests.txt`：APK 指纹与测试输出。
 - `docs/evidence/cloud_e2e/d1_quark_chain_log_2357.txt`：夸克链路真机日志（`pan.share.extract … files=8/24` → `pan.auth.required step=tv-direct`）。
+- `docs/evidence/cloud_e2e/c6_line_chips_with_pan_badge_2359.png`：线路 chip 行真的渲染出来，第三条带 `· 夸克网盘`。
+- `docs/evidence/cloud_e2e/c7_tap_pan_chip_opens_quark_only_drawer_2359.png`：点网盘线路当场出夸克专属码（无四家 chips）。
+- `docs/evidence/cloud_e2e/c8_tap_chip_prompt_log_2359.txt`：`DETAIL pan.login.prompt provider=quark line=夸父原 flag=轉存原畫`。
 - `docs/evidence/cloud_e2e/a2_generic_pan_drawer_four_chips_2354.png`：通用抽屉 + 四家 chips。
 - `docs/evidence/cloud_e2e/a3_pan_log_evidence_2354.txt`：`DETAIL enrich site=BpanSo …`、`pan.share.extract …`、`media.direct … refresh=panAuthorization`。
 - 未验证：映匣 iOS 真机同场景行为（无 iOS 设备）、四家网盘的真实扫码闭环（无账号）、

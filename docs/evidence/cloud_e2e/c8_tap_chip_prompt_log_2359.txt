@@ -1,0 +1,4 @@
+﻿2026-12-03T19:39:42.564588 SOURCE_03_C pan.detect site=玩偶 line=轉存原畫#01 provider=quark evidence=scheme:quark
+2026-12-03T22:42:20.182206 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=1 first.name=The.Origin.of.Ultraman.2026.1080p.官方中字.mp4
+2026-12-03T23:03:04.989125 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=1 first.name=The.Origin.of.Ultraman.2026.1080p.官方中字.mp4
+2026-12-03T23:21:15.824244 DETAIL pan.login.prompt provider=quark line=夸父原 flag=轉存原畫
