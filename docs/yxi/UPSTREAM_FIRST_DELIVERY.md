@@ -186,7 +186,7 @@ D:\dev\flutter\bin\flutter.bat test
 
 剩下的 7 条与 §5.1.1 表里那四项一一对应，**没有新增**：
 `app_smoke_test` 1、`l10n_coverage_test` 2、`l10n_keys_test` 1、`player_tracks_test` 1（加载失败）、`vertical_dock_geometry_test` 2。
-证据 `docs/evidence/upstream_p6/p6_55_full_suite_after_health_fix_1736_to_1747.txt`。
+证据 `docs/evidence/upstream_p6/p6_55_full_suite_after_health_fix_1736_to_1747.txt`；再补 4 条线路 chip 用例后为 **1751 passed / 7 failed**（`p6_56_full_suite_after_line_chips_1751.txt`），失败集不变。
 
 结论：**仓库里"既存红灯"从 47 → 7，且这 7 条都不是本轮改动引入的**；下一步逐条定性（i18n 欠账、dock 几何期望、WebView 桩、player_tracks 加载失败）。
 
