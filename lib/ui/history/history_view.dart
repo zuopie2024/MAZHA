@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/data/watchlist.dart';
+import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/history_scope.dart';
 import 'package:m3_catvod/ui/history/history_card.dart';
@@ -79,10 +80,8 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
           actions: <Widget>[
             if (_tab == 0 && records.isNotEmpty)
               TextButton(
-                onPressed: () {
-                  Haptics.tap();
-                  notifier.clear();
-                },
+                // 一次误触就把所有进度删光，比单条删除危险得多，先问一句。
+                onPressed: () => _confirmClear(records, notifier),
                 child: const Text('清空'),
               ),
           ],
@@ -127,6 +126,48 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
         ),
       ],
     );
+  }
+
+  /// 「清空」二次确认。
+  ///
+  /// 以前这里是 `notifier.clear()` 一行：点错一下，所有作品的进度、续播位置全没了，
+  /// 而且没有撤销。单条删除有左滑这一步缓冲，批量清空反而没有 —— 补上确认框，
+  /// 并把「会删掉多少」写清楚（原始条数 + 折叠后的作品数），让用户在点之前就知道代价。
+  Future<void> _confirmClear(
+    List<WatchRecord> records,
+    WatchHistoryNotifier notifier,
+  ) async {
+    Haptics.tap();
+    final int rawCount = ref.read(visibleWatchHistoryProvider).length;
+    final int works = records.length;
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('清空观看记录？'),
+          content: Text(
+            works == rawCount
+                ? '会删掉全部 $works 条观看记录，继续观看和进度都会被清空。收藏和追剧不受影响。'
+                : '会删掉全部 $rawCount 条观看记录（按作品折叠后 $works 部），继续观看和进度都会被清空。收藏和追剧不受影响。',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('清空'),
+            ),
+          ],
+        );
+      },
+    );
+    if (ok != true) {
+      return;
+    }
+    notifier.clear();
+    sourceLog('P10 history.clear raw=$rawCount works=$works');
   }
 
   Widget _historyBody(
