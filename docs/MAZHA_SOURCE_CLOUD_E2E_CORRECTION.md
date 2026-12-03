@@ -120,9 +120,45 @@
    状态记 `PARTIAL`，**不写 `E2E_VERIFIED`**，保留人工验证入口。
 3. 测试分三档统计：代码测试 / 集成测试（含 provider 路由与恢复上下文）/ 真机端到端（需账号）。
 
+## 5.1 阶段 B 实况（B-1 分享链接剥离 / B-2 线路徽标）
+
+**改了哪里**
+
+| 文件 | 改动 | 目的 |
+|---|---|---|
+| `lib/catvod/pan_line_label.dart`（新） | `panLineBadge(EpisodeGroup)`、`panLineTitle(EpisodeGroup)`、`stripPanShareLinks(String)` | 线路层唯一"provider → 展示语义"入口；剥离只认已识别网盘的链接 |
+| `lib/ui/detail/source_line_summary.dart` | `switchLineSummary` 在"当前线路 X"后追加 ` · 夸克网盘` 这类徽标 | 换源菜单先说清"这条要授权谁"，不用等播放失败 |
+| `lib/ui/detail/unified_detail_view.dart` | `_overview()` 用 `stripPanShareLinks` 后再判空 | 网盘站的 `vod_content` 是取址链接，不能再当简介 |
+| `lib/ui/player/widgets/player_info_panel.dart` + `lib/ui/player/player_view.dart:10` | `playerPlainSynopsis` 末尾同样剥离 | 播放器信息面板与详情页口径一致 |
+| `test/cloud_pan_line_label_test.dart`（新） | 12 条 | 徽标、标题拼装、只剥网盘链接、普通 URL/裸文本不动、多链接与空行折叠 |
+
+**识别口径（与上游一致的部分 / 仍是本地实现的部分）**
+
+- 已对齐上游：识别**先用 URL/协议**（`panProviderFromShareUrl`），线路名只作辅助；
+  `panLineBadge` 在 `PanProvider.unknown` 时**返回空串**，绝不猜。
+- 还没对齐：上游 `Episode.flag` 逐集带 provider，MAZHA 的 provider 仍挂在 `EpisodeGroup`；
+  阶段 C 改登录入口时必须先把这个字段落到"每次播放请求"上，否则恢复播放会串线路。
+
+**验证（分档，不混算）**
+
+| 档 | 内容 | 结果 |
+|---|---|---|
+| 代码测试 | `test/cloud_pan_line_label_test.dart` 12 条 + `test/p5_source_line_summary_test.dart` 10 条 + `test/p5_episode_picker_height_test.dart` 3 条 | **25 passed**（`a6_pan_line_label_tests_2355.txt`） |
+| 静态检查 | `flutter analyze lib --no-pub` | **errors 0** |
+| 集成 | 构建 + 装机 + 冷启动 APK **2355** | PASS（`a5_apk_2355_build.txt`，`40,219,360 B` / `63851ECA…472C3`） |
+| 真机端到端 | 「当前线路=网盘」的详情页是否显示徽标、简介是否已无分享链接 | **NOT TESTED** — 本轮点卡连续落到直链作品（《旅程终点》选集 0、《第五名发家》、《魔法骑士雷阿斯2026》直链线路），没能在真机上把网盘线路设为当前线路；`a4` 只是"直链线路下简介仍是正文"的对照帧，不能当修复证据 |
+
+**未验证 / 遗留**
+
+1. 真机上「夸克线路为当前线路 → 换源菜单出现 `· 夸克网盘`」尚无截图；阶段 C 重做入口时一并补。
+2. `stripPanShareLinks` 只处理 `panProviderFromShareUrl` 认识的 host；百度 `?pwd=` 已覆盖，
+   `115/123/天翼/光雅` 等未接 provider 的链接会被**原样保留**（宁可不剥，也不误删正文）。
+3. `BpanSo` 的 `源站忙：上一次请求仍在执行` 是否会把"线路缺失"伪装成"站源忙"，仍未复核。
+
 ## 6. 证据与未验证
 
 - `docs/evidence/cloud_e2e/a1_pan_line_detail_shows_raw_share_url_2354.png`：网盘线路详情把分享链接当正文。
+- `docs/evidence/cloud_e2e/a4_detail_synopsis_no_raw_share_url_control_2355.png`：直链线路详情，简介为正文（对照组）。
 - `docs/evidence/cloud_e2e/a2_generic_pan_drawer_four_chips_2354.png`：通用抽屉 + 四家 chips。
 - `docs/evidence/cloud_e2e/a3_pan_log_evidence_2354.txt`：`DETAIL enrich site=BpanSo …`、`pan.share.extract …`、`media.direct … refresh=panAuthorization`。
 - 未验证：映匣 iOS 真机同场景行为（无 iOS 设备）、四家网盘的真实扫码闭环（无账号）、

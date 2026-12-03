@@ -1,0 +1,6 @@
+﻿APK 2355 (stage B build)
+bytes  = 40219360
+sha256 = 63851ECAF9FADC93B67AA11E603640FD9A29C52C7377A446FCD50896509472C3
+cmd    = D:\dev\flutter\bin\flutter.bat build apk --release --build-number=2355
+gradle = 357.5s
+install= adb install -r  -> Success

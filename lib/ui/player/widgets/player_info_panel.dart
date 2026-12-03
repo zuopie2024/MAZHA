@@ -249,5 +249,7 @@ String playerPlainSynopsis(String raw) {
       .replaceAll('&#39;', "'");
   text = text.replaceAll(RegExp(r'[ \t]+'), ' ');
   text = text.replaceAll(RegExp(r'\n{3,}'), '\n\n');
-  return text.trim();
+  // 网盘站的简介里常整段塞着分享链接（`https://pan.quark.cn/s/…`）：那是线路取址，
+  // 不是剧情简介。只在展示层摘掉，`Vod.vodContent` 与历史记录里的原始内容一字不动。
+  return stripPanShareLinks(text.trim());
 }

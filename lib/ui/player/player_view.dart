@@ -8,6 +8,7 @@ import 'package:m3_catvod/catvod/catvod_api.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/line_ranker.dart';
 import 'package:m3_catvod/catvod/pan_identity.dart';
+import 'package:m3_catvod/catvod/pan_line_label.dart';
 import 'package:m3_catvod/catvod/position_key.dart';
 import 'package:m3_catvod/catvod/subtitle/subtitle_service.dart';
 import 'package:m3_catvod/catvod/subtitle/subtitle_settings.dart';

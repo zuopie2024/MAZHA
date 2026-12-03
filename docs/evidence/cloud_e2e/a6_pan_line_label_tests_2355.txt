@@ -1,0 +1,3 @@
+﻿flutter test test/cloud_pan_line_label_test.dart test/p5_source_line_summary_test.dart test/p5_episode_picker_height_test.dart
+-> 25 passed (cloud_pan_line_label 12, source_line_summary 10, episode_picker_height 3)
+flutter analyze lib --no-pub -> errors: 0

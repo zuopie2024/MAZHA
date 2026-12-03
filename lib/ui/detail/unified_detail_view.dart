@@ -19,6 +19,7 @@ import 'package:m3_catvod/metadata/tmdb_image_base.dart';
 import 'package:m3_catvod/metadata/tmdb_image_service.dart';
 import 'package:m3_catvod/catvod/episode_align_season.dart';
 import 'package:m3_catvod/catvod/episode_normalizer.dart';
+import 'package:m3_catvod/catvod/pan_line_label.dart';
 import 'package:m3_catvod/catvod/position_key.dart';
 import 'package:m3_catvod/providers/playback_providers.dart';
 import 'package:m3_catvod/metadata/douban_client.dart';
@@ -1480,7 +1481,14 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     }
     final content = _vod.vodContent.trim();
     if (content.isNotEmpty) {
-      return content.replaceAll(RegExp(r'<[^>]+>'), '').trim();
+      // 网盘站把线路取址（`https://pan.quark.cn/s/…`）直接写在 vod_content 里：
+      // 摘掉它再当简介显示，否则「简介」会变成一串分享链接。
+      final String cleaned = stripPanShareLinks(
+        content.replaceAll(RegExp(r'<[^>]+>'), '').trim(),
+      );
+      if (cleaned.isNotEmpty) {
+        return cleaned;
+      }
     }
     return _s(context).id('detail.noSynopsis');
   }

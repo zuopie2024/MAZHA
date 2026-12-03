@@ -12,6 +12,7 @@
 library;
 
 import 'package:m3_catvod/catvod/catvod_models.dart';
+import 'package:m3_catvod/catvod/pan_line_label.dart';
 
 /// 拼一行「线路 / 集数 / 当前线路 / 站源备注」。
 ///
@@ -45,6 +46,12 @@ String switchLineSummary({
     if (hit != null) {
       // 用站源给的线路名，不自己造词。
       parts.add('当前线路 ${hit.label.trim().isEmpty ? hit.flag : hit.label}');
+      // 这条线路若是网盘，把「哪一家」写出来：用户点进去就知道要授权谁，
+      // 不用等播放失败才被告知。识别不出就什么都不加。
+      final String badge = panLineBadge(hit);
+      if (badge.isNotEmpty) {
+        parts.add(badge);
+      }
     }
   }
   if (note.isNotEmpty) {
