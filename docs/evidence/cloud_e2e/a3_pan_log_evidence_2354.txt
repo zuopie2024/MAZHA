@@ -1,0 +1,20 @@
+﻿2026-12-03T10:23:06.041878 DETAIL enrich site=BpanSo vod=https://pan.baidu.com/s/1IAITTSAmbGKZhPGH4snmow?pwd=1202 failed=PlatformException(catvod, 源站忙：上一次请求仍在执行，请稍后重试, null, null)
+2026-12-03T10:23:06.049948 DETAIL enrich site=BpanSo vod=https://pan.baidu.com/s/1IAITTSAmbGKZhPGH4snmow?pwd=1202 failed=PlatformException(catvod, 源站忙：上一次请求仍在执行，请稍后重试, null, null)
+2026-12-03T10:23:06.058296 DETAIL enrich site=BpanSo vod=https://pan.baidu.com/s/1IAITTSAmbGKZhPGH4snmow?pwd=1202 failed=PlatformException(catvod, 源站忙：上一次请求仍在执行，请稍后重试, null, null)
+2026-12-03T10:23:18.921119 DETAIL enrich site=BpanSo vod=https://pan.baidu.com/s/1IAITTSAmbGKZhPGH4snmow?pwd=1202 failed=PlatformException(catvod, 源站忙：上一次请求仍在执行，请稍后重试, null, null)
+2026-12-03T10:23:18.937159 DETAIL enrich site=BpanSo vod=https://pan.baidu.com/s/1IAITTSAmbGKZhPGH4snmow?pwd=1202 failed=PlatformException(catvod, 源站忙：上一次请求仍在执行，请稍后重试, null, null)
+2026-12-03T10:23:18.945813 DETAIL enrich site=BpanSo vod=https://pan.baidu.com/s/1IAITTSAmbGKZhPGH4snmow?pwd=1202 failed=PlatformException(catvod, 源站忙：上一次请求仍在执行，请稍后重试, null, null)
+2026-12-03T10:23:18.953950 DETAIL enrich site=BpanSo vod=https://pan.baidu.com/s/1IAITTSAmbGKZhPGH4snmow?pwd=1202 failed=PlatformException(catvod, 源站忙：上一次请求仍在执行，请稍后重试, null, null)
+2026-12-03T10:23:19.095733 DETAIL enrich site=BpanSo vod=https://pan.baidu.com/s/1IAITTSAmbGKZhPGH4snmow?pwd=1202 failed=PlatformException(catvod, 源站忙：上一次请求仍在执行，请稍后重试, null, null)
+2026-12-03T10:23:19.129033 DETAIL enrich site=BpanSo vod=https://pan.baidu.com/s/1IAITTSAmbGKZhPGH4snmow?pwd=1202 failed=PlatformException(catvod, 源站忙：上一次请求仍在执行，请稍后重试, null, null)
+2026-12-03T10:24:33.436579 SOURCE_03_C media.direct kind=hls host=v.fengbao14.com len=-1 hdr=0 proxy=on range=unknown exp=none refresh=panAuthorization why=hls-rewrite
+2026-12-03T10:30:54.222649 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=1 first.name=Sisters&#39;.Swim.2026.1080p中英字幕.mp4
+2026-12-03T10:35:21.948358 SOURCE_03_C media.direct kind=hls host=v.fengbao14.com len=-1 hdr=0 proxy=on range=unknown exp=none refresh=panAuthorization why=hls-rewrite
+2026-12-03T10:37:48.073450 SOURCE_03_C media.direct kind=hls host=63.141.230.178 len=-1 hdr=0 proxy=on range=unknown exp=none refresh=panAuthorization why=hls-rewrite
+2026-12-03T10:38:24.658094 SOURCE_03_C media.direct kind=hls host=139.227.221.147 len=-1 hdr=0 proxy=on range=unknown exp=none refresh=panAuthorization why=hls-rewrite
+2026-12-03T10:38:49.850512 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=4 first.name=03(1).mp4
+2026-12-03T11:28:52.368080 DETAIL enrich site=UC vod=http://123.666291.xyz/&8931 groups=3
+2026-12-03T12:31:50.699722 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=1 first.name=Sisters&#39;.Swim.2026.1080p中英字幕.mp4
+2026-12-03T13:53:13.309542 DETAIL enrich site=UC vod=http://666.666291.xyz/&714 groups=3
+2026-12-03T14:11:07.996372 DETAIL enrich site=YpanSo vod=https://pan.quark.cn/s/ff2f6d29b0fd groups=2
+2026-12-03T14:30:10.643164 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=1 first.name=The.Origin.of.Ultraman.2026.1080p.官方中字.mp4

@@ -1,0 +1,129 @@
+# MAZHA 站源网盘线路与专属扫码登录纠偏（阶段 A：对照与根因）
+
+> 本文是本轮「以映匣真实行为为准」的对照与根因记录。阶段 A 只做三件事：确认上游真身、
+> 把两边调用链摆到同一张表上、把根因定位到具体文件与行号。B/C/D 的实施记录追加在 §5 之后。
+>
+> 结论口径只用 `PASS / PARTIAL / BLOCKED / NOT TESTED / E2E_VERIFIED`。没有真实账号跑通的闭环
+> 一律**不写** `E2E_VERIFIED`。
+
+## 0. 基线与样本
+
+| 项 | 值 |
+|---|---|
+| MAZHA 基线提交 | `206425c`（`fix(p7): size douban board tiles from the live text scale instead of a fixed ratio`） |
+| 本轮开始前工作区 | clean |
+| 上游仓库 | https://github.com/jo32/tvbox-silicon |
+| 上游分支 / HEAD | `main` / `e5460d3d0d23cdbb0d24a81905221337dd75e2ab` |
+| 上游 HEAD 时间 | 2026-12-03 13:20:38 +0800 |
+| 上游 HEAD 标题 | `Revert design changes made for feature requests filed as bugs (#3817, #3619, #3416) (#4025)` |
+| 上游语言/形态 | Swift / iOS（`App/`、`Sources/TVCore`、`Packages/`、`TVBox.xcodeproj`，870 个 `.swift`） |
+| 上游许可证 | GPL-3.0（`LICENSE` 头部为 `GNU GENERAL PUBLIC LICENSE Version 3`），与 MAZHA 同协议 |
+| 本地检出 | `C:\pt\upstream\tvbox-silicon`（`git clone --depth 1`） |
+| 测试机 | SM-W9025（Z Fold6），内屏 1856×2160 / 420dpi / `font_scale 1.0`，APK **2354** |
+| 订阅 | `http://www.xn--sss604efuw.cc/tv`（51 站，含 `YpanSo` / `BpanSo` / `MyPan` / `UC` 等网盘站） |
+
+**对照样本（都是站源自带的真实网盘线路，不是构造数据）**
+
+1. `YpanSo`《坚强》：线路取址就是 `https://pan.quark.cn/s/ff2f6d29b0fd`（夸克分享）。
+   现场：详情页把这条分享链接**当作正文**显示（`a1_pan_line_detail_shows_raw_share_url_2354.png`）。
+2. `BpanSo`：线路 `https://pan.baidu.com/s/…?pwd=…`（百度分享，带提取码）。
+   日志：`DETAIL enrich site=BpanSo vod=https://pan.baidu.com/s/1IAITTSAmbGKZhPGH4snmow?pwd=1202 failed=PlatformException(catvod, 源站忙…)`。
+3. 玩偶哥哥的「夸克转存」线路（`[894MB] 01.mkv` 这类真实文件名）——已能列目录：
+   日志 `SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=4 first.name=03(1).mp4`。
+
+## 1. 上游（映匣）的真实调用链
+
+| 环节 | 上游实现 | 位置 |
+|---|---|---|
+| 线路解析 | `vod_play_from` 按 `$$$` 切分得 `flag`，`vod_play_url` 同序切分；每集 `Episode(id: "\(groupIndex)-\(index)", name:, address:, flag: flag, videoID: id)` —— **flag 跟着每一集走** | `Sources/TVCore/Catalog.swift:200-216` |
+| 线路排序 | 直媒线路优先、其余保持站源顺序：`groups.indices.sorted { playable[$0] != playable[$1] ? playable[$0] : $0 < $1 }` | `Sources/TVCore/Catalog.swift:211-216` |
+| 直媒判定 | `CatalogClient.isDirectMedia(address)`（`Sources/TVCore/Catalog.swift:844`）；`site.isCloudFiles` 时走 `CloudFilesSource.request`（`:396`） | `Sources/TVCore/Catalog.swift:844`、`:396` |
+| 分享链接识别 | `QuarkShareLink(url:)` / `BaiduShareLink(url:)` 带严格校验：只认 `pan.quark.cn/s/<id>`，`/list`、`evil.test` 一律 nil，保留 `pwd` 与 `fid` | `Sources/TVCore/QuarkFiles.swift:265`、`Sources/TVCore/BaiduFiles.swift:489`；测试 `Tests/TVCoreTests/TelegramSourceTests.swift:108-113`、`BaiduShareLinkTests.swift` |
+| 分享 → 可播 | 夸克：`sharedVideos(link:) -> (stoken, videos)`、`link.address(file:)` 逐集取址；百度：`saveFirstVideo(from:)` 先转存自有盘再 `stream` | `Sources/TVCore/QuarkFiles.swift:128/180/195`、`BaiduFiles.swift:287` |
+| 登录（二维码） | `CloudDriveQRLogin.start(drive) -> {code, image?}`，`poll() -> .waiting / .expired / .signedIn(Credentials{cookie, serviceTicket, refreshToken, accessToken})`，**每家一个实现**：夸克/UC 走 ticket→cookie，百度走 passport QR（返回图片码），阿里云盘返回 refresh token | `Sources/TVCore/CloudDriveQRLogin.swift:9-70`、`:108`（`quarkMobileTicket`）、`:162`、`:237`、`:287` |
+| 网页登录兜底 | `enum WebSignIn { bilibili, quark, uc, baidu, aliyun, yun139 }`，每家登录 URL、登录成功探测选择器、凭证抽取域、`needsFollowUp`、`save(_:ticket:)` | `Sources/TVCore/WebSignIn.swift:6-160` |
+| 插件内登录 | `PluginSignIn.Prompt` / `sample(drive:)` | `Sources/TVCore/PluginSignIn.swift:15/45` |
+| 状态归属 | 云盘线路失败算**线路或观众账号**的问题，不算站源健康度（注释明确写到 Quark full/未登录、UC 转存超时） | `Sources/TVCore/Catalog.swift:365-366` |
+
+上游关键语义：**provider 由线路自身的取址（scheme / 分享 host）判定，登录界面按 provider 单独开，
+登录成功后回到原线路、原集数、原播放请求**——`Episode.flag` 与 `videoID` 全程带着走，不靠"再搜一次"。
+
+## 2. MAZHA 现状调用链
+
+| 环节 | MAZHA 实现 | 位置 |
+|---|---|---|
+| 线路解析 | `Vod.episodeGroups` 保留 `flag / sourceName / lineName / slot / mode / quality / sampleUrl`，并把集按数字升序 | `lib/catvod/catvod_models.dart:147-240` |
+| provider 识别 | `detectPanProvider(id:, lineName:)`：scheme → 分享 host → 线路名（弱证据，冲突时记 `labelConflict`） | `lib/catvod/pan_provider.dart:19-190`；`EpisodeGroup.pan` 在 `catvod_models.dart:282` |
+| provider 使用点 | **只有一处**：播放解析 `final PanDetection pan = detectPanProvider(id: id, lineName: flag);` —— 详情页/选集/换源 UI 完全不看 provider | `lib/catvod/catvod_repository.dart:1062` |
+| 播放解析 | `quark://` → `_playQuark`；`pan.quark.cn/s/…` → **抛**「夸克分享链接需要先解析成播放地址，MAZHA 这一版还没接这条链路」；`quarkown://` → `_playQuarkOwn`；其余已知 provider → **抛**「MAZHA 目前只接入了夸克网盘…不会借用夸克接口硬播」；未知网盘 → 抛「还没接入」 | `lib/catvod/catvod_repository.dart:1069/1071/1077/1080/1093`，异常文案 `:1072-1074`、`:1081-1088` |
+| 授权入口 | 播放页错误态按钮「去扫码授权」→ `_authorizeQuark(error, query)` → `showQuarkTvLogin(context)` | `lib/ui/player/player_view.dart:877-878`、`:205-210` |
+| 登录容器 | `showQuarkTvLogin` = `showPanLoginCenter(context, initialProviderId: 'quark')` —— **通用中心 + 四家 chips**（夸克/阿里/百度/UC） | `lib/ui/pan/quark_tv_login_view.dart:407-409`；抽屉 `lib/ui/pan/pan_login_center.dart:132`、`pan_qr_login_drawer.dart:12` |
+| 各家登录体 | 各自已有：`quark_tv_login_view` / `aliyun_qr_login_view` / `baidu_login_view` / `uc_login_view` / `pan_web_login_view` | `lib/ui/pan/*` |
+| 网盘解析器 | 夸克：`quark_pan.dart`（公开分享可列目录）、`quark_tv_api.dart`（转存 + 自有盘） | `lib/catvod/quark_pan.dart:267`、`quark_tv_api.dart` |
+| 阿里 | `aliyun_pan.dart` 明确写「需要登录令牌」，列目录/取址**当前如实抛错、不返回假数据** | `lib/catvod/aliyun_pan.dart:176/194` |
+
+## 3. 同一场景逐项对照
+
+样本：`YpanSo`《坚强》，线路 `https://pan.quark.cn/s/ff2f6d29b0fd`，1 集。
+
+| 对照环节 | 映匣 | MAZHA | 差异与根因 |
+|---|---|---|---|
+| 站源详情 | 详情结构来自站源 JSON，分享链接不混进正文 | 详情页把 `https://pan.quark.cn/s/ff2f6d29b0fd` 当**简介正文**整段显示（`a1`） | **RC3**：没有把"网盘线路的取址"从展示文本里剥离，也没有 provider 徽标 |
+| 线路列表 | 线路名 + 顺序都来自 `vod_play_from`，直媒优先、其余保序 | 线路名保留，但**不显示 provider、不标"未授权/需登录"** | **RC3**：`EpisodeGroup.pan` 计算出来了，UI 没用 |
+| 网盘识别 | `QuarkShareLink` / `BaiduShareLink` 严格校验 host 与 path | `detectPanProvider` 已能做到 scheme/host 级识别（规则不弱于上游） | 识别本身 OK；**未在 UI 与播放前生效** |
+| 线路点击 | 点线路即进播放；缺登录时**当场**开该 provider 的扫码界面 | 点线路 → 进播放页 → 解析失败 → 错误态才出现「去扫码授权」 | **RC1 入口太晚**（用户要求"授权入口不出现在不合理的播放阶段"） |
+| 授权检查 | 播放前按 provider 查凭证（`CloudDriveQRLogin.Credentials` / `WebSignIn` cookie） | 仅在 `_playQuark` 内部失败后由异常文案触发 | **RC1/RC2** |
+| 二维码弹窗 | 每家一个：`start(drive:)` 直接给该家的码（百度给图片码） | 统一抽屉，先四选一（`a2`），选完才进该家登录体 | **RC2**：与"哪条线路开哪家"不一致 |
+| 扫码轮询 | `poll() -> waiting/expired/signedIn`，状态机集中 | 各家登录体各自轮询；夸克走 `quarkTvApi` | 逻辑存在，但**没有统一状态机**，取消/超时/过期文案不齐 |
+| 凭证保存 | `Credentials{cookie, serviceTicket, refreshToken, accessToken}` 统一落到账号 | 分散在 `pan_cookie.dart` / `quark_tv_api` / `aliyun_token_store.dart` / `baidu_session.dart` / `uc_session.dart` | 能存，但**没有统一读取入口给"线路→provider→凭证"用** |
+| 授权后恢复 | 回到原线路、原集数、原请求（`Episode.flag + videoID`） | `_authorizeQuark` 成功后只 `invalidate` 播放器，不保证回到原线路原集数原请求 | **RC4**：连续性靠重建，不靠上下文 |
+| 最终播放（网盘线路） | 夸克/百度/UC/阿里均可（各自解析器） | **只有** `quark://`、`quarkown://` 能播；`pan.quark.cn` 分享、百度、UC、阿里一律抛异常 | **RC5**：解析器只做了夸克自有盘 |
+
+**诚实标注**：本表"映匣"一列依据的是上游源码（HEAD 见 §0），**没有在 iOS 侧跑过真机对照**；
+"MAZHA"一列均有本机证据（截图 `docs/evidence/cloud_e2e/a1`、`a2`，日志 `a3`，以及 §2 的行号）。
+因此上表状态为 **PARTIAL**：调用链对照 PASS，同机双端行为对照 NOT TESTED。
+
+## 4. 根因
+
+- **RC1｜授权入口挂在播放失败之后，且只有夸克**：`player_view.dart:877` 的「去扫码授权」只服务夸克；
+  百度/UC/阿里线路需要授权时**没有任何入口**，只能看到 `:1081-1088` 的"没接入"文案。
+- **RC2｜入口是"通用中心先选网盘"**：`showQuarkTvLogin` → `showPanLoginCenter(initialProviderId:'quark')`
+  （`quark_tv_login_view.dart:407-409`），与"点夸克线路就直接开夸克码"的上游行为相反。
+- **RC3｜线路层没有 provider 语义**：`EpisodeGroup.pan` 只在播放解析（`catvod_repository.dart:1062`）被读，
+  详情/选集/换源都不显示"这条是夸克/百度/UC/阿里、授权状态如何"，分享链接还混进了正文。
+- **RC4｜授权成功后不保持上下文**：`_authorizeQuark`（`player_view.dart:205-210`）只做登录 + `invalidate`，
+  没有"原线路 + 原集数 + 原请求"的显式恢复凭据。
+- **RC5｜只有夸克自有盘解析器**：`_playQuark` / `_playQuarkOwn` 存在，`pan.quark.cn` 分享链接、
+  百度、UC、阿里全部缺失（`catvod_repository.dart:1069-1095`），这是"点线路播不了"的直接原因。
+
+## 5. 阶段 B/C/D 计划（按用户指定顺序）
+
+**阶段 B｜真实网盘线路按钮（先修可见性，不动解析器）**
+1. `EpisodeGroup` 增加"线路展示语义"：`pan` 结果 + 授权状态（未登录/已登录/未知），由 provider→凭证读取统一入口给值。
+2. 详情页线路区（`lib/ui/detail/detail_episode_media.dart` 的线路 chips 与 `source_line_summary.dart`）显示：
+   线路原名 + provider 徽标（夸克/百度网盘/UC/阿里）+ 状态点；**不改线路顺序、不改 flag**。
+3. 分享链接从简介里剥离：`vod_content` 里出现网盘分享链接时移入线路元数据，不再当正文。
+4. 单测：provider 徽标映射、状态文案、`vod_content` 剥离、不得凭空生成线路。
+
+**阶段 C｜专属二维码（对齐上游"线路即 provider"）**
+1. 新增 `showPanLoginFor(PanProvider, {RouteContext resume})`：按 provider 直接开对应登录体
+   （`quark_tv_login_view` / `aliyun_qr_login_view` / `baidu_login_view` / `uc_login_view`），
+   **不再先弹四家选择**；`showPanLoginCenter` 仅保留给"我的 → 网盘账号"作为管理入口。
+2. 详情页点"需要授权的线路"→ 当场开该 provider 的码，成功后回原线路原集数。
+3. 删除/收敛 WebView 伪装：百度/UC 保留官方网页登录体，但**不裁切网页冒充当家二维码**（现状是内嵌官方网页 + 明确"还没有登录态"，保留）。
+4. 单测：provider→登录体路由、取消/超时/过期状态、已登录不重复弹。
+
+**阶段 D｜先打通一家（夸克优先，因为解析器与凭据链最完整）**
+1. 线路 `pan.quark.cn/s/…` → `quark_pan` 列目录 → 需要凭证时开夸克码 → 成功后 `quarkTvApi.saveSharePlay`
+   → 取自有盘 fid → `downloadUrl` → 播放器。
+2. 真实扫码必须由用户本人在自己的设备上完成；**没有账号时**：完成代码 + 不依赖账号的测试，
+   状态记 `PARTIAL`，**不写 `E2E_VERIFIED`**，保留人工验证入口。
+3. 测试分三档统计：代码测试 / 集成测试（含 provider 路由与恢复上下文）/ 真机端到端（需账号）。
+
+## 6. 证据与未验证
+
+- `docs/evidence/cloud_e2e/a1_pan_line_detail_shows_raw_share_url_2354.png`：网盘线路详情把分享链接当正文。
+- `docs/evidence/cloud_e2e/a2_generic_pan_drawer_four_chips_2354.png`：通用抽屉 + 四家 chips。
+- `docs/evidence/cloud_e2e/a3_pan_log_evidence_2354.txt`：`DETAIL enrich site=BpanSo …`、`pan.share.extract …`、`media.direct … refresh=panAuthorization`。
+- 未验证：映匣 iOS 真机同场景行为（无 iOS 设备）、四家网盘的真实扫码闭环（无账号）、
+  `BpanSo` 多次 `源站忙：上一次请求仍在执行` 是否会掩盖线路问题（待阶段 B 复核）。
