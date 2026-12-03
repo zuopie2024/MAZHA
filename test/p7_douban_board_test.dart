@@ -171,5 +171,19 @@ void main() {
       expect(urls.single, contains('page_start=0'));
       expect(urls.single, isNot(contains('page_start=-5')));
     });
+
+    test('tv 走 type=movie，默认 tag 换成「综艺」（type=tv 上游恒 0 条）', () async {
+      final List<String> urls = <String>[];
+      final DoubanClient client = DoubanClient(
+        fetcher: (String url) async {
+          urls.add(url);
+          return (status: 200, body: <String, Object?>{'subjects': <Object?>[]});
+        },
+      );
+      await client.hotList(type: 'tv');
+      expect(urls.single, contains('type=movie'));
+      expect(urls.single, isNot(contains('type=tv')));
+      expect(urls.single, contains(Uri.encodeQueryComponent('综艺')));
+    });
   });
 }

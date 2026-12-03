@@ -520,17 +520,24 @@ class DoubanClient {
   /// 与评分链路共用熔断与缓存纪律：403/429 连续 3 次熔断 10 分钟；
   /// 任何失败都返回空表，界面显示「暂无」而不是编造榜单。
   ///
+  /// **这个接口只认 `type=movie`**：实测（2026-12-03）
+  /// `type=tv&tag=热门` 恒返回 0 条，而 `type=movie&tag=综艺`、`tag=电视剧`
+  /// 各返回 20 条。所以剧集/综艺一律走 `type=movie` + 对应 `tag`，
+  /// 否则「豆瓣热门综艺」这一栏会永远是空的（看着像接口挂了，其实是我们问错了）。
+  ///
   /// [start] 是豆瓣的 `page_start` 游标，榜单页「加载更多」时按 `start += limit`
   /// 往后取；缓存键包含 `start`，否则第二页会命中第一页的缓存原样返回。
   Future<List<DoubanHot>> hotList({
     String type = 'movie',
-    String tag = '热门',
+    String tag = '',
     int limit = 20,
     int start = 0,
   }) async {
-    final String kind = type == 'tv' ? 'tv' : 'movie';
+    // 豆瓣只认 movie；`tv` 只用来决定默认 tag。
+    const String kind = 'movie';
+    final String realTag = tag.isNotEmpty ? tag : (type == 'tv' ? '综艺' : '热门');
     final int offset = start < 0 ? 0 : start;
-    final String key = '$kind|$tag|$limit|$offset';
+    final String key = '$type|$realTag|$limit|$offset';
     final ({DateTime at, List<DoubanHot> value})? cached = _hotCache[key];
     if (cached != null && _now().difference(cached.at) < hotTtl) {
       return cached.value;
@@ -539,7 +546,7 @@ class DoubanClient {
       return const <DoubanHot>[];
     }
     final ({int status, Object? body}) res = await _get(
-      '$hotListUrl?type=$kind&tag=${Uri.encodeQueryComponent(tag)}'
+      '$hotListUrl?type=$kind&tag=${Uri.encodeQueryComponent(realTag)}'
       '&sort=recommend&page_limit=$limit&page_start=$offset',
       referer: 'https://movie.douban.com/',
     );

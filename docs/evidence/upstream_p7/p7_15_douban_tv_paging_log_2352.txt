@@ -1,0 +1,16 @@
+﻿# 豆瓣榜单翻页真机日志（APK 2352，2026-12-03 13:33-13:34）
+# 路径：发现 → 豆瓣热门综艺 → 更多 → 滚到底连续翻页
+# 关键结论：tag=综艺 每页 20 条，翻到 start=200 时拿到空页 -> exhausted=true 停止。
+2026-12-03T12:59:24.683025 DOUBAN board kind=movie start=6 got=6 total=6 exhausted=true
+2026-12-03T13:11:29.750533 DOUBAN board kind=movie start=6 got=6 total=6 exhausted=true
+2026-12-03T13:33:29.456913 DOUBAN board kind=tv start=20 got=20 total=20 exhausted=false
+2026-12-03T13:33:54.935075 DOUBAN board kind=tv start=40 got=20 total=40 exhausted=false
+2026-12-03T13:33:55.770878 DOUBAN board kind=tv start=60 got=20 total=60 exhausted=false
+2026-12-03T13:33:56.550439 DOUBAN board kind=tv start=80 got=20 total=80 exhausted=false
+2026-12-03T13:33:57.094301 DOUBAN board kind=tv start=100 got=20 total=100 exhausted=false
+2026-12-03T13:33:57.757355 DOUBAN board kind=tv start=120 got=20 total=120 exhausted=false
+2026-12-03T13:33:58.450067 DOUBAN board kind=tv start=140 got=20 total=140 exhausted=false
+2026-12-03T13:33:59.076291 DOUBAN board kind=tv start=160 got=20 total=160 exhausted=false
+2026-12-03T13:34:18.058142 DOUBAN board kind=tv start=180 got=20 total=180 exhausted=false
+2026-12-03T13:34:18.650479 DOUBAN board kind=tv start=200 got=20 total=200 exhausted=false
+2026-12-03T13:34:18.992656 DOUBAN board kind=tv start=200 got=0 total=200 exhausted=true

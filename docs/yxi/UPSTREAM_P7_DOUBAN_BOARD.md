@@ -10,7 +10,7 @@
 
 | 文件 | 改动 |
 |---|---|
-| `lib/metadata/douban_client.dart` | `hotList` 增 `int start = 0`，URL 用 `page_start=$offset`（负数按 0）；缓存键改为 `'$kind|$tag|$limit|$offset'`（否则第二页命中第一页缓存）；新增 `repairDoubanText` 修榜单里的半条字节串标题，并在 `parseDoubanHotList` 的 `title` / `episodes_info` 上生效 |
+| `lib/metadata/douban_client.dart` | `hotList` 增 `int start = 0`，URL 用 `page_start=$offset`（负数按 0）；**永远发 `type=movie`**，`type` 只用于选默认 tag（`tv` → `综艺`）；缓存键 `'$type|$realTag|$limit|$offset'`；新增 `repairDoubanText` 修榜单里的半条字节串标题，并在 `parseDoubanHotList` 的 `title` / `episodes_info` 上生效 |
 | `lib/ui/discover/douban_board_state.dart`（新） | 纯函数：`mergeDoubanHot(existing, incoming)`（按 id 去重、保序、id 为空一律保留、空页返回同实例）与 `doubanBoardOutcome({loaded, received, limit})`（满页且有条新增才继续，否则 `exhausted`） |
 | `lib/ui/discover/douban_board_page.dart`（新） | 榜单页：网格 + 滚到底按 `start += received.length` 追加 + 失败/空表文案 + 到底显示「已经到底了」+ 日志 `DOUBAN board …` |
 | `lib/ui/discover/douban_module_section.dart` | 标题右侧新增「更多」（仅在 `items` 非空且传了 `onMore` 时出现；空表仍是「重试」） |
@@ -39,20 +39,39 @@
 APK：2350 `40,211,368 B` / `CDDD3644BDB7B7755B1C8F7B6D3E56B3BA60FD9DAA1A1FA2465D478F49F394D5`；
 2351 `40,214,108 B` / `82B9F9D3DB21EB55665FB6AB48436BA6434657AC1462E9A4AD91B6DEB38C4D5D`。
 
-### 2.1 上游接口已经给不出第二页（本片最关键的诚实结论）
+### 2.1 上游接口的真实口径：`type=tv` 已废，剧集要靠 `tag`
 
-PC 侧直连 `j/search_subjects`（UA=Chrome/120、Referer=movie.douban.com）：
+第一版把 `kind == 'tv'` 直接发成 `type=tv`，真机上「豆瓣热门综艺」这一栏永远是空的
+（文案还写成「接口不可达或被限流」——**把自己的参数错误说成了上游故障**）。
+PC 侧逐个 tag 试探后拿到的事实：
+
+| 请求 | 结果 |
+|---|---|
+| `type=tv&tag=热门` | 0 条（`type=tv` 已废） |
+| `type=movie&tag=热门` | 6 条（推荐流被限） |
+| `type=movie&tag=综艺` | **20 条**，且 `page_start=20/40` 各 20 条 |
+| `type=movie&tag=电视剧` | 20 条 |
+| `type=movie&tag=美剧` | 20 条（标题里带 `第b'\xe4\xb8\x80'季`，正好撞上本轮的 `repairDoubanText`） |
+
+因此 `hotList` 改成：**永远发 `type=movie`**，`type` 参数只用来选默认 `tag`
+（`tv` → `综艺`，`movie` → `热门`），缓存键带上原始 `type` 与真实 tag。
+修完再看真机：综艺栏立刻有 20 条（`p7_12_…2352.png`）。
+
+### 2.2 真机翻页（200 条，翻到底自动停）
+
+`发现 → 豆瓣热门综艺 → 更多`，滚到底连续翻页，日志见
+`p7_15_douban_tv_paging_log_2352.txt`：
 
 ```
-start=0  count=6  ids=['4014397','26908497','26575145','26266893','30424374','3016187']
-start=6  count=0
-start=20 count=0
-start=40 count=0
+13:33:29 kind=tv start=20  got=20 total=20  exhausted=false
+13:33:54 kind=tv start=40  got=20 total=40  exhausted=false
+…（每次滚到底追加 20 条）…
+13:34:18 kind=tv start=200 got=20 total=200 exhausted=false
+13:34:18 kind=tv start=200 got=0  total=200 exhausted=true   ← 空页，停手
 ```
 
-也就是说：**豆瓣现在只返回 6 条「热门」并忽略任何偏移**。
-所以真机上的 `start=6 got=6 total=6 exhausted=true` 不是逻辑没走到第二页，
-而是第一页就短于 `page_limit`，判定器正确地停手了（否则会对着空表反复请求）。
+底部显示「已经到底了」（`p7_14_…2352.png`）。电影那一栏仍是
+`start=6 got=6 exhausted=true`——不是逻辑问题，是 `tag=热门` 本身只给 6 条。
 
 ---
 
@@ -61,14 +80,15 @@ start=40 count=0
 | 项 | 结论 | 说明 |
 |---|---|---|
 | 「更多」入口与榜单页 | **PASS** | 入口出现、页面可用、点卡仍走站源聚合搜索，不编线路 |
-| 翻页游标进 URL / 不串缓存 | **PASS** | 单测断言 `page_start=0/20` 与负游标按 0；缓存键含 offset |
-| 跨页去重 / 到底判定 | **PASS** | 16 条单测（含整页重复、部分重叠、id 为空、空页同实例） |
-| 真机「第二页」 | **BLOCKED（上游）** | 豆瓣当前只给 6 条、`page_start>0` 恒空；见 §2.1 |
-| 榜单脏标题（字节串） | **PASS** | `repairDoubanText` 还原 `\xHH` 并去掉 `b'…'` 外壳；真机两张卡已验证 |
-| `episodes_info` 的其它脏形态 | **NOT TESTED** | 只遇到 `b'\x..'` 一种；没造出 latin-1 混编等样本 |
+| 翻页游标进 URL / 不串缓存 | **PASS** | 单测断言 `page_start=0/20` 与负游标按 0；缓存键含 type/tag/offset |
+| 跨页去重 / 到底判定 | **PASS** | 17 条单测（整页重复、部分重叠、id 为空、空页同实例、tv→综艺） |
+| 真机翻页（综艺） | **PASS** | 20 → 200 条逐页追加，空页后 `exhausted=true` 停止（§2.2） |
+| 真机翻页（电影 `tag=热门`） | **BLOCKED（上游限流）** | 该 tag 只给 6 条、`page_start>0` 恒空；逻辑上正确地判到底 |
+| 榜单脏标题（字节串） | **PASS** | `repairDoubanText` 还原 `\xHH` 并去掉 `b'…'` 外壳；真机多张卡已验证 |
+| 「接口失败」与「真的没条目」的文案区分 | **NOT TESTED** | 两者现在共用一个空态文案；要分开得让 provider 带失败标记 |
 | 榜单页在 369dp×2.0 / 3.0 下的排布 | **NOT TESTED** | 本片没在窄屏与超大字号下走这一页 |
 
-单测：`test/p7_douban_board_test.dart` **16 passed**；
+单测：`test/p7_douban_board_test.dart` **17 passed**；
 `flutter analyze lib --no-pub` **0 error**。
 
 ---
@@ -85,6 +105,10 @@ start=40 count=0
 8. `p7_8_discover_douban_more_button_2351.png` — 本片：更多入口
 9. `p7_9_douban_board_page_end_2351.png` — 本片：榜单页 + 到底 + 修好的标题
 10. `p7_10_douban_board_bytes_before_fix_2350.png` — 本片：修复前的字节串标题
-11. `p7_11_douban_paging_probe_2351.txt` — 本片：上游分页探测与真机日志
+11. `p7_11_douban_paging_probe_2351.txt` — 本片：上游分页探测与真机日志（电影 tag）
+12. `p7_12_douban_both_rails_after_tag_fix_2352.png` — 本片：tag 修好后两栏都有数据
+13. `p7_13_douban_tv_board_page1_2352.png` — 本片：综艺榜单页第一页 20 条
+14. `p7_14_douban_tv_board_200_end_2352.png` — 本片：翻到 200 条、底部「已经到底了」
+15. `p7_15_douban_tv_paging_log_2352.txt` — 本片：20→200 逐页日志 + 空页停手
 
 （编号里 `p7_1` 有两个文件，是历史遗留的同号不同名；引用时带后缀。）
