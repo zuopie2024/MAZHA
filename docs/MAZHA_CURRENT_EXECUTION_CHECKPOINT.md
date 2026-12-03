@@ -122,3 +122,19 @@ P7「豆瓣云桥」最后一条 NOT TESTED 的收尾：**榜单页（豆瓣热�
    在 `docs/yxi/UPSTREAM_P7_DOUBAN_BOARD.md` 补 §2.4，把结论表里
    「榜单页在 369dp×2.0 / 3.0 下的排布」从 NOT TESTED 改成 PASS。
 3. 再一起提交（代码 + 测试 + 证据 + 文档）。
+
+---
+
+## 事后更正（2026-12-03，d6316a7）
+
+本文件第 40-43、97 行把 \ef4.png\ 记作「重启后 3.0× 榜单页」，这个判断**是错的**。
+后来在 \lib/ui/text_scale.dart:24\ 查到 \kMaxCombinedTextScale = 2.0\：
+\combinedTextScale(appScale, systemScale)\ 把乘积钳在 \[0.8, 2.0]\，
+**系统给 3.0，App 只会按 2.0 渲染**。所以 \ef4\ 与 2.0× 截图逐像素相同不是「设置没生效」，
+而是上限在起作用；它只能当 2.0× 证据。
+
+- P11 §12 与 P7 §2.4 已据此更正（P7 那档从 NOT TESTED 改为 **BLOCKED 设计钳制 2.0**）；
+- 护栏：\	est/p11_text_scale_test.dart\「系统给到 3.0 时渲染仍是 2.0」；
+- 证据：\docs/evidence/upstream_p11/p11_78_text_scale_clamp_correction.txt\。
+
+本文件其余内容为暂停时刻的原始快照，未改动。
