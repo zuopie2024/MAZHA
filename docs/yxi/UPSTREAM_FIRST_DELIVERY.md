@@ -24,7 +24,7 @@
 | P5a 集数归一化 | `f380233` | 2199 | `matching/episode_normalizer.dart`（修掉上游两处真 bug） | **PASS**（12 条测试；真机集号与剧照对齐） |
 | P5b 跨源同集 | `ff14870` | 2201 | 基于归一化的 `alignedEpisodeIndex` | 逻辑 **PASS**（7 条测试）；真机端到端 **PARTIAL**（本机只有单源命中） |
 | P6 TMDB 连接方式 | `00da52c` | 2194 | `TmdbEndpoint.java`（92 行） | **PASS**（三档切换/回填/往返；顺带修掉 base 与 image 互换的真 bug） |
-| P6b 重试与缓存 | `532fbed` | 2202 | MisaTV 的重试思路（自写 `retryTmdb` + `TmdbTtlCache`） | **PASS**（10 条测试）；弱网真机 **NOT TESTED** |
+| P6b 重试与缓存 | `532fbed` | 2202 | MisaTV 的重试思路（自写 `retryTmdb` + `TmdbTtlCache`） | **PASS**（10 条测试 + 弱网三档实测 49/2531/8003 ms） |
 | P7 豆瓣评分 | `d9549b1` | 2207 | `discover_service.dart` 的 rexxar 接口 | **PASS**（真机 `豆瓣 7.4` `TMDB 7.2` 并列、不混平台）；无分作品对照 **PARTIAL** |
 | P8a 换线判定 | `00eac91` | — | `auto_line_switch.dart` + `drive_slow_switch.dart` + `network_speed_smoother.dart` | **PASS（纯函数 22 条）**；未接 UI |
 | P8b 护栏会话 | `7d9589c` `f1cb137` | — | 自写 `PlaybackGuard`（时间域判据）；**删掉了重复造的失败分类层** | **PASS**（24 + 8 条测试） |
@@ -150,7 +150,7 @@ cd C:\pt\baseline_f77f7cc\M3CatVod && flutter pub get && D:\dev\flutter\bin\flut
 | P3 | **PASS** | 海报 Hero 共享元素 **PARTIAL**（同 tag 重复会抛异常，主动放弃） |
 | P4 | **PASS** | EPG 跨天刷新 **NOT TESTED**（需要跨零点）；分类条 `_loadMore` 的重叠样本 **NOT TESTED** |
 | P5 | **PASS** | 跨源同集真机端到端 **PARTIAL**（订阅里同一作品只有单源）；265 集分页/倒序已真机验 |
-| P6 | **PASS** | 弱网/超时真机 **NOT TESTED**（需要可复现的弱网条件） |
+| P6 | **PASS** | 弱网**已在客户端层量化**（`97bbdfc`：51 / 2531 / 8003 ms 三档 + 检索缓存命中 0 请求）；仍未闭合：真机无线电层弱网、`_fallback` 双 Base 的 401 回退 **NOT TESTED** |
 | P7 | **PASS** | 「电影 `tag=热门` 只给 6 条」**BLOCKED**（上游限流）；369dp × 3.0 **BLOCKED**（App 把字号钳在 2.0） |
 | P8 | **PASS** | 多音轨互切 **PARTIAL**（样本单轨）；低速换流 **PARTIAL**（无网盘直链样本）；HLS 内嵌字幕 **BLOCKED**（`video_player` 平台接口无 text track）；MPV 双内核 **NOT APPLICABLE**（上游 Android 也没有） |
 | P9 | **PASS**（链路）/ **PARTIAL**（登录） | 真实扫码登录 **PARTIAL**（无账号，保留人工入口）；凭证过期/多设备/退出清凭据 **NOT TESTED** |
