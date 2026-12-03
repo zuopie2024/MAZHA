@@ -138,3 +138,8 @@ P7「豆瓣云桥」最后一条 NOT TESTED 的收尾：**榜单页（豆瓣热�
 - 证据：\docs/evidence/upstream_p11/p11_78_text_scale_clamp_correction.txt\。
 
 本文件其余内容为暂停时刻的原始快照，未改动。
+
+补充（同一更正）：第 120-121 行的「建议文件名」当时按 3.0× 起名，实际落地时用的是
+`docs/evidence/upstream_p7/p7_19_douban_board_369dp_2_0x_before_fix_2353.png` 与
+`p7_20_douban_board_369dp_2_0x_after_fix_2354.png`（**2.0×**，因为 App 上限就是 2.0）；
+`docs/evidence/upstream_p11/p11_70…p11_74` 那五张也已在 `e29c49b` 从 `3_0x` 改名成 `2_0x`。
