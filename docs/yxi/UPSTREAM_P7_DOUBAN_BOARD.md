@@ -106,6 +106,48 @@ Future<({List<DoubanHot> items, bool failed})> hotListFeed({...}) async {
 这一档的关键不是「能联网」，而是**断网时界面不说谎**：同样的空栏，断网写
 「取不到（不可达或限流）」，联网但上游真的回空写「这一栏现在没有条目」。
 
+### 2.4 榜单页在 369dp 外屏 + 放大字号下的排布
+
+**修的是什么**：榜单页网格原来用固定 `childAspectRatio: 0.52`。卡是「海报 + 两行片名 +
+豆瓣分」的竖排，字号一放大，标签区就放不下——片名第二行被下一行海报压掉。
+发布包里没有黄条警示（那是 debug 才画的），所以表现为**静默裁切**。
+
+改法（`lib/ui/discover/douban_board_state.dart` 两个纯函数 + 页面 `LayoutBuilder`）：
+
+```dart
+// 列数按可用宽度算，不钉死 3 列，也不读机型
+int doubanBoardColumns(double availableWidth, {double maxTileWidth = 132, double spacing = 12}) {
+  if (!availableWidth.isFinite || availableWidth <= 0) return 1;
+  final int columns = (availableWidth / (maxTileWidth + spacing)).ceil();
+  return columns < 1 ? 1 : columns;
+}
+
+// 单卡高度 = 海报 + 6 + 两行片名（按实际字号）+ 豆瓣分 + 2
+double doubanBoardTileHeight({
+  required double tileWidth, required double textScale,
+  double posterAspect = 2 / 3, double titleFontSize = 12, double scoreFontSize = 11,
+  double titleLines = 2,
+}) { … }
+```
+
+页面侧改成 `SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, mainAxisExtent: …)`，
+`textScale` 取自 `MediaQuery.textScalerOf(context).scale(1)`。
+
+**真机对照（369dp 外屏，`wm size 968x2376` + `density 420`）**：
+
+| 图 | 版本 | 现象 |
+|---|---|---|
+| `p7_19_douban_board_369dp_2_0x_before_fix_2353.png` | APK 2353（修复前） | 片名第二行被下一行海报压掉：`歌手 / 2024`、`大侦探 / 第九季` 的第二行只剩上半截 |
+| `p7_20_douban_board_369dp_2_0x_after_fix_2354.png` | APK 2354（修复后） | 海报完整、片名两行完整或省略号收尾、`豆瓣 4.4 / 5.8 / 7.6` 一行不缺；3 列排布不变 |
+
+两张图同一区域（y 900–1600）逐点对比：**84.1% 的采样点不同**——确实换了排布，不是同一帧。
+
+**3.0× 这一档没验成，如实标注**：设了 `settings put system font_scale 3.0` 后
+`am force-stop` + 重启，截到的 `p7_21_douban_board_scale3_not_applied_2354.png`
+与 2.0× 的修复后截图 **整块像素完全相同**（差异 0.0%）。也就是说那一次 App 实际仍按 2.0× 渲染，
+**不能用它当 3.0× 证据**。为什么没生效（配置广播时机 vs Flutter 只在启动读一次）本轮没查清，
+因此这一档保留 **NOT TESTED**，不拿 2.0× 的结论外推。
+
 
 ---
 
@@ -120,12 +162,30 @@ Future<({List<DoubanHot> items, bool failed})> hotListFeed({...}) async {
 | 真机翻页（电影 `tag=热门`） | **BLOCKED（上游限流）** | 该 tag 只给 6 条、`page_start>0` 恒空；逻辑上正确地判到底 |
 | 榜单脏标题（字节串） | **PASS** | `repairDoubanText` 还原 `\xHH` 并去掉 `b'…'` 外壳；真机多张卡已验证 |
 | 「接口失败」与「真的没条目」的文案区分 | **PASS** | `hotListFeed` 把失败与空表分开；断网时两栏写「接口不可达或被限流」，联网复推即恢复（§2.3） |
-| 榜单页在 369dp×2.0 / 3.0 下的排布 | **NOT TESTED** | 本片没在窄屏与超大字号下走这一页 |
+| 榜单页在 369dp **×2.0** 下的排布 | **PASS** | 修掉固定 `childAspectRatio` 造成的片名裁切；修复前后同区域 84.1% 像素不同（§2.4） |
+| 榜单页在 369dp **×3.0** 下的排布 | **NOT TESTED** | 尝试过 3.0×，但截到的帧与 2.0× 整块像素相同（App 未按 3.0 渲染），不能当证据；原因未查清（§2.4） |
 
-单测：`test/p7_douban_board_test.dart` **17 passed**、
-`test/p7_douban_module_section_test.dart` **5 passed**；
-`flutter analyze lib --no-pub` **0 error**；
-全量 **1669 passed / 47 failed**（47 条与 `f77f7cc` 基线同集）。
+单测：`test/p7_douban_board_test.dart` **22 passed**、
+`test/p7_douban_module_section_test.dart` **5 passed**（定向只跑这两个文件，共 27 条）；
+`flutter analyze lib --no-pub` **0 error**。
+
+全量对比（同一条命令 `D:\dev\flutter\bin\flutter.bat test`，同一台机器，无 `FLUTTER_TEST` 之外的额外环境变量）：
+
+| 代码状态 | 结果 | 失败用例集 |
+|---|---|---|
+| 基线 `f77f7cc`（独立 `git worktree`，`flutter pub get` 后跑） | **1650 passed / 47 failed** | 47 条 |
+| 当前工作树（P7 未提交改动 + 本次证据） | **1674 passed / 47 failed** | 同上 47 条，**逐项完全一致** |
+
+逐项核对方法：把两份输出的失败行按 `test/xxx.dart: 用例名` 归一化（去掉各自的项目根路径）后做集合比较，
+`only-in-current = 0`、`only-in-baseline = 0`。这 47 条分布于
+`p4_host_dsl_test`(10)、`p4_js_site_client_test`(9)、`p4_js_http_replay_test`(8)、
+`source_health_e2e_test`(4)、`source_health_test`(4)、`source_health_persistence_test`(3)、
+`p4_js_category_filters_test`(2)、`vertical_dock_geometry_test`(2)、`l10n_coverage_test`(2)、
+`app_smoke_test`(1)、`l10n_keys_test`(1)、`player_tracks_test`(1，加载失败)。
+
+⚠️ 更正：此前报告过的「1666 passed / 18 failed」**与现测不符**，18 这个数字来自更早的代码状态/更早的统计口径，
+本轮以「基线 worktree 与当前工作树各跑一次」为准。
+
 
 ---
 
@@ -149,5 +209,11 @@ Future<({List<DoubanHot> items, bool failed})> hotListFeed({...}) async {
 16. `p7_16_douban_unavailable_offline_2353.png` — 本片：飞行模式下两栏如实写「取不到」
 17. `p7_17_douban_movie_recovered_2353.png` — 本片：恢复网络后电影栏回来，综艺栏仍如实报失败
 18. `p7_18_douban_detail_rating_only_2353.png` — 本片：只有豆瓣 9.5、不冒充 TMDB、标题已修复
+19. `p7_19_douban_board_369dp_2_0x_before_fix_2353.png` — 369dp×2.0：修复前片名第二行被压掉
+20. `p7_20_douban_board_369dp_2_0x_after_fix_2354.png` — 369dp×2.0：修复后海报/片名/豆瓣分完整
+21. `p7_21_douban_board_scale3_not_applied_2354.png` — 尝试 3.0× 的那一帧（与 2.0× 像素相同，**不可当 3.0 证据**）
+22. `p7_22_device_restored_home_1_0x_707dp.png` — 设备配置恢复后：1856×2160 / 707dp / 字号 1.0
+23. `p7_23_p7_targeted_tests_2354.txt` — 定向测试原始输出（27 passed）
+24. `p7_24_device_config_restore_20261203.txt` — 显示配置「测试遗留 → 恢复」逐项读数与依据
 
 （编号里 `p7_1` 有两个文件，是历史遗留的同号不同名；引用时带后缀。）

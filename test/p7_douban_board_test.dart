@@ -185,5 +185,60 @@ void main() {
       expect(urls.single, isNot(contains('type=tv')));
       expect(urls.single, contains(Uri.encodeQueryComponent('综艺')));
     });
+
+    test('hotListFeed 把非 200 标成 failed，200 空表标成没失败', () async {
+      final DoubanClient bad = DoubanClient(
+        fetcher: (String url) async => (status: 429, body: null),
+      );
+      final ({List<DoubanHot> items, bool failed}) denied = await bad
+          .hotListFeed();
+      expect(denied.items, isEmpty);
+      expect(denied.failed, isTrue);
+
+      final DoubanClient ok = DoubanClient(
+        fetcher: (String url) async =>
+            (status: 200, body: <String, Object?>{'subjects': <Object?>[]}),
+      );
+      final ({List<DoubanHot> items, bool failed}) empty = await ok
+          .hotListFeed();
+      expect(empty.items, isEmpty);
+      expect(empty.failed, isFalse);
+    });
+  });
+
+  group('榜单页排布', () {
+    test('369dp 三列、707dp 五列，都不是写死机型宽度', () {
+      // 369dp 是外屏逻辑宽度；可用宽 = 宽 - 左右 16dp 内边距。
+      expect(doubanBoardColumns(369 - 32), 3);
+      expect(doubanBoardColumns(707 - 32), 5);
+    });
+
+    test('窗口窄到放不下一张卡时仍给一列，不返回 0', () {
+      expect(doubanBoardColumns(90), 1);
+      expect(doubanBoardColumns(0), 1);
+      expect(doubanBoardColumns(double.nan), 1);
+    });
+
+    test('字号越大单卡越高，1.0× 与 2.0× 的差值正好是两行片名与分数的增量', () {
+      final double one = doubanBoardTileHeight(
+        tileWidth: 108,
+        textScale: 1,
+      );
+      final double two = doubanBoardTileHeight(
+        tileWidth: 108,
+        textScale: 2,
+      );
+      // 海报高 108 / (2/3) = 162，1.0× 时标签区 ≈ 6 + 30 + 14.85 + 2。
+      expect(one, closeTo(162 + 6 + 30 + 14.85 + 2, 0.01));
+      expect(two - one, closeTo(30 + 14.85, 0.01));
+      expect(two, greaterThan(one));
+    });
+
+    test('非法字号按 1.0× 处理，避免 NaN 高度把网格撑坏', () {
+      expect(
+        doubanBoardTileHeight(tileWidth: 100, textScale: double.nan),
+        doubanBoardTileHeight(tileWidth: 100, textScale: 1),
+      );
+    });
   });
 }

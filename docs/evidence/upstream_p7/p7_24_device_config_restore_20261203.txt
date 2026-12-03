@@ -1,0 +1,57 @@
+# 设备显示配置：测试遗留 → 恢复（SM-W9025 / RFCX61NMQQM，2026-12-03）
+
+> 恢复前的那一组读数取自 14:15 的 `wm size` / `wm density` / `settings get system font_scale`，
+> 原始输出（逐字）：
+>
+> ```
+> Physical size: 1856x2160
+> Override size: 968x2376
+> Physical density: 420
+> 3.0
+> ```
+>
+> 本文件后半段的「恢复后」读数是 14:19 复读的。
+
+## 恢复前（测试遗留状态）
+
+| 项 | 值 | 说明 |
+|---|---|---|
+| `wm size` | `Physical size: 1856x2160` + `Override size: 968x2376` | 968×2376 是本次测试用 `wm size` 加的覆盖（模拟折叠外屏 369dp） |
+| `wm density` | `Physical density: 420`（无 Override 行） | 测试时执行过 `wm density 420`，与物理密度相同，因此从不产生覆盖值 |
+| `system font_scale` | `3.0` | 测试用的超大字号 |
+
+## 恢复动作（逐条命令）
+
+```
+adb shell wm size reset
+adb shell wm density reset
+adb shell settings put system font_scale 1.0
+```
+
+## 恢复后（14:19 复读）
+
+```
+Physical size: 1856x2160
+Physical density: 420
+font_scale=1.0
+```
+
+`wm size` 已无 `Override size` 行；`wm density` 仍只有 `Physical density: 420`；
+字号回到 `1.0`。App 重启后按 707dp 内屏渲染（`p7_22_device_restored_home_1_0x_707dp.png`，
+dock 为竖排带文字、首页 5 列海报）。
+
+## 原值依据（不是猜的）
+
+1. **尺寸**：`wm size` 同时给出 `Physical size: 1856x2160` 与自己加的 `Override size: 968x2376`；
+   `reset` 的语义就是删掉覆盖、回到 Physical——不需要外部记录。
+2. **密度**：命令输出里从来没有 `Override density:` 行，说明 420 一直是生效的物理值；
+   测试时写的 `wm density 420` 等于原值，`reset` 之后读数不变。
+3. **字号**：`docs/yxi/UPSTREAM_P11_TEXT_SCALE.md` 第 106–112、185 行记录历次测试
+   「取证后已把设备 `font_scale` 复位到 1.0」；`docs/yxi/UPSTREAM_P11_NARROW_DOCK.md:7`
+   也写明取证时用 `font_scale 1.0`。因此本机测试基线字号 = **1.0**。
+
+## 未恢复（按用户指令保留，不作为遗漏）
+
+- 未重装 APK（设备仍是 2354）。
+- 未改 `user_rotation`（恢复前后都是 `0`）。
+- 未动任何 `adb reverse`（前后都为空）。

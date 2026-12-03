@@ -160,24 +160,51 @@ class _DoubanBoardPageState extends ConsumerState<DoubanBoardPage> {
           Expanded(
             child: _items.isEmpty
                 ? _emptyBody(context)
-                : GridView.builder(
-                    controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 132,
-                          mainAxisSpacing: 14,
-                          crossAxisSpacing: 12,
-                          childAspectRatio: 0.52,
+                : LayoutBuilder(
+                    builder: (BuildContext context, BoxConstraints c) {
+                      // 列数与卡高都按「当前窗口宽度 + 当前字号」算：
+                      // 369dp 与 707dp 共用同一套公式，2.0× 字号下标签区不再被裁。
+                      const double padding = 16;
+                      const double spacing = 12;
+                      final int columns = doubanBoardColumns(
+                        c.maxWidth - padding * 2,
+                        spacing: spacing,
+                      );
+                      final double tileWidth =
+                          (c.maxWidth -
+                              padding * 2 -
+                              spacing * (columns - 1)) /
+                          columns;
+                      final double textScale = MediaQuery.textScalerOf(
+                        context,
+                      ).scale(1);
+                      return GridView.builder(
+                        controller: _scroll,
+                        padding: const EdgeInsets.fromLTRB(
+                          padding,
+                          12,
+                          padding,
+                          24,
                         ),
-                    itemCount: _items.length,
-                    itemBuilder: (BuildContext context, int index) {
-                      final DoubanHot item = _items[index];
-                      return _BoardCard(
-                        item: item,
-                        onTap: () {
-                          Haptics.tap();
-                          widget.onOpen(item);
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          mainAxisSpacing: 14,
+                          crossAxisSpacing: spacing,
+                          mainAxisExtent: doubanBoardTileHeight(
+                            tileWidth: tileWidth,
+                            textScale: textScale,
+                          ),
+                        ),
+                        itemCount: _items.length,
+                        itemBuilder: (BuildContext context, int index) {
+                          final DoubanHot item = _items[index];
+                          return _BoardCard(
+                            item: item,
+                            onTap: () {
+                              Haptics.tap();
+                              widget.onOpen(item);
+                            },
+                          );
                         },
                       );
                     },

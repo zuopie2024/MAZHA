@@ -1,0 +1,18 @@
+﻿current: 47 baseline: 47
+identical set: True
+only-in-current: 0
+only-in-baseline: 0
+
+by file (current):
+  test/app_smoke_test.dart: 1
+  test/l10n_coverage_test.dart: 2
+  test/l10n_keys_test.dart: 1
+  test/p4_host_dsl_test.dart: 10
+  test/p4_js_category_filters_test.dart: 2
+  test/p4_js_http_replay_test.dart: 8
+  test/p4_js_site_client_test.dart: 9
+  test/player_tracks_test.dart: 1
+  test/source_health_e2e_test.dart: 4
+  test/source_health_persistence_test.dart: 3
+  test/source_health_test.dart: 4
+  test/vertical_dock_geometry_test.dart: 2
