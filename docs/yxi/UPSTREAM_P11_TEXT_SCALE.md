@@ -467,8 +467,25 @@ APK 2341：`40,187,548 B` / `SHA256 28E8E69F3F602D6CC802530C5F7DF15870B1DEB16DEA
   写明的产品决定（"产品上不做无限放大"），不是缺陷；但报告里必须写清楚，不能拿它冒充"3.0 已验证"。
 
 **结论**：369dp × **App 字号上限 2.0**（系统可给到 3.0 或更高，App 封顶）**PASS**（四页、零 overflow）。
-P11 剩下的 NOT TESTED 变成：折叠机「内屏打开」的接续动画（需要真实开合动作）、
-同一行 `actionLabel` 为空但只有 trailing 的堆叠形态。
+P11 剩下唯一一条 NOT TESTED：折叠机「内屏打开」的接续动画（需要真实开合动作）——
+`actionLabel` 为空、只有 trailing 的堆叠形态本轮用用例补上了（见 §14）。
+
+## 14. 2026-12-03：堆叠行的另外两种形态（用例补齐，真机无样本）
+
+第 12 节把「`actionLabel` 为空但只有 trailing 的堆叠形态」留成 NOT TESTED，理由是
+真机上「我的」页只有「网盘账号」这一行同时有 trailing 与 action，造不出只带 trailing 的窄屏样本。
+这一条其实不需要真机：它完全由 `lib/ui/mine/mine_row.dart:109-121` 的 `if (trailing.isNotEmpty || action != null)`
+分支决定（`children` 里 trailing 走 `Flexible`、action 走 `SizedBox(width: 8)`），可以在用例里直接摆出来。
+
+`test/p11_mine_row_narrow_test.dart` 新增两条（369dp × 2.0）：
+
+| 用例 | 断言 |
+|---|---|
+| 只有 trailing、没有 action | 标题宽度 >60（不再竖排）；行尾值顶部 ≥ 标题底部（掉到第二段）；页面上找不到「重新授权」按钮 |
+| 既没有 trailing 也没有 action | 卡片高度 < 标题高度 ×3（不画空第二行） |
+
+跑法：`flutter test test/p11_mine_row_narrow_test.dart` → **4 passed**（原 2 条 + 新 2 条）。
+**范围**：这是 widget 级证据，不是真机截图；真机上这两种形态仍无样本，但排布规则已被锁住。
 
 ## 13. 2026-12-03：折叠一圈回来 —— 首页滚动位置**逐像素不动**
 

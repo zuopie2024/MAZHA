@@ -1,0 +1,21 @@
+﻿2026-12-03  P11 section 10 NOT TESTED -> covered by widget tests
+
+lib/ui/mine/mine_row.dart:109-121  (stacked branch second line)
+  if (trailing.isNotEmpty || action != null) ...[
+    const SizedBox(height: 4),
+    Row(children: <Widget>[
+      if (trailing.isNotEmpty) Flexible(child: trailingText),
+      if (action != null) ...[const SizedBox(width: 8), action],
+    ]),
+  ],
+
+test/p11_mine_row_narrow_test.dart  (new cases, 369dp x 2.0)
+  1) trailing only, no action  -> title width > 60, trailing sits below title,
+                                  no 重新授权 button rendered
+  2) neither trailing nor action -> card height < title height * 3 (no empty row)
+
+flutter test test/p11_mine_row_narrow_test.dart test/p11_mine_row_gutter_test.dart test/p11_text_scale_test.dart
+  -> 16 passed
+
+Scope: widget-level proof only. The real device still has no sample of these two
+shapes (only 网盘账号 has both trailing and action), so no new screenshot is claimed.
