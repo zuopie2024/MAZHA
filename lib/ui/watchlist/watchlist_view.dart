@@ -14,6 +14,7 @@ import '../widgets/tmdb_picture.dart';
 import '../../providers/catvod_providers.dart';
 import '../detail/unified_detail_view.dart';
 import '../navigation/soft_fade_route.dart';
+import 'air_placeholder.dart';
 
 /// 追剧列表（YXI-P2 的第二入口）。
 ///
@@ -233,7 +234,8 @@ class _FollowRow extends StatelessWidget {
             if (episode.code.isNotEmpty) episode.code,
             show.nextAirDate,
           ].join(' · ')
-        : '暂无官方播出安排';
+        // 「还没查过」与「查过但没有」不是一回事，别用同一句话糊过去。
+        : airPlaceholder(airCheckedAt: show.airCheckedAt);
     return InkWell(
       onTap: onOpen,
       borderRadius: BorderRadius.circular(12),

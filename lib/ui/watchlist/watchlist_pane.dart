@@ -11,6 +11,7 @@ import '../../providers/tmdb_providers.dart';
 import '../motion.dart';
 import '../typography.dart';
 import '../widgets/tmdb_picture.dart';
+import 'air_placeholder.dart';
 
 /// 追剧列表内容区（P2D）。
 ///
@@ -212,7 +213,8 @@ class _FollowRow extends StatelessWidget {
     );
     final String schedule = show.hasAir
         ? '${episode.code} · ${show.nextAirDate}'
-        : '暂无官方播出安排';
+        // 同 watchlist_view.dart：区分「还没查」与「查过但没有」。
+        : airPlaceholder(airCheckedAt: show.airCheckedAt);
     return Material(
       color: scheme.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(16),
