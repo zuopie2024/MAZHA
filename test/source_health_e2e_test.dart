@@ -89,10 +89,12 @@ void main() {
   group('降级与恢复（端到端）', () {
     test('1) 连续 3 次 TIMEOUT → unhealthy，且第 4 次不再发请求', () async {
       final store = SourceHealthStore(configVersion: 'fp2:v1');
+      // 站源自己超时（不是前台预算到点）。前台预算到点只能证明这一轮没等到，
+      // 会被记成 unknown（见 aggregate_search_coordinator.dart 的 P3-2/N2 规则），
+      // 本用例要验的是「站点连续坏三次会被降级」，所以必须抛真实的 SiteTimeout。
       final spider = FakeSpider({
-        'A': () => Future<List<Vod>>.delayed(
-          const Duration(milliseconds: 300),
-          () => <Vod>[],
+        'A': () => Future<List<Vod>>.error(
+          Exception('站点 8s 内没有响应（SiteTimeout）'),
         ),
       });
       final coordinator = makeCoordinator(store, spider);
@@ -138,9 +140,8 @@ void main() {
           if (round.isEven) {
             return Future<List<Vod>>.error(StateError('boom'));
           }
-          return Future<List<Vod>>.delayed(
-            const Duration(milliseconds: 300),
-            () => <Vod>[],
+          return Future<List<Vod>>.error(
+            Exception('站点 8s 内没有响应（SiteTimeout）'),
           );
         },
       });
@@ -233,7 +234,7 @@ void main() {
       expect(store.canParticipate('A'), isTrue);
     });
 
-    test('9) 未满 24 h 的成功不能解除隔离', () async {
+    test('9) 未满 30 分钟的成功不能解除隔离', () async {
       final store = SourceHealthStore(configVersion: 'fp2:v1');
       var healthy = false;
       final spider = FakeSpider({
@@ -247,16 +248,16 @@ void main() {
       }
       expect(store.recordOf('A').state, SourceHealthState.unhealthy);
 
-      // 12 小时后"站点恢复"，但窗口没到，仍不放行。
+      // 10 分钟后"站点恢复"，但半开窗口（30 分钟）没到，仍不放行。
       healthy = true;
-      now = now.add(const Duration(hours: 12));
+      now = now.add(const Duration(minutes: 10));
       final session = await runOnce(coordinator, store);
       expect(session.sources.single.status, SourceSearchStatus.unhealthy);
       expect(store.recordOf('A').state, SourceHealthState.unhealthy);
       expect(store.canParticipateAt('A', now: now), isFalse);
     });
 
-    test('10) 满 24 h 后的一次成功只进半开 candidate', () async {
+    test('10) 满 30 分钟后的一次成功只进半开 candidate', () async {
       final store = SourceHealthStore(configVersion: 'fp2:v1');
       var healthy = false;
       final spider = FakeSpider({
@@ -270,7 +271,7 @@ void main() {
       }
 
       healthy = true;
-      now = now.add(const Duration(hours: 25));
+      now = now.add(const Duration(minutes: 31));
       final session = await runOnce(coordinator, store);
       expect(session.sources.single.status, SourceSearchStatus.hasResults);
       final record = store.recordOf('A');
@@ -291,7 +292,7 @@ void main() {
         await runOnce(coordinator, store);
       }
       healthy = true;
-      now = now.add(const Duration(hours: 25));
+      now = now.add(const Duration(minutes: 31));
       await runOnce(coordinator, store, keyword: '飞虎');
 
       // 详情能力由 providers 接线，这里直接模拟详情回源成功。
@@ -300,7 +301,7 @@ void main() {
       expect(store.recordOf('A').state, SourceHealthState.verified);
     });
 
-    test('12) 半开再次失败 → 继续保持不健康并重置 24 h 计时', () async {
+    test('12) 半开再次失败 → 继续保持不健康并重置 30 分钟计时', () async {
       final store = SourceHealthStore(configVersion: 'fp2:v1');
       final spider = FakeSpider({
         'A': () => Future<List<Vod>>.error(StateError('boom')),
@@ -309,12 +310,18 @@ void main() {
       for (var i = 0; i < 3; i++) {
         await runOnce(coordinator, store);
       }
-      now = now.add(const Duration(hours: 25));
+      now = now.add(const Duration(minutes: 31));
       await runOnce(coordinator, store);
       final record = store.recordOf('A');
       expect(record.state, SourceHealthState.unhealthy);
       expect(record.unhealthySince, now);
-      expect(store.canHalfOpen('A', now: now.add(const Duration(hours: 1))), isFalse);
+      expect(
+        store.canHalfOpen(
+          'A',
+          now: now.add(const Duration(minutes: 10)),
+        ),
+        isFalse,
+      );
     });
 
     test('13) 人工隔离优先：自动恢复不解除人工隔离', () async {
