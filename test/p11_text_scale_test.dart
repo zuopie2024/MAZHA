@@ -160,6 +160,16 @@ void main() {
       expect(combinedTextScale(appScale: 0.8, systemScale: 0.5), 0.8);
     });
 
+    test('系统给到 3.0 时**渲染仍是 2.0** —— 上限是产品决定，不是字体没生效', () {
+      // 这条是给文档兜底的：`UPSTREAM_P11_TEXT_SCALE.md` §12 曾把「369dp × 3.0 全过」
+      // 写成结论，但 `kMaxCombinedTextScale = 2.0` 决定了 3.0 档永远按 2.0 渲染
+      // （真机上两次截图逐像素相同就是这件事的证据）。任何改动上限的补丁都会先撞到这里。
+      expect(kMaxCombinedTextScale, 2.0);
+      expect(combinedTextScale(appScale: 1, systemScale: 3.0), 2.0);
+      expect(combinedTextScale(appScale: 1.5, systemScale: 3.0), 2.0);
+      expect(combinedTextScale(appScale: 1, systemScale: 5.0), 2.0);
+    });
+
     test('非法输入退回 1.0', () {
       expect(combinedTextScale(appScale: double.nan, systemScale: 1), 1.0);
       expect(combinedTextScale(appScale: 1, systemScale: double.infinity), 1.0);

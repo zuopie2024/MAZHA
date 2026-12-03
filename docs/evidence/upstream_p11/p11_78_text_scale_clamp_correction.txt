@@ -1,0 +1,15 @@
+﻿2026-12-03 correction: the "3.0x" walk was really 2.0x
+
+lib/ui/text_scale.dart
+  22: const double kMinCombinedTextScale = 0.8;
+  24: const double kMaxCombinedTextScale = 2.0;
+  33: final double app = _sanitize(appScale);
+  34: final double system = _sanitize(systemScale);
+  35: return (app * system).clamp(kMinCombinedTextScale, kMaxCombinedTextScale);
+
+=> settings put system font_scale 3.0 -> combinedTextScale() == 2.0
+   (which is why the 3.0 screenshot was pixel-identical to the 2.0 one)
+
+guard test: test/p11_text_scale_test.dart
+  'App 字号 x 系统字号合成 系统给到 3.0 时**渲染仍是 2.0**'  -> passed
+  flutter test test/p11_text_scale_test.dart -> 10 passed

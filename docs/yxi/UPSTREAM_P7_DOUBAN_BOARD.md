@@ -142,11 +142,14 @@ double doubanBoardTileHeight({
 
 两张图同一区域（y 900–1600）逐点对比：**84.1% 的采样点不同**——确实换了排布，不是同一帧。
 
-**3.0× 这一档没验成，如实标注**：设了 `settings put system font_scale 3.0` 后
+**3.0× 这一档：不是没验成，是到不了**（2026-12-03 查清）。设了 `settings put system font_scale 3.0` 后
 `am force-stop` + 重启，截到的 `p7_21_douban_board_scale3_not_applied_2354.png`
-与 2.0× 的修复后截图 **整块像素完全相同**（差异 0.0%）。也就是说那一次 App 实际仍按 2.0× 渲染，
-**不能用它当 3.0× 证据**。为什么没生效（配置广播时机 vs Flutter 只在启动读一次）本轮没查清，
-因此这一档保留 **NOT TESTED**，不拿 2.0× 的结论外推。
+与 2.0× 的修复后截图 **整块像素完全相同**（差异 0.0%）。当轮写的是「原因未查清」，
+后来在 `lib/ui/text_scale.dart:24` 找到答案：`kMaxCombinedTextScale = 2.0`，
+`combinedTextScale(appScale, systemScale)` 把乘积钳在 `[0.8, 2.0]` ——
+**系统给 3.0，App 就按 2.0 渲染**，所以两次截图必然逐像素相同（设置生效了，是上限在起作用）。
+护栏：`test/p11_text_scale_test.dart`「系统给到 3.0 时渲染仍是 2.0」。
+因此这一档记 **BLOCKED（App 上限 2.0，设计决定）**，不拿 2.0× 的结论外推成 3.0。
 
 
 ---
@@ -163,7 +166,7 @@ double doubanBoardTileHeight({
 | 榜单脏标题（字节串） | **PASS** | `repairDoubanText` 还原 `\xHH` 并去掉 `b'…'` 外壳；真机多张卡已验证 |
 | 「接口失败」与「真的没条目」的文案区分 | **PASS** | `hotListFeed` 把失败与空表分开；断网时两栏写「接口不可达或被限流」，联网复推即恢复（§2.3） |
 | 榜单页在 369dp **×2.0** 下的排布 | **PASS** | 修掉固定 `childAspectRatio` 造成的片名裁切；修复前后同区域 84.1% 像素不同（§2.4） |
-| 榜单页在 369dp **×3.0** 下的排布 | **NOT TESTED** | 尝试过 3.0×，但截到的帧与 2.0× 整块像素相同（App 未按 3.0 渲染），不能当证据；原因未查清（§2.4） |
+| 榜单页在 369dp **×3.0** 下的排布 | **BLOCKED（设计钳制 2.0）** | 系统 3.0 被 `kMaxCombinedTextScale = 2.0` 钳到 2.0（`lib/ui/text_scale.dart:24`），真机逐像素相同正是这件事；护栏见 `test/p11_text_scale_test.dart` |
 
 单测：`test/p7_douban_board_test.dart` **22 passed**、
 `test/p7_douban_module_section_test.dart` **5 passed**（定向只跑这两个文件，共 27 条）；
