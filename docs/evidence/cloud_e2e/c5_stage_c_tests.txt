@@ -1,0 +1,4 @@
+﻿flutter test test/pan_login_center_test.dart test/cloud_pan_line_label_test.dart
+-> 25 passed (pan_login_center 18 including 5 new stage-C cases, cloud_pan_line_label 12)
+
+flutter analyze lib --no-pub -> errors: 0

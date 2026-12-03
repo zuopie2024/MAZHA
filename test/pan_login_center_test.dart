@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
+import 'package:m3_catvod/catvod/pan_provider.dart';
 import 'package:m3_catvod/data/pan_qr_provider.dart';
 import 'package:m3_catvod/ui/pan/pan_login_center.dart';
 
@@ -59,6 +61,61 @@ void main() {
           .map((PanQrProvider provider) => provider.id)
           .toList();
       expect(ids, <String>['quark']);
+    });
+  });
+
+  group('线路即 provider（阶段 C）', () {
+    PanLoginEntry entry(String id) => PanLoginEntry(
+      id: id,
+      label: id,
+      icon: Icons.cloud_outlined,
+      body: const SizedBox.shrink(),
+    );
+
+    test('panLoginProviderId：自有盘与分享盘共用夸克那一套授权', () {
+      expect(panLoginProviderId(PanProvider.quark), 'quark');
+      expect(panLoginProviderId(PanProvider.quarkTv), 'quark');
+      expect(panLoginProviderId(PanProvider.baidu), 'baidu');
+      expect(panLoginProviderId(PanProvider.uc), 'uc');
+      expect(panLoginProviderId(PanProvider.aliyun), 'aliyun');
+    });
+
+    test('panLoginProviderId：认不出是哪家时返回 null，不猜', () {
+      expect(panLoginProviderId(PanProvider.unknown), isNull);
+    });
+
+    test('filterPanLoginEntries：指定 provider 后只剩它（选择器不再出现）', () {
+      final List<PanLoginEntry> all = <PanLoginEntry>[
+        entry('quark'),
+        entry('aliyun'),
+        entry('baidu'),
+        entry('uc'),
+      ];
+      final List<PanLoginEntry> only = filterPanLoginEntries(
+        all,
+        onlyProviderId: 'quark',
+      );
+      expect(only.length, 1);
+      expect(only.single.id, 'quark');
+    });
+
+    test('filterPanLoginEntries：不指定时四家都在（管理入口保持原样）', () {
+      final List<PanLoginEntry> all = <PanLoginEntry>[
+        entry('quark'),
+        entry('aliyun'),
+        entry('baidu'),
+        entry('uc'),
+      ];
+      expect(filterPanLoginEntries(all).length, 4);
+    });
+
+    test('filterPanLoginEntries：指定的盘没有登录协议时回退到全部', () {
+      final List<PanLoginEntry> all = <PanLoginEntry>[entry('quark')];
+      final List<PanLoginEntry> shown = filterPanLoginEntries(
+        all,
+        onlyProviderId: 'tianyi',
+      );
+      expect(shown.single.id, 'quark');
     });
   });
 }

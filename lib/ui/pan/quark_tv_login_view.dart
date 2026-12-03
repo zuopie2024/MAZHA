@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:m3_catvod/catvod/pan_provider.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/data/native_quark_qr_backend.dart';
 import 'package:m3_catvod/data/pan_qr_provider.dart';
@@ -405,6 +406,12 @@ class _EntranceState extends State<_Entrance> with SingleTickerProviderStateMixi
 
 /// 统一入口（YXI-P0-C）：夸克不再自己开面板，
 /// 一律走 [`showPanLoginCenter`] 的同一个抽屉容器，只把夸克自己的登录体塞进去。
+///
+/// 阶段 C 起改为**只弹夸克**（`onlyProviderId`）：从夸克线路进来时不该先看到四家选择器。
 Future<bool?> showQuarkTvLogin(BuildContext context) {
-  return showPanLoginCenter(context, initialProviderId: 'quark');
+  return showPanLoginForProvider(
+    context,
+    PanProvider.quark,
+    subtitle: '扫码成功后自动重放刚才那条夸克线路，选集不用重新点',
+  );
 }

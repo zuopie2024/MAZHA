@@ -155,10 +155,49 @@
    `115/123/天翼/光雅` 等未接 provider 的链接会被**原样保留**（宁可不剥，也不误删正文）。
 3. `BpanSo` 的 `源站忙：上一次请求仍在执行` 是否会把"线路缺失"伪装成"站源忙"，仍未复核。
 
+## 5.2 阶段 C 实况（线路即 provider：只弹这一家的码）
+
+**改了哪里**
+
+| 文件 | 改动 |
+|---|---|
+| `lib/ui/pan/pan_login_center.dart` | `showPanLoginCenter` 新增 `onlyProviderId` / `title` / `subtitle`；`_PanLoginCenterBody` 只渲染过滤后的条目；新增纯函数 `filterPanLoginEntries(all, {onlyProviderId})` 与 `panLoginProviderId(PanProvider)`、`showPanLoginForProvider(context, provider, {subtitle})` |
+| `lib/ui/pan/quark_tv_login_view.dart` | `showQuarkTvLogin` 改为 `showPanLoginForProvider(context, PanProvider.quark, subtitle: '扫码成功后自动重放刚才那条夸克线路，选集不用重新点')` |
+| `test/pan_login_center_test.dart` | +5 条：`quarkTv → quark`、`unknown → null`、指定 provider 只剩一家、未指定仍是四家、指定了没有协议的盘回退到全部 |
+
+**取舍**
+
+- 认不出 provider（`PanProvider.unknown`）时 `showPanLoginForProvider` 直接返回 `null`，**不弹抽屉**——
+  与上游一致：没有 provider 就没有"该授权谁"的答案，宁可不弹，也不给一个泛化四选。
+- 指定的盘**没有登录协议**时回退到全部：宁可让用户看到"还有哪几家能登"，也不弹空抽屉。
+- 外层抽屉标题只写网盘名（`夸克网盘`），因为各家登录体自己已经有一行「夸克网盘授权」；
+  第一版写成「夸克网盘授权」导致同一句话上下各一行（`c2` 是那一版的现场），已改。
+
+**真机验证（APK 2357）**
+
+| 步骤 | 现场 | 结果 |
+|---|---|---|
+| 夸克线路播放入口 | `播放失败 / 需要登录夸克网盘：需要一次夸克网盘授权 / 去扫码授权`（`c1`） | PASS |
+| 点「去扫码授权」 | 抽屉标题 `夸克网盘`、副标题「扫码成功后自动重放刚才那条夸克线路，选集不用重新点」，里面**只有夸克那一个登录体 + 真二维码**，**没有四家 chips**（`c3`） | PASS |
+| 与改前对比 | 改前（2356）同一路径弹出的是「夸克网盘授权」标题 + 同款单家登录体，但外层标题与内层重复（`c2`） | 已修 |
+
+**没做的（如实留白）**
+
+1. 详情页点线路**当场**开码：当前入口仍在"播放失败之后"。阶段 D 会把 provider 带到线路点击处，
+   但需要先把 provider 写进播放请求（`PendingPlaybackContext`），否则恢复播放会串线路。
+2. 已登录时不重复弹：靠 `panQrRegistryProvider` 的 `hasCredential()`，本轮没有登录态样本，
+   NOT TESTED。
+3. 百度 / UC / 阿里 走同一条 `showPanLoginForProvider` 路由，但只有夸克有真机现场，
+   另外三家是 **代码路由已通、真机未验**。
+
 ## 6. 证据与未验证
 
 - `docs/evidence/cloud_e2e/a1_pan_line_detail_shows_raw_share_url_2354.png`：网盘线路详情把分享链接当正文。
 - `docs/evidence/cloud_e2e/a4_detail_synopsis_no_raw_share_url_control_2355.png`：直链线路详情，简介为正文（对照组）。
+- `docs/evidence/cloud_e2e/c1_play_failure_quark_gate_2357.png`：播放失败页「去扫码授权」入口。
+- `docs/evidence/cloud_e2e/c2_quark_only_drawer_before_title_fix_2356.png`：单家抽屉（标题重复的那一版）。
+- `docs/evidence/cloud_e2e/c3_selected_provider_drawer_no_chips_2357.png`：**只弹夸克、无四家选择器**（阶段 C 关键证据）。
+- `docs/evidence/cloud_e2e/c4_apk_2356_2357.txt`、`c5_stage_c_tests.txt`：APK 指纹与测试输出。
 - `docs/evidence/cloud_e2e/a2_generic_pan_drawer_four_chips_2354.png`：通用抽屉 + 四家 chips。
 - `docs/evidence/cloud_e2e/a3_pan_log_evidence_2354.txt`：`DETAIL enrich site=BpanSo …`、`pan.share.extract …`、`media.direct … refresh=panAuthorization`。
 - 未验证：映匣 iOS 真机同场景行为（无 iOS 设备）、四家网盘的真实扫码闭环（无账号）、

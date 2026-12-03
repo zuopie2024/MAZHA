@@ -13,6 +13,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:m3_catvod/catvod/pan_provider.dart';
 import 'package:m3_catvod/data/pan_qr_provider.dart';
 import 'package:m3_catvod/data/pan_qr_wiring.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
@@ -129,31 +130,96 @@ List<PanLoginEntry> buildPanLoginEntries(
 /// 统一登录入口：一个抽屉 + 网盘选择器。
 ///
 /// 只有一个可登录网盘时直接展开它，不显示选择器，保持点击一步到位的体验。
+///
+/// `onlyProviderId`：**从线路进来时用**。映匣的规矩是"线路即 provider"——用户点的是
+/// 夸克线路，弹出的就该只有夸克那一张码，不能先让他在四家里挑一次。传了就只保留
+/// 这一个条目，选择器自然消失；条目不存在（该网盘没有登录协议）时退回选择器，
+/// 让用户至少知道有哪几家能登。
 Future<bool?> showPanLoginCenter(
   BuildContext context, {
   String? initialProviderId,
+  String? onlyProviderId,
+  String? title,
+  String? subtitle,
 }) {
   final AppStrings strings = AppStrings.of(context);
   return showPanQrLoginDrawer(
     context,
-    title: '网盘账号',
-    subtitle: '扫码登录后，站源里的网盘线路才能直接播放',
+    title: title ?? '网盘账号',
+    subtitle: subtitle ?? '扫码登录后，站源里的网盘线路才能直接播放',
     icon: Icons.cloud_outlined,
     content: (BuildContext _) => _PanLoginCenterBody(
       strings: strings,
       initialProviderId: initialProviderId,
+      onlyProviderId: onlyProviderId,
     ),
   );
 }
 
-class _PanLoginCenterBody extends ConsumerStatefulWidget {
-  const _PanLoginCenterBody({
+/// 从线路进来时只保留那一家；指定了但注册表里没这条协议时**回退到全部**。
+///
+/// 回退是刻意的：宁可让用户看到"还有哪几家能登"，也不要弹一个空抽屉。
+List<PanLoginEntry> filterPanLoginEntries(
+  List<PanLoginEntry> all, {
+  String? onlyProviderId,
+}) {
+  if (onlyProviderId == null) {
+    return all;
+  }
+  final List<PanLoginEntry> picked = all
+      .where((PanLoginEntry entry) => entry.id == onlyProviderId)
+      .toList(growable: false);
+  return picked.isEmpty ? all : picked;
+}
+
+/// 线路上的 `PanProvider` → 登录中心里那一家的 id（`panQrRegistryProvider` 的 id 口径）。
+///
+/// `quark` 与 `quarkTv`（`quarkown://` 自有盘）共用夸克那一套授权，所以映射到同一个 id；
+/// `unknown` 返回 null —— 认不出是哪家时**不猜**，让调用方别弹二维码。
+String? panLoginProviderId(PanProvider provider) => switch (provider) {
+  PanProvider.quark || PanProvider.quarkTv => 'quark',
+  PanProvider.aliyun => 'aliyun',
+  PanProvider.baidu => 'baidu',
+  PanProvider.uc => 'uc',
+  PanProvider.unknown => null,
+};
+
+/// 从**线路**进来时的授权入口：只弹这一家的码，不先让用户选。
+///
+/// 这是对齐映匣的核心一步（RC2）：用户点的是哪条线路，就授权哪家网盘；
+/// 抽屉标题也直接写网盘名，避免"网盘账号"这种泛化标题让人以为还要再选一次。
+///
+/// 标题只写网盘名（如「夸克网盘」），**不写「…授权」**：各家登录体自己已经有一行
+/// 「夸克网盘授权」，外层再写一次就成了同一句话叠两行。
+Future<bool?> showPanLoginForProvider(
+  BuildContext context,
+  PanProvider provider, {
+  String? subtitle,
+}) {
+  final String? id = panLoginProviderId(provider);
+  if (id == null) {
+    return Future<bool?>.value(null);
+  }
+  return showPanLoginCenter(
+    context,
+    initialProviderId: id,
+    onlyProviderId: id,
+    title: panProviderLabel(provider),
+    subtitle: subtitle ?? '扫码后回到原线路继续播放，不用重新搜片',
+  );
+}
+
+class _PanLoginCenterBody extends ConsumerStatefulWidget {  const _PanLoginCenterBody({
     required this.strings,
     required this.initialProviderId,
+    this.onlyProviderId,
   });
 
   final AppStrings strings;
   final String? initialProviderId;
+
+  /// 非空时只展示这一家（线路进来时的行为），选择器不出现。
+  final String? onlyProviderId;
 
   @override
   ConsumerState<_PanLoginCenterBody> createState() =>
@@ -168,11 +234,17 @@ class _PanLoginCenterBodyState extends ConsumerState<_PanLoginCenterBody> {
     final List<PanQrProvider> providers = ref
         .watch(panQrRegistryProvider)
         .usable;
-    final List<PanLoginEntry> entries = buildPanLoginEntries(
+    final List<PanLoginEntry> all = buildPanLoginEntries(
       providers,
       strings: widget.strings,
     );
-    if (entries.isEmpty) {
+    // 线路指定了 provider 就只留它；指定了但没有登录协议时保留全部（宁可见到选择器，
+    // 也不要弹出一个空抽屉）。
+    final List<PanLoginEntry> shown = filterPanLoginEntries(
+      all,
+      onlyProviderId: widget.onlyProviderId,
+    );
+    if (shown.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(24),
         child: Text(
@@ -184,23 +256,23 @@ class _PanLoginCenterBodyState extends ConsumerState<_PanLoginCenterBody> {
     }
 
     final String? preferred = _selected ?? widget.initialProviderId;
-    final PanLoginEntry active = entries.firstWhere(
+    final PanLoginEntry active = shown.firstWhere(
       (PanLoginEntry entry) => entry.id == preferred,
-      orElse: () => entries.first,
+      orElse: () => shown.first,
     );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (entries.length > 1)
+        if (shown.length > 1)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
               children: <Widget>[
-                for (final PanLoginEntry entry in entries)
+                for (final PanLoginEntry entry in shown)
                   ChoiceChip(
                     avatar: Icon(entry.icon, size: 16),
                     label: Text(entry.label),
