@@ -23,6 +23,8 @@ import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/unified_open.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
+import 'package:m3_catvod/ui/home/vod_page_merge.dart';
+import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/ui/inherited.dart';
 import 'package:m3_catvod/ui/loading.dart';
 import 'package:m3_catvod/ui/navigation_dock.dart';
@@ -426,7 +428,13 @@ class _CategoryStripState extends ConsumerState<CategoryStrip> {
         return;
       }
       setState(() {
-        _items = [..._items, ...content.list];
+        // 站源分页偶尔把同一条作品放进相邻两页，追加时按 vodId 去重。
+        final int before = _items.length;
+        _items = mergePageUnique(_items, content.list);
+        final int dropped = before + content.list.length - _items.length;
+        if (dropped > 0) {
+          sourceLog('CATEGORY dedupe strip page=$_page dropped=$dropped');
+        }
         _pageCount = content.pageCount <= 0 ? _pageCount : content.pageCount;
         _page++;
         _loadingMore = false;
@@ -926,7 +934,14 @@ class _CategoryListViewState extends ConsumerState<CategoryListView> {
         return;
       }
       setState(() {
-        _items.addAll(content.list);
+        final List<Vod> merged = mergePageUnique(_items, content.list);
+        final int dropped = _items.length + content.list.length - merged.length;
+        if (dropped > 0) {
+          sourceLog('CATEGORY dedupe list page=$_page dropped=$dropped');
+        }
+        _items
+          ..clear()
+          ..addAll(merged);
         _pageCount = content.pageCount;
         _page++;
       });

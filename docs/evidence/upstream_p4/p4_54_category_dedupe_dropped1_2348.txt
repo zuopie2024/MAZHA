@@ -1,0 +1,10 @@
+# P4 分类页跨页去重 · 玩偶电影 · APK 2348
+# 关键一行：page=2 追加时 dropped=1 —— 站源第 2 页确实把第 1 页的一条作品又返回了一次
+2026-12-03T12:01:05.295572 SOURCE_03_C category site=玩偶 tid.len=1 page=1 hits=70 pages=2
+2026-12-03T12:01:35.179759 SOURCE_03_C category site=玩偶 tid.len=1 page=1 hits=70 pages=171
+2026-12-03T12:01:57.214682 SOURCE_03_C category site=玩偶 tid.len=1 page=2 hits=70 pages=171
+2026-12-03T12:01:57.214766 CATEGORY dedupe list page=2 dropped=1
+2026-12-03T12:01:58.808581 SOURCE_03_C category site=玩偶 tid.len=1 page=3 hits=70 pages=171
+2026-12-03T12:02:00.727870 SOURCE_03_C category site=玩偶 tid.len=1 page=4 hits=70 pages=171
+2026-12-03T12:02:02.687928 SOURCE_03_C category site=玩偶 tid.len=1 page=5 hits=70 pages=171
+2026-12-03T12:02:04.437378 SOURCE_03_C category site=玩偶 tid.len=1 page=6 hits=70 pages=171
