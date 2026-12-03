@@ -1,0 +1,8 @@
+# P4 分类翻页 · 369dp(968x2376 @420dpi) + font_scale 2.0 · APK 2346
+# 屏幕：968x2376、420dpi → ≈369dp 宽；视口高 ≈905dp，预取窗口 = clamp(0.6*905, 280, 900) ≈ 543dp
+2026-12-03T11:38:41.598435 SOURCE_03_C category site=玩偶 tid.len=1 page=1 hits=70 pages=2
+2026-12-03T11:39:16.287718 SOURCE_03_C category site=玩偶 tid.len=1 page=1 hits=70 pages=171
+2026-12-03T11:39:54.895744 SOURCE_03_C category site=玩偶 tid.len=1 page=2 hits=70 pages=171
+2026-12-03T11:39:57.139870 SOURCE_03_C category site=玩偶 tid.len=1 page=3 hits=70 pages=171
+2026-12-03T11:39:59.101212 SOURCE_03_C category site=玩偶 tid.len=1 page=4 hits=70 pages=171
+2026-12-03T11:40:01.169441 SOURCE_03_C category site=玩偶 tid.len=1 page=5 hits=70 pages=171

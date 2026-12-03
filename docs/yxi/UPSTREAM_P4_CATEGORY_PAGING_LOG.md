@@ -135,5 +135,36 @@ double prefetchWindow(double viewportExtent) {
 
 仍然是「滑到接近尾部才发下一张、且一次只发一张」，没有因为窗口变大就一次连发多页。
 
-**结论**：§5 的 PARTIAL 里这条收掉。仍 **NOT TESTED**：折叠外屏（369dp）与 2.0× 字号下的
-真机翻页节奏（数学上已被测试覆盖，但没上机量过实际滑动次数）。
+**结论**：§5 的 PARTIAL 里这条收掉。
+
+## 7. 2026-12-03 追加：折叠外屏 369dp + 2.0× 字号下的翻页节奏（APK 2346）
+
+上一节留下的 NOT TESTED 这次补上了。设备参数：`wm size 968x2376` + `wm density 420`
+（≈369dp 宽）+ `font_scale 2.0`；视口高 ≈905dp，按 §6 的公式预取窗口 =
+`clamp(0.6×905, 280, 900)` ≈ **543dp**（比原来的 480px 写死值大得多，最该担心的就是
+「窗口一大就连发多页」）。
+
+实测（玩偶哥哥 · 玩偶电影，pages=171，`hits=70` 一页）：
+
+```
+11:39:16.287718 SOURCE_03_C category site=玩偶 tid.len=1 page=1 hits=70 pages=171
+（连续下滑 14 次，每次 1300 px、间隔 400 ms）
+11:39:54.895744 SOURCE_03_C category site=玩偶 tid.len=1 page=2 hits=70 pages=171
+11:39:57.139870 SOURCE_03_C category site=玩偶 tid.len=1 page=3 hits=70 pages=171
+11:39:59.101212 SOURCE_03_C category site=玩偶 tid.len=1 page=4 hits=70 pages=171
+11:40:01.169441 SOURCE_03_C category site=玩偶 tid.len=1 page=5 hits=70 pages=171
+11:40:11 之后停手 10 s：**一条都不多**
+```
+
+要点：
+
+1. **一页 70 条在 369dp 下铺成 3 列**，要滑十几屏才到尾部，`page=2` 由「真的滑到位」触发，
+   不是自动连发；2/3/4/5 各相隔约 2 s，正好是「滑满一屏新内容 → 再次进入 543dp 窗口」的节奏。
+2. 停手后不再请求（同一时间窗里没有第 6 页），说明串行化与预取窗口在窄屏+大字号下同样成立。
+3. 大字下卡片标题仍是单行省略（`维多利亚` / `麻药王` 等），logcat 无 `RenderFlex overflowed`。
+
+证据：`p4_52_category_369dp_2x_paged_2346.png`、`p4_53_category_369dp_2x_log_2346.txt`。
+
+**未覆盖（如实）**：同一屏里出现了两个《红色恋人》（第 4/5 页交界处）——站源本身可能就返回
+两条同名片，本轮没有做「跨页按 vodId 去重」的核对，因此不能断言是缺去重还是站源重复；
+另：过滤条件（`filters`）组合下的窄屏翻页仍未走。
