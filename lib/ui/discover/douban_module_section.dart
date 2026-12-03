@@ -24,12 +24,17 @@ class DoubanModuleSection extends ConsumerWidget {
     required this.kind,
     required this.titleKey,
     required this.onOpen,
+    this.onMore,
   });
 
   /// `movie` 或 `tv`。
   final String kind;
   final String titleKey;
   final ValueChanged<DoubanHot> onOpen;
+
+  /// 点标题右侧「更多」进榜单页继续翻页；为空时不显示这个入口
+  /// （没有榜单页可去时不要摆一个点了没反应的按钮）。
+  final VoidCallback? onMore;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -72,6 +77,19 @@ class DoubanModuleSection extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                     ),
                     child: Text(AppStrings.of(context).id('discover.retry')),
+                  )
+                else if (onMore != null)
+                  // 栏里只有一页 20 条；想看后面的进榜单页翻页。
+                  TextButton(
+                    onPressed: () {
+                      Haptics.tap();
+                      onMore!();
+                    },
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                    child: Text(AppStrings.of(context).id('discover.more')),
                   ),
               ],
             ),

@@ -23,6 +23,7 @@ import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
 import 'package:m3_catvod/metadata/tmdb_image_service.dart';
 import 'package:m3_catvod/ui/discover/collection_providers.dart';
 import 'package:m3_catvod/ui/discover/discover_modules.dart';
+import 'package:m3_catvod/ui/discover/douban_board_page.dart';
 import 'package:m3_catvod/ui/discover/douban_module_section.dart';
 import 'package:m3_catvod/ui/discover/hero_palette.dart';
 import 'package:m3_catvod/ui/discover/immersive_hero.dart';
@@ -175,12 +176,32 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
         kind: module.kind,
         titleKey: module.labelKey,
         onOpen: (DoubanHot item) => _openDouban(context, ref, item),
+        onMore: () => _openDoubanBoard(context, ref, module),
       );
     }
     return DiscoverModuleSection(
       module: module,
       tint: _palette?.primary,
       onOpen: (TmdbCard card) => _openWork(context, ref, card),
+    );
+  }
+
+  /// 豆瓣榜单「更多」：进榜单页按 `page_start` 往后翻，
+  /// 点卡仍走 `_openDouban`（同样的「按片名聚合搜索 → 统一详情」路径）。
+  Future<void> _openDoubanBoard(
+    BuildContext context,
+    WidgetRef ref,
+    TmdbModule module,
+  ) async {
+    final AppStrings strings = AppStrings.of(context);
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DoubanBoardPage(
+          kind: module.kind,
+          title: strings.id(module.labelKey),
+          onOpen: (DoubanHot item) => _openDouban(context, ref, item),
+        ),
+      ),
     );
   }
 

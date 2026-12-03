@@ -1,0 +1,90 @@
+# P7 · 豆瓣榜单「查看更多」与榜单页（2026-12-03）
+
+> 这一片补的是 P7 主表里长期挂着的 **「加载更多未实现」**：
+> 发现页的豆瓣两栏只能放一页 20 条，看不了后面的条目，也没有任何「更多」入口。
+> 本片把入口、榜单页、翻页游标与去重做出来，并如实记录**上游接口本身已经给不出第二页**。
+
+---
+
+## 1. 改动清单
+
+| 文件 | 改动 |
+|---|---|
+| `lib/metadata/douban_client.dart` | `hotList` 增 `int start = 0`，URL 用 `page_start=$offset`（负数按 0）；缓存键改为 `'$kind|$tag|$limit|$offset'`（否则第二页命中第一页缓存）；新增 `repairDoubanText` 修榜单里的半条字节串标题，并在 `parseDoubanHotList` 的 `title` / `episodes_info` 上生效 |
+| `lib/ui/discover/douban_board_state.dart`（新） | 纯函数：`mergeDoubanHot(existing, incoming)`（按 id 去重、保序、id 为空一律保留、空页返回同实例）与 `doubanBoardOutcome({loaded, received, limit})`（满页且有条新增才继续，否则 `exhausted`） |
+| `lib/ui/discover/douban_board_page.dart`（新） | 榜单页：网格 + 滚到底按 `start += received.length` 追加 + 失败/空表文案 + 到底显示「已经到底了」+ 日志 `DOUBAN board …` |
+| `lib/ui/discover/douban_module_section.dart` | 标题右侧新增「更多」（仅在 `items` 非空且传了 `onMore` 时出现；空表仍是「重试」） |
+| `lib/ui/discover/discover_view.dart` | `_openDoubanBoard(...)` 推榜单页；点卡复用原来的 `_openDouban`（片名 → 聚合搜索 → 统一详情） |
+| `lib/l10n/discover_strings.dart` | 新增 `discover.more`、`discover.doubanBoardEnd`（7 语言） |
+
+为什么「到底」不只看返回条数：豆瓣推荐流不是严格去重的，整页都可能是已加载过的条目。
+若只看 `received.length < limit`，重复页会让页面无限请求同一段内容；因此
+`doubanBoardOutcome` 在「满了但一条新的都没有」时也判定 `exhausted`。
+
+---
+
+## 2. 真机验证
+
+设备：Samsung SM-W9025（安卓 15 / 420dpi / 内屏 1856×2160 px = 707×822.9 dp），
+字号 1.0，订阅 `http://www.xn--sss604efuw.cc/tv`（51 站）。
+
+| 步骤 | 结果 | 证据 |
+|---|---|---|
+| 发现页看到「豆瓣热门电影」右侧 **更多** | 出现（空表那一栏仍显示「重试」） | `p7_8_discover_douban_more_button_2351.png` |
+| 点「更多」进榜单页（APK 2350） | 标题「豆瓣热门电影」+ 网格 6 张卡 + 底部「已经到底了」 | `p7_10_douban_board_bytes_before_fix_2350.png` |
+| 同一页的脏标题 | 「权力的游戏 第 **b'\xe4\xb8\x80'**季」——上游把 UTF-8 字节当 Python repr 塞进 JSON | 同上 |
+| 修 `repairDoubanText` 后（APK 2351） | 「权力的游戏 **第一季**」「爱，死亡和机器人 **第一季**」 | `p7_9_douban_board_page_end_2351.png` |
+| 日志 | `DOUBAN board kind=movie start=6 got=6 total=6 exhausted=true`（2350、2351 两次一致） | `p7_11_douban_paging_probe_2351.txt` |
+
+APK：2350 `40,211,368 B` / `CDDD3644BDB7B7755B1C8F7B6D3E56B3BA60FD9DAA1A1FA2465D478F49F394D5`；
+2351 `40,214,108 B` / `82B9F9D3DB21EB55665FB6AB48436BA6434657AC1462E9A4AD91B6DEB38C4D5D`。
+
+### 2.1 上游接口已经给不出第二页（本片最关键的诚实结论）
+
+PC 侧直连 `j/search_subjects`（UA=Chrome/120、Referer=movie.douban.com）：
+
+```
+start=0  count=6  ids=['4014397','26908497','26575145','26266893','30424374','3016187']
+start=6  count=0
+start=20 count=0
+start=40 count=0
+```
+
+也就是说：**豆瓣现在只返回 6 条「热门」并忽略任何偏移**。
+所以真机上的 `start=6 got=6 total=6 exhausted=true` 不是逻辑没走到第二页，
+而是第一页就短于 `page_limit`，判定器正确地停手了（否则会对着空表反复请求）。
+
+---
+
+## 3. 结论
+
+| 项 | 结论 | 说明 |
+|---|---|---|
+| 「更多」入口与榜单页 | **PASS** | 入口出现、页面可用、点卡仍走站源聚合搜索，不编线路 |
+| 翻页游标进 URL / 不串缓存 | **PASS** | 单测断言 `page_start=0/20` 与负游标按 0；缓存键含 offset |
+| 跨页去重 / 到底判定 | **PASS** | 16 条单测（含整页重复、部分重叠、id 为空、空页同实例） |
+| 真机「第二页」 | **BLOCKED（上游）** | 豆瓣当前只给 6 条、`page_start>0` 恒空；见 §2.1 |
+| 榜单脏标题（字节串） | **PASS** | `repairDoubanText` 还原 `\xHH` 并去掉 `b'…'` 外壳；真机两张卡已验证 |
+| `episodes_info` 的其它脏形态 | **NOT TESTED** | 只遇到 `b'\x..'` 一种；没造出 latin-1 混编等样本 |
+| 榜单页在 369dp×2.0 / 3.0 下的排布 | **NOT TESTED** | 本片没在窄屏与超大字号下走这一页 |
+
+单测：`test/p7_douban_board_test.dart` **16 passed**；
+`flutter analyze lib --no-pub` **0 error**。
+
+---
+
+## 4. 证据清单（P7 现有 10 张）
+
+1. `p7_1_douban_7_4_tmdb_7_2_2207.png` — 豆瓣 7.4 与 TMDB 7.2 并列不混
+2. `p7_1_douban_rails_with_posters_2286.png` — 两栏真海报
+3. `p7_2_douban_movies_rail_2285.png` — 热门电影栏
+4. `p7_3_douban_card_opens_detail_2286.png` — 点卡进统一详情
+5. `p7_4_douban_and_tmdb_badges_2286.png` — 两个平台徽标同时出现
+6. `p7_6_douban_rails_tmdb_api_down_2346.png` — TMDB 不可达时豆瓣照常
+7. `p7_7_douban_only_without_tmdb_badge_2346.png` — 只有豆瓣分时不冒充 TMDB
+8. `p7_8_discover_douban_more_button_2351.png` — 本片：更多入口
+9. `p7_9_douban_board_page_end_2351.png` — 本片：榜单页 + 到底 + 修好的标题
+10. `p7_10_douban_board_bytes_before_fix_2350.png` — 本片：修复前的字节串标题
+11. `p7_11_douban_paging_probe_2351.txt` — 本片：上游分页探测与真机日志
+
+（编号里 `p7_1` 有两个文件，是历史遗留的同号不同名；引用时带后缀。）

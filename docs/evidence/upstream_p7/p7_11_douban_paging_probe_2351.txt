@@ -1,0 +1,10 @@
+﻿# 豆瓣榜单接口实测（2026-12-03 13:12，本机 PC 侧直连，UA=Chrome/120，Referer=movie.douban.com）
+# 结论：j/search_subjects 现在只给 6 条，page_start>0 一律空表 → 第二页无法在真机造出来。
+start=0  count=6  ids=['4014397', '26908497', '26575145', '26266893', '30424374', '3016187']
+start=6  count=0  ids=[]
+start=20 count=0  ids=[]
+start=40 count=0  ids=[]
+
+# 真机 App 侧日志（APK 2350 / 2351，发现 → 豆瓣热门电影 → 更多）
+2026-12-03T12:59:24.683025 DOUBAN board kind=movie start=6 got=6 total=6 exhausted=true
+2026-12-03T13:11:29.750533 DOUBAN board kind=movie start=6 got=6 total=6 exhausted=true

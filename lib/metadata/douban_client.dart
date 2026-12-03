@@ -230,6 +230,65 @@ class DoubanHot {
   }
 }
 
+/// 修掉豆瓣榜单里那种「半条 Python 字节串」的脏标题。
+///
+/// `j/search_subjects` 偶尔会把没有被正确解码的字节直接塞进字段，
+/// 实际下发的长这样：`权力的游戏 第 b'\xe4\xb8\x80'季`（`b'…'` 是 Python repr，
+/// `\xe4\xb8\x80` 是「一」的 UTF-8 字节）。界面直接显示就变成了
+/// `权力的游戏 第 b'\xe4\xb8\x80'季`，看着像乱码。
+///
+/// 这里的口径：**只做还原，不做猜测**——
+/// - `\xHH` 一律当字节；普通字符按 UTF-8 编码也压成字节；
+/// - 最后整体 `utf8.decode(allowMalformed: true)`，坏字节变成替换符而不是抛异常；
+/// - 没有任何 `\x` 转义时原样返回（绝大多数标题走这条）。
+String repairDoubanText(String raw) {
+  if (raw.isEmpty || !raw.contains(r'\x')) return raw;
+  final List<int> bytes = <int>[];
+  final StringBuffer plain = StringBuffer();
+
+  void flushPlain() {
+    if (plain.isEmpty) return;
+    bytes.addAll(utf8.encode(plain.toString()));
+    plain.clear();
+  }
+
+  int i = 0;
+  while (i < raw.length) {
+    final bool isEscape =
+        raw.codeUnitAt(i) == 0x5C && // backslash
+        i + 3 < raw.length &&
+        (raw[i + 1] == 'x' || raw[i + 1] == 'X') &&
+        _isHex(raw.codeUnitAt(i + 2)) &&
+        _isHex(raw.codeUnitAt(i + 3));
+    if (isEscape) {
+      flushPlain();
+      bytes.add(int.parse(raw.substring(i + 2, i + 4), radix: 16));
+      i += 4;
+      continue;
+    }
+    plain.write(raw[i]);
+    i++;
+  }
+  flushPlain();
+
+  final String decoded = utf8.decode(bytes, allowMalformed: true);
+  // 去掉包着字节的 Python repr 外壳：`b'…'`（连着它前面的空格一起），
+  // 以及还原后残留的那个收尾单引号。只在出现过 `\x` 转义时才走这段，
+  // 所以正常标题里的引号不会被误删。
+  return decoded
+      .replaceAll(RegExp(r"\s*b'"), '')
+      .replaceAll(RegExp(r'\s*b"'), '')
+      .replaceAll(RegExp(r"'\s*"), '')
+      .replaceAll(RegExp(r'"\s*'), '')
+      .replaceAll(RegExp(r'\s{2,}'), ' ')
+      .trim();
+}
+
+bool _isHex(int code) =>
+    (code >= 0x30 && code <= 0x39) ||
+    (code >= 0x41 && code <= 0x46) ||
+    (code >= 0x61 && code <= 0x66);
+
 /// 解析 `j/search_subjects` 的响应体：`{"subjects":[{...}]}`。
 ///
 /// 认不出结构就返回空表——榜单宁可空着，也不编造条目。
@@ -249,7 +308,7 @@ List<DoubanHot> parseDoubanHotList(Object? body) {
       continue;
     }
     final String id = (raw['id'] ?? '').toString().trim();
-    final String title = (raw['title'] ?? '').toString().trim();
+    final String title = repairDoubanText((raw['title'] ?? '').toString().trim());
     if (id.isEmpty || title.isEmpty) {
       continue;
     }
@@ -260,7 +319,9 @@ List<DoubanHot> parseDoubanHotList(Object? body) {
         rate: (raw['rate'] ?? '').toString().trim(),
         coverUrl: (raw['cover'] ?? '').toString().trim(),
         url: (raw['url'] ?? '').toString().trim(),
-        episodesInfo: (raw['episodes_info'] ?? '').toString().trim(),
+        episodesInfo: repairDoubanText(
+          (raw['episodes_info'] ?? '').toString().trim(),
+        ),
       ),
     );
   }
@@ -458,13 +519,18 @@ class DoubanClient {
   ///
   /// 与评分链路共用熔断与缓存纪律：403/429 连续 3 次熔断 10 分钟；
   /// 任何失败都返回空表，界面显示「暂无」而不是编造榜单。
+  ///
+  /// [start] 是豆瓣的 `page_start` 游标，榜单页「加载更多」时按 `start += limit`
+  /// 往后取；缓存键包含 `start`，否则第二页会命中第一页的缓存原样返回。
   Future<List<DoubanHot>> hotList({
     String type = 'movie',
     String tag = '热门',
     int limit = 20,
+    int start = 0,
   }) async {
     final String kind = type == 'tv' ? 'tv' : 'movie';
-    final String key = '$kind|$tag|$limit';
+    final int offset = start < 0 ? 0 : start;
+    final String key = '$kind|$tag|$limit|$offset';
     final ({DateTime at, List<DoubanHot> value})? cached = _hotCache[key];
     if (cached != null && _now().difference(cached.at) < hotTtl) {
       return cached.value;
@@ -474,7 +540,7 @@ class DoubanClient {
     }
     final ({int status, Object? body}) res = await _get(
       '$hotListUrl?type=$kind&tag=${Uri.encodeQueryComponent(tag)}'
-      '&sort=recommend&page_limit=$limit&page_start=0',
+      '&sort=recommend&page_limit=$limit&page_start=$offset',
       referer: 'https://movie.douban.com/',
     );
     _noteStatus(res.status);
