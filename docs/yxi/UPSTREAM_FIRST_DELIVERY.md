@@ -89,3 +89,74 @@
 
 追加后的验证基线：`flutter test --no-pub` **1513 passed / 18 failed**（仍是同一批既存失败）；`flutter analyze lib --no-pub` **0 error**；最近装机 APK **2286**（`40,106,940 B` / `SHA-256 BAF6CD2F539D68090422654F27C67D9C66FFDFA64D0D9C89D8A97E4099622086`）。
 
+
+## 五、2026-12-03 收口：基线更正 + 逐阶段最终状态
+
+### 5.1 先把「18 failed」这个数字改掉
+
+第 2 节与第 4 节都写着「18 failed 是仓库既存失败」，这个数字**后来被证伪**。
+在 `f77f7cc` 上开了一个干净的 worktree 重跑同一条命令：
+
+```
+git worktree add C:\pt\baseline_f77f7cc f77f7cc
+cd C:\pt\baseline_f77f7cc\M3CatVod && flutter pub get && D:\dev\flutter\bin\flutter.bat test
+```
+
+| 代码状态 | 结果 |
+| --- | --- |
+| `f77f7cc`（基线） | **1650 passed / 47 failed** |
+| 当前树 | **1674 passed / 47 failed** |
+
+把两份日志归一化（去掉各自根路径，只留 `test/xxx.dart: 用例名`）后比较：
+**`identical set: True`**，只在当前出现 0 条、只在基线出现 0 条 —— 没有新增、也没有消失。
+
+47 条的真实分布（与「18」的差别在于：早期只数了部分文件，且把 `[E]` 行当成了装饰）：
+
+| 文件 | 条数 |
+| --- | --- |
+| `p4_host_dsl_test` | 10 |
+| `p4_js_site_client_test` | 9 |
+| `p4_js_http_replay_test` | 8 |
+| `source_health_e2e_test` | 4 |
+| `source_health_test` | 4 |
+| `source_health_persistence_test` | 3 |
+| `p4_js_category_filters_test` | 2 |
+| `vertical_dock_geometry_test` | 2 |
+| `l10n_coverage_test` | 2 |
+| `app_smoke_test` / `l10n_keys_test` / `player_tracks_test` | 各 1 |
+
+**口径**：本节之后引用全量测试时一律写「当前 N passed / 47 failed（与 `f77f7cc` 同集）」，
+不再写「18 failed」。证据：`docs/evidence/upstream_p11/p7_25_current_full_test.txt`、
+`p7_26_baseline_f77f7cc_full_test.txt`、`p7_27`（比对脚本）、`p7_28`（比对输出）。
+
+### 5.2 证据清点（每阶段 ≥10 项）
+
+| 阶段 | 证据文件数 | 目录 |
+| --- | --- | --- |
+| P3 | 23 | `docs/evidence/upstream_p3/` |
+| P4 | 57 | `docs/evidence/upstream_p4/` |
+| P5 | 18 | `docs/evidence/upstream_p5/` |
+| P6 | 15 | `docs/evidence/upstream_p6/` |
+| P7 | 28 | `docs/evidence/upstream_p7/` |
+| P8 | 58 | `docs/evidence/upstream_p8/` |
+| P9 | 19 | `docs/evidence/upstream_p9/` |
+| P10 | 39 | `docs/evidence/upstream_p10/` |
+| P11 | 72 | `docs/evidence/upstream_p11/` |
+
+### 5.3 各阶段最终状态
+
+| 阶段 | 结论 | 仍未闭合的项（不粉饰） |
+| --- | --- | --- |
+| P3 | **PASS** | 海报 Hero 共享元素 **PARTIAL**（同 tag 重复会抛异常，主动放弃） |
+| P4 | **PASS** | EPG 跨天刷新 **NOT TESTED**（需要跨零点）；分类条 `_loadMore` 的重叠样本 **NOT TESTED** |
+| P5 | **PASS** | 跨源同集真机端到端 **PARTIAL**（订阅里同一作品只有单源）；265 集分页/倒序已真机验 |
+| P6 | **PASS** | 弱网/超时真机 **NOT TESTED**（需要可复现的弱网条件） |
+| P7 | **PASS** | 「电影 `tag=热门` 只给 6 条」**BLOCKED**（上游限流）；369dp × 3.0 **BLOCKED**（App 把字号钳在 2.0） |
+| P8 | **PASS** | 多音轨互切 **PARTIAL**（样本单轨）；低速换流 **PARTIAL**（无网盘直链样本）；HLS 内嵌字幕 **BLOCKED**（`video_player` 平台接口无 text track）；MPV 双内核 **NOT APPLICABLE**（上游 Android 也没有） |
+| P9 | **PASS**（链路）/ **PARTIAL**（登录） | 真实扫码登录 **PARTIAL**（无账号，保留人工入口）；凭证过期/多设备/退出清凭据 **NOT TESTED** |
+| P10 | **PASS** | 磁盘 JSON 损坏时的可见反馈 **NOT TESTED** |
+| P11 | **PASS** | 折叠机「内屏打开」接续动画 **NOT TESTED**（`wm size` 改尺寸没有中间帧，需物理开合） |
+
+**P11 字号那条要特别说清**：系统 `font_scale=3.0` 在 MAZHA 里会按 **2.0** 渲染
+（`lib/ui/text_scale.dart:24` `kMaxCombinedTextScale = 2.0`），
+所以「369dp × 3.0」不是没测，是**到不了**；护栏在 `test/p11_text_scale_test.dart`。
