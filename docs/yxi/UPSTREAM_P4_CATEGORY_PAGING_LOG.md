@@ -87,3 +87,53 @@ JS 站源仍走它自己那条日志，不重复打。
   预取窗口固定 480px，不随每页条数/卡片高度自适应。
 - **NOT TESTED**：过滤条件（`filters`）组合下的翻页（当前只在无筛选时验证过）；
   `pages` 返回 0/负数（站点撒谎）时的兜底；翻页失败（第 3 页 500）时的用户可见提示与重试入口。
+
+## 6. 2026-12-03 追加：预取窗口改按视口高度折算（APK 2344）
+
+§5 里留了一条 PARTIAL：「预取窗口不随卡片高度自适应」。原来两处都是写死像素：
+
+```dart
+// 分类条（首页横向）
+if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 420) { ... }
+// 分类列表
+if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 480) { ... }
+```
+
+「480 px」到底等于几行，取决于卡片高度：1.5×/2.0× 字号、平板宽屏、横屏下
+一行的像素高度差很多。卡片一变高，480 px 只覆盖一行半——用户滑到底才发请求，
+中间空一下；而窗口很矮时（折叠外屏 369dp），480 px 几乎等于整屏。
+
+改成按视口高度折算（新文件 `lib/ui/home/prefetch_window.dart`）：
+
+```dart
+double prefetchWindow(double viewportExtent) {
+  if (!viewportExtent.isFinite || viewportExtent <= 0) {
+    return _minPrefetch;
+  }
+  return (viewportExtent * 0.6).clamp(_minPrefetch, _maxPrefetch);  // 280–900
+}
+```
+
+- 视口 600 → 360；视口 1000 → 600；手机竖屏 1900 → 钳到 **900**（上限，避免一次连发多页）；
+  折叠外屏 300 → **280**（下限，保证矮窗口也留 3 行余量）；
+- 两处调用点（分类条 `_CategoryStripState._onScroll`、分类列表 `_CategoryListViewState._onScroll`）
+  统一改用它；列表那处顺手补了 `if (!_scroll.hasClients) return;`（与分类条一致）。
+
+测试 `test/p4_prefetch_window_test.dart` **5 passed**：1900→900 且比例 <0.6；600→360、1000→600；
+300/120→280；`0 / -10 / NaN / Infinity` 均退回 280 不抛异常；任意视口下窗口不超过视口本身。
+
+真机回归（APK 2344 `40,188,972 B` / `SHA256 F0116D8F8B8D9523CEB6E2CB2410D982768143107C530A31A44DE487B7ECB081`，
+玩偶哥哥 · 玩偶电影，pages=171）：
+
+```
+09:58:27.630588 SOURCE_03_C category site=玩偶 tid.len=1 page=1 hits=70 pages=171
+（连续下滑 12 次，每次 1300 px）
+09:59:09.640441 SOURCE_03_C category site=玩偶 tid.len=1 page=2 hits=70 pages=171
+09:59:12.040783 SOURCE_03_C category site=玩偶 tid.len=1 page=3 hits=70 pages=171
+09:59:14.178434 SOURCE_03_C category site=玩偶 tid.len=1 page=4 hits=70 pages=171
+```
+
+仍然是「滑到接近尾部才发下一张、且一次只发一张」，没有因为窗口变大就一次连发多页。
+
+**结论**：§5 的 PARTIAL 里这条收掉。仍 **NOT TESTED**：折叠外屏（369dp）与 2.0× 字号下的
+真机翻页节奏（数学上已被测试覆盖，但没上机量过实际滑动次数）。

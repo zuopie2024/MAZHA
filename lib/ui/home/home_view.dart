@@ -27,6 +27,7 @@ import 'package:m3_catvod/ui/inherited.dart';
 import 'package:m3_catvod/ui/loading.dart';
 import 'package:m3_catvod/ui/navigation_dock.dart';
 import 'package:m3_catvod/ui/null_status.dart';
+import 'package:m3_catvod/ui/home/prefetch_window.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/shell/app_shell.dart';
 import 'package:m3_catvod/ui/subscription/subscription_view.dart';
@@ -369,8 +370,11 @@ class _CategoryStripState extends ConsumerState<CategoryStrip> {
     if (!_scroll.hasClients) {
       return;
     }
-    // 横向滚到接近尾部就续拉下一页，做到「一行无限」
-    if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 420) {
+    // 横向滚到接近尾部就续拉下一页，做到「一行无限」。
+    // 窗口按视口比例算（`prefetch_window.dart`），不再写死 420 px：
+    // 卡片/字号一变高，写死的像素就等于「滑到底才发请求」。
+    final double window = prefetchWindow(_scroll.position.viewportDimension);
+    if (_scroll.position.pixels > _scroll.position.maxScrollExtent - window) {
       unawaited(_loadMore());
     }
   }
@@ -894,7 +898,12 @@ class _CategoryListViewState extends ConsumerState<CategoryListView> {
   }
 
   void _onScroll() {
-    if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 480) {
+    if (!_scroll.hasClients) {
+      return;
+    }
+    // 与分类条同一套口径：预取窗口随视口高度走。
+    final double window = prefetchWindow(_scroll.position.viewportDimension);
+    if (_scroll.position.pixels > _scroll.position.maxScrollExtent - window) {
       unawaited(_loadNext());
     }
   }
