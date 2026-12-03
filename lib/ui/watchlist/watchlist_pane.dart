@@ -12,6 +12,7 @@ import '../motion.dart';
 import '../typography.dart';
 import '../widgets/tmdb_picture.dart';
 import 'air_placeholder.dart';
+import 'air_refresh_outcome.dart';
 
 /// 追剧列表内容区（P2D）。
 ///
@@ -75,9 +76,15 @@ class _WatchlistPaneState extends ConsumerState<WatchlistPane> {
       await store.applyAir(show.tmdbId, info.nextEpisode);
     }
     if (!mounted) return;
+    // 部分失败也要说：以前只有「全灭」才提示，三部没查成功时页面一声不响。
+    final AirRefreshOutcome outcome = airRefreshOutcome(
+      refreshed: shows.length - failures,
+      failures: failures,
+    );
     setState(() {
       _refreshing = false;
-      _failed = failures > 0 && failures == shows.length;
+      _failed = outcome.failed;
+      _error = outcome.detail;
     });
   }
 
