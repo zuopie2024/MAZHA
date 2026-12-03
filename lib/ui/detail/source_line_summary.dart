@@ -6,7 +6,8 @@
 ///
 /// 这里只做**描述**，不生成任何不存在的线路：
 /// - 线路数 = 站源真实解析出的 `episodeGroups` 条数；
-/// - 集数 = 第一条线路的真实集数（各线路集数可能不同，逐条列会撑爆宽度）；
+/// - 集数 = 各线路真实集数；线路之间不一致时写成区间（`3–5 集`），
+///   只有一条线路或全部相同时才写单值（`3 集`）；
 /// - 当前线路只在调用方确认「这就是正在播的那条」时才传 `currentFlag`。
 library;
 
@@ -16,6 +17,7 @@ import 'package:m3_catvod/catvod/catvod_models.dart';
 ///
 /// 示例：
 /// - `1 条线路 · 3 集 · 自检样本`
+/// - `2 条线路 · 3–5 集`（两条线路集数不同）
 /// - `2 条线路 · 3 集 · 当前线路 自检线路A`
 String switchLineSummary({
   required List<EpisodeGroup> groups,
@@ -33,7 +35,7 @@ String switchLineSummary({
   }
   final List<String> parts = <String>[
     '${lines.length} 条线路',
-    '${lines.first.episodes.length} 集',
+    episodesLabel(lines),
   ];
   final String flag = currentFlag.trim();
   if (flag.isNotEmpty) {
@@ -49,4 +51,30 @@ String switchLineSummary({
     parts.add(note);
   }
   return parts.join(' · ');
+}
+
+/// 多条线路的集数怎么写成一句话。
+///
+/// 以前的写法是「第一条线路的集数」，两条线路 3 集 / 5 集时菜单写「2 条线路 · 3 集」，
+/// 用户选第二条发现是 5 集 —— 那一行等于在撒谎。改成区间后仍是**站源真实值**，
+/// 只是把「不一致」这件事说出来：`3–5 集`。
+String episodesLabel(List<EpisodeGroup> lines) {
+  if (lines.isEmpty) {
+    return '';
+  }
+  int min = lines.first.episodes.length;
+  int max = min;
+  for (final EpisodeGroup g in lines) {
+    final int n = g.episodes.length;
+    if (n < min) {
+      min = n;
+    }
+    if (n > max) {
+      max = n;
+    }
+  }
+  if (min == max) {
+    return '$min 集';
+  }
+  return '$min–$max 集';
 }

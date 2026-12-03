@@ -121,3 +121,50 @@ error - Undefined name '_currentFlag' …
 ```
 
 换成 `Select-String -Pattern "error -"` 后才看见。**以后统计编译错误一律用 `error -`。**
+
+## 6. 2026-12-03 追加：多条线路集数不同时写区间，不再拿第一条冒充全部
+
+§3 那张表里有一行是错的示范：
+
+| 情况 | 当时的输出 |
+| --- | --- |
+| 两条线路（3 集 / 5 集） | `2 条线路 · 3 集` |
+
+「3 集」只是**第一条线路**的集数。用户在菜单里看到 3 集，选了第二条发现是 5 集 ——
+这一行等于在撒谎。现在改成区间，仍然是站源真实值，只是把「不一致」说出来：
+
+| 情况 | 现在的输出 |
+| --- | --- |
+| 单线路 3 集 + 备注 | `1 条线路 · 3 集 · 自检样本` |
+| 两条线路（3 集 / 5 集） | `2 条线路 · 3–5 集` |
+| 两条线路都是 4 集 | `2 条线路 · 4 集` |
+| 三条线路（5 / 9 / 7 集） | `5–9 集`（取真实最小/最大，中间的不影响） |
+| 没有任何线路 | 空串（调用方不会拼出半句「集」） |
+
+实现：`lib/ui/detail/source_line_summary.dart` 新增
+
+```dart
+String episodesLabel(List<EpisodeGroup> lines) {
+  if (lines.isEmpty) return '';
+  int min = lines.first.episodes.length;
+  int max = min;
+  for (final EpisodeGroup g in lines) {
+    final int n = g.episodes.length;
+    if (n < min) min = n;
+    if (n > max) max = n;
+  }
+  if (min == max) return '$min 集';
+  return '$min–$max 集';
+}
+```
+
+`switchLineSummary` 的第二段从 `'${lines.first.episodes.length} 集'` 换成 `episodesLabel(lines)`。
+
+测试 `test/p5_source_line_summary_test.dart` 由 6 条扩到 **10 passed**：
+区间（3/5 → `3–5 集`）、集数相同只写一个数（4/4 → `4 集`）、当前线路那行同步改成
+`2 条线路 · 3–5 集 · 当前线路 B 线路`、`episodesLabel` 单条 / 三条取最值 / 空列表返回空串。
+
+**结论**：这一条从「拿第一条线路的集数冒充全部」修成区间描述，仍是纯函数、无新增网络或状态依赖。
+**本轮没有重新上机点「换源」截图**：这一行的文本完全由这个纯函数产出（UI 只做字符串插值），
+上机再点一次只能证明同一个字符串，故如实记为「仅单测 + 既有真机渲染证据 `p5_32` / `p5_33`」，
+不假装有成对的改前/改后真机截图。

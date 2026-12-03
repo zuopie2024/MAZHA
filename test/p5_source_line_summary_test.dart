@@ -30,12 +30,21 @@ void main() {
       );
     });
 
-    test('多线路：线路数按真实分组数，集数取第一条线路', () {
+    test('多线路且集数不同：写成区间，不拿第一条线路的集数冒充全部', () {
       expect(
         switchLineSummary(
           groups: <EpisodeGroup>[_line('线路A', 3), _line('线路B', 5)],
         ),
-        '2 条线路 · 3 集',
+        '2 条线路 · 3–5 集',
+      );
+    });
+
+    test('多线路但集数相同：只写一个数', () {
+      expect(
+        switchLineSummary(
+          groups: <EpisodeGroup>[_line('线路A', 4), _line('线路B', 4)],
+        ),
+        '2 条线路 · 4 集',
       );
     });
 
@@ -48,7 +57,7 @@ void main() {
           ],
           currentFlag: '线路B',
         ),
-        '2 条线路 · 3 集 · 当前线路 B 线路',
+        '2 条线路 · 3–5 集 · 当前线路 B 线路',
       );
     });
 
@@ -83,6 +92,27 @@ void main() {
         ),
         '1 条线路 · 4 集',
       );
+    });
+  });
+
+  group('episodesLabel', () {
+    test('单条线路就是它的集数', () {
+      expect(episodesLabel(<EpisodeGroup>[_line('A', 12)]), '12 集');
+    });
+
+    test('区间取真实最小/最大值，取中间的线路不影响结果', () {
+      expect(
+        episodesLabel(<EpisodeGroup>[
+          _line('A', 5),
+          _line('B', 9),
+          _line('C', 7),
+        ]),
+        '5–9 集',
+      );
+    });
+
+    test('没有线路时返回空串（调用方不会拼出「集」这种半句）', () {
+      expect(episodesLabel(const <EpisodeGroup>[]), '');
     });
   });
 }
