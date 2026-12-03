@@ -1,0 +1,7 @@
+# P8 画面比例跨集保持（真机 logcat, APK 2346, 自检片 A / 本地夹具）
+# 1) 在第 2 集把画面比例切成 16:9
+12-03 11:34:06.091 19595 19595 I flutter : PLAYER aspect want=ratio16x9 got=ratio16x9
+# 2) 选集切到第 1 集（舞台按 flag|episodeId|epoch 重建）→ 恢复 16:9
+12-03 11:34:39.517 19595 19595 I flutter : PLAYER aspect restore want=1 got=ratio16x9
+# 3) 重建后的舞台状态：aspectMode=ratio16x9（不是 auto）
+12-03 11:34:59.515 19595 19595 I flutter : PLAYER state[t20s] pos=117370 buf=168000 dur=600000 init=true playing=true buffering=false speed=1.0 vol=1.0 err= aspect=1.7777777777777777 aspectMode=ratio16x9 watch=inProgress posture=FLAT host=devstreaming-cdn.apple.com qlen=4

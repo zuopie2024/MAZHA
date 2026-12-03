@@ -93,15 +93,33 @@ int _preferredAspectIndex = 0;
 
 - **PASS**：倍速在换集（含自动下一集）后保持，面板回显一致；`aspectMode` 走同一条
   `initialAspectIndex` + `onAspectChanged` 通路。
-- **PARTIAL**：画面比例本轮只做了代码级接线与「默认值 0 不下发」的保护，真机日志里
-  `aspectMode=auto` 一路未变，**没有逐档点选截图**（HUD 的画面比例按钮在手势层，
-  盲点容易点到视频本身）。
+- **PASS（画面比例，2026-12-03 补验）**：在第 2 集把画面切成 16:9 后选集切到第 1 集，
+  舞台重建时恢复：`PLAYER aspect want=ratio16x9 got=ratio16x9` →
+  `PLAYER aspect restore want=1 got=ratio16x9` → 之后每 2 秒的 `PLAYER state` 都是
+  `aspectMode=ratio16x9`，画面确实是 16:9 letterbox。证据
+  `p8_31_aspect_16x9_after_episode_switch_2346.png`、`p8_32_aspect_restore_log_2346.txt`。
+  （上一轮把它记成 PARTIAL，原因是盲点 HUD 胶囊一直点到视频层；这一轮先按像素扫描定位
+  HUD 行真实纵坐标 955，再用「点视频 + 0.25s 后点胶囊」两连击才稳定命中。）
 - **NOT TESTED**：音量（`VideoPlayerFacade.setVolume`）跨集保持——不在本轮改动范围；
   切换到**另一条线路**时倍速是否保持（key 里含 `flag`，会重建，本轮未走这条路径）；
   直播（`isLive`）下的倍速面板行为。
 - 没有新增单元测试：`PlayerStage` 内部直接 new `VideoPlayerFacade`，没有注入点，
   纯函数层面也没有可断言的判定（只有「存值 → 回灌」两步）；因此本篇以真机日志为准，
   这一点如实记录，不假装有测试覆盖。
+
+## 5.1 补验：画面比例跨集（APK 2346）
+
+| 步骤 | 日志 | 画面 |
+| --- | --- | --- |
+| 第 2 集点 HUD「画面比例」 | `PLAYER aspect want=ratio16x9 got=ratio16x9` | 切成 16:9 |
+| 选集 → 第 1 集 | `PLAYER aspect restore want=1 got=ratio16x9` | 仍是 16:9（上下黑边） |
+| 重建后持续状态 | `PLAYER state … aspectMode=ratio16x9` | 未回落到 auto |
+
+HUD 位置这次是量出来的：预览比例换算后胶囊那一行在设备 y≈955，六个胶囊中心 x 依次为
+115 / 251 / 388 / 517 / 647 / **759（画面比例）** / 1730（全屏）。点视频把控制层唤出后
+必须在 0.25s 内点中，否则会先淡出。
+
+仍未覆盖：音量跨集、换**线路**（key 含 flag）时的倍速/比例、直播倍速。
 
 ## 6. 踩坑
 
