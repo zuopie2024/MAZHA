@@ -159,6 +159,26 @@
 
 ## 5.2 阶段 C 实况（线路即 provider：只弹这一家的码）
 
+### 5.2.1 线路 chip 带上网盘名（C 阶段的补口）
+
+现场：详情页的线路 chip 只写 夸父原 / 轉存原畫，用户点之前看不出这条要夸克授权；
+点「播放」失败后才弹「需要登录夸克网盘」。映匣把 provider 画在线路这一层。
+
+改动：
+
+| 文件 | 改动 |
+|---|---|
+| lib/ui/detail/line_chips.dart（新） | 把详情页的线路 chip 行抽成 `LineChips({groups, selectedIndex, onSelected})`：≥2 条线路才渲染、文案走 `panLineTitle(group)`（`线路名 · 夸克网盘`）、`selectedIndex` 越界收敛到最后一条、没有 `DetailDynamicScope` 时用主题色兜住（组件可在详情页之外复用） |
+| lib/ui/detail/unified_detail_view.dart | 原来内联的 `ChoiceChip` 循环换成 `LineChips(...)`；点击仍走 `_maybePromptPanLogin(groups[i])` |
+| 	est/cloud_line_chips_test.dart（新） | 4 条：单线路不占位、网盘线路 chip 写明品牌、点第二条回传下标 1、越界不崩 |
+
+验证：`flutter analyze lib --no-pub` errors 0；`cloud_line_chips_test` 4 + `cloud_pan_line_label_test` 12 +
+`cloud_pan_line_login_test` 4 = **20 passed**；APK **2358** `40,224,908 B` / `E34CF064D289F0B1DFEB723F3B516B82BDE7B94A24DD32C4FEAC333AA6F1A8EB` 已装机。
+
+仍缺：真机上"多线路且含网盘线路"的样本帧——本轮试了《奥特曼起源》（换源面板写「9 条线路」，
+但 `全部集数` 抽屉只有 `夸父原 1` 一组，`episodeGroups` 实际 1 条），chip 行因此不渲染，
+拍不到 `· 夸克网盘`。
+
 **改了哪里**
 
 | 文件 | 改动 |

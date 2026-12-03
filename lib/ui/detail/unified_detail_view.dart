@@ -20,6 +20,7 @@ import 'package:m3_catvod/metadata/tmdb_image_service.dart';
 import 'package:m3_catvod/catvod/episode_align_season.dart';
 import 'package:m3_catvod/catvod/episode_normalizer.dart';
 import 'package:m3_catvod/catvod/pan_line_label.dart';
+import 'package:m3_catvod/ui/detail/line_chips.dart';
 import 'package:m3_catvod/catvod/pan_line_login.dart';
 import 'package:m3_catvod/catvod/pan_provider.dart';
 import 'package:m3_catvod/catvod/quark_pan.dart';
@@ -779,38 +780,18 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     final int visibleEpisodes = _episodesExpanded
         ? firstEpisodes.length
         : (firstEpisodes.length > 12 ? 12 : firstEpisodes.length);
-    final Widget lineChips = groups.length > 1
-        ? Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: <Widget>[
-                  for (int i = 0; i < groups.length; i++)
-                    Padding(
-                      padding: EdgeInsets.only(
-                        right: i == groups.length - 1 ? 0 : 8,
-                      ),
-                      child: ChoiceChip(
-                        label: Text(groups[i].label),
-                        selected: i == _lineIndex.clamp(0, groups.length - 1),
-                        selectedColor: DetailDynamicScope.of(context)
-                            .selectedBackground,
-                        onSelected: (_) {
-                          unawaited(Haptics.tap());
-                          setState(() {
-                            _lineIndex = i;
-                            _episodesExpanded = false;
-                          });
-                          _maybePromptPanLogin(groups[i]);
-                        },
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          )
-        : const SizedBox.shrink();
+    final Widget lineChips = LineChips(
+      groups: groups,
+      selectedIndex: _lineIndex,
+      onSelected: (int i) {
+        unawaited(Haptics.tap());
+        setState(() {
+          _lineIndex = i;
+          _episodesExpanded = false;
+        });
+        _maybePromptPanLogin(groups[i]);
+      },
+    );
 
     // P2I：站源 → 季 → 全部集数，作为**选集标题行右侧**的紧凑相连组。
     // 高度 34、按内容宽度排布；无季时季段完全隐藏；窄屏时站源名截断，避免与标题抢位。
