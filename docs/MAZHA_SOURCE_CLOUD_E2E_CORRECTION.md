@@ -190,6 +190,49 @@
 3. 百度 / UC / 阿里 走同一条 `showPanLoginForProvider` 路由，但只有夸克有真机现场，
    另外三家是 **代码路由已通、真机未验**。
 
+## 5.3 阶段 D 实况（夸克闭环：链路已通到"最后一步要账号"）
+
+**先说结论**：夸克的**分享 → 列目录 → 生成选集**这一段是通的（真机有日志），
+`保存到自有盘 → 取下载地址 → 播放` 这一段代码在位但**卡在授权**上；
+本轮没有夸克账号，所以状态是 **PARTIAL**，**不写 E2E_VERIFIED**。
+
+**链路逐段核对（都以真机日志为证，`d1_quark_chain_log_2357.txt`）**
+
+| 环节 | 代码位置 | 现场 | 状态 |
+|---|---|---|---|
+| 分享链接识别 | `lib/catvod/catvod_repository.dart:895` → `_expandPanShare`（`RegExp(r'pan\.quark\.cn/s/([A-Za-z0-9_\-]+)')`，`:922`） | 玩偶「转存原画」线路取址即 `pan.quark.cn/s/…` | PASS |
+| 分享目录列举 | 同函数 `:933` 走 `QuarkWebApi.instance.shareToken/listShare`（免登录 web 通道） | `pan.share.extract src=web pwdId.len=12 passcode.len=0 files=8 first.name=08.mkv`；另一条样本 `files=24 first.name=24_4K临时.mp4` | PASS |
+| 选集生成 | 同函数 `:979-985` 把每个文件变成 `quark://<pwdId>/<fid>`，名字带体积 `[892MB] 02.mkv` | 详情页 8 集、播放器选集 265 集等多处已验 | PASS |
+| 点集播放 | `_playQuark(id)`（`:1313` 起）→ `quarkTvApi.saveSharePlayByFid(pwdId, fid)` `:1366` | `pan.auth.required step=tv-direct pwdId.len=12 fid.len=32` | **BLOCKED（缺账号）** |
+| 授权入口 | 播放失败页「去扫码授权」→ `showPanLoginForProvider(quark)`（阶段 C） | `c1` / `c3` 两张现场 | PASS（入口） |
+| 授权后恢复 | `_authorizeQuark` 里 `pendingPlaybackProvider.take(query)` + `ref.invalidate(playerProvider(query))`（`lib/ui/player/player_view.dart:206-229`） | 日志 `pending.resume …` 会在扫码回来后打印 | 代码在位，**未验**（无账号） |
+| 取地址播放 | `quarkTvApi.downloadUrl` 之后交给播放器 | — | NOT TESTED |
+
+**为什么说"卡在授权"而不是"没实现"**
+
+`pan.auth.required step=tv-direct` 是 `_playQuark` 在拿到 `fid` 之后、向夸克要**自有盘下载地址**时
+被 401 挡下的分支；它抛的是 `QuarkAuthRequired`，所以播放页给的是「需要一次夸克网盘授权」而不是
+「未接入」。也就是说：**分享列目录不需要账号，转存/取址需要账号**，与上游
+`QuarkFiles.swift`（`sharedVideos` 免登录 + `saveFirstVideo` 需登录）的分界一致。
+
+**人工验证入口（等用户本人扫码，Harness 只看脱敏状态）**
+
+1. 打开「我的 → 网盘账号 → 夸克网盘 → 扫码登录」，用手机夸克 App 扫码确认。
+2. 回到任意一条夸克线路的片（例如《魔法骑士雷阿斯2026》的「玩偶哥哥」线路），点第 1 集播放。
+3. 期望：不再出现「需要登录夸克网盘」，进度条起来；日志出现 `pan.share.save.status ok=true`
+   与 `media.direct … refresh=panAuthorization`。
+4. 若仍在播放失败页：贴出 `source_03_b.log` 里带 `pan.auth.required` / `pan.share.save` 的行，
+   按 `step=` 定位是转存失败还是取址失败（转存失败＝账号无转存配额，取址失败＝fid 失效）。
+
+**另外三家的适配情况（阶段 E 预告，本轮不动）**
+
+| 网盘 | 分享列目录 | 转存/取址 | 登录协议 | 差什么 |
+|---|---|---|---|---|
+| 夸克 | 有（web 通道） | 有（`quark_tv_api`） | 有（原生码） | 只差账号验证 |
+| 百度 | 有分享链接解析（`BaiduShareLink`） | 缺 | 有（官方网页登录） | 转存与 dlink 取址 |
+| UC | 缺 | 缺 | 有（官方网页登录） | 分享解析 + 取址 |
+| 阿里 | 缺（`aliyun_pan.dart:176/194` 明确"需要令牌、不返回假数据"） | 缺 | 有（WebView 取码） | 分享解析 + refresh_token 链 |
+
 ## 6. 证据与未验证
 
 - `docs/evidence/cloud_e2e/a1_pan_line_detail_shows_raw_share_url_2354.png`：网盘线路详情把分享链接当正文。
@@ -198,6 +241,7 @@
 - `docs/evidence/cloud_e2e/c2_quark_only_drawer_before_title_fix_2356.png`：单家抽屉（标题重复的那一版）。
 - `docs/evidence/cloud_e2e/c3_selected_provider_drawer_no_chips_2357.png`：**只弹夸克、无四家选择器**（阶段 C 关键证据）。
 - `docs/evidence/cloud_e2e/c4_apk_2356_2357.txt`、`c5_stage_c_tests.txt`：APK 指纹与测试输出。
+- `docs/evidence/cloud_e2e/d1_quark_chain_log_2357.txt`：夸克链路真机日志（`pan.share.extract … files=8/24` → `pan.auth.required step=tv-direct`）。
 - `docs/evidence/cloud_e2e/a2_generic_pan_drawer_four_chips_2354.png`：通用抽屉 + 四家 chips。
 - `docs/evidence/cloud_e2e/a3_pan_log_evidence_2354.txt`：`DETAIL enrich site=BpanSo …`、`pan.share.extract …`、`media.direct … refresh=panAuthorization`。
 - 未验证：映匣 iOS 真机同场景行为（无 iOS 设备）、四家网盘的真实扫码闭环（无账号）、

@@ -1,0 +1,12 @@
+﻿2026-12-03T10:35:21.948358 SOURCE_03_C media.direct kind=hls host=v.fengbao14.com len=-1 hdr=0 proxy=on range=unknown exp=none refresh=panAuthorization why=hls-rewrite
+2026-12-03T10:37:48.073450 SOURCE_03_C media.direct kind=hls host=63.141.230.178 len=-1 hdr=0 proxy=on range=unknown exp=none refresh=panAuthorization why=hls-rewrite
+2026-12-03T10:38:24.658094 SOURCE_03_C media.direct kind=hls host=139.227.221.147 len=-1 hdr=0 proxy=on range=unknown exp=none refresh=panAuthorization why=hls-rewrite
+2026-12-03T10:38:49.850512 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=4 first.name=03(1).mp4
+2026-12-03T12:31:50.699722 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=1 first.name=Sisters&#39;.Swim.2026.1080p中英字幕.mp4
+2026-12-03T14:30:10.643164 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=1 first.name=The.Origin.of.Ultraman.2026.1080p.官方中字.mp4
+2026-12-03T14:56:15.579099 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=1 first.name=旅程终点 Journey’s End.2017.BD720P.中英双字.mp4
+2026-12-03T15:01:50.174808 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=8 first.name=08.mkv
+2026-12-03T15:25:36.109592 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=8 first.name=08.mkv
+2026-12-03T15:25:54.035231 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
+2026-12-03T15:35:18.193187 SOURCE_03_B pan.share.extract src=web pwdId.len=12 passcode.len=0 files=24 first.name=24_4K临时.mp4
+2026-12-03T15:35:34.309806 SOURCE_03_B pan.auth.required step=tv-direct pwdId.len=12 fid.len=32
