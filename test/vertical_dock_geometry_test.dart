@@ -74,7 +74,9 @@ void main() {
 
       final labels = find.text('首页');
       if (g.labelExtent <= 0) {
-        expect(tester.getSize(labels).height, lessThan(1.0));
+        // 收起档本来就不画文字（`labelsVisible: geometry.labelExtent > 0`），
+        // 用 `getSize` 找 0 个 widget 会抛 "No element"——这里断言「根本没有」才对。
+        expect(labels, findsNothing);
       } else {
         expect(tester.getSize(labels).height, greaterThan(1.0));
       }
@@ -238,7 +240,9 @@ void main() {
           geometry: g, position: 1, stretch: 0, jelly: 0, lift: 1);
       expect(swelled.height, greaterThan(rest.height + 10),
           reason: 'the press has to be visible, not a nuance');
-      expect(swelled.width, greaterThan(rest.width + 6));
+      // 横向只能长到「胶囊内壁留 2px」为止（`verticalLensRect` 里 cross 的上界是
+      // `geometry.thickness - 2`）。t=1.0 时 58 → 64 正好顶到上界，所以这里是 >= 而不是 >。
+      expect(swelled.width, greaterThanOrEqualTo(rest.width + 6));
       // ... but never wider than the capsule it lives in.
       expect(swelled.width, lessThanOrEqualTo(g.thickness + 0.01));
     });

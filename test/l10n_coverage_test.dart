@@ -3,7 +3,26 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:m3_catvod/l10n/app_language.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
+import 'package:m3_catvod/l10n/detail_strings.dart';
+import 'package:m3_catvod/l10n/discover_strings.dart';
+import 'package:m3_catvod/l10n/more_strings.dart';
+import 'package:m3_catvod/l10n/pan_strings.dart';
+import 'package:m3_catvod/l10n/search_strings.dart';
 import 'package:m3_catvod/l10n/surface_strings.dart';
+
+/// 文案表按领域拆成了六张（surface / detail / discover / search / more / pan），
+/// `AppStrings.id` 依次查这六张。这个用例原先只查 `kSurfaceStrings`，于是
+/// `pan.title` 这类键被误报成「未定义」——这里按同一顺序合并后再查。
+Map<String, Map<String, String>> _allTables() {
+  return <String, Map<String, String>>{
+    ...kSurfaceStrings,
+    ...kDetailStrings,
+    ...kDiscoverStrings,
+    ...kSearchStrings,
+    ...kMoreStrings,
+    ...kPanStrings,
+  };
+}
 
 const List<String> _languages = <String>['zh', 'en', 'es', 'fr', 'ja', 'ko', 'ru'];
 
@@ -26,10 +45,11 @@ void main() {
     }
     expect(used.length, greaterThan(60), reason: '三页 key 数偏少：${used.length}');
     final List<String> problems = <String>[];
+    final Map<String, Map<String, String>> tables = _allTables();
     for (final String key in used) {
-      final Map<String, String>? row = kSurfaceStrings[key];
+      final Map<String, String>? row = tables[key];
       if (row == null) {
-        problems.add('$key 未在 kSurfaceStrings 中定义');
+        problems.add('$key 未在任何文案表中定义');
         continue;
       }
       for (final String code in _languages) {

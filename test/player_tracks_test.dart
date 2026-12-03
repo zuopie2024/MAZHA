@@ -1,28 +1,38 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:m3_catvod/l10n/app_language.dart';
+import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/ui/player/controller/player_tracks.dart';
+import 'package:m3_catvod/ui/player/panels/track_text.dart';
 import 'package:video_player/video_player.dart';
 
+/// 轨道文案在 i18n 迁移后从 model 层搬到了 `track_text.dart`（`*Of(…, AppStrings)`），
+/// 本文件跟着改：模型层只留数据，拼字符串由文案层负责，这样七种语言才能一起走。
 void main() {
+  final AppStrings s = AppStrings(AppLanguage.zhHans);
+
   group('轨道显示名', () {
     test('音轨优先用内核 label，其次语言码，最后序号', () {
       expect(
-        audioTrackLabel(
+        audioTrackLabelOf(
           const VideoAudioTrack(id: 'a1', label: '国语', language: 'zh', isSelected: true),
           1,
+          s,
         ),
         '国语',
       );
       expect(
-        audioTrackLabel(
+        audioTrackLabelOf(
           const VideoAudioTrack(id: 'a2', label: null, language: 'ja', isSelected: false),
           2,
+          s,
         ),
         '音轨 2（ja）',
       );
       expect(
-        audioTrackLabel(
+        audioTrackLabelOf(
           const VideoAudioTrack(id: 'a3', label: null, language: 'und', isSelected: false),
           3,
+          s,
         ),
         '音轨 3',
       );
@@ -30,7 +40,7 @@ void main() {
 
     test('音轨次要信息按有才拼，不造假字段', () {
       expect(
-        audioTrackDetail(
+        audioTrackDetailOf(
           const VideoAudioTrack(
             id: 'a1',
             label: 'x',
@@ -40,12 +50,14 @@ void main() {
             bitrate: 128000,
             codec: 'aac',
           ),
+          s,
         ),
         'zh · 立体声 · 128 kbps · aac',
       );
       expect(
-        audioTrackDetail(
+        audioTrackDetailOf(
           const VideoAudioTrack(id: 'a2', label: null, language: null, isSelected: false),
+          s,
         ),
         '',
       );
@@ -53,18 +65,19 @@ void main() {
 
     test('视频轨用分辨率命名，缺分辨率才退回 label / 序号', () {
       expect(
-        videoTrackLabel(
+        videoTrackLabelOf(
           const VideoTrack(id: '0_1', isSelected: true, width: 1920, height: 1080, label: 'high'),
           1,
+          s,
         ),
         '1080p（1920×1080）',
       );
       expect(
-        videoTrackLabel(const VideoTrack(id: '0_2', isSelected: false, label: '720p'), 2),
+        videoTrackLabelOf(const VideoTrack(id: '0_2', isSelected: false, label: '720p'), 2, s),
         '720p',
       );
       expect(
-        videoTrackLabel(const VideoTrack(id: '0_3', isSelected: false), 3),
+        videoTrackLabelOf(const VideoTrack(id: '0_3', isSelected: false), 3, s),
         '视频轨 3',
       );
     });
@@ -93,17 +106,17 @@ void main() {
     );
 
     test('不支持 / 无轨道 / 有选中项三种摘要互不相同', () {
-      expect(unsupported.audioSummary, '不支持读取');
-      expect(empty.audioSummary, '无可用轨道');
-      expect(single.audioSummary, '国语');
-      expect(dual.audioSummary, '粤语');
-      expect(unsupported.audioSummary, isNot(equals(empty.audioSummary)));
+      expect(audioSummaryOf(unsupported, s), '不支持读取');
+      expect(audioSummaryOf(empty, s), '无可用轨道');
+      expect(audioSummaryOf(single, s), '国语');
+      expect(audioSummaryOf(dual, s), '粤语');
+      expect(audioSummaryOf(unsupported, s), isNot(equals(audioSummaryOf(empty, s))));
     });
 
     test('读取失败要显性化，不冒充空列表', () {
       const PlayerTracks failed =
           PlayerTracks(audioSupported: true, audioError: 'PlatformException');
-      expect(failed.audioSummary, '读取失败');
+      expect(audioSummaryOf(failed, s), '读取失败');
     });
 
     test('只有多于一条时才认为「可切换」', () {
@@ -123,7 +136,7 @@ void main() {
         ],
       );
       expect(noSelected.currentAudio, isNull);
-      expect(noSelected.audioSummary, '2 条');
+      expect(audioSummaryOf(noSelected, s), '2 条');
     });
   });
 }

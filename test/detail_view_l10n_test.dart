@@ -97,7 +97,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     // P1 目标图改造后，「线路与选集」收进「选集」分类页；先切页再断言。
-    final Finder episodesTab = find.text(AppStrings(AppLanguage.en).id('选集'));
+    final Finder episodesTab = find.text(AppStrings(AppLanguage.en).id('detail.episodesSection'));
     if (episodesTab.evaluate().isNotEmpty) {
       await tester.tap(episodesTab.first);
       await tester.pump(const Duration(milliseconds: 50));
@@ -112,7 +112,7 @@ void main() {
     ]) {
       expect(find.textContaining(zh), findsNothing, reason: '英文页面仍有「$zh」');
     }
-    expect(find.text(AppStrings(AppLanguage.en).id('查看集数')), findsWidgets);
+    expect(find.text(AppStrings(AppLanguage.en).id('detail.viewEpisodes')), findsWidgets);
   });
 
   testWidgets('详情页俄语长文案不溢出', (WidgetTester tester) async {

@@ -35,24 +35,30 @@ class LineChips extends StatelessWidget {
     final int selected = selectedIndex.clamp(0, groups.length - 1);
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: <Widget>[
-            for (int i = 0; i < groups.length; i++)
-              Padding(
-                padding: EdgeInsets.only(
-                  right: i == groups.length - 1 ? 0 : 8,
+      // ChoiceChip 需要一个 Material 祖先；详情页常常挂在别的 MaterialApp
+      // （material_ui 版）之下，LookupBoundary 会隔断外层 Scaffold，
+      // 所以这里自带一层透明 Material，任何宿主都能渲染。
+      child: Material(
+        type: MaterialType.transparency,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: <Widget>[
+              for (int i = 0; i < groups.length; i++)
+                Padding(
+                  padding: EdgeInsets.only(
+                    right: i == groups.length - 1 ? 0 : 8,
+                  ),
+                  child: ChoiceChip(
+                    // 带上网盘名：`轉存原畫 · 夸克网盘`；识别不出 provider 时只有线路名。
+                    label: Text(panLineTitle(groups[i])),
+                    selected: i == selected,
+                    selectedColor: selectedBackground,
+                    onSelected: (_) => onSelected(i),
+                  ),
                 ),
-                child: ChoiceChip(
-                  // 带上网盘名：`轉存原畫 · 夸克网盘`；识别不出 provider 时只有线路名。
-                  label: Text(panLineTitle(groups[i])),
-                  selected: i == selected,
-                  selectedColor: selectedBackground,
-                  onSelected: (_) => onSelected(i),
-                ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

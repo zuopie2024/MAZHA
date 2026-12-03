@@ -180,7 +180,7 @@ class MineView extends ConsumerWidget {
         const SizedBox(height: 10),
         _Row(
           glyph: AppGlyphs.sparkle,
-          label: '站源运行时诊断',
+          label: AppStrings.of(context).id('mine.siteRuntimeDiag'),
           trailing: 'JS / Py / jar',
           onTap: () {
             Haptics.tap();
@@ -211,23 +211,27 @@ class MineView extends ConsumerWidget {
             trailing: 'diag',
             onTap: () {
               Haptics.tap();
+              // 自检样本的片名/站点名/类型也走文案表：这两块原本是中文字面量，
+              // 被 l10n_coverage 与 l10n_keys 两套用例同时抓出来。
+              final AppStrings probe = AppStrings.of(context);
+              final String probeTitle = probe.id('mine.tmdbProbeTitle');
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const UnifiedDetailView(
-                    title: '盗梦空间',
+                  builder: (_) => UnifiedDetailView(
+                    title: probeTitle,
                     year: '2010',
                     hits: <AggregateHit>[
                       AggregateHit(
                         site: TvBoxSite(
                           key: 'diag_tmdb',
-                          name: 'TMDB 诊断',
+                          name: probe.id('mine.tmdbProbeSite'),
                           type: 1,
                         ),
                         vod: Vod(
                           vodId: '27205',
-                          vodName: '盗梦空间',
+                          vodName: probeTitle,
                           vodYear: '2010',
-                          typeName: '电影',
+                          typeName: probe.id('mine.tmdbProbeKind'),
                         ),
                       ),
                     ],

@@ -309,11 +309,17 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       episode: watched,
     );
     if (aligned == null) {
-      AppFeedback.info(context, '新源里没有第 $watched 集，选集保持未选中');
+      AppFeedback.info(
+        context,
+        _s(context).idf('detail.noSuchEpisode', <String, String>{'ep': '$watched'}),
+      );
       return;
     }
     setState(() => _playingIndex = aligned);
-    AppFeedback.info(context, '已切源并定位到第 $watched 集');
+    AppFeedback.info(
+      context,
+      _s(context).idf('detail.switchedToEpisode', <String, String>{'ep': '$watched'}),
+    );
   }
 
   /// 当前选集的季号（集名里没有季信息时返回 null）。
@@ -426,7 +432,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     if (!mounted) return;
     AppFeedback.show(
       context,
-      message: following ? '已追剧，可在「追剧」里看官方播出' : '已取消追剧',
+      message: following
+          ? _s(context).id('detail.followed')
+          : _s(context).id('detail.unfollowed'),
       icon: following
           ? Icons.notifications_active_rounded
           : Icons.notifications_off_outlined,
@@ -532,13 +540,16 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     if (hits.isEmpty) {
       AppFeedback.error(
         context,
-        '没搜到「$keyword」的可播放片源',
-        actionLabel: '重试',
+        _s(context).idf('detail.noSourceForKeyword', <String, String>{'kw': keyword}),
+        actionLabel: _s(context).id('detail.retry'),
         onAction: () => _searchSources(tmdb),
       );
       return;
     }
-    AppFeedback.success(context, '找到 ${hits.length} 个片源');
+    AppFeedback.success(
+      context,
+      _s(context).idf('detail.sourcesFound', <String, String>{'n': '${hits.length}'}),
+    );
     navigator.push<void>(
       SoftFadeRoute<void>(
         builder: (_) => UnifiedDetailView(
@@ -580,7 +591,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     );
     AppFeedback.show(
       context,
-      message: result == FavoriteToggle.added ? '已收藏，可在「收藏」里回看' : '已取消收藏',
+      message: result == FavoriteToggle.added
+          ? _s(context).id('detail.favorited')
+          : _s(context).id('detail.unfavorited'),
       icon: result == FavoriteToggle.added
           ? Icons.favorite_rounded
           : Icons.favorite_border_rounded,
@@ -817,7 +830,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           icon: Icons.swap_horiz_rounded,
           label: sourceLabel,
           selected: widget.hits.length > 1,
-          tooltip: widget.hits.length > 1 ? '切换站源' : _hit.site.name,
+          tooltip: widget.hits.length > 1
+              ? _s(context).id('detail.switchSite')
+              : _hit.site.name,
           onTap: () {
             if (widget.hits.length <= 1) {
               return;
@@ -829,8 +844,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         if ((tmdb?.seasonCount ?? 0) > 1)
           ConnectedAction(
             icon: Icons.video_library_outlined,
-            label: '第 $_seasonForPicker 季',
-            tooltip: '切换季',
+            label: _s(context).idf('detail.seasonN', <String, String>{'n': '$_seasonForPicker'}),
+            tooltip: _s(context).id('detail.switchSeason'),
             onTap: () {
               unawaited(Haptics.tap());
               _openEpisodePicker(tmdb, firstEpisodes, firstLine);
@@ -838,9 +853,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           ),
         ConnectedAction(
           icon: Icons.list_alt_rounded,
-          label: _s(context).id('查看集数'),
+          label: _s(context).id('detail.viewEpisodes'),
           enabled: firstEpisodes.isNotEmpty,
-          tooltip: _s(context).id('查看集数'),
+          tooltip: _s(context).id('detail.viewEpisodes'),
           onTap: () {
             if (firstEpisodes.isEmpty) {
               return;
@@ -858,7 +873,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       onTap: (TmdbCard card) => _openRecommendation(card),
     );
     final Widget companies = _CompanyOvals(
-      title: _s(context).id('制作公司'),
+      title: _s(context).id('detail.companies'),
       refs: tmdb?.companyRefs ?? const <TmdbRef>[],
     );
 
@@ -867,7 +882,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     // 元信息胶囊只留年份/片长/类型：评分由上面那行平台徽标负责，不重复。
     final List<String> metaLabels = <String>[
       if (widget.year.isNotEmpty) widget.year,
-      if ((tmdb?.runtimeMinutes ?? 0) > 0) '${tmdb!.runtimeMinutes} 分钟',
+      if ((tmdb?.runtimeMinutes ?? 0) > 0)
+        _s(context).idf('detail.minutes', <String, String>{'count': '${tmdb!.runtimeMinutes}'}),
       ...?tmdb?.genres.take(4),
     ];
     final Widget metaCapsules = _MetaCapsules(labels: metaLabels);
@@ -942,9 +958,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         playable ? _resumeTarget() : null;
     final String playLabel = playable
         ? (resume == null
-              ? _s(context).id('播放')
-              : '继续观看 · 第${resume.index + 1}集')
-        : '搜索片源';
+              ? _s(context).id('detail.play')
+              : _s(context).idf('detail.resumeAt', <String, String>{'ep': '${resume.index + 1}'}))
+        : _s(context).id('detail.searchSources');
     final Widget primaryActions = ConnectedButtonGroup(
       height: 48,
       showLabels: true,
@@ -967,7 +983,11 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           label: playLabel,
           flex: 2,
           primary: true,
-          tooltip: playable ? (resume == null ? '立即播放' : '从上次看到的地方继续') : '搜索片源',
+          tooltip: playable
+                ? (resume == null
+                    ? _s(context).id('detail.playNow')
+                    : _s(context).id('detail.resumeFromLast'))
+                : _s(context).id('detail.searchSources'),
           onTap: () {
             if (resume != null) {
               _playResume(resume);
@@ -979,7 +999,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         ConnectedAction(
           icon: Icons.swap_horiz_rounded,
           selected: widget.hits.length > 1,
-          tooltip: '换源（${widget.hits.length}）',
+          tooltip: _s(context).idf('detail.switchSourceCount', <String, String>{'n': '${widget.hits.length}'}),
           onTap: () {
             unawaited(Haptics.tap());
             _openSourcePicker();
@@ -991,7 +1011,9 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
               : Icons.add_alert_rounded,
           selected: following,
           enabled: _canFollow(tmdb),
-          tooltip: following ? '取消追剧' : '追剧',
+          tooltip: following
+                ? _s(context).id('detail.unfollow')
+                : _s(context).id('detail.follow'),
           onTap: () => _toggleFollow(tmdb),
         ),
         ConnectedAction(
@@ -999,14 +1021,16 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
               ? Icons.favorite_rounded
               : Icons.favorite_border_rounded,
           selected: favorited,
-          tooltip: favorited ? '取消收藏' : '收藏',
+          tooltip: favorited
+                ? _s(context).id('detail.unfavorite')
+                : _s(context).id('detail.favorite'),
           onTap: _toggleFavorite,
         ),
         ConnectedAction(
           icon: Icons.calendar_month_rounded,
           selected: hasAirData,
           enabled: _canFollow(tmdb),
-          tooltip: '播出日历',
+          tooltip: _s(context).id('detail.airCalendar'),
           onTap: () {
             if (tmdb == null) {
               return;
@@ -1058,7 +1082,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     // 三个入口只在这里出现一次；无季时季段完全隐藏，不留空位。
     final Widget episodeHeader = Row(
       children: <Widget>[
-        Text(_s(context).id('选集'), style: AppTextStyle.headline.of(context)),
+        Text(_s(context).id('detail.episodesSection'),
+            style: AppTextStyle.headline.of(context)),
         const SizedBox(width: 8),
         Text(
           '${firstEpisodes.length}',
@@ -1307,7 +1332,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         ' · ${_hit.site.name}';
     unawaited(Clipboard.setData(ClipboardData(text: text)));
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('已复制作品信息，可粘贴分享')));
+        .showSnackBar(SnackBar(content: Text(_s(context).id('detail.copiedWork'))));
   }
 
   /// 换源：轻量菜单，不新建页面层级。
@@ -1574,7 +1599,9 @@ class _ExpandableTextState extends State<_ExpandableText> {
                 unawaited(Haptics.tap());
                 setState(() => _expanded = !_expanded);
               },
-              child: Text(_expanded ? '收起' : '展开全部'),
+              child: Text(_expanded
+                ? _s(context).id('detail.collapse')
+                : _s(context).id('detail.expandAll')),
             ),
           ),
       ],
@@ -2125,7 +2152,7 @@ class _ProvidersSection extends StatelessWidget {
                               )
                             : TmdbPicture(
                                 urls: <String>[provider.logoUrl],
-                                label: '平台标志',
+                                label: _s(context).id('detail.platformLogos'),
                                 showErrorLabel: false,
                               ),
                       ),
@@ -2207,7 +2234,7 @@ class _StillsSection extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                   child: AspectRatio(
                     aspectRatio: 16 / 9,
-                    child: TmdbPicture.fromUrl(url: url, label: '剧照'),
+                    child: TmdbPicture.fromUrl(url: url, label: _s(context).id('detail.still')),
                   ),
                 ),
               );
@@ -2229,7 +2256,7 @@ class _StillsSection extends StatelessWidget {
           // P1-C2：大图走同一套图片链路（缓存 + 原图档 + 显式失败态）。
           child: TmdbPicture(
             urls: <String>[withOriginalTmdbSize(url), url],
-            label: '剧照大图',
+            label: _s(context).id('detail.stillLarge'),
             fit: BoxFit.contain,
             showErrorLabel: false,
           ),
@@ -2514,7 +2541,7 @@ class _RecommendSection extends StatelessWidget {
                                 )
                               : TmdbPicture(
                                   urls: <String>[card.posterUrl],
-                                  label: '推荐海报',
+                                  label: _s(context).id('detail.recommendPoster'),
                                   showErrorLabel: false,
                                 ),
                         ),
@@ -2570,7 +2597,7 @@ class _CastAvatar extends StatelessWidget {
               )
             : TmdbPicture(
                 urls: <String>[url],
-                label: '演员头像',
+                label: _s(context).id('detail.castAvatar'),
                 showErrorLabel: false,
               ),
       ),

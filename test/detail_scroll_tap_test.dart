@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' as fl;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/catvod/aggregate_models.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
@@ -52,6 +53,7 @@ void main() {
         tmdbApiKeyProvider.overrideWith((Ref ref) async => ''),
       ],
       child: MaterialApp(
+          localizationsDelegates: fl.GlobalMaterialLocalizations.delegates,
         home: UnifiedDetailView(
           title: '四渡',
           year: '2026',

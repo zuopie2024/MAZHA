@@ -130,12 +130,32 @@ class MineRow extends StatelessWidget {
                     ),
             ),
             if (!stacked) ...<Widget>[
-              // 非堆叠时行尾值**不要**包 Flexible：Row 里 Expanded 的标题负责
-              // 吃掉剩余宽度，行尾值才会被推到右侧内边距上；包了 Flexible 会
-              // 和标题平分空间，行尾值反而落到行中间
+              // 非堆叠时行尾值**不要**被 Expanded 瓜分：Row 里 Expanded 的标题
+              // 负责吃掉剩余宽度，行尾值才会被推到右侧内边距上；把行尾值本身
+              // 变成 Flexible 会让它和标题平分空间、落到行中间
               // （`test/p11_mine_row_gutter_test.dart` 抓到过这个回归）。
-              if (trailing.isNotEmpty) trailingText,
-              if (action != null) ...<Widget>[const SizedBox(width: 8), action],
+              //
+              // 但「行尾值 + 次要动作」这一簇必须有宽度上限：窄屏 360dp 上
+              // `Cloud drive accounts / Not signed in / Re-authorize` 这种组合
+              // 会以固有宽度占满整行，把标题压成 0 再溢出 109px
+              // （`test/app_smoke_test.dart` 在 1080×2340/3.0 视口抓到）。
+              // 上限之内两者各自 ellipsis，超长只截断自身，不再顶出容器。
+              if (trailing.isNotEmpty || action != null)
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * 0.55,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      if (trailing.isNotEmpty) Flexible(child: trailingText),
+                      if (action != null) ...<Widget>[
+                        if (trailing.isNotEmpty) const SizedBox(width: 8),
+                        Flexible(child: action),
+                      ],
+                    ],
+                  ),
+                ),
             ],
             const SizedBox(width: 6),
             GlyphIcon(

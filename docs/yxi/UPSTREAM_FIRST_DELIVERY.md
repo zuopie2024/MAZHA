@@ -190,6 +190,31 @@ D:\dev\flutter\bin\flutter.bat test
 
 结论：**仓库里"既存红灯"从 47 → 7，且这 7 条都不是本轮改动引入的**；下一步逐条定性（i18n 欠账、dock 几何期望、WebView 桩、player_tracks 加载失败）。
 
+### 5.1.3 剩余 7 条全部结案：1755 passed / 0 failed
+
+那 7 条不是"再放一放"，每一条都能落到具体原因，且**六条是测试自身过期、两条是产品缺陷**：
+
+| 用例 | 真正原因 | 处理 |
+|---|---|---|
+| `player_tracks_test` 加载失败 | 文案层已迁到 `lib/ui/player/panels/track_text.dart`，API 变成 `audioSummaryOf(PlayerTracks, AppStrings)` / `audioTrackLabelOf(track, index, s)` / `audioTrackDetailOf(track, s)` / `videoTrackLabelOf(track, index, s)`，旧测试还在调已删除的顶层函数与 `PlayerTracks.audioSummary` | 按新 API 重写，7 passed（模型层只留数据、拼串交给文案层，这样七语言才能一起走） |
+| `vertical_dock_geometry_test` t=0.62 | 收起档 `labelExtent <= 0` 时标签**根本不渲染**，`getSize` 空 finder 抛 `Bad state: No element` | 改为 `expect(labels, findsNothing)` |
+| `vertical_dock_geometry_test` press lift | `verticalLensRect` 的 cross 上界是 `geometry.thickness - 2`，实测 58→64 正好顶格，断言 `> rest.width+6` 永远不可能成立 | 改为 `greaterThanOrEqualTo`，并在注释写明上界来源 |
+| `l10n_coverage_test` `pan.*` 未定义 | 文案表早已按领域拆成六张（surface/detail/discover/search/more/pan），`AppStrings.id` 依次查这六张，用例只查 `kSurfaceStrings` | 新增 `_allTables()` 合并六表后再查 |
+| `l10n_keys_test` + `l10n_coverage` 中文字面量 | `lib/ui/detail/unified_detail_view.dart` 30 处中文，其中 `_s(context).id('查看集数')` 这类是**拿中文当 key**，任何语言下都原样返回中文（真 i18n 缺陷） | 新增 35 个 `detail.*` 键（七语言）+ `mine.siteRuntimeDiag`/`mine.tmdbProbe*`；`detail.episodes` 的 zh 是「选集」，另立 `detail.viewEpisodes` 给「查看集数」 |
+| `app_smoke_test` WebView 断言 | `QuarkWebHost` 挂在应用根部，`initState` 里就 `WebViewController()`；单测没有 `WebViewPlatform.instance` → 整个外壳构建被断言拖崩 | **产品侧修**：`WebViewController? _web`，`WebViewPlatform.instance == null` 时不建 WebView、`build` 返回 `SizedBox.shrink()` |
+| `app_smoke_test` dock 标签 | dock 标签是画出来的，`find.text('搜索')` 找不到；且 dock 已 5 格，旧的 0.625 命中第 4 格 | 点最右一格并断言 `dock.selectedIndex == dock.destinations.length - 1` |
+| `app_smoke_test` 109px 溢出 | **产品缺陷**：`lib/ui/mine/mine_row.dart` 非堆叠行里「行尾值 + 次要动作」这一簇没有宽度上限，360dp 下 `Cloud drive accounts / Not signed in / Re-authorize` 撑到 397px（容器 288px） | 把这一簇整体包进 `ConstrainedBox(maxWidth: 屏宽 × 0.55)`，两者各自 ellipsis；`p11_mine_row_gutter_test` / `p11_mine_row_narrow_test` 无回归 |
+
+结果（同一套带 QuickJS 的 PATH）：
+
+```powershell
+D:\dev\flutter\bin\flutter.bat test
+# → 1755 passed ~9 (skipped) / 0 failed
+```
+
+证据 `docs/evidence/upstream_p6/p6_57_full_suite_all_green_1755.txt`。这是本仓库第一次全绿：从最初的 **47 failed** → 7 → **0**。
+
+
 ### 5.2 证据清点（每阶段 ≥10 项）
 
 | 阶段 | 证据文件数 | 目录 |

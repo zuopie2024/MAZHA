@@ -65,13 +65,21 @@ void main() {
     expect(find.text('电影'), findsWidgets);
     expect(find.text('测试影片'), findsWidgets);
 
-    // 点底部栏第二格切到「搜索」（分类已经移出底栏）：标签是画出来的，按坐标点 dock
+    // 点底部栏的一格（dock 已有 5 格，搜索在最右）：标签是画出来的，
+    // `find.text('搜索')` 找不到东西；直接读 dock 的选中态才是这一下点击真正的结果。
     final dockRect = tester.getRect(find.byType(NavigationDock));
     await tester.tapAt(
-      Offset(dockRect.left + dockRect.width * 0.625, dockRect.center.dy),
+      Offset(dockRect.left + dockRect.width * 0.9, dockRect.center.dy),
     );
     await tester.pump(const Duration(milliseconds: 600));
     expect(tester.takeException(), isNull);
-    expect(find.text('搜索'), findsWidgets);
+    final NavigationDock dock = tester.widget<NavigationDock>(
+      find.byType(NavigationDock),
+    );
+    expect(
+      dock.selectedIndex,
+      dock.destinations.length - 1,
+      reason: '点最右一格应切到最后一个目的地（搜索）',
+    );
   });
 }

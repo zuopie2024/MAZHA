@@ -17,12 +17,19 @@ class QuarkWebHost extends StatefulWidget {
 }
 
 class _QuarkWebHostState extends State<QuarkWebHost> {
-  late final WebViewController _web;
+  WebViewController? _web;
 
   @override
   void initState() {
     super.initState();
-    _web = WebViewController()
+    // 没有平台实现时（单元测试 / 不支持的平台）不建 WebView：
+    // 否则 `WebViewPlatform.instance` 的断言会把整个应用外壳的构建拖崩，
+    // 而这里本来只是一个不可见的常驻内核。
+    if (WebViewPlatform.instance == null) {
+      return;
+    }
+    final WebViewController controller = WebViewController();
+    controller
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setUserAgent(
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
@@ -30,25 +37,34 @@ class _QuarkWebHostState extends State<QuarkWebHost> {
       )
       ..setNavigationDelegate(
         NavigationDelegate(
-          onPageFinished: (String url) => QuarkWebApi.instance.attach(_web),
+          onPageFinished: (String url) =>
+              QuarkWebApi.instance.attach(controller),
         ),
       )
       ..loadRequest(Uri.parse('https://pan.quark.cn/'));
-    QuarkWebApi.instance.attach(_web);
+    _web = controller;
+    QuarkWebApi.instance.attach(controller);
   }
 
   @override
   void dispose() {
-    QuarkWebApi.instance.detach(_web);
+    final WebViewController? web = _web;
+    if (web != null) {
+      QuarkWebApi.instance.detach(web);
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final WebViewController? web = _web;
+    if (web == null) {
+      return const SizedBox.shrink();
+    }
     return SizedBox(
       width: 1,
       height: 1,
-      child: WebViewWidget(controller: _web),
+      child: WebViewWidget(controller: web),
     );
   }
 }
