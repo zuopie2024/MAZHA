@@ -1,0 +1,18 @@
+APK 2343 · 七零猎神：赶山狩猎宠妻女（AI剧 | 弹幕，217 集，公网订阅 51 站）
+设备 1856x2160 @420dpi，font_scale 1.0，logcat 取自 adb logcat（I flutter）
+
+# 1) 在「更多」面板把倍速设成 1.5x（点 1.5x 行）
+12-03 09:33:24.294 10885 10885 I flutter : PLAYER speed want=1.5 got=1.5 ok=true
+
+# 2) 第 2 集播完 → 自动下一集：舞台按 flag|episodeId|epoch 重建，新实例先回默认 1.0
+12-03 09:34:22.880 10885 10885 I flutter : PLAYER state[after-init] pos=0 buf=0 dur=90257 init=true playing=false buffering=false speed=1.0 vol=1.0 err=  aspect=0.5625 aspectMode=auto watch=unwatched posture=FLAT host=127.0.0.1 qlen=29
+
+# 3) 16 ms 后把用户设的 1.5 带回来（本轮修复）
+12-03 09:34:22.896 10885 10885 I flutter : PLAYER speed restore want=1.5 got=1.5
+
+# 4) 之后连续几集都保持 1.5（第 3、4 集状态行）
+12-03 09:34:46.881 10885 10885 I flutter : PLAYER state[t24s] pos=35238 buf=86657 dur=90257 init=true playing=true buffering=false speed=1.5 vol=1.0 err=  aspect=0.5625 aspectMode=auto watch=unwatched posture=FLAT host=127.0.0.1 qlen=29
+12-03 09:35:44.606 10885 10885 I flutter : PLAYER state[t20s] pos=29398 buf=76700 dur=76700 init=true playing=true buffering=false speed=1.5 vol=1.0 err=  aspect=0.5625 aspectMode=auto watch=unwatched posture=FLAT host=127.0.0.1 qlen=29
+
+# 说明：logcat 环形缓冲会滚掉旧行，上面 1)–3) 是当场从 `adb logcat -d` 抓到的原文；
+# 第 4) 段是之后复抓时仍在缓冲里的代表行。

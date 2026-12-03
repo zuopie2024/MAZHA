@@ -376,6 +376,12 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   /// 换集时字幕怎么处置（清旧 cue + 记住手选那条），判定在 `SubtitleCarry` 里。
   final SubtitleCarry _subtitleCarry = SubtitleCarry();
 
+  /// 用户设过的倍速/画面比例：舞台按 `flag|episodeId|epoch` 建 key，
+  /// 换集等于整块重建，所以这两个值必须记在**这一层**，重建后再喂回舞台，
+  /// 否则连看剧集时每换一集都要重新点一次 1.5×。
+  double _preferredSpeed = 1.0;
+  int _preferredAspectIndex = 0;
+
   /// 直链低速采样会话（只看时间域：缓冲前沿增长 vs 播放速度）。
   PlaybackGuard? _guard;
   Stopwatch? _guardClock;
@@ -935,6 +941,10 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
               subtitleQuery: widget.subtitleQuery,
               onPickSubtitle: _applySubtitleOffer,
               initialPosition: initialPosition,
+              initialSpeed: _preferredSpeed,
+              initialAspectIndex: _preferredAspectIndex,
+              onSpeedChanged: (double speed) => _preferredSpeed = speed,
+              onAspectChanged: (int index) => _preferredAspectIndex = index,
               vod: widget.vod,
               mediaInfo: PlayerMediaInfo(
                 vod: widget.vod,

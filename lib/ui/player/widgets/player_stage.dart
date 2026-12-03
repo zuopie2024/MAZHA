@@ -42,6 +42,10 @@ class PlayerStage extends ConsumerStatefulWidget {
     this.route,
     this.onFacadeReady,
     this.onPickSubtitle,
+    this.initialSpeed = 1.0,
+    this.initialAspectIndex = 0,
+    this.onSpeedChanged,
+    this.onAspectChanged,
   });
 
   final String siteKey;
@@ -63,6 +67,18 @@ class PlayerStage extends ConsumerStatefulWidget {
   final String? episodeUrl;
   final bool autoPlay;
   final int initialPosition;
+
+  /// 换集时把用户上一集设过的倍速/画面比例带过来。
+  ///
+  /// 舞台是 `ValueKey('flag|episodeId|epoch')` 的，换集等于整块重建（连播放器
+  /// 都新建），所以这两个值只能由外层 `PlayerView` 记着、重建后再喂回来；
+  /// 不给默认值的话用户每换一集都要重新点一次 1.5×。
+  final double initialSpeed;
+  final int initialAspectIndex;
+
+  /// 用户在本舞台里改了倍速/画面比例时回报给外层，供下一集沿用。
+  final ValueChanged<double>? onSpeedChanged;
+  final ValueChanged<int>? onAspectChanged;
   final Vod? vod;
 
   /// 竖屏播放页视频下方的影视信息区（TMDB 与站源真实字段）。
@@ -323,7 +339,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
     _facade
         .initialize()
-        .then((_) {
+        .then((_) async {
           _wait?.cancel();
           final PlayerSnapshot v = _facade.snapshot.value;
           debugPrint(
@@ -357,6 +373,24 @@ class PlayerStageState extends ConsumerState<PlayerStage>
           }
           if (widget.autoPlay) {
             _facade.play();
+          }
+          // 换集重建后把上一集用户设过的倍速/画面比例带回来（真机 defect：
+          // 连看剧集时每换一集都要重新点一次 1.5×）。
+          if ((widget.initialSpeed - 1.0).abs() > 0.01) {
+            await _facade.setPlaybackSpeed(widget.initialSpeed);
+            debugPrint(
+              'PLAYER speed restore want=${widget.initialSpeed} '
+              'got=${_facade.snapshot.value.playbackSpeed}',
+            );
+          }
+          if (widget.initialAspectIndex != 0) {
+            await _facade.setAspectMode(
+              _aspectOfIndex(widget.initialAspectIndex),
+            );
+            debugPrint(
+              'PLAYER aspect restore want=${widget.initialAspectIndex} '
+              'got=${_facade.aspectMode.value.name}',
+            );
           }
           _scheduleHide();
         })
@@ -632,6 +666,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     debugPrint(
       'PLAYER aspect want=${mode.name} got=${_facade.aspectMode.value.name}',
     );
+    widget.onAspectChanged?.call(index);
     _scheduleHide();
   }
 
@@ -646,6 +681,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     final double got = _facade.snapshot.value.playbackSpeed;
     final bool ok = (got - speed).abs() < 0.01;
     debugPrint('PLAYER speed want=$speed got=$got ok=$ok');
+    if (ok) {
+      widget.onSpeedChanged?.call(speed);
+    }
     _scheduleHide();
   }
 
