@@ -527,7 +527,28 @@ class DoubanClient {
   ///
   /// [start] 是豆瓣的 `page_start` 游标，榜单页「加载更多」时按 `start += limit`
   /// 往后取；缓存键包含 `start`，否则第二页会命中第一页的缓存原样返回。
+  ///
+  /// 只要列表结果（失败与空表都是空表）。
   Future<List<DoubanHot>> hotList({
+    String type = 'movie',
+    String tag = '',
+    int limit = 20,
+    int start = 0,
+  }) async {
+    final ({List<DoubanHot> items, bool failed}) feed = await hotListFeed(
+      type: type,
+      tag: tag,
+      limit: limit,
+      start: start,
+    );
+    return feed.items;
+  }
+
+  /// 同上，但把「请求失败」与「接口真的没有条目」分开告诉调用方。
+  ///
+  /// 界面必须能区分这两件事：失败要写「接口不可达或被限流」，
+  /// 空表要写「这一栏现在没有条目」——把后者说成前者就是替上游背锅。
+  Future<({List<DoubanHot> items, bool failed})> hotListFeed({
     String type = 'movie',
     String tag = '',
     int limit = 20,
@@ -540,10 +561,11 @@ class DoubanClient {
     final String key = '$type|$realTag|$limit|$offset';
     final ({DateTime at, List<DoubanHot> value})? cached = _hotCache[key];
     if (cached != null && _now().difference(cached.at) < hotTtl) {
-      return cached.value;
+      return (items: cached.value, failed: false);
     }
     if (breakerOpen) {
-      return const <DoubanHot>[];
+      // 熔断意味着「上游在拒我们」，属于失败而不是没有条目。
+      return (items: const <DoubanHot>[], failed: true);
     }
     final ({int status, Object? body}) res = await _get(
       '$hotListUrl?type=$kind&tag=${Uri.encodeQueryComponent(realTag)}'
@@ -552,11 +574,11 @@ class DoubanClient {
     );
     _noteStatus(res.status);
     if (res.status != 200) {
-      return const <DoubanHot>[];
+      return (items: const <DoubanHot>[], failed: true);
     }
     final List<DoubanHot> items = parseDoubanHotList(res.body);
     _hotCache[key] = (at: _now(), value: items);
-    return items;
+    return (items: items, failed: false);
   }
 
   /// 测试用：清空缓存与熔断状态。

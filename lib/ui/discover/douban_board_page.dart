@@ -86,12 +86,18 @@ class _DoubanBoardPageState extends ConsumerState<DoubanBoardPage> {
       _error = null;
     });
     List<DoubanHot> received = const <DoubanHot>[];
+    // 失败与空页要分开：失败不能把榜单标成「已经到底了」。
+    bool failed = false;
     try {
-      received = await DoubanClient.instance.hotList(
-        type: widget.kind == 'tv' ? 'tv' : 'movie',
-        limit: pageSize,
-        start: _start,
-      );
+      final ({List<DoubanHot> items, bool failed}) feed = await DoubanClient
+          .instance
+          .hotListFeed(
+            type: widget.kind == 'tv' ? 'tv' : 'movie',
+            limit: pageSize,
+            start: _start,
+          );
+      received = feed.items;
+      failed = feed.failed;
     } finally {
       if (!mounted) return;
       final DoubanBoardOutcome outcome = doubanBoardOutcome(
@@ -99,18 +105,26 @@ class _DoubanBoardPageState extends ConsumerState<DoubanBoardPage> {
         received: received,
         limit: pageSize,
       );
-      _start += received.length;
+      if (!failed) {
+        // 失败时不推进游标，重试还是取同一页。
+        _start += received.length;
+      }
       setState(() {
         _items = outcome.items;
-        _exhausted = outcome.exhausted;
+        _exhausted = !failed && outcome.exhausted;
         _loading = false;
-        _error = received.isEmpty && outcome.items.isEmpty
-            ? AppStrings.of(context).id('discover.doubanEmpty')
-            : null;
+        if (failed) {
+          _error = AppStrings.of(context).id('discover.doubanUnavailable');
+        } else if (received.isEmpty && outcome.items.isEmpty) {
+          _error = AppStrings.of(context).id('discover.doubanEmpty');
+        } else {
+          _error = null;
+        }
       });
       sourceLog(
         'DOUBAN board kind=${widget.kind} start=$_start got=${received.length} '
-        'total=${outcome.items.length} exhausted=${outcome.exhausted}',
+        'total=${outcome.items.length} exhausted=${outcome.exhausted} '
+        'failed=$failed',
       );
     }
   }

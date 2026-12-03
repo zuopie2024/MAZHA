@@ -73,6 +73,40 @@ PC 侧逐个 tag 试探后拿到的事实：
 底部显示「已经到底了」（`p7_14_…2352.png`）。电影那一栏仍是
 `start=6 got=6 exhausted=true`——不是逻辑问题，是 `tag=热门` 本身只给 6 条。
 
+### 2.3 「接口失败」不再冒充「没有条目」
+
+原先两件事共用一句空态文案，等于是替上游背锅：豆瓣拒绝我们时用户会以为
+「豆瓣这一栏本来就没内容」。改法是把失败标记带出来：
+
+```dart
+// lib/metadata/douban_client.dart
+Future<({List<DoubanHot> items, bool failed})> hotListFeed({...}) async {
+  if (breakerOpen) return (items: const <DoubanHot>[], failed: true);
+  final ({int status, Object? body}) res = await _get(...);
+  _noteStatus(res.status);
+  if (res.status != 200) return (items: const <DoubanHot>[], failed: true);
+  final List<DoubanHot> items = parseDoubanHotList(res.body);
+  _hotCache[key] = (at: _now(), value: items);
+  return (items: items, failed: false);   // 空表才算「真的没有」
+}
+```
+
+- `lib/providers/douban_providers.dart`：`doubanHotProvider` 改 `FutureProvider.family<DoubanHotFeed, String>`，`DoubanHotFeed{items, failed}` 带 `static const empty`。
+- 文案拆开：`discover.doubanUnavailable`（接口不可达或被限流）↔ `discover.doubanEmpty`（这一栏现在没有条目），7 语言齐。
+- 榜单页 `_loadMore` 也用 `hotListFeed`：失败时**不推进游标**、不置 `exhausted`，重试重取同一页，日志多一个 `failed=…` 字段。
+
+真机（APK **2353**，飞行模式开关）：
+
+| 时刻 | 现象 |
+|---|---|
+| 13:51 飞行模式开（状态栏 ✈，Wi-Fi 与数据都没有） | 两栏都写「豆瓣榜单暂时取不到（接口不可达或被限流），这一栏空着，不用 TMDB 数据顶替。」+ 重试（`p7_16`） |
+| 13:52 飞行模式关 + 点电影栏「重试」 | 电影栏恢复 6 张卡与「更多」（`p7_17`）；同一帧里综艺栏仍如实显示失败文案 |
+| 13:53 点《权力的游戏 第一季》卡片 | 进统一详情：只有 `豆瓣 9.5` +「未匹配到可信的 TMDB 资料」，标题是修好的中文，不是 `b'\xe4\xb8\x80'`（`p7_18`） |
+
+这一档的关键不是「能联网」，而是**断网时界面不说谎**：同样的空栏，断网写
+「取不到（不可达或限流）」，联网但上游真的回空写「这一栏现在没有条目」。
+
+
 ---
 
 ## 3. 结论
@@ -85,11 +119,13 @@ PC 侧逐个 tag 试探后拿到的事实：
 | 真机翻页（综艺） | **PASS** | 20 → 200 条逐页追加，空页后 `exhausted=true` 停止（§2.2） |
 | 真机翻页（电影 `tag=热门`） | **BLOCKED（上游限流）** | 该 tag 只给 6 条、`page_start>0` 恒空；逻辑上正确地判到底 |
 | 榜单脏标题（字节串） | **PASS** | `repairDoubanText` 还原 `\xHH` 并去掉 `b'…'` 外壳；真机多张卡已验证 |
-| 「接口失败」与「真的没条目」的文案区分 | **NOT TESTED** | 两者现在共用一个空态文案；要分开得让 provider 带失败标记 |
+| 「接口失败」与「真的没条目」的文案区分 | **PASS** | `hotListFeed` 把失败与空表分开；断网时两栏写「接口不可达或被限流」，联网复推即恢复（§2.3） |
 | 榜单页在 369dp×2.0 / 3.0 下的排布 | **NOT TESTED** | 本片没在窄屏与超大字号下走这一页 |
 
-单测：`test/p7_douban_board_test.dart` **17 passed**；
-`flutter analyze lib --no-pub` **0 error**。
+单测：`test/p7_douban_board_test.dart` **17 passed**、
+`test/p7_douban_module_section_test.dart` **5 passed**；
+`flutter analyze lib --no-pub` **0 error**；
+全量 **1669 passed / 47 failed**（47 条与 `f77f7cc` 基线同集）。
 
 ---
 
@@ -110,5 +146,8 @@ PC 侧逐个 tag 试探后拿到的事实：
 13. `p7_13_douban_tv_board_page1_2352.png` — 本片：综艺榜单页第一页 20 条
 14. `p7_14_douban_tv_board_200_end_2352.png` — 本片：翻到 200 条、底部「已经到底了」
 15. `p7_15_douban_tv_paging_log_2352.txt` — 本片：20→200 逐页日志 + 空页停手
+16. `p7_16_douban_unavailable_offline_2353.png` — 本片：飞行模式下两栏如实写「取不到」
+17. `p7_17_douban_movie_recovered_2353.png` — 本片：恢复网络后电影栏回来，综艺栏仍如实报失败
+18. `p7_18_douban_detail_rating_only_2353.png` — 本片：只有豆瓣 9.5、不冒充 TMDB、标题已修复
 
 （编号里 `p7_1` 有两个文件，是历史遗留的同号不同名；引用时带后缀。）

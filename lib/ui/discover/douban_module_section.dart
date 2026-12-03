@@ -39,11 +39,14 @@ class DoubanModuleSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ColorScheme scheme = context.colorScheme;
-    final AsyncValue<List<DoubanHot>> async = ref.watch(
+    final AsyncValue<DoubanHotFeed> async = ref.watch(
       doubanHotProvider(kind),
     );
-    final List<DoubanHot>? items = async.value;
-    final bool loading = async.isLoading && items == null;
+    final DoubanHotFeed? feed = async.value;
+    final List<DoubanHot>? items = feed?.items;
+    final bool loading = async.isLoading && feed == null;
+    // 失败 ≠ 没有条目：前者是上游不给（不可达/限流/熔断），后者是它真的空。
+    final bool unavailable = feed?.failed ?? false;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 22),
@@ -100,7 +103,11 @@ class DoubanModuleSection extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Text(
-                AppStrings.of(context).id('discover.doubanEmpty'),
+                AppStrings.of(context).id(
+                  unavailable
+                      ? 'discover.doubanUnavailable'
+                      : 'discover.doubanEmpty',
+                ),
                 style: AppTextStyle.caption1
                     .of(context)
                     .copyWith(color: scheme.onSurfaceVariant, height: 1.5),

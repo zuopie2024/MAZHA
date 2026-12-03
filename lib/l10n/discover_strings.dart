@@ -432,6 +432,15 @@ kDiscoverStrings = <String, Map<String, String>>{
     'ru': 'Не удалось сопоставить источники, повторите позже',
   },
   'discover.doubanEmpty': <String, String>{
+    'zh': '豆瓣这一栏现在没有条目。',
+    'en': 'Douban returned nothing for this row.',
+    'es': 'Douban no devolvió nada para esta fila.',
+    'fr': 'Douban ne renvoie rien pour cette rangée.',
+    'ja': '豆瓣はこの行に項目を返していません。',
+    'ko': '더우반이 이 줄에 항목을 반환하지 않았습니다.',
+    'ru': 'Douban ничего не вернул для этой строки.',
+  },
+  'discover.doubanUnavailable': <String, String>{
     'zh': '豆瓣榜单暂时取不到（接口不可达或被限流），这一栏空着，不用 TMDB 数据顶替。',
     'en': 'The Douban list is unavailable right now (unreachable or rate-limited); the row stays empty instead of using TMDB data.',
     'es': 'La lista de Douban no está disponible ahora (inaccesible o limitada); la fila queda vacía en lugar de usar datos de TMDB.',
