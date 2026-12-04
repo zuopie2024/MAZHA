@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -174,9 +173,10 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
     List<WatchRecord> records,
     WatchHistoryNotifier notifier,
   ) {
-    // P11：末尾要让出底部导航（横栏占满必须让，竖挂浮条按它自己的高度让）。
-    final double bottomFoot =
-        BottomInsetScope.of(context) + MediaQuery.paddingOf(context).bottom;
+    // P2：末尾让出底部导航。只读 [BottomInsetScope] 一次 —— 它已经把系统
+    // 手势区与导航占位合过，旧代码在这里又叠了一遍 `padding.bottom`，
+    // 还套了个 `min(…, 480)` 的上限，两个都是无依据的二次调整。
+    final double bottomFoot = BottomInsetScope.of(context);
     if (records.isEmpty) {
       return const NullStatus(
         label: '还没有观看记录',
@@ -184,8 +184,9 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
       );
     }
     return ListView.separated(
-      // P11：末尾要让出底部导航，否则最后一条记录的进度压在导航下面。
-      padding: EdgeInsets.fromLTRB(16, 4, 16, 28 + math.min(bottomFoot, 480)),
+      // P2：末尾让出底部导航，否则最后一条记录的进度压在导航下面。
+      // 内容间距是自己的 28，全局占位只取一次。
+      padding: EdgeInsets.fromLTRB(16, 4, 16, 28 + bottomFoot),
       itemCount: records.length,
       // 记录条按唯一 key 复用，删除后不会被邻座顶掉状态。
       findChildIndexCallback: (Key key) {

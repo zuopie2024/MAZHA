@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,12 +89,13 @@ class MineView extends ConsumerWidget {
     final String cost = parsed?.elapsedMs != null
         ? '${parsed!.elapsedMs} ms'
         : (timing?.millis != null ? '${timing!.millis} ms' : '—');
-    // P11：滚动到末尾要让出底部导航（横栏占满、竖挂浮条按自身高度），
-    // 否则最后一组卡片会压在导航下面。
-    final double footGap = math.min(context.bottomInset, 480);
+    // P2：末尾让出底部导航。全局占位只取一次（[context.bottomInset] 已含系统
+    // 手势区与导航条），页面自己只留 24 的内容间隙 —— 原先写死的 120 是
+    // 在「inset 还没算系统安全区」时代的补丁，叠在一起就是一大条空白。
+    final double footGap = context.bottomInset;
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 120 + footGap),
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 24 + footGap),
       children: <Widget>[
         _Hero(
           sites: sites,

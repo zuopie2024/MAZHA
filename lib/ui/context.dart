@@ -1,4 +1,4 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
 
 import 'package:m3_catvod/ui/color.dart';
 import 'package:m3_catvod/ui/inherited.dart';
@@ -43,11 +43,15 @@ extension BuildContextExtension on BuildContext {
   double get sectionsTopPadding =>
       math.max(0, contentTopPadding - listHeaderPaddingOf(this).top);
 
-  /// What the end of a body scrolls clear of: the system bar the body runs
-  /// under and what floats over its foot. A docked search only counts below
-  /// the scaffold that docks it.
-  double get bottomInset =>
-      BottomInsetScope.of(this) + MediaQuery.paddingOf(this).bottom;
+  /// What the end of a body scrolls clear of. P2：**唯一**来源是外壳安装的
+  /// [BottomInsetScope]。
+  ///
+  /// 那个值已经把「系统底部安全区」和「导航条占位」合过一次了 ——
+  /// `NavigationDock.insetOf` = 栏高 + `max(edgeMargin, padding.bottom)`，
+  /// 竖挂浮条走 `shellBottomInset` 的 cornerMargin，同样带一次安全区。
+  /// 页面若再叠 `MediaQuery.paddingOf(context).bottom`，同一块手势区就被
+  /// 算两遍，末尾多一条无依据的空白；所以这里只透传，不再相加。
+  double get bottomInset => BottomInsetScope.of(this);
 
   ColorScheme get colorScheme => Theme.of(this).colorScheme;
 

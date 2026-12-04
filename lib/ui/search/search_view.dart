@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
@@ -371,7 +370,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
               16,
               4,
               16,
-              24 + math.min(context.bottomInset, 480),
+              24 + context.bottomInset,
             ),
             // 列数由可用宽度决定：折叠态约 3 列，展开态自动多列。
             // 固定 crossAxisCount: 3 在展开态会把海报拉得过大，一屏只
@@ -837,7 +836,7 @@ class _HotWords extends ConsumerWidget {
         16,
         0,
         16,
-        24 + math.min(context.bottomInset, 480),
+        24 + context.bottomInset,
       ),
       children: [
         Row(

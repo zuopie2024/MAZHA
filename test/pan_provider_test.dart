@@ -341,7 +341,7 @@ void main() {
           isA<SourcePlayException>().having(
             (SourcePlayException e) => e.message,
             'message',
-            contains('UC 网盘'),
+            contains('UC网盘'),
           ),
         ),
       );

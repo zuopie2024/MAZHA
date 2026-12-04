@@ -205,7 +205,7 @@ const List<CloudProviderSpec> kCloudProviders = <CloudProviderSpec>[
   ),
   CloudProviderSpec(
     id: 'uc',
-    label: 'UC 网盘',
+    label: 'UC网盘',
     login: CloudLoginMechanism.qr,
     qrPayload: CloudQrPayload.text,
     schemes: <String>['uc'],

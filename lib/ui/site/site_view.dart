@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -134,7 +133,7 @@ class _SiteBody extends StatelessWidget {
           ),
         // P11：末尾让出底部导航（横栏占满必须让，竖挂浮条按自身高度让）。
         SliverToBoxAdapter(
-          child: SizedBox(height: 16 + math.min(context.bottomInset, 480)),
+          child: SizedBox(height: 16 + context.bottomInset),
         ),
       ],
     );
@@ -166,7 +165,7 @@ class SiteGridView extends ConsumerWidget {
             16,
             8,
             16,
-            24 + math.min(context.bottomInset, 480),
+            24 + context.bottomInset,
           ),
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: 180,

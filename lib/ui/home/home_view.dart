@@ -315,7 +315,7 @@ class _HomeBodyState extends State<_HomeBody> {
         // P11：滚动到末尾时让出底部导航（横栏占满是必须让的，竖挂浮条按它自己的
         // 高度让），否则最后一条推荐带会被导航压住看不见。
         SliverToBoxAdapter(
-          child: SizedBox(height: 12 + math.min(context.bottomInset, 480)),
+          child: SizedBox(height: 12 + context.bottomInset),
         ),
       ],
     );
@@ -986,7 +986,8 @@ class _CategoryListViewState extends ConsumerState<CategoryListView> {
               ),
             ),
           SliverPadding(
-            padding: const EdgeInsets.all(16),
+            // P2：分类「更多」页的末尾交给全局占位，别让最后一行海报压在导航下。
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + context.bottomInset),
             sliver: SliverGrid(
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 124,
@@ -1042,7 +1043,14 @@ class CategoryHomeView extends ConsumerWidget {
                 error: (error, _) =>
                     NullStatus(label: '分类加载失败', description: '$error'),
                 data: (home) => GridView.builder(
-                  padding: const EdgeInsets.all(16),
+                  // P2 级别网格是「点播源」的一级页面，末尾同样要让出导航，
+                  // 否则最后一行的卡片被浮条/横栏压住。
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    16,
+                    16,
+                    16 + context.bottomInset,
+                  ),
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 168,
                     mainAxisSpacing: 10,
