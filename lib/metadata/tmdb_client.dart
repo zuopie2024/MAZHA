@@ -842,6 +842,7 @@ class TmdbClient {
       cast: people,
       companies: namesOf('production_companies'),
       companyRefs: TmdbRef.listOf(raw['production_companies']),
+      networkRefs: TmdbRef.listOf(raw['networks']),
       networks: namesOf('networks'),
       providers: providers,
       stills: stills.take(12).toList(growable: false),

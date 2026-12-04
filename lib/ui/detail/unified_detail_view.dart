@@ -72,6 +72,13 @@ AppStrings _s(BuildContext context) => AppStrings.of(context);
 /// 不用占位假图冒充真实照片。
 String _profileUrlOf(TmdbPerson person) {
   final String path = person.profilePath.trim();
+  if (path.isEmpty) return '';
+  // 两条来源：直连 TMDB 给 `profile_path`（`/abc.jpg`），Yingxia Worker 给完整
+  // URL（`https://images.tmdb.org/t/p/w185/abc.jpg`）。以前只认前一种，
+  // Worker 线路下演员位永远退化成首字占位。
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    return path;
+  }
   if (!path.startsWith('/')) return '';
   return TmdbImageService(TmdbImageService.active).urlAt(path, 'w185') ?? '';
 }
@@ -728,14 +735,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         title: _s(context).id('detail.genres'),
         items: tmdb?.genres ?? const <String>[],
       ),
-      _ChipsSection(
-        title: _s(context).id('detail.companies'),
-        items: tmdb?.companies ?? const <String>[],
-      ),
-      _ChipsSection(
-        title: _s(context).id('detail.networks'),
-        items: tmdb?.networks ?? const <String>[],
-      ),
+      // 制作公司与电视网络不在这里重复：它们由下面的 `_CompanyOvals`
+      // 统一渲染（有 Logo 画 Logo，没有 Logo 显示名称）。
       if (tmdb != null && tmdb.kind == TmdbKind.tv && tmdb.seasonCount > 0)
         DetailSeasonSection(tvId: tmdb.id, seasonCount: tmdb.seasonCount),
       _RecommendSection(
@@ -875,7 +876,17 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     final Widget companies = _CompanyOvals(
       title: _s(context).id('detail.companies'),
       refs: tmdb?.companyRefs ?? const <TmdbRef>[],
+      fallbackNames: tmdb?.companies ?? const <String>[],
     );
+    // 剧集的播出平台单独一条：Worker 放在 `studios(kind=network)`，
+    // 直连 TMDB 在 `networks[].logo_path`。有 Logo 画台标，没有就显示台名。
+    final Widget networks = tmdb == null || tmdb.kind != TmdbKind.tv
+        ? const SizedBox.shrink()
+        : _CompanyOvals(
+            title: _s(context).id('detail.networks'),
+            refs: tmdb.networkRefs,
+            fallbackNames: tmdb.networks,
+          );
 
     // 顶部信息区（P1-V4）：Logo 之下依次是 元信息胶囊 → 制作公司 → 简介标题
     // → 简介正文 → 展开全部 → 播放。全部居中，小字号电影排版。
@@ -1220,6 +1231,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         const SizedBox(height: 24),
         _ProvidersSection(providers: tmdb?.providers ?? const <TmdbProvider>[]),
         companies,
+      networks,
         const SizedBox(height: 24),
         _StillsSection(stills: tmdb?.stills ?? const <TmdbImage>[]),
         if (trailer != null)
@@ -2596,7 +2608,10 @@ class _CastAvatar extends StatelessWidget {
                 ),
               )
             : TmdbPicture(
-                urls: <String>[url],
+                urls: TmdbImageService(TmdbImageService.active).candidates(
+                  person.profilePath,
+                  TmdbImageKind.profile,
+                ),
                 label: _s(context).id('detail.castAvatar'),
                 showErrorLabel: false,
               ),
@@ -2699,10 +2714,19 @@ class _Badges extends StatelessWidget {
 }
 
 class _CompanyOvals extends StatelessWidget {
-  const _CompanyOvals({required this.title, required this.refs});
+  const _CompanyOvals({
+    required this.title,
+    required this.refs,
+    this.fallbackNames = const <String>[],
+  });
 
   final String title;
   final List<TmdbRef> refs;
+
+  /// 没有 Logo 时退回的名称（P7）。上游 Worker 只给一部分公司/台 Logo，
+  /// 以前「没 Logo 就整条不出现」，于是制作公司和电视台在详情页里直接消失；
+  /// 现在有名字就显示名字胶囊，仍然不拿文字去冒充 Logo。
+  final List<String> fallbackNames;
 
   @override
   Widget build(BuildContext context) {
@@ -2713,7 +2737,7 @@ class _CompanyOvals extends StatelessWidget {
         if (ref.hasLogo) ref,
     ];
     if (withLogo.isEmpty) {
-      return const SizedBox.shrink();
+      return _OvalNameStrip(title: title, names: fallbackNames);
     }
     return _Section(
       title: title,
@@ -2756,6 +2780,44 @@ class _CompanyOvals extends StatelessWidget {
 }
 
 /// 详细信息按窗口宽度分列：字段横排，窄窗口自动回落单列。
+/// 没有 Logo 时的名称胶囊条（公司名 / 台名）。只画文字，不伪造图形 Logo。
+class _OvalNameStrip extends StatelessWidget {
+  const _OvalNameStrip({required this.title, required this.names});
+
+  final String title;
+  final List<String> names;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<String> shown = <String>[
+      for (final String name in names)
+        if (name.trim().isNotEmpty) name.trim(),
+    ];
+    if (shown.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return _Section(
+      title: title,
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: <Widget>[
+          for (final String name in shown)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: DetailDynamicScope.of(context).surface,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: DetailDynamicScope.of(context).outline),
+              ),
+              child: Text(name, style: Theme.of(context).textTheme.labelLarge),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _InfoGrid extends StatelessWidget {
   const _InfoGrid({required this.rows});
 
@@ -2831,3 +2893,4 @@ class _InfoCell extends StatelessWidget {
     );
   }
 }
+

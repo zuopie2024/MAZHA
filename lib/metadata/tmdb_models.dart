@@ -212,6 +212,7 @@ class TmdbInfo {
     this.networks = const <String>[],
     this.providers = const <TmdbProvider>[],
     this.companyRefs = const <TmdbRef>[],
+    this.networkRefs = const <TmdbRef>[],
     this.stills = const <TmdbImage>[],
     this.recommendations = const <TmdbCard>[],
     this.videos = const <TmdbVideo>[],
@@ -254,6 +255,13 @@ class TmdbInfo {
 
   /// 制作公司（真实 id + Logo），发现页公司与公司作品集用。
   final List<TmdbRef> companyRefs;
+
+  /// 电视网络 / 播出平台（真实 id + Logo）。电影为空。
+  ///
+  /// 与 [networks] 的区别：这里带 Logo，用来画台标；[networks] 只有名字，
+  /// 给「详细信息」里的纯文本行用。两条来源分别是 Worker `/v1/details`
+  /// 的 `studios(kind=network)` 与直连 TMDB 的 `networks[].logo_path`。
+  final List<TmdbRef> networkRefs;
 
   /// 剧照（可能为空）。
   final List<TmdbImage> stills;

@@ -105,11 +105,44 @@ void main() {
             'backdrop': 'https://images.tmdb.org/t/p/w1280/backdrop.jpg',
             'logo': 'https://images.tmdb.org/t/p/w500/logo.png',
             'stills': <String>['https://images.tmdb.org/t/p/w780/still1.jpg'],
+            // 与 Worker `details.ts` 的真实形状一致：cast/crew 用 `role`，
+            // 人物照是完整 URL（`image(profile_path, 'w185')`），公司和电视台
+            // 统一在 `studios` 里用 `kind` 区分。
             'cast': <Object?>[
-              <String, Object?>{'id': 2, 'name': 'Timothée Chalamet', 'character': 'Paul'},
+              <String, Object?>{
+                'id': 2,
+                'name': 'Timothée Chalamet',
+                'role': 'Paul',
+                'profile': 'https://images.tmdb.org/t/p/w185/timothee.jpg',
+              },
+              <String, Object?>{
+                'id': 4,
+                'name': 'Nobody',
+                'role': 'Extra',
+                'profile': null,
+              },
             ],
             'crew': <Object?>[
-              <String, Object?>{'id': 3, 'name': 'Denis Villeneuve', 'job': 'Director'},
+              <String, Object?>{
+                'id': 3,
+                'name': 'Denis Villeneuve',
+                'role': 'Director',
+                'profile': 'https://images.tmdb.org/t/p/w185/denis.jpg',
+              },
+            ],
+            'studios': <Object?>[
+              <String, Object?>{
+                'id': 923,
+                'kind': 'company',
+                'name': 'Legendary Pictures',
+                'logo': 'https://images.tmdb.org/t/p/w300/legendary.png',
+              },
+              <String, Object?>{
+                'id': 174,
+                'kind': 'company',
+                'name': 'Warner Bros. Pictures',
+                'logo': null,
+              },
             ],
             'networks': <String>['Legendary Pictures'],
             'recommendations': <Object?>[
@@ -169,6 +202,21 @@ void main() {
     expect(info.directors, <String>['Denis Villeneuve']);
     expect(info.cast.first.name, 'Timothée Chalamet');
     expect(info.cast.first.role, 'Paul');
+
+    // P7/P1：Worker 线路下演员必须有真照片（以前 `profile` 字段没接，
+    // 头像永远退化成姓名首字）；没有照片的人留空，交给统一占位。
+    expect(info.cast.first.profilePath,
+        'https://images.tmdb.org/t/p/w185/timothee.jpg');
+    expect(info.cast[1].profilePath, isEmpty);
+    // 导演在 Worker 响应里是 `role: Director`（不是 `job`）。
+    expect(info.directors, <String>['Denis Villeneuve']);
+    // 制作公司：名称 + 带 Logo 的 ref；没有 Logo 的只留名字。
+    expect(info.companies,
+        <String>['Legendary Pictures', 'Warner Bros. Pictures']);
+    expect(info.companyRefs.first.name, 'Legendary Pictures');
+    expect(info.companyRefs.first.logoPath,
+        'https://images.tmdb.org/t/p/w300/legendary.png');
+    expect(info.companyRefs[1].hasLogo, isFalse);
     expect(info.stills.first.path, contains('still1.jpg'));
     expect(info.recommendations.single.title, 'Dune');
     expect(info.logoUrl, contains('logo.png'));

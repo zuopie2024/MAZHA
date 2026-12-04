@@ -273,6 +273,8 @@ class TmdbWorkerLine {
     final List<Object?> stills = json['stills'] is List ? json['stills']! as List : const <Object?>[];
     final List<Object?> recommendations =
         json['recommendations'] is List ? json['recommendations']! as List : const <Object?>[];
+    final List<Object?> studios =
+        json['studios'] is List ? json['studios']! as List : const <Object?>[];
     return TmdbInfo(
       id: _intOf(json['id']),
       kind: type == 'tv' ? TmdbKind.tv : TmdbKind.movie,
@@ -290,9 +292,14 @@ class TmdbWorkerLine {
       genres: _strings(json['genres']),
       runtimeMinutes: _intOf(json['runtime']),
       voteAverage: _doubleOf(json['rating']),
+      // Worker 的 crew 用 `role`（movie 是 `Director`，tv 是 `Creator`），
+      // 直连 TMDB 的 `job` 字段在 Worker 响应里不存在 —— 以前只认 `job`，
+      // 于是 Worker 线路下导演永远为空。
       directors: <String>[
         for (final Object? person in crew)
-          if (person is Map && '${person['job'] ?? ''}' == 'Director')
+          if (person is Map &&
+              ('${person['role'] ?? person['job'] ?? ''}'.contains('Director') ||
+                  '${person['role'] ?? person['job'] ?? ''}'.contains('Creator')))
             '${person['name'] ?? ''}'.trim(),
       ].where((String name) => name.isNotEmpty).toList(growable: false),
       cast: <TmdbPerson>[
@@ -301,10 +308,49 @@ class TmdbWorkerLine {
             TmdbPerson(
               name: '${person['name'] ?? ''}'.trim(),
               role: '${person['character'] ?? person['role'] ?? ''}'.trim(),
+              // Worker 直接给 `profile`（https://images.tmdb.org/t/p/w185/…），
+              // 直连 TMDB 给 `profile_path`；两个都要接，否则演员只有首字占位。
+              profilePath: _urlOf(person['profile'] ?? person['profile_path']),
               id: _intOf(person['id']),
             ),
       ].where((TmdbPerson person) => person.name.isNotEmpty).toList(growable: false),
-      networks: _strings(json['networks']),
+      // `studios` 是 Worker 唯一带 Logo 的来源：movie 是 production_companies、
+      // tv 是 networks，kind 区分两者。以前整个字段没读，制作公司与电视台
+      // 连同 Logo 一起丢了。
+      companies: <String>[
+        for (final Object? studio in studios)
+          if (studio is Map && '${studio['kind'] ?? ''}' == 'company')
+            '${studio['name'] ?? ''}'.trim(),
+      ].where((String name) => name.isNotEmpty).toList(growable: false),
+      companyRefs: <TmdbRef>[
+        for (final Object? studio in studios)
+          if (studio is Map && '${studio['kind'] ?? ''}' == 'company')
+            TmdbRef(
+              id: _intOf(studio['id']),
+              name: '${studio['name'] ?? ''}'.trim(),
+              logoPath: _urlOf(studio['logo']) ?? '',
+            ),
+      ].where((TmdbRef ref) => ref.name.isNotEmpty).toList(growable: false),
+      networkRefs: <TmdbRef>[
+        for (final Object? studio in studios)
+          if (studio is Map && '${studio['kind'] ?? ''}' == 'network')
+            TmdbRef(
+              id: _intOf(studio['id']),
+              name: '${studio['name'] ?? ''}'.trim(),
+              logoPath: _urlOf(studio['logo']) ?? '',
+            ),
+      ].where((TmdbRef ref) => ref.name.isNotEmpty).toList(growable: false),
+      networks: <String>[
+        for (final Object? studio in studios)
+          if (studio is Map && '${studio['kind'] ?? ''}' == 'network')
+            '${studio['name'] ?? ''}'.trim(),
+      ].where((String name) => name.isNotEmpty).toList(growable: false).isEmpty
+          ? _strings(json['networks'])
+          : <String>[
+              for (final Object? studio in studios)
+                if (studio is Map && '${studio['kind'] ?? ''}' == 'network')
+                  '${studio['name'] ?? ''}'.trim(),
+            ].where((String name) => name.isNotEmpty).toList(growable: false),
       stills: <TmdbImage>[
         for (final Object? still in stills)
           if (still is String && still.trim().isNotEmpty)
