@@ -43,14 +43,13 @@ extension BuildContextExtension on BuildContext {
   double get sectionsTopPadding =>
       math.max(0, contentTopPadding - listHeaderPaddingOf(this).top);
 
-  /// What the end of a body scrolls clear of. P2：**唯一**来源是外壳安装的
-  /// [BottomInsetScope]。
+  /// 列表末尾要避开多少 —— P2 方向纠正后**只**是系统手势区。
   ///
-  /// 那个值已经把「系统底部安全区」和「导航条占位」合过一次了 ——
-  /// `NavigationDock.insetOf` = 栏高 + `max(edgeMargin, padding.bottom)`，
-  /// 竖挂浮条走 `shellBottomInset` 的 cornerMargin，同样带一次安全区。
-  /// 页面若再叠 `MediaQuery.paddingOf(context).bottom`，同一块手势区就被
-  /// 算两遍，末尾多一条无依据的空白；所以这里只透传，不再相加。
+  /// 来源仍是外壳安装的 [BottomInsetScope]，但那个值现在等于
+  /// `MediaQuery.padding.bottom`：导航条高度、浮条高度、角落间距都不再参与。
+  /// Dock 浮在页面之上，页面按自身内容自然结束；页面不需要、也不允许再造
+  /// 「为了避开导航栏」的额外底部空白（历史包袱：`min(inset, 480)`、
+  /// 写死的 120dp、屏幕高度百分比）。这里只透传，不做任何相加。
   double get bottomInset => BottomInsetScope.of(this);
 
   ColorScheme get colorScheme => Theme.of(this).colorScheme;

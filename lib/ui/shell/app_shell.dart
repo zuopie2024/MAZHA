@@ -235,15 +235,9 @@ class _AppShellState extends ConsumerState<AppShell>
               child: Padding(
                 padding: EdgeInsets.zero,
                 child: BottomInsetScope(
-                  // P11：竖挂浮条也占住底部空间，否则页面最后一行永远压在它下面
-                  // （我的页「重新授权」、记录页大号百分比都撞过）。右侧那圈空带
-                  // 仍然不画 —— 那是横向留白的老问题，不靠底部 inset 解决。
-                  inset: shellBottomInset(
-                    floating: floating,
-                    dockHeight: NavigationDock.heightOf(context),
-                    cornerMargin: NavigationDock.cornerMarginOf(context),
-                    barInset: NavigationDock.insetOf(context),
-                  ),
+                  // P2 方向纠正：底部只让「系统手势区」这一条，导航条高度不再
+                  // 参与内容高度。Dock 浮在页面之上，页面按自身布局自然结束。
+                  inset: shellBottomInset(context),
                   child: DockGutterScope(
                     // 只有贴到最右边的组件读它（记录卡百分比、我的页尾部按钮）。
                     right: floating
