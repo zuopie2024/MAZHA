@@ -181,6 +181,14 @@ String? panLoginProviderId(PanProvider provider) => switch (provider) {
   PanProvider.aliyun => 'aliyun',
   PanProvider.baidu => 'baidu',
   PanProvider.uc => 'uc',
+  // P7：115 / 天翼 / 123 的契约已经在 `cloud_provider.dart` 里登记，
+  // 但登录体本身还没接（谁也不许先摆一个假二维码上去），所以这里仍然返回
+  // null —— 调用方据此显示「该网盘还没接入」而不是弹一个空抽屉。
+  // 玩偶/Wex 是插件家族自己的配置中心，MAZHA 侧没有可代替它的登录接口。
+  PanProvider.pan115 ||
+  PanProvider.tianyi ||
+  PanProvider.pan123 ||
+  PanProvider.wex => null,
   PanProvider.unknown => null,
 };
 

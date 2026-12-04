@@ -63,16 +63,21 @@ void main() {
       expect(d.evidenceLabel, 'scheme:quarkown');
     });
 
-    test('嘟嘟（dudu://）识别为百度网盘，不是代理也不是夸克', () {
+    test('嚊嚊（dudu://）只认成插件家族，不再直接等同百度网盘', () {
+      // P7 §2.2：嚊嚊是玩偶的插件家族名，不是网盘品牌；
+      // 同一家族里可以挂夸克/百度/115，路线名决定不了它走哪个盘。
       final PanDetection d = detectPanProvider(id: 'dudu://share123');
-      expect(d.provider, PanProvider.baidu);
-      expect(d.providerLabel, '百度网盘');
+      expect(d.provider, PanProvider.unknown);
+      expect(d.familyScheme, 'dudu');
+      expect(d.needsPluginLogin, isTrue);
+      expect(d.evidenceLabel, 'scheme:dudu');
     });
 
-    test('优汐（yx://）识别为 UC 网盘', () {
+    test('优汐（yx://）同样只认成插件家族，不猜成 UC 网盘', () {
       final PanDetection d = detectPanProvider(id: 'yx://share123');
-      expect(d.provider, PanProvider.uc);
-      expect(d.providerLabel, 'UC网盘');
+      expect(d.provider, PanProvider.unknown);
+      expect(d.familyScheme, 'yx');
+      expect(d.needsPluginLogin, isTrue);
     });
 
     test('分享链接按 host 判定：pan.baidu.com → 百度', () {
@@ -90,26 +95,64 @@ void main() {
       expect(d.evidence, PanEvidence.shareUrl);
     });
 
-    test('线路名与分享 URL 冲突时以 URL 为准，并标记冲突', () {
+    test('实际请求的 host+path 压过一切：uop.quark.cn 扫码接口 → 夸克', () {
+      // 对齐映匣 LoginPrompt.confirmingDrive()：请求本身就带着
+      // 「这是哪家网盘」的事实，比线路名可靠。
+      final PanDetection d = detectPanProvider(
+        id: '9001',
+        lineName: '嚊嚊无限 3',
+        request: Uri.parse(
+          'https://uop.quark.cn/cas/ajax/getServiceTicketByQrcodeToken?token=t',
+        ),
+      );
+      expect(d.provider, PanProvider.quark);
+      expect(d.evidence, PanEvidence.request);
+      expect(d.requestPath, '/cas/ajax/getServiceTicketByQrcodeToken');
+    });
+
+    test('线路名与分享 URL 冲突时以 URL 为准，并记下冲突', () {
       final PanDetection d = detectPanProvider(
         id: 'https://pan.baidu.com/s/1AbCdEf',
         lineName: '夸克原画',
       );
-      expect(d.provider, PanProvider.baidu, reason: 'URL 是强证据，名字改不了它');
+      expect(d.provider, PanProvider.baidu, reason: 'URL 是强证据，名字改不动它');
       expect(d.labelConflict, isTrue);
       expect(d.labelProviders, contains(PanProvider.quark));
     });
 
-    test('只有线路名时按名字判定（优汐 → UC）', () {
-      final PanDetection d = detectPanProvider(id: '9001', lineName: '优汐 1');
-      expect(d.provider, PanProvider.uc);
-      expect(d.evidence, PanEvidence.label);
+    test('只有线路名时只认品牌词（优汐不是品牌，认不出就是 unknown）', () {
+      final PanDetection noBrand =
+          detectPanProvider(id: '9001', lineName: '优汐 1');
+      expect(noBrand.provider, PanProvider.unknown);
+      expect(noBrand.labelProviders, isEmpty);
+
+      // 品牌词仍然有效，但只是弱证据。
+      final PanDetection branded =
+          detectPanProvider(id: '9001', lineName: '夸克 1');
+      expect(branded.provider, PanProvider.quark);
+      expect(branded.evidence, PanEvidence.label);
     });
 
     test('线路名同时提到两个网盘时不允许猜', () {
-      final PanDetection d = detectPanProvider(id: '9001', lineName: '夸克/百度');
+      final PanDetection d =
+          detectPanProvider(id: '9001', lineName: '夸克/百度');
       expect(d.provider, PanProvider.unknown);
       expect(d.labelProviders.length, 2);
+    });
+
+    test('115 / 天翼 / 123 都能按 scheme 与分享 host 认出来', () {
+      expect(detectPanProvider(id: '115://abc').provider, PanProvider.pan115);
+      expect(
+        detectPanProvider(id: 'https://115.com/s/abc').provider,
+        PanProvider.pan115,
+      );
+      expect(detectPanProvider(id: 'tianyi://abc').provider, PanProvider.tianyi);
+      expect(detectPanProvider(id: '123://abc').provider, PanProvider.pan123);
+      expect(
+        detectPanProvider(id: 'https://www.123pan.com/s/abc').provider,
+        PanProvider.pan123,
+      );
+      expect(panProviderLabel(PanProvider.pan115), '115');
     });
 
     test('什么线索都没有时返回 unknown，不降级成夸克', () {
@@ -298,7 +341,7 @@ void main() {
           isA<SourcePlayException>().having(
             (SourcePlayException e) => e.message,
             'message',
-            contains('UC网盘'),
+            contains('UC 网盘'),
           ),
         ),
       );
