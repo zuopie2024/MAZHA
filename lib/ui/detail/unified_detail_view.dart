@@ -94,11 +94,18 @@ class UnifiedDetailView extends ConsumerStatefulWidget {
     required this.title,
     required this.year,
     required this.hits,
+    this.pendingHits,
   });
 
   final String title;
   final String year;
   final List<AggregateHit> hits;
+
+  /// 还没算出来的命中（P2-③）。
+  ///
+  /// 传了它就「先开页、后匹配」：页面骨架立刻可见，`hits` 由这个 future 在
+  /// 页面内填进来。调用方不要再 await 搜索再 push —— 那正是旧实现的阻塞点。
+  final Future<List<AggregateHit>>? pendingHits;
 
   @override
   ConsumerState<UnifiedDetailView> createState() => _UnifiedDetailViewState();
@@ -107,6 +114,14 @@ class UnifiedDetailView extends ConsumerStatefulWidget {
 class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   /// 当前在页内选中的资源来源（不跳页、不叠加第二层详情）。
   int _selected = 0;
+
+  /// 当前展示的命中列表（P2-③：允许先空着进页，网络回来再填）。
+  ///
+  /// 进页不再等聚合搜索：`widget.pendingHits` 在 initState 里起一次后台请求，
+  /// 骨架先画出来；结果到了只 setState 这一处，不重建整棵树。
+  late List<AggregateHit> _hits = widget.hits;
+  bool _pendingLoading = false;
+  bool _pendingFailed = false;
 
   /// Hero 视差与标题落顶用的滚动位置。
   final ScrollController _scroll = ScrollController();
@@ -169,6 +184,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    _startPending();
     // 追剧状态来自本地持久化，进页面就读一次（失败也不影响详情本身）。
     Future<void>.microtask(
       () => ref.read(watchlistStoreProvider.notifier).load(),
@@ -182,6 +198,117 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     super.dispose();
   }
 
+  /// P2-③：后台取命中。页面先画骨架，结果回来只更新这一层。
+  void _startPending({bool force = false}) {
+    final Future<List<AggregateHit>>? pending = widget.pendingHits;
+    if (pending == null || (_hits.isNotEmpty && !force)) {
+      return;
+    }
+    _pendingLoading = true;
+    pending.then((List<AggregateHit> hits) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _pendingLoading = false;
+        _pendingFailed = hits.isEmpty;
+        _hits = hits;
+      });
+    }).catchError((Object _) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _pendingLoading = false;
+        _pendingFailed = true;
+      });
+    });
+  }
+
+  /// 骨架页：进页立刻可见，命中回来之前不阻塞、不弹窗。
+  Widget _buildPending(BuildContext context) {
+    final ColorScheme scheme = context.colorScheme;
+    final DetailDynamicColors dyn = _semanticColors(scheme);
+    final AppStrings s = _s(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    final bool waiting = _pendingLoading && !_pendingFailed;
+    return Scaffold(
+      backgroundColor: dyn.pageTop,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            DetailTopControls(
+              onBack: () => Navigator.of(context).maybePop(),
+              favorite: const SizedBox.shrink(),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+              child: Text(
+                widget.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: text.headlineSmall?.copyWith(color: scheme.onSurface),
+              ),
+            ),
+            if (widget.year.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                child: Text(
+                  widget.year,
+                  style: text.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            Expanded(
+              child: Center(
+                child: waiting
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            s.id('detail.matchingSources'),
+                            style: text.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Text(
+                            s.id('detail.noMatchInSources'),
+                            style: text.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextButton(
+                            onPressed: () {
+                              setState(() {
+                                _pendingFailed = false;
+                              });
+                              _startPending(force: true);
+                            },
+                            child: Text(s.id('detail.retry')),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
   /// 只在图源/主题变化时重新取色，避免每次 build 都跑一遍。
   ///
   /// P2H 修正：
@@ -265,11 +392,11 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     setState(() => _expandAuxiliary = !_expandAuxiliary);
   }
 
-  AggregateHit get _hit => _selected >= 0 && _selected < widget.hits.length
-      ? widget.hits[_selected]
-      : widget.hits.first;
+  AggregateHit get _hit => _selected >= 0 && _selected < _hits.length
+      ? _hits[_selected]
+      : _hits.first;
 
-  AggregateHit get _primary => widget.hits.first;
+  AggregateHit get _primary => _hits.first;
 
   /// 站源详情的补取结果（按 `站点|id` 缓存）。
   ///
@@ -306,7 +433,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     final int? watchedSeason = _currentSeason;
     setState(() => _selected = index);
     if (watched == null) return;
-    final List<Episode> episodes = _episodesOf(widget.hits[index]);
+    final List<Episode> episodes = _episodesOf(_hits[index]);
     if (episodes.isEmpty) return;
     final List<String> names = <String>[
       for (final Episode e in episodes) e.name,
@@ -672,6 +799,10 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 
   @override
   Widget build(BuildContext context) {
+    // P2-③：命中还没回来时先画骨架 —— 进页不等网络。
+    if (_hits.isEmpty) {
+      return _buildPending(context);
+    }
     // 搜索接口不给线路时（JS 站源常见）补一次站源详情：只补当前选中项，且只补一次。
     _ensureDetail(_hit);
     final ColorScheme colorScheme = context.colorScheme;
@@ -761,13 +892,13 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 
     final Widget resources = _CollapsedSection(
       title: _s(context).id('detail.resources'),
-      count: widget.hits.length,
+      count: _hits.length,
       summary: ResourceCenterState().summary(
-        sourceCount: widget.hits.length,
+        sourceCount: _hits.length,
         currentSource: _hit.sourceName,
       ),
       child: _ResourceCenter(
-        hits: widget.hits,
+        hits: _hits,
         selected: _selected,
         onOpen: _selectResource,
         showHeader: false,
@@ -875,12 +1006,12 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         ConnectedAction(
           icon: Icons.swap_horiz_rounded,
           label: sourceLabel,
-          selected: widget.hits.length > 1,
-          tooltip: widget.hits.length > 1
+          selected: _hits.length > 1,
+          tooltip: _hits.length > 1
               ? _s(context).id('detail.switchSite')
               : _hit.site.name,
           onTap: () {
-            if (widget.hits.length <= 1) {
+            if (_hits.length <= 1) {
               return;
             }
             unawaited(Haptics.tap());
@@ -1054,8 +1185,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         ),
         ConnectedAction(
           icon: Icons.swap_horiz_rounded,
-          selected: widget.hits.length > 1,
-          tooltip: _s(context).idf('detail.switchSourceCount', <String, String>{'n': '${widget.hits.length}'}),
+          selected: _hits.length > 1,
+          tooltip: _s(context).idf('detail.switchSourceCount', <String, String>{'n': '${_hits.length}'}),
           onTap: () {
             unawaited(Haptics.tap());
             _openSourcePicker();
@@ -1449,18 +1580,18 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
             child: ListView(
               shrinkWrap: true,
               children: <Widget>[
-                for (int i = 0; i < widget.hits.length; i++)
+                for (int i = 0; i < _hits.length; i++)
                   ListTile(
                     selected: i == _selected,
                     // P5：换源菜单以前只写站源名 + 站源备注，用户看不出「这一源有几条线路、
                     // 现在播的是哪条线路」；而播放器顶栏显示的是线路名（如「自检线路A」），
                     // 两处口径不一致。这里把线路数/集数与当前线路补上，仍不编造任何线路。
-                    title: Text(widget.hits[i].site.name),
+                    title: Text(_hits[i].site.name),
                     subtitle: Text(
                       switchLineSummary(
-                        groups: widget.hits[i].vod.episodeGroups,
+                        groups: _hits[i].vod.episodeGroups,
                         currentFlag: i == _selected ? _currentFlag : '',
-                        remarks: widget.hits[i].vod.vodRemarks,
+                        remarks: _hits[i].vod.vodRemarks,
                       ),
                     ),
                     trailing: i == _selected

@@ -2,7 +2,6 @@ import 'package:m3_catvod/ui/navigation/soft_fade_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/aggregate_models.dart';
-import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/metadata/tmdb_card.dart';
@@ -37,29 +36,29 @@ Future<void> openUnifiedDetail(
   if (site == null) {
     return;
   }
-  Vod? vod;
-  try {
-    vod = await container.read(
-      detailProvider((siteKey: siteKey, vodId: vodId)).future,
-    );
-  } on Object {
-    vod = null;
-  }
-  final Vod? found = vod;
-  if (found == null || !context.mounted) {
-    return;
-  }
-  final String title = (vodName != null && vodName.trim().isNotEmpty)
+  // P2-③：不再先等站源详情再 push。标题/年份先用调用方给的，缺的年稍后由
+  // 页内命中补；Vod 在后台解析，页面骨架立刻可见。
+  final String pendingTitle = (vodName != null && vodName.trim().isNotEmpty)
       ? vodName!
-      : found.vodName;
+      : '';
+  final Future<List<AggregateHit>> pending = container
+      .read(detailProvider((siteKey: siteKey, vodId: vodId)).future)
+      .then<List<AggregateHit>>((Vod? vod) {
+        if (vod == null) {
+          return const <AggregateHit>[];
+        }
+        return (<AggregateHit>[
+          AggregateHit(site: site!, vod: vod, configVersion: ''),
+        ]);
+      })
+      .catchError((Object _) => const <AggregateHit>[]);
   await Navigator.of(context).push(
     SoftFadeRoute<void>(
       builder: (_) => UnifiedDetailView(
-        title: title,
-        year: (year != null && year.isNotEmpty) ? year! : (found.vodYear ?? ''),
-        hits: <AggregateHit>[
-          AggregateHit(site: site!, vod: found, configVersion: ''),
-        ],
+        title: pendingTitle,
+        year: (year != null && year.isNotEmpty) ? year! : '',
+        hits: const <AggregateHit>[],
+        pendingHits: pending,
       ),
     ),
   );
@@ -75,31 +74,17 @@ Future<void> openWorkDetail(BuildContext context, TmdbCard card) async {
     context,
     listen: false,
   );
-  List<AggregateHit> hits = const <AggregateHit>[];
-  try {
-    hits = await container.read(aggregateSearchProvider(card.title).future);
-  } on Object {
-    hits = const <AggregateHit>[];
-  }
-  if (!context.mounted) {
-    return;
-  }
-  if (hits.isEmpty) {
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(
-        content: Text(
-          AppStrings.of(context).id('detail.noMatchInSources'),
-        ),
-      ),
-    );
-    return;
-  }
+  // P2-③：立刻 push，命中在页内异步填；空结果由页面自己给重试，不弹框。
+  final Future<List<AggregateHit>> pending = container
+      .read(aggregateSearchProvider(card.title).future)
+      .catchError((Object _) => const <AggregateHit>[]);
   await Navigator.of(context).push(
     SoftFadeRoute<void>(
       builder: (_) => UnifiedDetailView(
         title: card.title,
         year: card.year,
-        hits: hits,
+        hits: const <AggregateHit>[],
+        pendingHits: pending,
       ),
     ),
   );

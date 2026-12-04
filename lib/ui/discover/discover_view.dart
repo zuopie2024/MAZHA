@@ -1013,58 +1013,19 @@ Future<void> _openWork(
   Haptics.tap();
   final String keyword = card.title.trim();
   if (keyword.isEmpty) return;
-  final NavigatorState navigator = Navigator.of(context);
-
-  showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (BuildContext context) => Center(
-      child: Card(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-              SizedBox(width: 12),
-              Text(AppStrings.of(context).id('detail.matchingSources')),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-
-  List<AggregateHit> hits = const <AggregateHit>[];
-  try {
-    hits = await ref.read(aggregateSearchProvider(keyword).future);
-  } catch (_) {
-    hits = const <AggregateHit>[];
-  }
-  if (!navigator.mounted) return;
-  navigator.pop();
-
-  if (hits.isEmpty) {
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(
-        content: Text(
-          AppStrings.of(context).idf(
-            'discover.noSourceForKeyword',
-            <String, String>{'keyword': keyword},
-          ),
-        ),
-      ),
-    );
-    return;
-  }
-  await navigator.push<void>(
+  // P2-③：不再「先弹框等聚合搜索」。命中装进 future 一起带进详情页，
+  // 页面立刻 push、骨架先画，结果到了在页内局部刷新。
+  final Future<List<AggregateHit>> pending = ref
+      .read(aggregateSearchProvider(keyword).future)
+      .catchError((Object _) => const <AggregateHit>[]);
+  await Navigator.of(context).push<void>(
     SoftFadeRoute<void>(
-      builder: (_) =>
-          UnifiedDetailView(title: card.title, year: card.year, hits: hits),
+      builder: (_) => UnifiedDetailView(
+        title: card.title,
+        year: card.year,
+        hits: const <AggregateHit>[],
+        pendingHits: pending,
+      ),
     ),
   );
 }
