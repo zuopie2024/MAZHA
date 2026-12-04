@@ -14,9 +14,17 @@ import 'package:m3_catvod/metadata/tmdb_image_service.dart';
 import 'package:m3_catvod/metadata/tmdb_net_probe.dart';
 import 'package:m3_catvod/metadata/tmdb_settings.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
+import 'package:m3_catvod/metadata/tmdb_worker_gateway.dart';
 import 'package:m3_catvod/providers/tmdb_image_providers.dart';
 
 /// 当前保存的 TMDB 凭据（API Key 与 Read Access Token 分开）。
+/// 映匣 Yingxia Worker：无 VPN 时的 TMDB 备用线路。
+final tmdbWorkerGatewayProvider = Provider<TmdbWorkerGateway>((
+  Ref ref,
+) {
+  return TmdbWorkerGateway();
+});
+
 final tmdbCredentialsProvider = FutureProvider<TmdbCredentials>(
   (ref) => TmdbSettings.load(),
 );
@@ -85,7 +93,11 @@ final tmdbInfoProvider = FutureProvider.family<TmdbInfo?, TmdbQuery>((
   // 就绪也不会回改 —— 详情页图片基址切换因此完全不生效。这里先等基址，
   // 再解析，保证 URL 是按当前基址拼出来的。
   await ensureTmdbImageBase(ref);
-  return ref.watch(tmdbClientProvider).resolve(query);
+  final TmdbInfo? info = await ref.watch(tmdbClientProvider).resolve(query);
+  if (info != null) return info;
+  return ref
+      .watch(tmdbWorkerGatewayProvider)
+      .resolve(title: query.title, year: query.year);
 });
 
 /// TMDB **资料季**（P1-D1）：键是 `(tvId, seasonNumber)`。
@@ -104,7 +116,16 @@ final tmdbFeedProvider = FutureProvider.family<TmdbFeed<TmdbCard>, String>((
 ) async {
   // 趋势列表的卡片 URL 在解析阶段就拼好，基址必须先就位。
   await ensureTmdbImageBase(ref);
-  return ref.watch(tmdbClientProvider).trendingFeed(kind: kind);
+  final TmdbFeed<TmdbCard> feed = await ref
+      .watch(tmdbClientProvider)
+      .trendingFeed(kind: kind);
+  if (feed.items.isNotEmpty) return feed;
+  // 官方 API 走不通（网络层或凭据）时换映匣 Worker：这条线路在被墙的网络里
+  // 仍然可用，且返回的是 TMDB 自己的数据（上游 Worker 持有服务端 Token）。
+  final TmdbFeed<TmdbCard> viaWorker = await ref
+      .watch(tmdbWorkerGatewayProvider)
+      .trending(kind: kind);
+  return viaWorker.items.isEmpty ? feed : viaWorker;
 });
 
 /// 只要列表的旧接口。
@@ -137,14 +158,22 @@ final tmdbSpotlightProvider = FutureProvider<TmdbCard?>((ref) async {
 final tmdbDetailProvider =
     FutureProvider.family<TmdbInfo?, ({String kind, int id})>((ref, arg) async {
   final TmdbClient client = ref.watch(tmdbClientProvider);
-  if (!client.configured || arg.id <= 0) {
+  if (arg.id <= 0) {
     return null;
   }
   await ensureTmdbImageBase(ref);
-  return client.info(
-    arg.id,
-    arg.kind == 'tv' ? TmdbKind.tv : TmdbKind.movie,
-  );
+  if (client.configured) {
+    final TmdbInfo? info = await client.info(
+      arg.id,
+      arg.kind == 'tv' ? TmdbKind.tv : TmdbKind.movie,
+    );
+    if (info != null) return info;
+  }
+  // 官方线路拿不到（被墙/凭据失效/条目被限流）时问映匣 Worker：
+  // Worker 手里有服务端 Token，返回的仍是 TMDB 自己的数据。
+  return ref
+      .watch(tmdbWorkerGatewayProvider)
+      .details(kind: arg.kind, id: arg.id);
 });
 
 /// 发现页 Hero 轮播条目：趋势影/剧交替取前若干条，且必须有背景图。

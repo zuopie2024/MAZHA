@@ -19,14 +19,14 @@ void main() {
     test('内置反代档忽略自定义根域', () {
       expect(
         tmdbApiBaseFor(TmdbConnectionMode.builtinProxy, 'https://custom.example/'),
-        'https://t.coolmarket.eu.org/3',
+        'https://api.themoviedb.org/3',
       );
       expect(
         tmdbImageBaseFor(
           TmdbConnectionMode.builtinProxy,
           'https://custom.example/',
         ),
-        'https://t.coolmarket.eu.org/t/p',
+        'https://images.tmdb.org/t/p',
       );
     });
 

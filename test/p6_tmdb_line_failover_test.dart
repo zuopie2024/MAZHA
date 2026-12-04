@@ -136,34 +136,30 @@ void main() {
   });
 
   group('备用候选来自其它档位', () {
-    test('直连档：候选是内置反代与自定义根域', () {
+    // 2026-12 起「内置反代」档等价于官方直连：t.coolmarket.eu.org 在真机上
+    // 连续 000，不再作为任何一条候选线路出现。
+    test('直连档：候选只剩自定义根域（内置反代已并入直连）', () {
       final List<String> alternates = tmdbApiAlternatesFor(
         mode: TmdbConnectionMode.direct,
         customRoot: 'https://mirror.example.org',
       );
-      expect(alternates, <String>[
-        'https://t.coolmarket.eu.org/3',
-        'https://mirror.example.org/3',
-      ]);
+      expect(alternates, <String>['https://mirror.example.org/3']);
     });
 
-    test('内置反代档且没填自定义根域：候选只有直连', () {
+    test('内置反代档且没填自定义根域：没有别的候选', () {
       final List<String> alternates = tmdbApiAlternatesFor(
         mode: TmdbConnectionMode.builtinProxy,
         customRoot: '',
       );
-      expect(alternates, <String>['https://api.themoviedb.org/3']);
+      expect(alternates, isEmpty);
     });
 
-    test('自定义档：候选是直连与内置反代，不重复列自己', () {
+    test('自定义档：候选是官方直连，不重复列自己', () {
       final List<String> alternates = tmdbApiAlternatesFor(
         mode: TmdbConnectionMode.custom,
         customRoot: 'https://mirror.example.org',
       );
-      expect(alternates, <String>[
-        'https://api.themoviedb.org/3',
-        'https://t.coolmarket.eu.org/3',
-      ]);
+      expect(alternates, <String>['https://api.themoviedb.org/3']);
     });
   });
 }

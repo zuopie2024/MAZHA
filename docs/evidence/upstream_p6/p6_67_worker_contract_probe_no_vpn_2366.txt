@@ -1,0 +1,9 @@
+# 真机网络探测（VPN 关闭，APK 2366）  时间：2026-12-04 10:44:34
+airplane_mode=disabled
+vpn_ifaces=0
+000 15.001354s 0B  <- https://api.themoviedb.org/3/configuration
+000 0.866468s 0B  <- https://t.coolmarket.eu.org/3
+404 0.843603s 1957B  <- https://images.tmdb.org/t/p/w500/a.jpg
+200 6.637156s 7138B  <- https://yingxia-tmdb.getmegaportal.com/v1/search?q=Dune&language=zh-CN
+200 1.071590s 13063B  <- https://yingxia-tmdb.getmegaportal.com/v1/details?type=movie&id=693134&language=zh-CN
+200 3.981389s 15469B  <- https://yingxia-tmdb.getmegaportal.com/v1/catalog?feed=trending&language=zh-CN&page=1

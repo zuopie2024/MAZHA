@@ -59,12 +59,15 @@ const String kTmdbDirectImageBase = 'https://images.tmdb.org/t/p';
 /// 旧的官方图片域名（SNI 可能被重置），只作为回退候选，不再作为首选。
 const String kTmdbLegacyImageBase = 'https://image.tmdb.org/t/p';
 
-/// 内置反代根域。
+/// 已退役的第三方反代根域（曾作为「内置反代」档）。
 ///
-/// 上游 `TmdbEndpoint.DEFAULT_ROOT = "https://t.coolmarket.eu.org/"`。
-/// 那是第三方公共服务：可用性、隐私与投毒风险都不由本项目控制，
-/// 因此 MAZHA 只在用户**显式选择该档**时使用它，并把它标注为第三方。
-const String kTmdbBuiltinProxyRoot = 'https://t.coolmarket.eu.org';
+/// 保留常量只为了**识别老用户的持久化值**与写进历史说明：2026-12 实测这台主机
+/// 在真机上连续 `000`（连不上），上游 `jo32/tvbox-silicon` 也早已不用它。
+/// 「内置反代」档现在等价于官方直连，不再把请求发给这台主机。
+const String kTmdbRetiredProxyRoot = 'https://t.coolmarket.eu.org';
+
+/// 旧名，等已迁移的调用点清理完再删。
+const String kTmdbBuiltinProxyRoot = kTmdbRetiredProxyRoot;
 
 /// 从持久化值解析连接方式；非法值回落到 [TmdbConnectionMode.direct]。
 TmdbConnectionMode tmdbModeFromName(String? raw) {
@@ -139,7 +142,8 @@ String tmdbEffectiveRoot(TmdbConnectionMode mode, String customRoot) {
     case TmdbConnectionMode.direct:
       return 'https://api.themoviedb.org/';
     case TmdbConnectionMode.builtinProxy:
-      return '$kTmdbBuiltinProxyRoot/';
+      // 退役反代之后这一档等价于官方直连：存活的主机只有官方域名。
+      return 'https://api.themoviedb.org/';
     case TmdbConnectionMode.custom:
       final String root = normalizeTmdbRoot(customRoot);
       return root.isEmpty ? '$kTmdbBuiltinProxyRoot/' : root;
@@ -149,12 +153,14 @@ String tmdbEffectiveRoot(TmdbConnectionMode mode, String customRoot) {
 /// 该模式下的 API 基址（不存在尾斜杠，交给调用方处理）。
 String tmdbApiBaseFor(TmdbConnectionMode mode, String customRoot) {
   if (mode == TmdbConnectionMode.direct) return kTmdbDirectApiBase;
+  if (mode == TmdbConnectionMode.builtinProxy) return kTmdbDirectApiBase;
   return '${_trimSlash(tmdbEffectiveRoot(mode, customRoot))}/3';
 }
 
 /// 该模式下的图片基址（前缀型，配合 `applyTmdbImageBase` 使用）。
 String tmdbImageBaseFor(TmdbConnectionMode mode, String customRoot) {
   if (mode == TmdbConnectionMode.direct) return kTmdbDirectImageBase;
+  if (mode == TmdbConnectionMode.builtinProxy) return kTmdbDirectImageBase;
   return '${_trimSlash(tmdbEffectiveRoot(mode, customRoot))}/t/p';
 }
 

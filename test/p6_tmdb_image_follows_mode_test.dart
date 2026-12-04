@@ -38,15 +38,16 @@ void main() {
       );
     });
 
-    test('留空 + 内置反代 → 反代根域下的 /t/p（关键修复点）', () {
+    // 「内置反代」档在 2026-12 退役（t.coolmarket.eu.org 真机连续 000）：
+    // 图片域名留空时这一档跟随官方新域名 images.tmdb.org，不再跟着死主机走。
+    test('留空 + 内置反代 → 官方新图片域名', () {
       final String base = tmdbResolveImageBase(
         mode: TmdbConnectionMode.builtinProxy,
         customRoot: kTmdbBuiltinProxyRoot,
         configuredImageBase: '',
       );
-      expect(base, endsWith('/t/p'));
-      expect(base.startsWith(kTmdbBuiltinProxyRoot), isTrue);
-      expect(base.contains('image.tmdb.org'), isFalse);
+      expect(base, kTmdbDirectImageBase);
+      expect(base.contains('images.tmdb.org'), isTrue);
     });
 
     test('留空 + 自定义根域 → 该根域下的 /t/p，且吃掉多余斜杠', () {
@@ -77,7 +78,7 @@ void main() {
           customRoot: kTmdbBuiltinProxyRoot,
           configuredImageBase: '   ',
         ),
-        startsWith(kTmdbBuiltinProxyRoot),
+        kTmdbDirectImageBase,
       );
     });
   });
