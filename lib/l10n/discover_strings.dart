@@ -458,6 +458,25 @@ kDiscoverStrings = <String, Map<String, String>>{
     'ko': '더우반은 안정적이고 규정을 준수하는 공개 API가 없어 이 버전에서는 연동하지 않으며, TMDB 데이터로 대체하지도 않습니다.',
     'ru': 'У Douban нет стабильного и соответствующего требованиям публичного API. Эта версия не подключает его и не подменяет данные TMDB.',
   },
+  // 发现页的「继续观看」模块（P2-⑤：从「我的」搬来，不是原样搬）。
+  'discover.continueWatching': <String, String>{
+    'zh': '继续观看',
+    'en': 'Continue watching',
+    'es': 'Seguir viendo',
+    'fr': 'Reprendre',
+    'ja': '続きを見る',
+    'ko': '이어 보기',
+    'ru': 'Продолжить просмотр',
+  },
+  'discover.continueWatchingCount': <String, String>{
+    'zh': '{count} 部还在看',
+    'en': '{count} in progress',
+    'es': '{count} en curso',
+    'fr': '{count} en cours',
+    'ja': '{count} 本を視聴中',
+    'ko': '{count}편 시청 중',
+    'ru': '{count} в процессе',
+  },
   // 兜底走通后要说明白：这次的数据不是用你自己那把 Key 拿到的。
   // 只在真的发生 401 换凭据时出现，正常情况一个字都不显示。
   'discover.tmdbFallbackNote': <String, String>{

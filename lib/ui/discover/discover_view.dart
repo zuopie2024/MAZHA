@@ -23,6 +23,7 @@ import 'package:m3_catvod/metadata/tmdb_image_service.dart';
 import 'package:m3_catvod/ui/discover/collection_providers.dart';
 import 'package:m3_catvod/ui/discover/tmdb_fallback_note.dart';
 import 'package:m3_catvod/ui/discover/discover_modules.dart';
+import 'package:m3_catvod/ui/discover/continue_watching_rail.dart';
 import 'package:m3_catvod/ui/discover/douban_board_page.dart';
 import 'package:m3_catvod/ui/discover/douban_module_section.dart';
 import 'package:m3_catvod/ui/discover/hero_palette.dart';
@@ -240,6 +241,10 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
           },
         ),
       ),
+      // P2-⑤：继续观看搬到发现页，放在 hero 与主题材栏之间 ——
+      // 它是「你正在看的」而不是「推荐给你的」，层级压不过下面的内容模块，
+      // 所以卡片更矮、没有副标题堆叠；没有在看记录时整块不渲染。
+      const SliverToBoxAdapter(child: ContinueWatchingRail()),
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 20, 2),

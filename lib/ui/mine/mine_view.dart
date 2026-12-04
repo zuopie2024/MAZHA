@@ -17,12 +17,9 @@ import 'package:m3_catvod/providers/subscription_providers.dart';
 import 'package:m3_catvod/ui/about/about_view.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/data/data_hub_entry.dart';
-import 'package:m3_catvod/ui/favorites/favorites_entry.dart';
 import 'package:m3_catvod/ui/inherited.dart';
 import 'package:m3_catvod/ui/live/live_entry.dart';
-import 'package:m3_catvod/ui/mine/continue_watching_card.dart';
 import 'package:m3_catvod/ui/mine/mine_row.dart';
-import 'package:m3_catvod/ui/watchlist/watchlist_entry.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/settings/site_runtime_view.dart';
 import 'package:m3_catvod/ui/settings/tmdb_source_view.dart';
@@ -110,8 +107,6 @@ class MineView extends ConsumerWidget {
           },
         ),
         const SizedBox(height: 22),
-        // 个人中心唯一的「接着看」入口：没有在看的记录时整块消失（P10 第三片）。
-        const ContinueWatchingCard(),
         const SizedBox(height: 16),
         _SectionLabel(AppStrings.of(context).id('mine.library')),
         const SizedBox(height: 10),
@@ -135,11 +130,8 @@ class MineView extends ConsumerWidget {
         // 抽成独立组件，避免在这一页引入中文字面量（l10n 守卫会拦）。
         const DataHubEntry(),
         const SizedBox(height: 10),
-        // P10 第四片：收藏与追剧过去只藏在「数据」hub 的一小段里，
-        // 这里给它们各自的入口，并显示 store 里的真实条数。
-        const FavoritesEntry(),
-        const SizedBox(height: 10),
-        const WatchlistEntry(),
+        // P2-⑤：收藏入口按计划下架、追剧并入「记录」页顶部切换，
+        // 这里不再各摆一个（收藏与追剧的数据本身都没删）。
         const LiveEntry(),
         const SizedBox(height: 22),
         _SectionLabel(AppStrings.of(context).id('mine.preferences')),
