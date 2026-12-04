@@ -1,0 +1,14 @@
+﻿MAZHA P2C 收尾轮：基线、设备与安装包
+=====================================
+git log --oneline -1 : 6e7e061 docs(p2c): record the five corrections with real-device evidence
+git status --short   :  M lib/ui/detail/unified_detail_view.dart  M lib/ui/detail/unified_open.dart  M lib/ui/discover/discover_view.dart  M lib/ui/mine/mine_view.dart ?? lib/diag/entry_timing.dart
+apk versionCode      : versionCode=2377 minSdk=24 targetSdk=37
+apk versionName      : versionName=0.1.0
+device serial        : R5CT805856Y
+ro.product.model     : SM-F721U
+ro.build.version.rel : 13
+wm size              : Physical size: 1080x2640
+wm density           : Physical density: 480 / Override density: 420
+font_scale           : 0.89979994
+navigation_mode      : 2  (2 = 手势导航)
+备注                 : 上一轮的 Fold6（RFCX61NMQQM）已不在 adb 列表，本轮设备为 SM-F721U。

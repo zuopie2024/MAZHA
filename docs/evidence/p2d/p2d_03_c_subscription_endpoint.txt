@@ -1,0 +1,8 @@
+﻿真实订阅端点现在的返回（2026-12-04 16:2x）
+=========================================
+URL: http://www.xn--sss604efuw.cc/tv
+     https://www.xn--sss604efuw.cc/tv
+curl -L -A okhttp/3.12.13 :
+http=200 bytes=18399 type=image/x-ms-bmp
+响应体前 16 字节标志: JPEG SOI (FF D8 FF E0 …)，即返回的是一张图片，不是 TVBox 配置 JSON。
+结论: 该订阅地址已不能提供配置，真实站点/剧集在当前网络下无法复现。
