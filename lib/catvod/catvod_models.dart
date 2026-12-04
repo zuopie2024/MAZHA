@@ -1,4 +1,4 @@
-/// CatVod 数据模型：字段名与内核返回的 JSON 一一对应（snake_case 原样保留），
+﻿/// CatVod 数据模型：字段名与内核返回的 JSON 一一对应（snake_case 原样保留），
 /// 不做任何猜测性改名，方便对着 TVBox 的接口文档排查。
 library;
 
@@ -279,8 +279,43 @@ class EpisodeGroup {
   /// 这条线路的网盘提供商识别结果。
   ///
   /// 只用站源原始名做弱证据，**绝不用显示名**（`夸父原`/`嘟嘟无限` 不是网盘品牌）。
-  PanDetection get pan =>
-      detectPanProvider(id: sampleUrl, lineName: sourceName);
+  /// 判定顺序按证据强度（任务书 §3.4）：**集地址的 scheme / 分享 host 优先**，
+  /// 拿不到再看线路名。旧实现只看 `sampleUrl`（多数站源根本不填），等于把
+  /// 「线路名里写着夸克网盘」当成唯一证据 —— `嘟嘟无限.夸克网盘` 的代理线就
+  /// 会被误判成需要夸克登录。
+  ///
+  /// 只看**第一条非空集地址**：同一线路的集地址形态一致，全部扫一遍会在
+  /// 一百多集的剧集上白白多算一百次。
+  PanDetection get pan {
+    for (final Episode e in episodes) {
+      final String url = e.url.trim();
+      if (url.isEmpty) {
+        continue;
+      }
+      final PanDetection byUrl = detectPanProvider(
+        id: url,
+        lineName: sourceName,
+        shareUrl: url,
+      );
+      if (byUrl.evidence != PanEvidence.none &&
+          byUrl.evidence != PanEvidence.label) {
+        return byUrl;
+      }
+      break;
+    }
+    final String sample = sampleUrl.trim();
+    if (sample.isNotEmpty) {
+      final PanDetection bySample = detectPanProvider(
+        id: sample,
+        lineName: sourceName,
+        shareUrl: sample,
+      );
+      if (bySample.evidence != PanEvidence.none) {
+        return bySample;
+      }
+    }
+    return detectPanProvider(id: sample, lineName: sourceName);
+  }
 
   final List<Episode> episodes;
 }

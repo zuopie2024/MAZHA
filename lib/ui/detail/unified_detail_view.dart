@@ -23,6 +23,7 @@ import 'package:m3_catvod/catvod/pan_line_label.dart';
 import 'package:m3_catvod/ui/detail/line_chips.dart';
 import 'package:m3_catvod/catvod/pan_line_login.dart';
 import 'package:m3_catvod/catvod/pan_provider.dart';
+import 'package:m3_catvod/catvod/cloud_provider.dart';
 import 'package:m3_catvod/catvod/quark_pan.dart';
 import 'package:m3_catvod/ui/pan/pan_login_center.dart';
 import 'package:m3_catvod/catvod/position_key.dart';
@@ -365,21 +366,65 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 
   /// 选到云盘线路时，若这一家还没登录，就**当场**开它的码（对照映匣的第 4 条）。
   ///
-  /// 目前只接夸克：它的登录态是同步可读的（`quarkLoginProvider`）；
-  /// 百度 / UC / 阿里要先 await 读 Keystore，等阶段 E 一起接。
+  /// 只有「原生二维码登录」的供应商才在这里弹（[cloudProviderHasNativeLogin]）；
+  /// 插件配置中心（玩偶 / 嘟嘟这类）与未接入的供应商不弹，也绝不摆假码。
+  /// 登录态目前只有夸克是同步可读的（`quarkLoginProvider`）——百度 / UC / 阿里
+  /// 要先 await 读 Keystore，等阶段 E 一起接。
   void _maybePromptPanLogin(EpisodeGroup group) {
+    final PanDetection pan = group.pan;
+    final CloudProviderSpec? spec = panProviderSpec(pan.provider);
+    final bool native = spec != null && cloudProviderHasNativeLogin(spec);
+    // 识别依据必须落盘：这条日志是「文字标签 / 供应商识别 / 登录」定责的唯一
+    // 凭据，所以 provider 取**实际判定值**，不再写死 quark（旧版把这行写成了
+    // 常量，导致日志看起来四条线路都是夸克，实际判定根本没法复核）。
+    _logDetail(
+      'DETAIL pan.line flag=${group.flag} line=${group.lineName} '
+      'known=${pan.known} provider=${pan.providerId} '
+      'evidence=${pan.evidenceLabel} host=${_panUrlHostOf(group)} '
+      'native=$native',
+    );
     final PanProvider? provider = panLoginProviderFor(group);
-    if (provider != PanProvider.quark) {
+    if (provider == null) {
       return;
     }
-    if (ref.read(quarkLoginProvider)) {
+    if (!native) {
+      return;
+    }
+    // 名字本身不许当唯一证据（任务书 §3.4）：只有名字、地址又是普通 http(s)
+    // 的线路按「不需要登录网盘」处理，判定在 panLineNeedsLogin 里，可单测。
+    if (!panLineNeedsLogin(group)) {
+      _logDetail(
+        'DETAIL pan.line.skip reason=label-only-http line=${group.lineName} '
+        'flag=${group.flag} host=${_panUrlHostOf(group)}',
+      );
+      return;
+    }
+    if (provider == PanProvider.quark && ref.read(quarkLoginProvider)) {
       return;
     }
     _logDetail(
-      'DETAIL pan.login.prompt provider=quark line=${group.lineName} '
-      'flag=${group.flag}',
+      'DETAIL pan.login.prompt provider=${pan.providerId} '
+      'line=${group.lineName} flag=${group.flag}',
     );
-    unawaited(showPanLoginForProvider(context, PanProvider.quark));
+    unawaited(showPanLoginForProvider(context, provider));
+  }
+
+  /// 这条线路第一条可播地址的 `scheme://host`（不带 query），识别证据用。
+  String _panUrlHostOf(EpisodeGroup group) {
+    for (final Episode e in group.episodes) {
+      final String url = e.url.trim();
+      if (url.isEmpty) {
+        continue;
+      }
+      final Uri? uri = Uri.tryParse(url);
+      if (uri == null) {
+        return 'unparsable';
+      }
+      return uri.hasScheme && uri.host.isNotEmpty
+          ? '${uri.scheme}://${uri.host}'
+          : uri.scheme;
+    }
+    return 'empty';
   }
 
   void _ensureDetail(AggregateHit hit) {    if (hit.vod.episodeGroups.isNotEmpty) {

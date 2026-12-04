@@ -33,3 +33,33 @@ bool shouldPromptPanLogin({
   }
   return !signedIn(provider);
 }
+
+/// 这条线路是否**真的**需要网盘登录。
+///
+/// 只看「线路名里有夸克」是不够的：`嘟嘟无限.夸克网盘` 下的 `代理普畫` 这类
+/// 代理线，集地址就是普通 http(s)，播放走代理、不经过网盘转存，弹码只会挡住
+/// 播放。所以：**证据只有名字、地址又是 http(s)** 的线路一律不需要登录。
+///
+/// 反过来，只要线路把网盘分享链接交出来（scheme 是 `quark://` 这类，或地址是
+/// `pan.quark.cn/s/…` 这种分享页），即使名字没写网盘品牌也算需要登录。
+bool panLineNeedsLogin(EpisodeGroup group) {
+  if (!group.pan.known) {
+    return false;
+  }
+  if (group.pan.evidence != PanEvidence.label) {
+    return true;
+  }
+  // 证据只有名字：再看地址。全是普通 http(s)（或根本拿不到地址）就认为这条
+  // 线路不走网盘转存，不弹码。
+  for (final Episode e in group.episodes) {
+    final String url = e.url.trim();
+    if (url.isEmpty) {
+      continue;
+    }
+    final Uri? uri = Uri.tryParse(url);
+    if (uri == null || (!uri.isScheme('http') && !uri.isScheme('https'))) {
+      return true;
+    }
+  }
+  return false;
+}
