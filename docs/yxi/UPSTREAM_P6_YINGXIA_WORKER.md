@@ -15,7 +15,7 @@
 | 豆瓣降级保留 | PASS | 同一帧里豆瓣两栏照常 |
 | 官方 API 直连（本网络） | BLOCKED | 真机 `000`，运营商侧不可达 |
 | 第三方反代 `t.coolmarket.eu.org` 退役 | PASS | `tmdbApiBaseFor(builtinProxy)` 改回官方直连 |
-| 详情页 TMDB 资料来自 Worker | PARTIAL | 管线已接（`tmdbInfoProvider`/`tmdbDetailProvider`），站源片名噪声大时匹配不到 |
+| 详情页 TMDB 资料来自 Worker | PASS | 从发现页 hero 进入详情：剧照 / 演员 / 推荐 / 详细信息全部来自 Worker，见 §5 |
 | `match`（NDJSON 流） | PASS（协议）/ 未接页面 | 客户端已实现并测过；MAZHA 没有上游那张「站源条目 ↔ TMDB」关联表 |
 | VPN 开启对照 | NOT TESTED | 设备无 VPN 端点（`ip link` 无 tun/ppp），不伪造 |
 
@@ -103,6 +103,23 @@ TCP/TLS 被拒），`000 https://t.coolmarket.eu.org/3`。图片两台都可连�
 - 同屏豆瓣两栏（热门电影 8.6/8.0/6.3/7.2/6.9/7.7、热门综艺 4.4/5.8/7.6/8.4/8.3/5.9）照常
   —— 降级能力没有被 Worker 线路破坏。
 
+
+### 5.1 详情页（同一台机器、同一网络）
+
+- `p6_68_detail_tmdb_via_worker_no_vpn_2366.png`：从发现页 hero 点进去的详情页 ——
+  backdrop（`images.tmdb.org`）、tagline「Welcome to the Second Quarter Quell.」、
+  `2026 / 159 分钟 / 科幻 / 动作 / 冒险`、`豆瓣 6.3 · TMDB 7.7` 并列、中文简介。
+- `p6_69_detail_cast_stills_recommend_via_worker_2366.png`：同页下半 ——
+  演员及人物（Joseph Zada / 杰西·普莱蒙 / 麦肯娜·格瑞丝 / 拉尔夫·费因斯 /
+  格伦·克洛斯 …）、剧照 3 张、详细信息（状态 Released、原始标题
+  `The Hunger Games: Sunrise on the Reaping`、地区 US / DE、上映日期 2026-11-18）、
+  猜你喜欢整排海报。
+
+### 5.2 站源片名的现实
+
+站源标题常带 `[4K蓝光原盘REMUX]…[147.3G]` 这类噪声，`/v1/search` 对整串搜索匹配不到，
+此时详情页仍诚实地显示「未匹配到可信的 TMDB 资料」。要彻底解决需要上游那张
+「站源条目 ↔ TMDB」关联表（`/v1/match` 的输入），MAZHA 没有 → 记为已知缺口，不伪造匹配。
 ## 6. 未完成与原因（不伪造）
 
 1. **详情页 TMDB 资料来自 Worker**：管线已接，但站源片名常带
