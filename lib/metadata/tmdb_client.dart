@@ -206,8 +206,45 @@ class TmdbClient {
           return TmdbFailureKind.network;
       }
     }
+    // `.timeout(timeout)` 抛的是 dart:async 的 `TimeoutException`，不是 DioException；
+    // 弱网真机实测（P6 §9）里它以前落到 `unknown`，界面就显示了原始异常串。
+    if (error is TimeoutException) return TmdbFailureKind.network;
     if (error is FormatException) return TmdbFailureKind.parse;
     return TmdbFailureKind.unknown;
+  }
+
+  /// 把任意异常收成一条对用户友好、且**不含原始异常字符串**的失败结果。
+  ///
+  /// 弱网真机实测（`docs/yxi/UPSTREAM_P6_WEAK_NETWORK.md` §9）把夹具响应压到 12 s：
+  /// `.timeout(8 s)` 抛的是 dart:async 的 `TimeoutException`，它**不是** `DioException`；
+  /// 以前只有 `discover()` 认得它，`module()` 与 `trendingFeed()` 走 generic catch，
+  /// 把 `TimeoutException after 0:00:08.000000: Future not completed` 原样贴到界面上，
+  /// 显示成「TMDB 请求异常 · TimeoutException …」。这里统一映射：界面只给一句人话，
+  /// 原始异常仍能从「网络诊断日志」里看。
+  TmdbFeed<T> _failureFeed<T>(Object error) {
+    final TmdbFailureKind failure = _classifyError(error);
+    String message = 'TMDB 请求失败，请稍后重试';
+    if (error is TimeoutException) {
+      message = '连接 TMDB 超时，请稍后重试';
+    } else if (error is DioException) {
+      final bool timedOut =
+          error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.transformTimeout;
+      message = timedOut
+          ? '连接 TMDB 超时，请稍后重试'
+          : (error.response != null
+                ? 'TMDB 返回 ${error.response!.statusCode}，请稍后重试'
+                : '网络不可达，请稍后重试');
+    } else if (failure == TmdbFailureKind.parse) {
+      message = 'TMDB 返回内容无法解析';
+    }
+    return TmdbFeed<T>(
+      items: <T>[],
+      failure: failure,
+      message: message,
+    );
   }
 
   /// /3/configuration：图片基址与尺寸档，失败返回 null（调用方用缓存/默认值）。
@@ -1185,11 +1222,7 @@ class TmdbClient {
                   : '网络不可达，请检查网络后重试'),
       );
     } catch (error) {
-      return TmdbFeed<TmdbCard>(
-        items: const <TmdbCard>[],
-        failure: TmdbFailureKind.unknown,
-        message: tmdbRedact(error),
-      );
+      return _failureFeed<TmdbCard>(error);
     }
   }
 
@@ -1268,11 +1301,7 @@ class TmdbClient {
       );
     } on Object catch (error) {
       watch.stop();
-      return TmdbFeed<TmdbCard>(
-        items: const <TmdbCard>[],
-        failure: _classifyError(error),
-        message: tmdbRedact(error is DioException ? error.message : error),
-      );
+      return _failureFeed<TmdbCard>(error);
     }
   }
 

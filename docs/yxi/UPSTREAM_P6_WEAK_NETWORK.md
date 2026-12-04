@@ -165,3 +165,51 @@ Get-Content C:\pt\slow_tmdb\out.log -Tail 20
 ```
 
 夹具没起时整组 `markTestSkipped`，不会把「环境缺失」伪装成通过。
+
+## 9. 真机弱网三档（APK 2361，2026-12-04）
+
+前八节都在 PC 侧跑（真 socket + 真 Dio + 真 `TmdbClient`）。这一节把同一套夹具接到**真机**上，因为
+「PC 上超时会被捕获」不等于「用户看到的是人话」。做法：`我的 → 影视资料来源 → TMDB 资料` 把连接方式
+切到「自定义」，两个基址填 `http://127.0.0.1:8899` 与 `http://127.0.0.1:8899/t/p`（`adb reverse tcp:8899`），
+每次由夹具 `/ctl?ms=` 改延迟、`/ctl/reset` 清计数，然后 `am force-stop` + 冷启动进「发现」。
+
+| 档位 | 夹具流水 | 界面 | 判定 |
+|---|---|---|---|
+| `ms=0` 基线 | `/3/trending/*`、`/3/watch/providers/*`、`/3/movie/<id>` 全 `served_after=0ms -> 200` | hero 显示 `Fixture Beta`，豆瓣两栏正常 | PASS |
+| `ms=2500` 慢 | 每条 `served_after=2500/2501ms -> 200`，海报 `/t/p/w1280/a.png` 200 | 同上，**无错误横幅** | PASS（慢 ≠ 失败） |
+| `ms=12000` 挂死 | 全部 `served_after=12000ms -> 200`（服务端照常答完，客户端已放弃） | **修前**：`TMDB 请求异常 · TimeoutException after 0:00:08.000000: Future not completed`<br>**修后**：`TMDB 网络不可达 NETWORK · 连接 TMDB 超时，请稍后重试` | PASS（修复后） |
+
+发现的真缺陷：`.timeout(timeout)` 抛的是 dart:async 的 `TimeoutException`，不是 `DioException`。
+`discover()` 早先已经认它（§4），但 `module()` 与 `trendingFeed()` 走的是 generic `catch`，于是把
+**原始异常串当提示贴给用户**。修法两处：
+
+1. `TmdbClient._failureFeed<T>(Object error)` —— 只有它能决定「给用户看什么话」：超时→`连接 TMDB 超时，请稍后重试`；
+   有响应→`TMDB 返回 <status>，请稍后重试`；无响应→`网络不可达，请稍后重试`；解析失败→`TMDB 返回内容无法解析`；
+   其余→`TMDB 请求失败，请稍后重试`。`module()` / `trendingFeed()` 的 generic 分支改为委托它。
+2. `_classifyError` 补 `if (error is TimeoutException) return TmdbFailureKind.network;`（原先落到 `unknown`）。
+
+回归：`test/p6_tmdb_timeout_message_test.dart` 起一个「收请求但永不回包」的本地 `HttpServer`，
+断言 `failure == network`、`message == '连接 TMDB 超时，请稍后重试'`、且不含 `TimeoutException` / `Future not completed`。
+
+### 9.1 401 与内置凭据兜底（真机）
+
+夹具加 `GET /ctl/auth?ok_key=<token>` 后只认指定 key：
+
+- 先让夹具只认 `good`（用户 token 必 401）：界面 `TMDB 认证失败 AUTH（401）· Invalid API key`，夹具 14 条 `-> 401`，
+  其余 50 条 `-> 200`（豆瓣栏自己的请求），**没有兜底**。读码确认这不是 bug：`TmdbClient._fallback`
+  （`lib/metadata/tmdb_client.dart:153-168`）构造兜底客户端时 `baseUrl: _dio.options.baseUrl` —— 沿用自定义基址，
+  策略是「镜像可能没问题、只是这把 key 失效」，所以同一个只认某把 key 的夹具当然继续 401。
+- 再把夹具改成**只认内置 Token**（`kDefaultTmdbReadToken`，239 字符，`lib/metadata/tmdb_default_credentials.dart`）：
+  夹具 401 14 条、`-> 200 key=` 64 条，hero 变为 `Fixture Gamma` —— 说明**确实是兜底客户端用内置 Token 打通的**。
+- 已知缺口（未做，记在这里）：兜底成功后界面**不提示**「自定义凭据已失效，本次使用内置凭据」；
+  `TmdbFeed.usedFallback` 目前没有接到任何 UI 上（全仓 `usedFallback` 只出现在播放器的解码回退日志里）。
+
+### 9.2 证据
+
+- `docs/evidence/upstream_p6/p6_58_device_slow_2500ms_discover_ok_2361.png`（慢速档，无错误横幅）
+- `docs/evidence/upstream_p6/p6_59_device_hang_12000ms_friendly_timeout_2361.png`（挂死档，修复后的人话）
+- `docs/evidence/upstream_p6/p6_60_device_401_fallback_to_builtin_2361.png`（兜底档，hero 来自夹具）
+- `docs/evidence/upstream_p6/p6_61_device_weak_network_fixture_log_2361.txt`（三档夹具流水，`key` / `ok_key` 已脱敏）
+
+收尾状态：实验结束后把连接方式改回「内置反代」（两栏自动写回 `https://t.coolmarket.eu.org/3` 与 `/t/p`），
+`adb reverse --remove-all`、夹具进程停止，发现页用公网 TMDB + 豆瓣复核正常。

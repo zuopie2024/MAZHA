@@ -1,0 +1,91 @@
+﻿# P6 真机弱网三档（APK 2361，2026-12-04）
+# 夹具 C:\pt\slow_tmdb\slow_tmdb.py 跑在 8899，adb reverse tcp:8899；日志已把 key/ok_key 脱敏
+# 档位顺序：ms=0 基线 -> ms=2500 慢 -> ms=12000 挂死 -> ok_key=内置Token（用户 token 必 401，验证兜底）
+
+07:46:43 CTL ok_key=<redacted> all)
+07:46:43 CTL delay_ms=0
+07:46:50 API /3/trending/movie/day delay=0ms served_after=0ms -> 200 key=<redacted>
+07:46:50 API /3/tv/on_the_air delay=0ms served_after=0ms -> 200 key=<redacted>
+07:46:50 API /3/discover/tv delay=0ms served_after=0ms -> 200 key=<redacted>
+07:46:50 API /3/discover/tv delay=0ms served_after=0ms -> 200 key=<redacted>
+07:46:50 API /3/trending/movie/week delay=0ms served_after=0ms -> 200 key=<redacted>
+07:46:50 API /3/movie/now_playing delay=0ms served_after=0ms -> 200 key=<redacted>
+07:46:50 API /3/watch/providers/movie delay=0ms served_after=0ms -> 200 key=<redacted>
+07:46:50 API /3/trending/all/week delay=0ms served_after=0ms -> 200 key=<redacted>
+07:46:50 API /3/trending/person/week delay=0ms served_after=0ms -> 200 key=<redacted>
+07:46:50 API /3/trending/tv/week delay=0ms served_after=0ms -> 200 key=<redacted>
+07:46:50 API /3/watch/providers/movie delay=0ms served_after=0ms -> 200 key=<redacted>
+07:46:50 API /3/movie/900001 delay=0ms served_after=0ms -> 200 key=<redacted>
+07:46:50 API /3/tv/900002 delay=0ms served_after=0ms -> 200 key=<redacted>
+07:46:50 API /3/movie/900003 delay=0ms served_after=0ms -> 200 key=<redacted>
+07:47:30 CTL delay_ms=2500
+07:47:39 API /3/trending/movie/day delay=2500ms served_after=2500ms -> 200 key=<redacted>
+07:47:39 API /3/movie/now_playing delay=2500ms served_after=2500ms -> 200 key=<redacted>
+07:47:39 API /3/tv/on_the_air delay=2500ms served_after=2500ms -> 200 key=<redacted>
+07:47:39 API /3/trending/all/week delay=2500ms served_after=2501ms -> 200 key=<redacted>
+07:47:39 API /3/discover/tv delay=2500ms served_after=2501ms -> 200 key=<redacted>
+07:47:39 API /3/discover/tv delay=2500ms served_after=2501ms -> 200 key=<redacted>
+07:47:39 API /3/trending/movie/week delay=2500ms served_after=2500ms -> 200 key=<redacted>
+07:47:39 API /3/watch/providers/movie delay=2500ms served_after=2500ms -> 200 key=<redacted>
+07:47:39 API /3/trending/person/week delay=2500ms served_after=2500ms -> 200 key=<redacted>
+07:47:41 API /3/trending/tv/week delay=2500ms served_after=2501ms -> 200 key=<redacted>
+07:47:41 API /3/watch/providers/movie delay=2500ms served_after=2501ms -> 200 key=<redacted>
+07:47:44 API /3/movie/900001 delay=2500ms served_after=2500ms -> 200 key=<redacted>
+07:47:47 API /3/tv/900002 delay=2500ms served_after=2500ms -> 200 key=<redacted>
+07:47:49 API /3/movie/900003 delay=2500ms served_after=2500ms -> 200 key=<redacted>
+07:48:20 CTL delay_ms=12000
+07:48:39 API /3/trending/movie/day delay=12000ms served_after=12000ms -> 200 key=<redacted>
+07:48:39 API /3/discover/tv delay=12000ms served_after=12000ms -> 200 key=<redacted>
+07:48:39 API /3/tv/on_the_air delay=12000ms served_after=12000ms -> 200 key=<redacted>
+07:48:39 API /3/trending/all/week delay=12000ms served_after=12000ms -> 200 key=<redacted>
+07:48:39 API /3/discover/tv delay=12000ms served_after=12000ms -> 200 key=<redacted>
+07:48:39 API /3/trending/movie/week delay=12000ms served_after=12000ms -> 200 key=<redacted>
+07:48:39 API /3/movie/now_playing delay=12000ms served_after=12001ms -> 200 key=<redacted>
+07:48:39 API /3/watch/providers/movie delay=12000ms served_after=12000ms -> 200 key=<redacted>
+07:48:39 API /3/trending/person/week delay=12000ms served_after=12000ms -> 200 key=<redacted>
+07:48:47 API /3/watch/providers/movie delay=12000ms served_after=12000ms -> 200 key=<redacted>
+07:48:47 API /3/trending/tv/week delay=12000ms served_after=12000ms -> 200 key=<redacted>
+08:01:13 CTL delay_ms=12000
+08:01:32 API /3/movie/now_playing delay=12000ms served_after=12000ms -> 200 key=<redacted>
+08:01:32 API /3/trending/movie/day delay=12000ms served_after=12000ms -> 200 key=<redacted>
+08:01:32 API /3/discover/tv delay=12000ms served_after=12000ms -> 200 key=<redacted>
+08:01:32 API /3/trending/all/week delay=12000ms served_after=12000ms -> 200 key=<redacted>
+08:01:32 API /3/discover/tv delay=12000ms served_after=12000ms -> 200 key=<redacted>
+08:01:32 API /3/tv/on_the_air delay=12000ms served_after=12000ms -> 200 key=<redacted>
+08:01:32 API /3/trending/person/week delay=12000ms served_after=12000ms -> 200 key=<redacted>
+08:01:32 API /3/trending/movie/week delay=12000ms served_after=12000ms -> 200 key=<redacted>
+08:01:32 API /3/watch/providers/movie delay=12000ms served_after=12002ms -> 200 key=<redacted>
+08:01:40 API /3/watch/providers/movie delay=12000ms served_after=12000ms -> 200 key=<redacted>
+08:01:40 API /3/trending/tv/week delay=12000ms served_after=12000ms -> 200 key=<redacted>
+08:02:04 CTL delay_ms=0
+08:02:04 CTL ok_key=<redacted>
+08:02:11 API /3/trending/movie/day?language=zh-CN&region=CN delay=0ms served_after=0ms -> 401 key=<redacted>
+08:02:11 API /3/trending/all/week?language=zh-CN&region=CN delay=0ms served_after=0ms -> 401 key=<redacted>
+08:02:11 API /3/tv/on_the_air?language=zh-CN&region=CN delay=0ms served_after=0ms -> 401 key=<redacted>
+08:02:11 API /3/discover/tv?language=zh-CN&region=CN&sort_by=popularity.desc&with_genres=16&with_original_language=ja delay=0ms served_after=0ms -> 401 key=<redacted>
+08:02:11 API /3/trending/movie/week?language=zh-CN delay=0ms served_after=0ms -> 401 key=<redacted>
+08:02:11 API /3/discover/tv?language=zh-CN&region=CN&sort_by=popularity.desc&with_original_language=all&air_date.gte=2026-12-04&air_date.lte=2026-12-04 delay=0ms served_after=0ms -> 401 key=<redacted>
+08:02:11 API /3/watch/providers/movie?watch_region=CN delay=0ms served_after=0ms -> 401 key=<redacted>
+08:02:11 API /3/trending/person/week?language=zh-CN delay=0ms served_after=0ms -> 401 key=<redacted>
+08:02:11 API /3/movie/now_playing?language=zh-CN&region=CN delay=0ms served_after=0ms -> 401 key=<redacted>
+08:02:11 API /3/watch/providers/movie?watch_region=US delay=0ms served_after=0ms -> 401 key=<redacted>
+08:02:11 API /3/trending/movie/week?language=zh-CN delay=0ms served_after=0ms -> 401 key=<redacted>
+08:02:11 API /3/trending/person/week?language=zh-CN delay=0ms served_after=0ms -> 401 key=<redacted>
+08:02:11 API /3/trending/tv/week?language=zh-CN delay=0ms served_after=0ms -> 401 key=<redacted>
+08:02:11 API /3/trending/tv/week?language=zh-CN delay=0ms served_after=0ms -> 401 key=<redacted>
+08:03:33 CTL delay_ms=0
+08:03:33 CTL ok_key=<redacted>
+08:03:52 API /3/trending/movie/day delay=0ms served_after=0ms -> 200 key=<redacted>
+08:03:52 API /3/discover/tv delay=0ms served_after=0ms -> 200 key=<redacted>
+08:03:52 API /3/movie/now_playing delay=0ms served_after=0ms -> 200 key=<redacted>
+08:03:52 API /3/tv/on_the_air delay=0ms served_after=0ms -> 200 key=<redacted>
+08:03:52 API /3/trending/all/week delay=0ms served_after=0ms -> 200 key=<redacted>
+08:03:52 API /3/discover/tv delay=0ms served_after=0ms -> 200 key=<redacted>
+08:03:52 API /3/watch/providers/movie delay=0ms served_after=0ms -> 200 key=<redacted>
+08:03:52 API /3/trending/movie/week delay=0ms served_after=0ms -> 200 key=<redacted>
+08:03:52 API /3/watch/providers/movie delay=0ms served_after=0ms -> 200 key=<redacted>
+08:03:52 API /3/trending/tv/week delay=0ms served_after=0ms -> 200 key=<redacted>
+08:03:52 API /3/movie/900001 delay=0ms served_after=0ms -> 200 key=<redacted>
+08:03:52 API /3/tv/900002 delay=0ms served_after=0ms -> 200 key=<redacted>
+08:03:52 API /3/movie/900003 delay=0ms served_after=0ms -> 200 key=<redacted>
+08:03:53 API /3/trending/person/week delay=0ms served_after=0ms -> 200 key=<redacted>
