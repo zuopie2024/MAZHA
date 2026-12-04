@@ -37,8 +37,11 @@ class TmdbImageConfig {
   });
 
   /// 官方默认值：接口失败且无缓存时使用（尺寸取自 TMDB 公开文档的常见档位）。
+  ///
+  /// `secureBaseUrl` 用 `images.tmdb.org`：上游 PR #268 实测 `image.tmdb.org`
+  /// 在中国移动等网络里 TLS 会被按 SNI 重置，而两者是同一份 CDN。
   static const TmdbImageConfig fallback = TmdbImageConfig(
-    secureBaseUrl: 'https://image.tmdb.org/t/p/',
+    secureBaseUrl: 'https://images.tmdb.org/t/p/',
     backdropSizes: <String>['w300', 'w780', 'w1280', 'original'],
     posterSizes: <String>['w92', 'w154', 'w185', 'w342', 'w500', 'w780', 'original'],
     logoSizes: <String>['w45', 'w92', 'w154', 'w185', 'w300', 'w500', 'original'],

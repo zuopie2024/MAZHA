@@ -1,4 +1,4 @@
-﻿/// 统一 TMDB 图片加载组件（YXI-P0-A）。
+/// 统一 TMDB 图片加载组件（YXI-P0-A）。
 ///
 /// 三个硬要求：
 /// 1. **走缓存**：`cached_network_image` 的磁盘 + 内存缓存，URL 即 cache key；
@@ -66,6 +66,11 @@ class TmdbPicture extends StatefulWidget {
       chain.add(clean);
       final String original = withOriginalTmdbSize(clean);
       if (original != clean) chain.add(original);
+      // 官方两个域名互为备用（上游 PR #268）：一个被按 SNI 阻断时另一个通常还能出图。
+      for (final String candidate in List<String>.of(chain)) {
+        final String? alternate = tmdbImageAlternateHost(candidate);
+        if (alternate != null && !chain.contains(alternate)) chain.add(alternate);
+      }
     }
     return TmdbPicture(
       key: key,

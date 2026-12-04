@@ -11,7 +11,8 @@ void main() {
       );
       expect(
         tmdbImageBaseFor(TmdbConnectionMode.direct, 'https://custom.example/'),
-        'https://image.tmdb.org/t/p',
+        // PR #268：直连档的图片基址改成 images.tmdb.org，旧域名只做回退。
+        'https://images.tmdb.org/t/p',
       );
     });
 

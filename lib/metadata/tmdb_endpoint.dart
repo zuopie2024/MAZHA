@@ -2,7 +2,7 @@
 ///
 /// 上游提供三档：
 /// - `TMDB_DEFAULT_PROXY`：走内置反代根域；
-/// - `TMDB_DIRECT`：直连官方 `api.themoviedb.org` / `image.tmdb.org`；
+/// - `TMDB_DIRECT`：直连官方 `api.themoviedb.org` / `images.tmdb.org`（旧 `image.tmdb.org` 仅回退）；
 /// - `TMDB_CUSTOM_PROXY`：用户自己的反代根域（可带子路径）。
 ///
 /// MAZHA 原本只有「API 域名 + 图片域名」两个自由输入框，能表达所有情况，
@@ -47,7 +47,17 @@ enum TmdbConnectionMode {
 
 /// 官方地址。
 const String kTmdbDirectApiBase = 'https://api.themoviedb.org/3';
-const String kTmdbDirectImageBase = 'https://image.tmdb.org/t/p';
+/// 官方图片基址（**新**域名）。
+///
+/// 上游 `jo32/tvbox-silicon` PR #268「Load TMDB images from images.tmdb.org (#237)」：
+/// 在中国移动等网络里，`image.tmdb.org` 的 TLS 握手指纹被重置（按 SNI 命中），
+/// 于是「走 Worker 的文字能出来、图片全黑」；`images.tmdb.org` 是同一份 CDN 的另一域名，
+/// 没有被按 SNI 拦。上游客户端已改为 `images.tmdb.org` 并保留旧域名做回退，
+/// 这里对齐（旧域名见 [kTmdbLegacyImageBase]）。
+const String kTmdbDirectImageBase = 'https://images.tmdb.org/t/p';
+
+/// 旧的官方图片域名（SNI 可能被重置），只作为回退候选，不再作为首选。
+const String kTmdbLegacyImageBase = 'https://image.tmdb.org/t/p';
 
 /// 内置反代根域。
 ///
@@ -151,6 +161,33 @@ String tmdbImageBaseFor(TmdbConnectionMode mode, String customRoot) {
 /// 自定义档是否真的配置了可用的根域。
 bool tmdbCustomRootUsable(String customRoot) =>
     normalizeTmdbRoot(customRoot).isNotEmpty;
+
+/// 备用 API 线路：当前档位之外、其它可用档位的基址（顺序即优先级）。
+///
+/// 为什么要它：上游 `jo32/tvbox-silicon` 的客户端只打自家 Worker 域名，
+/// 「换个域名」这件事由服务端兜住；MAZHA 没有那台 Worker，网络里某一个域名
+/// 被墙/被劫持时用户只能手工去设置页改档位。这里给客户端一组候选，
+/// 主线路连续失败后自动借用其它档位的基址，冷却结束再回来。
+///
+/// 只列**确实能用**的候选：自定义档没填根域时 `tmdbApiBaseFor` 会退回内置反代，
+/// 那种情况不能重复算一条线路。
+List<String> tmdbApiAlternatesFor({
+  required TmdbConnectionMode mode,
+  required String customRoot,
+}) {
+  final String current = tmdbApiBaseFor(mode, customRoot);
+  final String builtin = tmdbApiBaseFor(TmdbConnectionMode.builtinProxy, '');
+  final String custom = tmdbCustomRootUsable(customRoot)
+      ? tmdbApiBaseFor(TmdbConnectionMode.custom, customRoot)
+      : '';
+  final List<String> alternates = <String>[
+    // 直连排第一：它是官方线路，别的档位失效时最值得先试。
+    if (current != kTmdbDirectApiBase) kTmdbDirectApiBase,
+    if (current != builtin) builtin,
+    if (custom.isNotEmpty && custom != current) custom,
+  ];
+  return alternates.toSet().toList(growable: false);
+}
 
 /// 实际生效的图片基址：**用户填了就以用户为准，留空则跟随连接方式**。
 ///

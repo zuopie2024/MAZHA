@@ -6,6 +6,7 @@ import 'package:m3_catvod/metadata/tmdb_card.dart';
 import 'package:m3_catvod/metadata/tmdb_default_credentials.dart';
 import 'package:m3_catvod/metadata/tmdb_client.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
+import 'package:m3_catvod/metadata/tmdb_endpoint.dart';
 import 'package:m3_catvod/metadata/tmdb_match.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/metadata/tmdb_image_base.dart';
@@ -30,6 +31,11 @@ final tmdbApiKeyProvider = FutureProvider<String>((ref) async {
       : credentials.apiKey;
 });
 
+/// 当前连接方式（直连 / 内置反代 / 自定义），保存后 invalidate 即可刷新。
+final tmdbConnectionModeProvider = FutureProvider<TmdbConnectionMode>(
+  (ref) => loadTmdbMode(),
+);
+
 /// 按当前凭据构造客户端；保存后 `ref.invalidate(tmdbCredentialsProvider)` 即可刷新。
 final tmdbClientProvider = Provider<TmdbClient>((ref) {
   // 探针开关在应用启动后的第一次凭据读取时加载（默认关闭）。
@@ -40,6 +46,9 @@ final tmdbClientProvider = Provider<TmdbClient>((ref) {
   // 语言/地区是 TMDB 请求的一部分：切换后 client 重建，所有依赖它的
   // FutureProvider 会自动重新请求，旧语言的数据不会残留。
   final AppearanceSettings appearance = ref.watch(appearanceProvider);
+  final TmdbConnectionMode mode =
+      ref.watch(tmdbConnectionModeProvider).value ??
+      TmdbConnectionMode.builtinProxy;
   return TmdbClient(
     apiKey: credentials.apiKey,
     readToken: credentials.readToken,
@@ -50,6 +59,11 @@ final tmdbClientProvider = Provider<TmdbClient>((ref) {
     usingBuiltin: credentials.usingDefault,
     // 自定义凭据失效（401）时回落内置只读 Token，避免用户被旧值卡死。
     fallbackReadToken: credentials.usingDefault ? '' : kDefaultTmdbReadToken,
+    // 主线路连不上时自动借用其它档位的基址（P6「不依赖 VPN 的备用线路」）。
+    apiAlternates: tmdbApiAlternatesFor(
+      mode: mode,
+      customRoot: credentials.baseUrl,
+    ),
   );
 });
 

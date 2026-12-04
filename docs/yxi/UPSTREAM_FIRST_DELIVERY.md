@@ -251,3 +251,12 @@ D:\dev\flutter\bin\flutter.bat test
 `Center`，让整列撑满药丸横向宽度），新增 `test/vertical_dock_icon_center_test.dart`。全量随之来到
 **1766 passed / 0 failed**（`docs/evidence/upstream_p11/p11_83_full_suite_after_dock_fix_1766.txt`）。
 真机像素测量与修法见 `docs/yxi/UPSTREAM_P11_NARROW_DOCK.md` §6。
+### §5.1.4 P6 追平：TMDB 无 VPN（2026-12-04，APK 2364）
+
+- 图片线路对齐上游 PR #268：直连档默认域名改成 `images.tmdb.org`，旧域名 `image.tmdb.org` 保留为候选；`candidates()` 与 `TmdbPicture.fromUrl` 都追加「同尺寸、换官方域名」这一档。
+- API 线路新增故障转移：`lib/metadata/tmdb_line_failover.dart`（阈值 2 / 冷却 5 分钟 / 到期自动回主线路）+ `TmdbClient` 拦截器（只在网络层失败时换线）+ `tmdbApiAlternatesFor` 按三档推导候选。
+- 单测：`p6_tmdb_image_hosts_test` 6 passed、`p6_tmdb_line_failover_test` 10 passed（含真 socket 换线）。
+- 真机 2364 网络探测：官方 API 域名被劫持（解析到 39.109.122.128）、内置反代 18.178.194.147 连不上，**两台图片域名均 200**；发现页在 API 全挂时降级为豆瓣两栏 + 一句人话，不白屏不卡住。
+- 如实结论：当前网络下「VPN 关掉 TMDB 全量可用」**没有可达的 API 线路**，要么移植上游 Worker 的 `/v1/*` 协议，要么用户自建中转填「自定义」档。详见 `docs/yxi/UPSTREAM_P6_TMDB_NO_VPN.md`。
+- VPN 开/关对照：**BLOCKED**（设备无 VPN 接口，拿不到「开启」那一组）。
+- 全量：**1779 passed / 9 skipped / 0 failed**。

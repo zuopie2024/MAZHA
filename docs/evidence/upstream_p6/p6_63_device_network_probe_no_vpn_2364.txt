@@ -1,0 +1,17 @@
+﻿# P6 无 VPN 线路探测（设备 RFCX61NMQQM / SM-W9025 / Android 15，2026-12-04 09:1x）
+# 全部命令在设备 shell 内执行：adb shell curl -s -m 8 -o /dev/null -w '%{http_code}' URL
+
+000  https://t.coolmarket.eu.org/3/configuration
+000  https://t.coolmarket.eu.org/t/p/w92/6CoRTJTmijhBLJTUNoVSUNxZMEI.jpg
+000  https://api.themoviedb.org/3/configuration
+200  https://images.tmdb.org/t/p/w92/6CoRTJTmijhBLJTUNoVSUNxZMEI.jpg
+200  https://image.tmdb.org/t/p/w92/6CoRTJTmijhBLJTUNoVSUNxZMEI.jpg
+404  https://yingxia-tmdb.getmegaportal.com/v1/configuration
+
+# DNS 解析（ping 首行）
+PING t.coolmarket.eu.org (18.178.194.147) 56(84) bytes of data.
+
+PING api.themoviedb.org (39.109.122.128) 56(84) bytes of data.
+
+
+# 结论：图片域名两个都 200；API 官方域名解析到 39.109.122.128（非 TMDB 的 AWS 段，典型 DNS 劫持），内置反代 18.178.194.147 连不上。

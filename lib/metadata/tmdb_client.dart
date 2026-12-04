@@ -15,6 +15,7 @@ import 'package:m3_catvod/metadata/tmdb_diag.dart';
 
 import 'tmdb_config.dart';
 import 'tmdb_entities.dart';
+import 'tmdb_line_failover.dart';
 import 'tmdb_match.dart';
 import 'tmdb_net_probe.dart';
 import 'tmdb_retry.dart';
@@ -35,6 +36,8 @@ class TmdbClient {
     this.fallbackReadToken = '',
     this.fallbackApiKey = '',
     this.usingBuiltin = false,
+    this.apiAlternates = const <String>[],
+    TmdbLineFailover? lineFailover,
   }) : _dio =
            dio ??
            Dio(
@@ -45,8 +48,12 @@ class TmdbClient {
                // 由我们自己判状态码，避免 4xx 被包装成异常后丢失状态。
                validateStatus: (int? status) => status != null && status < 500,
              ),
-           ) {
+           ),
+       lineFailover =
+           lineFailover ??
+           TmdbLineFailover(lines: <String>[baseUrl, ...apiAlternates]) {
     _attachProbe();
+    _attachLineFailover();
   }
 
   /// 诊断探针（YXI-P0 补充验收第二阶段）。
@@ -84,6 +91,66 @@ class TmdbClient {
         },
       ),
     );
+  }
+
+  /// 线路自动切换（P6「不依赖 VPN 的备用线路」）。
+  ///
+  /// 只在**网络层失败**（拿不到任何响应）时换线：4xx/5xx 是上游明确答复，
+  /// 换一条线路也不会变好，反而会掩盖真实的鉴权/参数问题。
+  /// 同一次请求里换过的线路记在 `options.extra['tmdbLineTried']`，
+  /// 避免来回弹跳；候选用尽就把原始错误抛回上层，由 [_failureFeed] 归类。
+  void _attachLineFailover() {
+    if (lineFailover.lines.length < 2) return;
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onResponse:
+            (Response<dynamic> response, ResponseInterceptorHandler handler) {
+              lineFailover.reportSuccess(response.requestOptions.baseUrl);
+              handler.next(response);
+            },
+        onError: (DioException error, ErrorInterceptorHandler handler) async {
+          final RequestOptions options = error.requestOptions;
+          final String line = options.baseUrl;
+          if (error.response != null) {
+            handler.next(error);
+            return;
+          }
+          lineFailover.reportFailure(line);
+          final List<String> tried = <String>[
+            ..._triedLines(options),
+            line,
+          ];
+          final List<String> alternates = lineFailover
+              .usableExcept(line)
+              .where((String candidate) => !tried.contains(candidate))
+              .toList(growable: false);
+          if (alternates.isEmpty) {
+            handler.next(error);
+            return;
+          }
+          final RequestOptions retry = options.copyWith(
+            baseUrl: alternates.first,
+            extra: <String, dynamic>{
+              ...options.extra,
+              'tmdbLineTried': tried,
+            },
+          );
+          try {
+            final Response<dynamic> response = await _dio.fetch<dynamic>(retry);
+            handler.resolve(response);
+          } on Object {
+            handler.next(error);
+          }
+        },
+      ),
+    );
+  }
+
+  static List<String> _triedLines(RequestOptions options) {
+    final Object? raw = options.extra['tmdbLineTried'];
+    if (raw is List<String>) return raw;
+    if (raw is List) return raw.whereType<String>().toList(growable: false);
+    return const <String>[];
   }
 
   void _probe(
@@ -130,6 +197,12 @@ class TmdbClient {
   final String imageLanguage;
   final Duration timeout;
   final Dio _dio;
+
+  /// 备用线路的基址（不含主线路），顺序即优先级。
+  final List<String> apiAlternates;
+
+  /// 线路轮换记账：主线路连续失败到阈值就冷却，期间请求改走备用线路。
+  final TmdbLineFailover lineFailover;
 
   /// 搜索结果短期缓存：同一部作品在 10 分钟内只查一次 TMDB。
   final TmdbTtlCache<String, TmdbCandidate?> _searchCache =

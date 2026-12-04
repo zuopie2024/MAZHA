@@ -56,10 +56,10 @@ void main() {
       );
     });
 
-    test('两边都空时给官方默认', () {
+    test('两边都空时给官方默认（PR #268 之后是 images.tmdb.org）', () {
       expect(
         resolveTmdbImageBase(configured: '', secureBaseUrl: ''),
-        'https://image.tmdb.org/t/p',
+        'https://images.tmdb.org/t/p',
       );
     });
 

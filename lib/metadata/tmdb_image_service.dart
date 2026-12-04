@@ -1,4 +1,4 @@
-﻿/// TMDB 图片 URL 统一服务（SOURCE-P3-3-FIX-3）。
+/// TMDB 图片 URL 统一服务（SOURCE-P3-3-FIX-3）。
 ///
 /// 全项目只在这里拼 TMDB 图片地址：页面不得再硬编码 `image.tmdb.org/t/p/w500`。
 library;
@@ -56,9 +56,17 @@ class TmdbImageService {
   List<String> candidates(String? path, TmdbImageKind kind) {
     final String? sized = url(path, kind);
     if (sized == null) return const <String>[];
+    final List<String> chain = <String>[sized];
     final String? original = urlAt(path, 'original');
-    if (original == null || original == sized) return <String>[sized];
-    return <String>[sized, original];
+    if (original != null && original != sized) chain.add(original);
+    // 官方域名的第二条命：`images.tmdb.org` 与 `image.tmdb.org` 是同源 CDN 的两个域名，
+    // 其中一个被按 SNI 阻断时（上游 PR #268 / issue #237，中国移动实测 TLS 被重置），
+    // 换另一个域名往往还能出图。自定义代理/CDN 地址不参与改写。
+    for (final String url in List<String>.of(chain)) {
+      final String? alternate = tmdbImageAlternateHost(url);
+      if (alternate != null && !chain.contains(alternate)) chain.add(alternate);
+    }
+    return chain;
   }
 
   /// 按用途挑尺寸档。

@@ -46,7 +46,7 @@ String resolveTmdbImageBase({
   final String custom = normalizeTmdbImageBase(configured);
   if (custom.isNotEmpty) return custom;
   final String fallback = secureBaseUrl.trim();
-  if (fallback.isEmpty) return 'https://image.tmdb.org/t/p';
+  if (fallback.isEmpty) return 'https://images.tmdb.org/t/p';
   // `/configuration` 给的 `secure_base_url` 末尾可能带多个斜杠（`…/t/p//`），
   // 之前这里写成 `while (…) { return …; }`——循环体里直接 return，
   // 只削掉**一层**，剩下一层会和后面的 `/w500/…` 拼成双斜杠。
@@ -101,4 +101,33 @@ String applyTmdbImageBase({
         .replaceAll('{path}', sized);
   }
   return '$cleanBase$sized';
+}
+
+/// 官方图片 CDN 的两个等价域名（上游 PR #268 的结论）。
+///
+/// `image.tmdb.org` 在中国移动等网络里 TLS 会被按 SNI 重置，`images.tmdb.org` 不会；
+/// 两者路径结构完全一致，可以互换。
+const String _tmdbImageHost = 'images.tmdb.org';
+const String _tmdbLegacyImageHost = 'image.tmdb.org';
+
+/// 给一个 TMDB 官方图片地址，返回「换另一台官方域名」的同一地址；不是官方域名则返回 null。
+///
+/// 只改 host，不动 scheme、端口、尺寸档与路径 —— 自定义代理/CDN 的地址永远不会被改写，
+/// 否则会把用户的代理域名换成官方域名，反而更慢。
+String? tmdbImageAlternateHost(String url) {
+  final String value = url.trim();
+  if (value.isEmpty) return null;
+  final Uri? uri = Uri.tryParse(value);
+  if (uri == null) return null;
+  final String host = uri.host.toLowerCase();
+  String? target;
+  if (host == _tmdbImageHost) {
+    target = _tmdbLegacyImageHost;
+  } else if (host == _tmdbLegacyImageHost) {
+    target = _tmdbImageHost;
+  }
+  if (target == null) return null;
+  final Uri swapped = uri.replace(host: target);
+  final String out = swapped.toString();
+  return out == value ? null : out;
 }
