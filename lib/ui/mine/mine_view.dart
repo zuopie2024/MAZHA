@@ -1,4 +1,5 @@
 
+import 'package:m3_catvod/diag/entry_timing.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart';
@@ -90,6 +91,9 @@ class MineView extends ConsumerWidget {
     // 手势区与导航条），页面自己只留 24 的内容间隙 —— 原先写死的 120 是
     // 在「inset 还没算系统安全区」时代的补丁，叠在一起就是一大条空白。
     final double footGap = context.bottomInset;
+    // P2C-B：末尾留白只有两块钱 —— 页面自己的 24 与系统手势区；
+    // 落一条诊断，方便用设备日志核对它没有被 Dock 偷偷加回来。
+    _logFootOnce(context, footGap);
 
     return ListView(
       padding: EdgeInsets.fromLTRB(20, 12, 20, 24 + footGap),
@@ -323,6 +327,24 @@ class MineView extends ConsumerWidget {
     }
   }
 }
+
+
+/// 「我的」页末尾留白的真实来源，一次挂载只记一行。
+void _logFootOnce(BuildContext context, double footGap) {
+  if (_footLogged) {
+    return;
+  }
+  _footLogged = true;
+  final MediaQueryData mq = MediaQuery.of(context);
+  markDetailEntry(
+      'mine.foot own=24 inset=${footGap.toStringAsFixed(1)} '
+      'paddingBottom=${mq.padding.bottom.toStringAsFixed(1)} '
+      'viewPaddingBottom=${mq.viewPadding.bottom.toStringAsFixed(1)} '
+      'dpr=${mq.devicePixelRatio.toStringAsFixed(2)} '
+      'height=${mq.size.height.toStringAsFixed(1)}');
+}
+
+bool _footLogged = false;
 
 class _Hero extends StatelessWidget {
   const _Hero({

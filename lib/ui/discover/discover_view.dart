@@ -1,4 +1,5 @@
 
+import 'package:m3_catvod/diag/entry_timing.dart';
 import 'package:m3_catvod/ui/navigation/soft_fade_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -1015,6 +1016,7 @@ Future<void> _openWork(
   WidgetRef ref,
   TmdbCard card,
 ) async {
+  markDetailEntry('discover.tap');
   Haptics.tap();
   final String keyword = card.title.trim();
   if (keyword.isEmpty) return;

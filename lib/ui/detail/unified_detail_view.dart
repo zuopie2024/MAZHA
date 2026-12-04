@@ -1,3 +1,4 @@
+import 'package:m3_catvod/diag/entry_timing.dart';
 import 'package:m3_catvod/ui/navigation/soft_fade_route.dart';
 
 import 'dart:async';
@@ -184,6 +185,10 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    markDetailEntry('detail.init');
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+      markDetailEntry('detail.firstFrame');
+    });
     _startPending();
     // 追剧状态来自本地持久化，进页面就读一次（失败也不影响详情本身）。
     Future<void>.microtask(
@@ -200,6 +205,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 
   /// P2-③：后台取命中。页面先画骨架，结果回来只更新这一层。
   void _startPending({bool force = false}) {
+    markDetailEntry('detail.pending.start');
     final Future<List<AggregateHit>>? pending = widget.pendingHits;
     if (pending == null || (_hits.isNotEmpty && !force)) {
       return;
@@ -209,6 +215,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       if (!mounted) {
         return;
       }
+      markDetailEntry('detail.pending.done hits=${hits.length}');
       setState(() {
         _pendingLoading = false;
         _pendingFailed = hits.isEmpty;

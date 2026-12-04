@@ -1,3 +1,4 @@
+import 'package:m3_catvod/diag/entry_timing.dart';
 import 'package:m3_catvod/ui/navigation/soft_fade_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,7 @@ Future<void> openUnifiedDetail(
   String? vodName,
   String? year,
 }) async {
+  markDetailEntry('openUnifiedDetail.route');
   final ProviderContainer container = ProviderScope.containerOf(
     context,
     listen: false,
@@ -67,6 +69,7 @@ Future<void> openUnifiedDetail(
 /// TMDB 作品卡片（发现页模块 / 人物作品 / 平台 / 公司）统一入口：
 /// 按标题聚合搜索站源，命中后进入唯一详情页；没有命中给出轻提示。
 Future<void> openWorkDetail(BuildContext context, TmdbCard card) async {
+  markDetailEntry('openWorkDetail.route');
   if (!context.mounted) {
     return;
   }
