@@ -228,6 +228,13 @@ class _AppShellState extends ConsumerState<AppShell>
         onNotification: _onScroll,
         child: Stack(
           children: [
+            // 切页淡入时，下面必须先有一层页面底色：FadeTransition 从 0 开始时
+            // 这一层没画，露出的就是窗口黑底，用户看到的就是「切页闪黑」。
+            Positioned.fill(
+              child: ColoredBox(
+                color: SurfaceLevel.page.colorOf(colorScheme),
+              ),
+            ),
             Positioned.fill(
               // The turned dock floats over the page, so the content keeps the
               // full width and simply scrolls beneath it; reserving a strip on

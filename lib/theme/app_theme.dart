@@ -1,3 +1,4 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
@@ -9,14 +10,28 @@ import 'package:m3_catvod/ui/typography.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 页面转场：整站统一 FlClash 的共享 X 轴推进，桌面/安卓同一套。
-const _pageTransitionsTheme = PageTransitionsTheme(
-  builders: <TargetPlatform, PageTransitionsBuilder>{
-    TargetPlatform.android: commonSharedXPageTransitions,
-    TargetPlatform.windows: commonSharedXPageTransitions,
-    TargetPlatform.linux: commonSharedXPageTransitions,
-    TargetPlatform.macOS: commonSharedXPageTransitions,
-  },
-);
+///
+/// **必须给 fillColor**：上游那份 `commonSharedXPageTransitions` 用的是
+/// `Colors.transparent`，横向推进时「新页还没盖住的那条缝」没有任何图层负责
+/// 绘制，真机上就是一帧黑边（进设置子页面时最明显）。这里按当前主题的页面
+/// 底色填上，视觉上等价「抽屉滑动」，不再有黑帧。
+PageTransitionsTheme _pageTransitionsThemeOf(ColorScheme colorScheme) {
+  final Color page = SurfaceLevel.page.colorOf(colorScheme);
+  return PageTransitionsTheme(
+    builders: <TargetPlatform, PageTransitionsBuilder>{
+      for (final TargetPlatform platform in <TargetPlatform>[
+        TargetPlatform.android,
+        TargetPlatform.windows,
+        TargetPlatform.linux,
+        TargetPlatform.macOS,
+      ])
+        platform: SharedAxisPageTransitionsBuilder(
+          transitionType: SharedAxisTransitionType.horizontal,
+          fillColor: page,
+        ),
+    },
+  );
+}
 
 const _actionIconTheme = ActionIconThemeData(
   backButtonIconBuilder: _backButtonIcon,
@@ -39,7 +54,7 @@ ThemeData buildAppTheme({
 }) {
   return ThemeData(
     useMaterial3: true,
-    pageTransitionsTheme: _pageTransitionsTheme,
+    pageTransitionsTheme: _pageTransitionsThemeOf(colorScheme),
     actionIconTheme: _actionIconTheme,
     colorScheme: colorScheme,
     fontFamily: fontFamily,
