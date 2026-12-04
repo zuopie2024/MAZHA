@@ -8,6 +8,7 @@ library;
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 
 import 'package:m3_catvod/metadata/tmdb_card.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
@@ -169,6 +170,13 @@ class TmdbClient {
 
   /// true 表示当前实例用的就是内置默认凭据。
   final bool usingBuiltin;
+
+  /// 本轮是否已经用过「内置凭据兜底」。
+  ///
+  /// 为什么放在客户端：401 换凭据可能发生在 Hero、栏目、详情任何一条请求上，
+  /// 有的路径不经过 `tmdbFeedProvider`。界面只订阅这一个信号，才不会漏报。
+  /// 客户端随凭据/语言重建，所以它是「本轮」而不是「永久」。
+  final ValueNotifier<bool> fallbackSignal = ValueNotifier<bool>(false);
 
   Options get _options => Options(
     headers: _isBearer
@@ -848,6 +856,7 @@ class TmdbClient {
             sortBy: sortBy,
           );
           if (retry.failure == TmdbFailureKind.ok) {
+            fallbackSignal.value = true;
             return TmdbFeed<TmdbCard>(
               items: retry.items,
               failure: TmdbFailureKind.ok,
@@ -949,6 +958,7 @@ class TmdbClient {
     if (retry.failure != TmdbFailureKind.ok) {
       return null;
     }
+    fallbackSignal.value = true;
     return TmdbFeed<TmdbCard>(
       items: retry.items,
       failure: TmdbFailureKind.ok,
@@ -1259,6 +1269,7 @@ class TmdbClient {
             window: window,
           );
           if (retry.failure == TmdbFailureKind.ok) {
+            fallbackSignal.value = true;
             return TmdbFeed<TmdbCard>(
               items: retry.items,
               failure: TmdbFailureKind.ok,

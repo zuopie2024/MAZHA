@@ -458,4 +458,15 @@ kDiscoverStrings = <String, Map<String, String>>{
     'ko': '더우반은 안정적이고 규정을 준수하는 공개 API가 없어 이 버전에서는 연동하지 않으며, TMDB 데이터로 대체하지도 않습니다.',
     'ru': 'У Douban нет стабильного и соответствующего требованиям публичного API. Эта версия не подключает его и не подменяет данные TMDB.',
   },
+  // 兜底走通后要说明白：这次的数据不是用你自己那把 Key 拿到的。
+  // 只在真的发生 401 换凭据时出现，正常情况一个字都不显示。
+  'discover.tmdbFallbackNote': <String, String>{
+    'zh': '自定义 TMDB 凭据已失效，本次使用内置凭据取到的资料。',
+    'en': 'Your own TMDB credentials were rejected; this data came from the built-in credential.',
+    'es': 'Tus credenciales de TMDB fueron rechazadas; estos datos vienen de la credencial integrada.',
+    'fr': 'Vos identifiants TMDB ont été refusés ; ces données proviennent de l’identifiant intégré.',
+    'ja': 'カスタム TMDB 認証情報が拒否されたため、今回は内蔵の認証情報で取得しました。',
+    'ko': '사용자 TMDB 자격 증명이 거부되어 이번에는 내장 자격 증명으로 가져왔습니다.',
+    'ru': 'Ваши данные TMDB отклонены; на этот раз данные получены со встроенным ключом.',
+  },
 };

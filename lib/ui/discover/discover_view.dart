@@ -22,6 +22,7 @@ import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
 import 'package:m3_catvod/metadata/tmdb_image_service.dart';
 import 'package:m3_catvod/ui/discover/collection_providers.dart';
+import 'package:m3_catvod/ui/discover/tmdb_fallback_note.dart';
 import 'package:m3_catvod/ui/discover/discover_modules.dart';
 import 'package:m3_catvod/ui/discover/douban_board_page.dart';
 import 'package:m3_catvod/ui/discover/douban_module_section.dart';
@@ -259,6 +260,14 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
               label: Text(AppStrings.of(context).id('discover.customLayout')),
             ),
           ),
+        ),
+      ),
+      // 自定义凭据被拒后客户端会静默改用内置 Token（`TmdbClient._fallback`）；
+      // 兜底成功时列表看起来一切正常，必须显式说明这次数据不是用户那把 Key 取到的。
+      // 订阅客户端自己的信号：兜底可能发生在 Hero/栏目/详情任何一条请求上。
+      SliverToBoxAdapter(
+        child: TmdbFallbackNote(
+          signal: ref.watch(tmdbClientProvider).fallbackSignal,
         ),
       ),
       // 用户自定义顺序 + 显隐：只影响展示，不删业务数据。
