@@ -1,0 +1,4 @@
+﻿w2_state_idle.png vs w3_state_idle.png: top=0.00 mirror=0.00
+p1_playing.png vs p2_playing.png: top=30.56 mirror=13.36
+w3 -> x1 (��֡��): ['37.42', '16.34']
+x1 -> x2 (��ֹ��): ['0.00', '1.64']

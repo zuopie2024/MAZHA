@@ -119,12 +119,13 @@ void main() {
       );
     });
 
-    // P8 真机缺陷回归：Fold6 摊平仍被系统报成 HALF_OPENED（folds=unknown）。
-    // 只看 posture 会给普通全屏长出倒影，因此没有分隔带时必须不镜像。
-    test('系统报 HALF_OPENED 但没有分隔带时不要镜像', () {
+    // P8 真机校正：Fold6 在半折叠时只给 posture、不给铰链 bounds（fold=unknown
+    // hinge=none）。若把 hinge 当必要条件，真实半折叠会完全没有倒影 —— 因此
+    // 以 posture 为准；摊平(flat)/外屏(folded) 仍明确不镜像（见下两条）。
+    test('系统报 HALF_OPENED 时即使没有分隔带也要镜像', () {
       expect(
         info(posture: PlayerPhysicalPosture.halfOpen).wantsVideoMirror,
-        isFalse,
+        isTrue,
       );
     });
 

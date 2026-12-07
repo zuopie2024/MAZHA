@@ -1,0 +1,3 @@
+﻿2026-12-07T12:57:06.458486 PLAYERWIN posture=halfOpen src=windowManager fold=unknown hinge=none layout=expandedPortrait mirror=false mq=707.0x822.9 padTop=0.0 padBottom=0.0 dpr=2.63
+2026-12-07T13:09:07.504852 PLAYERWIN posture=unknown src=none fold=unknown hinge=none layout=expandedPortrait mirror=false mq=707.0x822.9 padTop=0.0 padBottom=14.9 dpr=2.63
+2026-12-07T13:09:07.547386 PLAYERWIN posture=halfOpen src=windowManager fold=unknown hinge=none layout=expandedPortrait mirror=true mq=707.0x822.9 padTop=0.0 padBottom=0.0 dpr=2.63

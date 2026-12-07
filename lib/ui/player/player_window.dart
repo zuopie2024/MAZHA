@@ -211,33 +211,25 @@ class PlayerWindowInfo {
 
   /// 是否需要"真实视频镜像"（半折叠专属）。
   ///
-  /// 判据只认两件事：
-  /// 1. 系统报的真实姿态是 [PlayerPhysicalPosture.halfOpen]；
-  /// 2. 拿不到姿态时，几何上有**横向铰链**把窗口上下切开。
+  /// 判据按可信度排序：
+  /// 1. 系统明确报 [PlayerPhysicalPosture.flat] / [folded] → **不镜像**
+  ///    （外屏走 folded，摊平走 flat，两者都不该出现下半屏倒影）；
+  /// 2. 系统报 [PlayerPhysicalPosture.halfOpen] → **镜像**。这是 Fold6 上唯一
+  ///    可靠的真实姿态来源；三星在 `displayFeatures` 里**不给**铰链 bounds
+  ///    （实测 `fold=unknown hinge=none`），因此不能把 hinge 几何当必要条件；
+  /// 3. 拿不到姿态时，退到几何判据：存在**横向**铰链分隔带才镜像。
   ///
-  /// 外屏（posture == folded，或仅由窗口启发式判成 foldedCinema）**一律不镜像**：
-  /// 小窗口不是半折叠，只是屏幕小 —— 这一点与旧实现（`layout == foldedCinema`）相反。
-  /// 2026-12-07 真机修正（P8）：只信 posture 会让普通全屏长出倒影。
-  ///
-  /// Fold6 实测日志：
-  /// `posture=halfOpen src=windowManager fold=unknown hinge=none` ——
-  /// 设备摊平放在桌上（铰链角≈180°），系统仍把 FoldingFeature.state 报成
-  /// HALF_OPENED，但**没有给出任何可用的分隔带**。此时把窗口切成上下两半，
-  /// 结果就是「上半屏视频 + 下半屏糊影」的错误布局。
-  ///
-  /// 因此判据改成：**几何上真的存在横向分隔带**才镜像。
-  /// - 没有可用 hinge bounds（[hasHinge] 为假）→ 不镜像；
-  /// - 分隔带是纵向（左右分屏）→ 不镜像；
-  /// - 系统明确报 flat / folded → 不镜像。
+  /// 2026-12-07 真机校正（P8）：先按几何（要有 hinge bounds）判会让真实半折叠
+  /// 完全没有倒影；改成以 posture 为准后，半折叠出倒影、外屏/摊平不出。
   bool get wantsVideoMirror {
     if (posture == PlayerPhysicalPosture.flat ||
         posture == PlayerPhysicalPosture.folded) {
       return false;
     }
-    if (!hasHinge || hingeAxis != HingeAxis.horizontal) {
-      return false;
+    if (posture == PlayerPhysicalPosture.halfOpen) {
+      return true;
     }
-    return true;
+    return fold == FoldPresence.hinge && hingeAxis == HingeAxis.horizontal;
   }
 
   /// 扣掉侧栏后真正可用的宽度。
