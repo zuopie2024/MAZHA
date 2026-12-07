@@ -149,7 +149,11 @@ class _WebCookieLoginViewState extends State<WebCookieLoginView> {
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
             ),
           ),
-          ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: () => unawaited(_readCookies()), label: '检测登录'),
+          ExpressiveButton(
+            variant: ExpressiveButtonVariant.text,
+            onPressed: () => unawaited(_readCookies()),
+            label: '检测登录',
+          ),
         ],
       ),
     );
@@ -180,12 +184,17 @@ class _WebCookieLoginViewState extends State<WebCookieLoginView> {
           SizedBox(
             width: double.infinity,
             height: 50,
-            child: ExpressiveButton(variant: ExpressiveButtonVariant.filled, onPressed: _busy
+            child: ExpressiveButton(
+              variant: ExpressiveButtonVariant.filled,
+              onPressed: _busy
                   ? null
-                  : () => unawaited(_ready ? _finish() : _readCookies()), icon: GlyphIcon(
+                  : () => unawaited(_ready ? _finish() : _readCookies()),
+              icon: GlyphIcon(
                 _ready ? AppGlyphs.check : AppGlyphs.refresh,
                 size: 18,
-              ), label: _busy ? '校验中…' : (_ready ? '校验并保存' : '检测登录状态')),
+              ),
+              label: _busy ? '校验中…' : (_ready ? '校验并保存' : '检测登录状态'),
+            ),
           ),
         ],
       ),

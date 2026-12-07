@@ -66,7 +66,11 @@ class PanQrLoginShell extends StatelessWidget {
         ),
         actions: <Widget>[
           if (onRefresh != null)
-            ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: busy ? null : onRefresh, label: refreshLabel),
+            ExpressiveButton(
+              variant: ExpressiveButtonVariant.text,
+              onPressed: busy ? null : onRefresh,
+              label: refreshLabel,
+            ),
         ],
       ),
       body: Center(
@@ -157,7 +161,12 @@ class PanQrLoginBody extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: busy ? null : onRefresh, icon: const Icon(Icons.refresh_rounded, size: 18), label: refreshLabel),
+              ExpressiveButton(
+                variant: ExpressiveButtonVariant.text,
+                onPressed: busy ? null : onRefresh,
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: refreshLabel,
+              ),
             ],
           ),
         ],
@@ -253,11 +262,19 @@ class _PanQrStageState extends State<PanQrStage> with TickerProviderStateMixin {
     return AnimatedBuilder(
       animation: _enter,
       builder: (BuildContext ctx, Widget? _) {
-        final double t = Curves.easeOutCubic.transform(_enter.value.clamp(0.0, 1.0));
-        final double glowT =
-            Interval(0.15, 0.95, curve: Curves.easeOut).transform(_enter.value);
-        final double qrT =
-            Interval(0.35, 1.0, curve: Curves.easeOutBack).transform(_enter.value);
+        final double t = Curves.easeOutCubic.transform(
+          _enter.value.clamp(0.0, 1.0),
+        );
+        final double glowT = Interval(
+          0.15,
+          0.95,
+          curve: Curves.easeOut,
+        ).transform(_enter.value);
+        final double qrT = Interval(
+          0.35,
+          1.0,
+          curve: Curves.easeOutBack,
+        ).transform(_enter.value);
         return Container(
           width: widget.size + 26,
           height: widget.size + 26,
@@ -311,13 +328,15 @@ class _PanQrStageState extends State<PanQrStage> with TickerProviderStateMixin {
                           animation: _scan,
                           builder: (BuildContext ctx, _) {
                             final double v = _scan.value;
-                            if (v <= 0 || v >= 1) return const SizedBox.shrink();
+                            if (v <= 0 || v >= 1)
+                              return const SizedBox.shrink();
                             return IgnorePointer(
                               child: Align(
                                 alignment: Alignment(0, -1 + 2 * v),
                                 child: Opacity(
                                   opacity:
-                                      (1 - (v - 0.75).clamp(0.0, 1.0) * 4) * 0.5,
+                                      (1 - (v - 0.75).clamp(0.0, 1.0) * 4) *
+                                      0.5,
                                   child: Container(
                                     height: 2,
                                     decoration: BoxDecoration(

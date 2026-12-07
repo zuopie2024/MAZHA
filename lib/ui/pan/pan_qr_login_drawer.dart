@@ -9,7 +9,6 @@ import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/typography.dart';
 
-
 /// 网盘扫码登录的**唯一承载形态**：夸克抽屉。
 ///
 /// 这里的尺寸/圆角/阴影/拖拽把手/标题行全部照搬现有夸克扫码面板
@@ -47,16 +46,21 @@ Future<bool?> showPanQrLoginDrawer(
     transitionDuration: ExpressiveTokens.durationDialog,
     pageBuilder: (BuildContext ctx, Animation<double> a, Animation<double> b) =>
         PanQrDrawerCard(
-      title: title,
-      subtitle: subtitle,
-      glyph: glyph,
-      child: content(ctx),
-    ),
-    transitionBuilder: (BuildContext ctx, Animation<double> a,
-        Animation<double> b, Widget child) {
-      final double t = Curves.easeOutCubic.transform(a.value);
-      return Opacity(opacity: t, child: child);
-    },
+          title: title,
+          subtitle: subtitle,
+          glyph: glyph,
+          child: content(ctx),
+        ),
+    transitionBuilder:
+        (
+          BuildContext ctx,
+          Animation<double> a,
+          Animation<double> b,
+          Widget child,
+        ) {
+          final double t = Curves.easeOutCubic.transform(a.value);
+          return Opacity(opacity: t, child: child);
+        },
   );
 }
 
@@ -90,7 +94,9 @@ class PanQrDrawerSheet extends StatelessWidget {
           color: cs.surfaceContainerHigh,
           elevation: 3,
           shadowColor: cs.shadow.withValues(alpha: 0.35),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(ExpressiveTokens.cornerSheet)),
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(ExpressiveTokens.cornerSheet),
+          ),
           clipBehavior: Clip.antiAlias,
           child: SafeArea(
             top: false,
@@ -139,8 +145,10 @@ class PanQrDrawerCard extends StatelessWidget {
     final ColorScheme cs = Theme.of(context).colorScheme;
     final Size size = MediaQuery.sizeOf(context);
     final double w = (size.width * 0.34).clamp(360.0, 420.0);
-    final double h =
-        math.min((size.height * 0.72).clamp(500.0, 620.0), size.height - 96);
+    final double h = math.min(
+      (size.height * 0.72).clamp(500.0, 620.0),
+      size.height - 96,
+    );
     final double edge = size.width >= 1200 ? 32 : 24;
     return Padding(
       padding: EdgeInsets.only(right: edge, bottom: edge),
@@ -168,9 +176,7 @@ class PanQrDrawerCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Expanded(
-                    child: Center(
-                      child: SingleChildScrollView(child: child),
-                    ),
+                    child: Center(child: SingleChildScrollView(child: child)),
                   ),
                 ],
               ),
@@ -262,4 +268,3 @@ class PanQrDrawerHeader extends StatelessWidget {
     );
   }
 }
-

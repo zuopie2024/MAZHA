@@ -59,8 +59,10 @@ class _PanWebLoginViewState extends State<PanWebLoginView> {
 
   Future<void> _readCookies() async {
     try {
-      final String? raw =
-          await _cookies.invokeMethod<String>('get', <String, String>{'url': _home});
+      final String? raw = await _cookies.invokeMethod<String>(
+        'get',
+        <String, String>{'url': _home},
+      );
       final String joined = raw ?? '';
       if (!mounted) return;
       setState(() {
@@ -102,9 +104,8 @@ class _PanWebLoginViewState extends State<PanWebLoginView> {
     await _readCookies();
     if (!_ready) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('还没读到登录态，请先在网页里登录')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('还没读到登录态，请先在网页里登录')));
       return;
     }
     await QuarkCredential.save(_cookie);
@@ -136,16 +137,25 @@ class _PanWebLoginViewState extends State<PanWebLoginView> {
                   const Expanded(
                     child: Text(
                       '夸克网盘登录',
-                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                  ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: () => unawaited(_readCookies()), label: '检测登录'),
+                  ExpressiveButton(
+                    variant: ExpressiveButtonVariant.text,
+                    onPressed: () => unawaited(_readCookies()),
+                    label: '检测登录',
+                  ),
                 ],
               ),
             ),
             if (_progress < 100)
               ExpressiveLinearProgress(
-                  value: (_progress <= 0 ? 0 : _progress / 100).toDouble(), minHeight: 2),
+                value: (_progress <= 0 ? 0 : _progress / 100).toDouble(),
+                minHeight: 2,
+              ),
             Expanded(child: WebViewWidget(controller: _web)),
             Container(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
@@ -153,12 +163,27 @@ class _PanWebLoginViewState extends State<PanWebLoginView> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(_hint, style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
+                  Text(
+                    _hint,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   SizedBox(
                     width: double.infinity,
                     height: 50,
-                    child: ExpressiveButton(variant: ExpressiveButtonVariant.filled, onPressed: () => unawaited(_ready ? _finish() : _readCookies()), icon: GlyphIcon(_ready ? AppGlyphs.check : AppGlyphs.refresh, size: 18), label: _ready ? '完成登录' : '检测登录状态'),
+                    child: ExpressiveButton(
+                      variant: ExpressiveButtonVariant.filled,
+                      onPressed: () =>
+                          unawaited(_ready ? _finish() : _readCookies()),
+                      icon: GlyphIcon(
+                        _ready ? AppGlyphs.check : AppGlyphs.refresh,
+                        size: 18,
+                      ),
+                      label: _ready ? '完成登录' : '检测登录状态',
+                    ),
                   ),
                 ],
               ),

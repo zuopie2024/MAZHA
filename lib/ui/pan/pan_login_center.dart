@@ -222,7 +222,8 @@ Future<bool?> showPanLoginForProvider(
   );
 }
 
-class _PanLoginCenterBody extends ConsumerStatefulWidget {  const _PanLoginCenterBody({
+class _PanLoginCenterBody extends ConsumerStatefulWidget {
+  const _PanLoginCenterBody({
     required this.strings,
     required this.initialProviderId,
     this.onlyProviderId,
@@ -259,14 +260,14 @@ class _PanLoginCenterBodyState extends ConsumerState<_PanLoginCenterBody> {
     );
     if (shown.isEmpty) {
       return ExpressiveEmptyState(
-  compact: true,
-  leading: GlyphIcon(
-    AppGlyphs.info,
-    size: 22,
-    color: Theme.of(context).colorScheme.onSurfaceVariant,
-  ),
-  title: '当前没有已接入的网盘登录协议。',
-);
+        compact: true,
+        leading: GlyphIcon(
+          AppGlyphs.info,
+          size: 22,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+        title: '当前没有已接入的网盘登录协议。',
+      );
     }
 
     final String? preferred = _selected ?? widget.initialProviderId;

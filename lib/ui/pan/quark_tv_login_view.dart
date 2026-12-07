@@ -113,7 +113,10 @@ class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
         _busy = false;
         _status = '用夸克 App 扫一扫，手机上点确认';
       });
-      _poll = Timer.periodic(const Duration(seconds: 2), (_) => unawaited(_tick()));
+      _poll = Timer.periodic(
+        const Duration(seconds: 2),
+        (_) => unawaited(_tick()),
+      );
       // 二维码约 160 秒有效：只提示，不自己换码（换码会让正在扫的那张失效）。
       _ttl = Timer(const Duration(seconds: 150), () {
         if (mounted && !_finished) {
@@ -153,7 +156,10 @@ class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
   Future<void> _tick() async {
     final PanQrProvider? provider = _provider;
     final PanQrChallenge? challenge = _challenge;
-    if (_finished || _queryToken.isEmpty || provider == null || challenge == null) {
+    if (_finished ||
+        _queryToken.isEmpty ||
+        provider == null ||
+        challenge == null) {
       return;
     }
     _sinceRenew += 2;
@@ -303,12 +309,7 @@ class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        PanQrStage(
-          qr: _qr,
-          busy: _busy,
-          size: qrSize,
-          finished: _finished,
-        ),
+        PanQrStage(qr: _qr, busy: _busy, size: qrSize, finished: _finished),
         SizedBox(height: dense ? 14 : 18),
         Text(
           _status,
@@ -332,7 +333,12 @@ class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: _busy ? null : _refresh, icon: const Icon(Icons.refresh_rounded, size: 18), label: '刷新二维码'),
+            ExpressiveButton(
+              variant: ExpressiveButtonVariant.text,
+              onPressed: _busy ? null : _refresh,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: '刷新二维码',
+            ),
           ],
         ),
         if (!dense) ...<Widget>[
@@ -359,7 +365,8 @@ class _Entrance extends StatefulWidget {
   State<_Entrance> createState() => _EntranceState();
 }
 
-class _EntranceState extends State<_Entrance> with SingleTickerProviderStateMixin {
+class _EntranceState extends State<_Entrance>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 260),

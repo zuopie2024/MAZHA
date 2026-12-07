@@ -118,9 +118,8 @@ class _AliyunViewState extends State<AliyunView> {
     if (!mounted) return;
     if (result == 'authorized') {
       // 官方网页已登录，但官方不向第三方客户端交付 refresh_token。
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_s.id('pan.qrNoCredential'))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_s.id('pan.qrNoCredential'))));
     }
     await _restore();
   }
@@ -135,8 +134,10 @@ class _AliyunViewState extends State<AliyunView> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(_s.id('pan.yunTokenHint'),
-                style: Theme.of(ctx).textTheme.bodySmall),
+            Text(
+              _s.id('pan.yunTokenHint'),
+              style: Theme.of(ctx).textTheme.bodySmall,
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: input,
@@ -148,8 +149,16 @@ class _AliyunViewState extends State<AliyunView> {
           ],
         ),
         actions: <Widget>[
-          ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: () => Navigator.of(ctx).pop(false), label: _s.id('common.back')),
-          ExpressiveButton(variant: ExpressiveButtonVariant.filled, onPressed: () => Navigator.of(ctx).pop(true), label: _s.id('pan.signIn')),
+          ExpressiveButton(
+            variant: ExpressiveButtonVariant.text,
+            onPressed: () => Navigator.of(ctx).pop(false),
+            label: _s.id('common.back'),
+          ),
+          ExpressiveButton(
+            variant: ExpressiveButtonVariant.filled,
+            onPressed: () => Navigator.of(ctx).pop(true),
+            label: _s.id('pan.signIn'),
+          ),
         ],
       ),
     );
@@ -182,12 +191,15 @@ class _AliyunViewState extends State<AliyunView> {
   /// 打开官方授权页，粘贴回跳链接里的授权码换会话。
   Future<void> _oauthSetup() async {
     final AliyunOAuthApp? saved = await _store.loadOAuthApp();
-    final TextEditingController idCtrl =
-        TextEditingController(text: saved?.clientId ?? '');
-    final TextEditingController secretCtrl =
-        TextEditingController(text: saved?.clientSecret ?? '');
-    final TextEditingController redirectCtrl =
-        TextEditingController(text: saved?.redirectUri ?? '');
+    final TextEditingController idCtrl = TextEditingController(
+      text: saved?.clientId ?? '',
+    );
+    final TextEditingController secretCtrl = TextEditingController(
+      text: saved?.clientSecret ?? '',
+    );
+    final TextEditingController redirectCtrl = TextEditingController(
+      text: saved?.redirectUri ?? '',
+    );
     final TextEditingController codeCtrl = TextEditingController();
     if (!mounted) return;
     final bool? confirmed = await showDialog<bool>(
@@ -199,7 +211,10 @@ class _AliyunViewState extends State<AliyunView> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(_s.id('pan.oauthHint'), style: Theme.of(ctx).textTheme.bodySmall),
+              Text(
+                _s.id('pan.oauthHint'),
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
               const SizedBox(height: 12),
               TextField(
                 controller: idCtrl,
@@ -242,26 +257,41 @@ class _AliyunViewState extends State<AliyunView> {
               const SizedBox(height: 10),
               Row(
                 children: <Widget>[
-                  ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: () {
+                  ExpressiveButton(
+                    variant: ExpressiveButtonVariant.text,
+                    onPressed: () {
                       final AliyunOAuthApp app = AliyunOAuthApp(
                         clientId: idCtrl.text.trim(),
                         clientSecret: secretCtrl.text.trim(),
                         redirectUri: redirectCtrl.text.trim(),
                       );
                       if (!app.isComplete) return;
-                      Clipboard.setData(ClipboardData(text: app.authorizeUrl()));
+                      Clipboard.setData(
+                        ClipboardData(text: app.authorizeUrl()),
+                      );
                       ScaffoldMessenger.of(ctx).showSnackBar(
                         SnackBar(content: Text(_s.id('pan.oauthCopied'))),
                       );
-                    }, icon: const Icon(Icons.link_rounded, size: 18), label: _s.id('pan.oauthCopyUrl')),
+                    },
+                    icon: const Icon(Icons.link_rounded, size: 18),
+                    label: _s.id('pan.oauthCopyUrl'),
+                  ),
                 ],
               ),
             ],
           ),
         ),
         actions: <Widget>[
-          ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: () => Navigator.of(ctx).pop(false), label: _s.id('common.back')),
-          ExpressiveButton(variant: ExpressiveButtonVariant.filled, onPressed: () => Navigator.of(ctx).pop(true), label: _s.id('pan.oauthExchange')),
+          ExpressiveButton(
+            variant: ExpressiveButtonVariant.text,
+            onPressed: () => Navigator.of(ctx).pop(false),
+            label: _s.id('common.back'),
+          ),
+          ExpressiveButton(
+            variant: ExpressiveButtonVariant.filled,
+            onPressed: () => Navigator.of(ctx).pop(true),
+            label: _s.id('pan.oauthExchange'),
+          ),
         ],
       ),
     );
@@ -287,8 +317,10 @@ class _AliyunViewState extends State<AliyunView> {
       _error = '';
     });
     try {
-      final AliyunSession session =
-          await _oauth.exchangeCode(app: app, code: code);
+      final AliyunSession session = await _oauth.exchangeCode(
+        app: app,
+        code: code,
+      );
       if (!session.hasRefreshToken) {
         setState(() {
           _busy = '';
@@ -359,10 +391,7 @@ class _AliyunViewState extends State<AliyunView> {
       //   oauth    → openapi.alipan.com/adrive/v1.0/openFile/*（本人注册应用）
       final List<AliyunShareFile> files = _kind == 'oauth'
           ? await _pan.listShareOpen(session: usable, shareId: shareId)
-          : await _pan.listShareWithSession(
-              session: usable,
-              shareId: shareId,
-            );
+          : await _pan.listShareWithSession(session: usable, shareId: shareId);
       if (!mounted) return;
       setState(() {
         _session = usable;
@@ -491,13 +520,25 @@ class _AliyunViewState extends State<AliyunView> {
                 children: <Widget>[
                   Icon(Icons.cloud_outlined, color: theme.colorScheme.primary),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(_s.id('pan.aliyun'), style: theme.textTheme.titleMedium)),
-                  _pill(theme, loggedIn ? _s.id('pan.loggedIn') : _s.id('pan.notLoggedIn'), loggedIn),
+                  Expanded(
+                    child: Text(
+                      _s.id('pan.aliyun'),
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  _pill(
+                    theme,
+                    loggedIn ? _s.id('pan.loggedIn') : _s.id('pan.notLoggedIn'),
+                    loggedIn,
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
               if (!loggedIn)
-                Text(_s.id('pan.yunNeedLogin'), style: theme.textTheme.bodyMedium),
+                Text(
+                  _s.id('pan.yunNeedLogin'),
+                  style: theme.textTheme.bodyMedium,
+                ),
               if (loggedIn)
                 Text(
                   session.expiresAt == null
@@ -510,21 +551,44 @@ class _AliyunViewState extends State<AliyunView> {
                 spacing: 8,
                 runSpacing: 8,
                 children: <Widget>[
-                  ExpressiveButton(variant: ExpressiveButtonVariant.filled, onPressed: _busy.isEmpty ? _qrLogin : null, icon: const Icon(Icons.qr_code_2_rounded, size: 18), label: _s.id('pan.qrLogin')),
+                  ExpressiveButton(
+                    variant: ExpressiveButtonVariant.filled,
+                    onPressed: _busy.isEmpty ? _qrLogin : null,
+                    icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                    label: _s.id('pan.qrLogin'),
+                  ),
                   if (loggedIn)
-                    ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: _busy.isEmpty ? _logout : null, label: _s.id('pan.logout')),
+                    ExpressiveButton(
+                      variant: ExpressiveButtonVariant.text,
+                      onPressed: _busy.isEmpty ? _logout : null,
+                      label: _s.id('pan.logout'),
+                    ),
                   // 高级/调试入口：底层导入能力保留，但不再是主路径。
-                  ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: _busy.isEmpty ? _import : null, label: _s.id('pan.yunToken')),
+                  ExpressiveButton(
+                    variant: ExpressiveButtonVariant.text,
+                    onPressed: _busy.isEmpty ? _import : null,
+                    label: _s.id('pan.yunToken'),
+                  ),
                   // 本人注册的开放平台应用：官方授权页 + 授权码换会话。
-                  ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: _busy.isEmpty ? _oauthSetup : null, label: _s.id('pan.oauthSetup')),
+                  ExpressiveButton(
+                    variant: ExpressiveButtonVariant.text,
+                    onPressed: _busy.isEmpty ? _oauthSetup : null,
+                    label: _s.id('pan.oauthSetup'),
+                  ),
                 ],
               ),
               if (_store.isHardwareBacked) ...<Widget>[
                 const SizedBox(height: 8),
-                Text(_s.id('pan.yunKeystore'), style: theme.textTheme.bodySmall),
+                Text(
+                  _s.id('pan.yunKeystore'),
+                  style: theme.textTheme.bodySmall,
+                ),
               ] else ...<Widget>[
                 const SizedBox(height: 8),
-                Text(_s.id('pan.yunObfuscated'), style: theme.textTheme.bodySmall),
+                Text(
+                  _s.id('pan.yunObfuscated'),
+                  style: theme.textTheme.bodySmall,
+                ),
               ],
             ],
           ),
@@ -544,10 +608,19 @@ class _AliyunViewState extends State<AliyunView> {
               const SizedBox(height: 12),
               Row(
                 children: <Widget>[
-                  ExpressiveButton(variant: ExpressiveButtonVariant.filled, onPressed: _busy.isEmpty ? _openShare : null, icon: const Icon(Icons.link_rounded, size: 18), label: _s.id('pan.openShare')),
+                  ExpressiveButton(
+                    variant: ExpressiveButtonVariant.filled,
+                    onPressed: _busy.isEmpty ? _openShare : null,
+                    icon: const Icon(Icons.link_rounded, size: 18),
+                    label: _s.id('pan.openShare'),
+                  ),
                   const SizedBox(width: 12),
                   if (_busy.isNotEmpty)
-                    const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
                 ],
               ),
               if (_shareName.isNotEmpty) ...<Widget>[
@@ -557,17 +630,36 @@ class _AliyunViewState extends State<AliyunView> {
               for (final AliyunShareFile file in _files)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(file.isFolder ? Icons.folder_outlined : Icons.movie_outlined),
-                  title: Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  leading: Icon(
+                    file.isFolder
+                        ? Icons.folder_outlined
+                        : Icons.movie_outlined,
+                  ),
+                  title: Text(
+                    file.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   trailing: file.isFolder
                       ? null
-                      : ExpressiveButton(variant: ExpressiveButtonVariant.tonal, onPressed: _busy.isEmpty ? () => _playFile(file) : null, label: _s.id('pan.playNow')),
+                      : ExpressiveButton(
+                          variant: ExpressiveButtonVariant.tonal,
+                          onPressed: _busy.isEmpty
+                              ? () => _playFile(file)
+                              : null,
+                          label: _s.id('pan.playNow'),
+                        ),
                 ),
             ],
           ),
           if (_error.isNotEmpty) ...<Widget>[
             const SizedBox(height: 12),
-            Text(_error, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error)),
+            Text(
+              _error,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
           ],
         ],
       ),
@@ -575,25 +667,32 @@ class _AliyunViewState extends State<AliyunView> {
   }
 
   Widget _card(ThemeData theme, {required List<Widget> children}) => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
-      );
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: theme.colorScheme.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
+    ),
+  );
 
   Widget _pill(ThemeData theme, String text, bool on) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: on ? theme.colorScheme.primaryContainer : theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          text,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: on ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: on
+          ? theme.colorScheme.primaryContainer
+          : theme.colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      text,
+      style: theme.textTheme.labelSmall?.copyWith(
+        color: on
+            ? theme.colorScheme.onPrimaryContainer
+            : theme.colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
 }

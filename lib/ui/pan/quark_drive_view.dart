@@ -60,9 +60,8 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
         await ref.read(quarkTvStatusProvider.notifier).reload();
         await _load();
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('已重新授权，账号信息已刷新')),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('已重新授权，账号信息已刷新')));
         }
       }
     } finally {
@@ -89,9 +88,11 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
       setState(() {
         _files = raw
             .whereType<Map<dynamic, dynamic>>()
-            .map((Map<dynamic, dynamic> e) => e.map(
-                  (dynamic k, dynamic v) => MapEntry<String, dynamic>('$k', v),
-                ))
+            .map(
+              (Map<dynamic, dynamic> e) => e.map(
+                (dynamic k, dynamic v) => MapEntry<String, dynamic>('$k', v),
+              ),
+            )
             .toList();
         _loading = false;
       });
@@ -202,7 +203,11 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             else
-              ExpressiveButton(variant: ExpressiveButtonVariant.tonal, onPressed: _reauthorize, label: '重新授权'),
+              ExpressiveButton(
+                variant: ExpressiveButtonVariant.tonal,
+                onPressed: _reauthorize,
+                label: '重新授权',
+              ),
           ],
         ),
       ),
@@ -224,8 +229,16 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
           '下次播放走夸克线路时需要重新扫码授权。',
         ),
         actions: <Widget>[
-          ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: () => Navigator.of(ctx).pop(false), label: '取消'),
-          ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: () => Navigator.of(ctx).pop(true), label: '确认退出'),
+          ExpressiveButton(
+            variant: ExpressiveButtonVariant.text,
+            onPressed: () => Navigator.of(ctx).pop(false),
+            label: '取消',
+          ),
+          ExpressiveButton(
+            variant: ExpressiveButtonVariant.text,
+            onPressed: () => Navigator.of(ctx).pop(true),
+            label: '确认退出',
+          ),
         ],
       ),
     );
@@ -235,9 +248,8 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
     await quarkTvApi.logout();
     await ref.read(quarkTvStatusProvider.notifier).reload();
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('已退出夸克 TV 授权')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('已退出夸克 TV 授权')));
     }
   }
 
@@ -249,7 +261,11 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
         title: const Text('夸克网盘文件'),
         actions: <Widget>[
           if (widget.pwdId.isNotEmpty)
-            ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: _probe, label: '分享探测'),
+            ExpressiveButton(
+              variant: ExpressiveButtonVariant.text,
+              onPressed: _probe,
+              label: '分享探测',
+            ),
           IconButton(
             onPressed: () {
               Haptics.tap();
@@ -257,7 +273,11 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
             },
             icon: const GlyphIcon(AppGlyphs.refresh, size: 20),
           ),
-          ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: _logoutConfirm, label: '退出登录'),
+          ExpressiveButton(
+            variant: ExpressiveButtonVariant.text,
+            onPressed: _logoutConfirm,
+            label: '退出登录',
+          ),
         ],
       ),
       body: Column(
@@ -265,31 +285,31 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
           _accountHeader(cs),
           Expanded(
             child: _loading
-          ? const Center(child: CommonCircleLoading())
-          : _error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      _error!,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: cs.error),
+                ? const Center(child: CommonCircleLoading())
+                : _error != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        _error!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: cs.error),
+                      ),
                     ),
-                  ),
-                )
-              : _files.isEmpty
-                  ? const Center(child: Text('网盘为空'))
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
-                      itemCount: _files.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (BuildContext context, int i) {
-                        final Map<String, dynamic> f = _files[i];
-                        final bool dir = f['dir'] == true;
-                        final int size = (f['size'] as num?)?.toInt() ?? 0;
-                        return GestureDetector(
-                          onTap: () => _open(f),
-                          child: Container(
+                  )
+                : _files.isEmpty
+                ? const Center(child: Text('网盘为空'))
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+                    itemCount: _files.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (BuildContext context, int i) {
+                      final Map<String, dynamic> f = _files[i];
+                      final bool dir = f['dir'] == true;
+                      final int size = (f['size'] as num?)?.toInt() ?? 0;
+                      return GestureDetector(
+                        onTap: () => _open(f),
+                        child: Container(
                           height: 58,
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           decoration: BoxDecoration(
@@ -299,7 +319,9 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
                           child: Row(
                             children: <Widget>[
                               GlyphIcon(
-                                dir ? AppGlyphs.layers : AppGlyphs.cloudDownload,
+                                dir
+                                    ? AppGlyphs.layers
+                                    : AppGlyphs.cloudDownload,
                                 size: 19,
                                 color: cs.onSurfaceVariant,
                               ),
@@ -325,10 +347,10 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
                               ),
                             ],
                           ),
-                          ),
-                        );
-                      },
-                    ),
+                        ),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
