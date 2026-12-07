@@ -15,13 +15,13 @@ import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/subscription/subscription_success_sheet.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 打开「订阅源」页（首页空态、首页右上角、我的页入口都走这里）。
 Future<void> openSubscriptionPage(BuildContext context) {
-  return Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const SubscriptionView()),
-  );
+  return Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => const SubscriptionView()));
 }
 
 /// 订阅源管理：自己填地址 / 粘 JSON → 立刻解析 → 显示站点数。
@@ -134,10 +134,11 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
   /// 单文件站源导入（A5）：地址 + 正文二选一，校验交给纯函数。
   Future<void> _importSingleFile() async {
     Haptics.tap();
-    final SingleFileImportResult? result = await showDialog<SingleFileImportResult>(
-      context: context,
-      builder: (BuildContext context) => const _SingleFileImportDialog(),
-    );
+    final SingleFileImportResult? result =
+        await showDialog<SingleFileImportResult>(
+          context: context,
+          builder: (BuildContext context) => const _SingleFileImportDialog(),
+        );
     if (result == null || !mounted) {
       return;
     }
@@ -203,141 +204,151 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
                     radius: 18,
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                     child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '添加订阅源',
-                    style: AppTextStyle.headline.of(context, emphasized: true),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '支持三种输入：TVBox 配置地址、直接粘配置 JSON、'
-                    '或者一个列着配置链接的网页（自动挑第一个能解析的）',
-                    style: AppTextStyle.caption1
-                        .of(context)
-                        .copyWith(color: colorScheme.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _controller,
-                    minLines: 1,
-                    maxLines: 4,
-                    style: AppTextStyle.subheadline.of(context),
-                    decoration: InputDecoration(
-                      hintText: 'https://…/tvbox.json',
-                      border: OutlineInputBorder(
-                        borderRadius: AppRadius.all(12),
-                      ),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '添加订阅源',
+                          style: AppTextStyle.headline.of(
+                            context,
+                            emphasized: true,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '支持三种输入：TVBox 配置地址、直接粘配置 JSON、'
+                          '或者一个列着配置链接的网页（自动挑第一个能解析的）',
+                          style: AppTextStyle.caption1
+                              .of(context)
+                              .copyWith(color: colorScheme.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _controller,
+                          minLines: 1,
+                          maxLines: 4,
+                          style: AppTextStyle.subheadline.of(context),
+                          decoration: InputDecoration(
+                            hintText: 'https://…/tvbox.json',
+                            border: OutlineInputBorder(
+                              borderRadius: AppRadius.all(12),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            ExpressiveButton(
+                              onPressed: _busy
+                                  ? null
+                                  : () {
+                                      Haptics.tap();
+                                      _submit();
+                                    },
+                              loading: _busy,
+                              label: '添加并解析',
+                            ),
+                            const SizedBox(width: 10),
+                            if (_busy) const CommonCircleLoading(size: 18),
+                          ],
+                        ),
+                        if (_message != null) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            _message!,
+                            style: AppTextStyle.caption1
+                                .of(context)
+                                .copyWith(
+                                  color: _message!.startsWith('解析失败')
+                                      ? colorScheme.error
+                                      : colorScheme.primary,
+                                ),
+                          ),
+                        ],
+                        if (parsed.isLoading) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            '正在解析当前源…',
+                            style: AppTextStyle.caption1
+                                .of(context)
+                                .copyWith(color: colorScheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 14),
                   Row(
                     children: [
-                      FilledButton(
-                        onPressed: _busy
-                            ? null
-                            : () {
-                                Haptics.tap();
-                                _submit();
-                              },
-                        child: _busy
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Text('添加并解析'),
+                      Expanded(
+                        child: Text(
+                          '已保存的源（${state.urls.length}）',
+                          style: AppTextStyle.headline.of(
+                            context,
+                            emphasized: true,
+                          ),
+                        ),
                       ),
-                      const SizedBox(width: 10),
-                      if (_busy) const CommonCircleLoading(size: 18),
+                      if (state.urls.isNotEmpty)
+                        ExpressiveButton(
+                          variant: ExpressiveButtonVariant.text,
+                          onPressed: () {
+                            ref
+                                .read(activeSourceProvider.notifier)
+                                .reloadCurrent();
+                          },
+                          icon: const GlyphIcon(AppGlyphs.refresh, size: 16),
+                          label: '重新解析',
+                        ),
                     ],
                   ),
-                  if (_message != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      _message!,
-                      style: AppTextStyle.caption1.of(context).copyWith(
-                        color: _message!.startsWith('解析失败')
-                            ? colorScheme.error
-                            : colorScheme.primary,
+                  const SizedBox(height: 6),
+                  if (state.urls.isEmpty)
+                    const NullStatus(
+                      label: '还没有订阅源',
+                      description: '上面填一个地址，解析成功后这里会出现条目',
+                    )
+                  else
+                    for (final url in state.urls)
+                      _SubscriptionTile(
+                        url: url,
+                        active: url == state.activeUrl,
+                        health: state.health[url],
+                        onUse: () => _useUrl(url),
+                        onEdit: () => _editUrl(url),
+                        onDelete: () => _removeUrl(url),
                       ),
-                    ),
-                  ],
-                  if (parsed.isLoading) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      '正在解析当前源…',
-                      style: AppTextStyle.caption1
-                          .of(context)
-                          .copyWith(color: colorScheme.onSurfaceVariant),
-                    ),
-                  ],
-                ],
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '单文件站源（$fileCount）',
+                          style: AppTextStyle.headline.of(
+                            context,
+                            emphasized: true,
+                          ),
+                        ),
+                      ),
+                      ExpressiveButton(
+                        variant: ExpressiveButtonVariant.text,
+                        onPressed: _importSingleFile,
+                        icon: const GlyphIcon(AppGlyphs.add, size: 16),
+                        label: '导入 JS',
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '已保存的源（${state.urls.length}）',
-                  style: AppTextStyle.headline.of(context, emphasized: true),
-                ),
-              ),
-              if (state.urls.isNotEmpty)
-                TextButton.icon(
-                  onPressed: () {
-                    ref.read(activeSourceProvider.notifier).reloadCurrent();
-                  },
-                  icon: const GlyphIcon(AppGlyphs.refresh, size: 16),
-                  label: const Text('重新解析'),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          if (state.urls.isEmpty)
-            const NullStatus(
-              label: '还没有订阅源',
-              description: '上面填一个地址，解析成功后这里会出现条目',
-            )
-          else
-            for (final url in state.urls)
-              _SubscriptionTile(
-                url: url,
-                active: url == state.activeUrl,
-                health: state.health[url],
-                onUse: () => _useUrl(url),
-                onEdit: () => _editUrl(url),
-                onDelete: () => _removeUrl(url),
-              ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '单文件站源（$fileCount）',
-                  style: AppTextStyle.headline.of(context, emphasized: true),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: _importSingleFile,
-                icon: const GlyphIcon(AppGlyphs.add, size: 16),
-                label: const Text('导入 JS'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          if (singleFiles.isEmpty)
-            const NullStatus(
-              label: '还没有单文件站源',
-              description: '导入一个 .js 站源，它会挂在当前订阅源下参与搜索与播放',
-            )
-          else
-            for (final source in singleFiles)
-              _SingleFileTile(
-                source: source,
-                onDelete: () => _removeSingleFile(source.url),
-              ),
+                  const SizedBox(height: 6),
+                  if (singleFiles.isEmpty)
+                    const NullStatus(
+                      label: '还没有单文件站源',
+                      description: '导入一个 .js 站源，它会挂在当前订阅源下参与搜索与播放',
+                    )
+                  else
+                    for (final source in singleFiles)
+                      _SingleFileTile(
+                        source: source,
+                        onDelete: () => _removeSingleFile(source.url),
+                      ),
                 ],
               ),
             ),
@@ -375,11 +386,7 @@ class _SingleFileImportDialogState
   Future<void> _submit() async {
     final result = await ref
         .read(singleFileSourcesProvider.notifier)
-        .import(
-          url: _url.text,
-          name: _name.text,
-          content: _content.text,
-        );
+        .import(url: _url.text, name: _name.text, content: _content.text);
     if (!mounted) {
       return;
     }
@@ -418,9 +425,7 @@ class _SingleFileImportDialogState
             controller: _content,
             minLines: 3,
             maxLines: 8,
-            decoration: const InputDecoration(
-              labelText: '脚本内容（可选，留空则按地址抓取）',
-            ),
+            decoration: const InputDecoration(labelText: '脚本内容（可选，留空则按地址抓取）'),
           ),
           if (_error.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -434,11 +439,16 @@ class _SingleFileImportDialogState
         ],
       ),
       actions: [
-        TextButton(
+        ExpressiveButton(
+          variant: ExpressiveButtonVariant.text,
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          label: '取消',
         ),
-        FilledButton(onPressed: _submit, child: const Text('导入')),
+        ExpressiveButton(
+          variant: ExpressiveButtonVariant.filled,
+          onPressed: _submit,
+          label: '导入',
+        ),
       ],
     );
   }
@@ -486,11 +496,13 @@ class _SingleFileTile extends StatelessWidget {
                       runnable ? source.url : '不支持 Python 站源运行',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle.caption1.of(context).copyWith(
-                        color: runnable
-                            ? colorScheme.onSurfaceVariant
-                            : colorScheme.error,
-                      ),
+                      style: AppTextStyle.caption1
+                          .of(context)
+                          .copyWith(
+                            color: runnable
+                                ? colorScheme.onSurfaceVariant
+                                : colorScheme.error,
+                          ),
                     ),
                   ],
                 ),
@@ -571,18 +583,20 @@ class _SubscriptionTile extends StatelessWidget {
                       if (active)
                         Text(
                           '当前使用',
-                          style: AppTextStyle.caption2.of(context).copyWith(
-                            color: colorScheme.onSecondaryContainer,
-                          ),
+                          style: AppTextStyle.caption2
+                              .of(context)
+                              .copyWith(
+                                color: colorScheme.onSecondaryContainer,
+                              ),
                         ),
                       if (health?.ok == false)
                         Text(
                           '上次解析失败：${health?.error ?? '未知原因'}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTextStyle.caption2.of(
-                            context,
-                          ).copyWith(color: colorScheme.error),
+                          style: AppTextStyle.caption2
+                              .of(context)
+                              .copyWith(color: colorScheme.error),
                         ),
                     ],
                   ),
@@ -605,7 +619,6 @@ class _SubscriptionTile extends StatelessWidget {
     );
   }
 }
-
 
 /// 改绑订阅地址（A2）：只改地址，不碰订阅身份与收藏。
 class _EditUrlDialog extends StatefulWidget {
@@ -650,11 +663,13 @@ class _EditUrlDialogState extends State<_EditUrlDialog> {
         ],
       ),
       actions: [
-        TextButton(
+        ExpressiveButton(
+          variant: ExpressiveButtonVariant.text,
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          label: '取消',
         ),
-        FilledButton(
+        ExpressiveButton(
+          variant: ExpressiveButtonVariant.filled,
           onPressed: () {
             final String value = _controller.text.trim();
             if (value.isEmpty) {
@@ -662,7 +677,7 @@ class _EditUrlDialogState extends State<_EditUrlDialog> {
             }
             Navigator.of(context).pop(value);
           },
-          child: const Text('改绑'),
+          label: '改绑',
         ),
       ],
     );

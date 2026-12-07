@@ -214,3 +214,30 @@ const ExpressiveEmptyState({
 | 扫码成功/失败/超时（真机） | NOT TESTED | 需要真实账号扫码；本轮只验证到「二维码已取到 + 阻断点提示」 |
 | 浮层拖拽关闭 | PARTIAL | 底部 Sheet 由系统 `showModalBottomSheet` 提供拖拽；未逐帧验证 |
 | 浅色主题 | PARTIAL | 深色实测；浅色仅代码路径检查 |
+
+## 7. 第五批（订阅源管理）
+
+范围：`lib/ui/subscription/subscription_view.dart`、`lib/ui/subscription/subscription_success_sheet.dart`。
+
+| 位置 | 迁移前 | 迁移后 |
+|---|---|---|
+| 订阅源页 7 处动作（导入/添加并解析/删除/取消/确认等） | `FilledButton` / `FilledButton.icon` / `TextButton` / `TextButton.icon` | `ExpressiveButton`（filled / text，`loading:` 承接忙碌态） |
+| 导入成功 Sheet 的「知道了」 | `FilledButton` + 固定 `SizedBox(height: 52)` | `ExpressiveButton`（size 默认，容器由组件给 48dp 命中区） |
+
+**修过的真错误**（不是放宽断言）：批量替换把 `label:` 接到了原来的 `Text(style: …)` 上，导致 `label` 收到 Widget；同时新增 import 被插到文件末尾触发 `Directives must appear before any declarations`。两处都改回正确形态：`ExpressiveButton(label: '添加并解析', loading: _busy, onPressed: _busy ? null : …)`；import 归位到 import 区，文件 EOL 统一为 LF，`dart format` 复跑。
+
+### 7.1 验证
+
+- `flutter analyze lib --no-pub`：0 error。
+- 全量 `flutter test --concurrency=1`：**1930 passed / 9 skipped / 0 failed**。
+- 守卫新增两页条目（`subscription_view` 要求 `ExpressiveButton(` + import 标记；`subscription_success_sheet` 要求 `ExpressiveButton(`；两页都禁 Material 按钮）→ `test/p9_page_migration_test.dart` **39 passed**。
+- APK **2400**：`40,292,068 B` / SHA-256 `BB35ADC19503C7117E5F0D7F10AED214829625A9C0FBB6C3FB52835394F8C179`（装机，设备 `versionCode=2400`）。
+
+### 7.2 状态
+
+| 检查项 | 状态 | 说明 |
+|---|---|---|
+| 按钮与 import 结构 | PASS | analyze + 全量测试 + 守卫 |
+| 真机截图 | NOT TESTED | 「订阅源管理」页唯一入口是首页无订阅源时的「去换一个订阅源」；清空现网 6 条订阅才能进页，代价是破坏用户当前源配置，本轮不执行。设备同时刻截图见 `docs/evidence/p9/p9_11_switch_source_sheet_2400.png`（长按 Dock 打开的「切换播放源」Sheet，属另一处待迁移弹层） |
+| 成功 Sheet 真机 | NOT TESTED | 需要真实订阅导入成功才能弹出 |
+| 浅色主题 | PARTIAL | 沿用前几批的代码路径检查 |

@@ -68,6 +68,13 @@ void main() {
       'AppTextStyle.caption1',
       'ExpressiveTokens.cornerSm',
     ],
+  'lib/ui/subscription/subscription_view.dart': <String>[
+    'ExpressiveButton(',
+    'expressive_buttons.dart',
+  ],
+  'lib/ui/subscription/subscription_success_sheet.dart': <String>[
+    'ExpressiveButton(',
+  ],
   };
 
   /// 迁移页里不允许再出现的 Material 按钮。

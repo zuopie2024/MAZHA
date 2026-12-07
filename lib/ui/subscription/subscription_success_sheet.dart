@@ -9,6 +9,7 @@ import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/widgets/confetti.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 订阅解析成功后的 Bottom Sheet：彩带 + 大勾 + 「已订阅 N 条」+「我知道了」。
@@ -52,76 +53,74 @@ class _SuccessSheet extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final glass = LiquidGlassScope.of(context);
     final content = Stack(
-        children: [
-          const Positioned.fill(child: Confetti()),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              24,
-              28,
-              24,
-              24 + MediaQuery.paddingOf(context).bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 96,
-                  height: 96,
-                  decoration: ShapeDecoration(
-                    color: colorScheme.primaryContainer,
-                    shape: AppShape.all(28),
-                  ),
-                  child: Center(
-                    child: GlyphIcon(
-                      AppGlyphs.checkDouble,
-                      size: 44,
-                      color: colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  '已订阅 $siteCount 条',
-                  style: AppTextStyle.title1.of(context, emphasized: true),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '解析耗时 $elapsedMs ms · 现在回首页看效果',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyle.subheadline.of(context).copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  sourceUrl,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle.caption2.of(context).copyWith(
-                    color: colorScheme.onSurfaceVariant.opacity60,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: FilledButton(
-                    onPressed: () {
-                      Haptics.tap();
-                      Navigator.of(context).pop(true);
-                    },
-                    child: Text(
-                      '我知道了',
-                      style: AppTextStyle.callout.of(context, emphasized: true),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+      children: [
+        const Positioned.fill(child: Confetti()),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            24,
+            28,
+            24,
+            24 + MediaQuery.paddingOf(context).bottom,
           ),
-        ],
-      );
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 96,
+                height: 96,
+                decoration: ShapeDecoration(
+                  color: colorScheme.primaryContainer,
+                  shape: AppShape.all(28),
+                ),
+                child: Center(
+                  child: GlyphIcon(
+                    AppGlyphs.checkDouble,
+                    size: 44,
+                    color: colorScheme.onPrimaryContainer,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                '已订阅 $siteCount 条',
+                style: AppTextStyle.title1.of(context, emphasized: true),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '解析耗时 $elapsedMs ms · 现在回首页看效果',
+                textAlign: TextAlign.center,
+                style: AppTextStyle.subheadline
+                    .of(context)
+                    .copyWith(color: colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                sourceUrl,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.caption2
+                    .of(context)
+                    .copyWith(color: colorScheme.onSurfaceVariant.opacity60),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ExpressiveButton(
+                  variant: ExpressiveButtonVariant.filled,
+                  onPressed: () {
+                    Haptics.tap();
+                    Navigator.of(context).pop(true);
+                  },
+                  label: '我知道了',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
     return glass
         ? LiquidGlass(
             style: LiquidGlassStyle.regular(colorScheme),
