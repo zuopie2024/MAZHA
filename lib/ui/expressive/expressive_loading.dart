@@ -1,115 +1,50 @@
-import 'dart:math' as math;
-
+import 'package:expressive_loading_indicator/expressive_loading_indicator.dart'
+    show LoadingIndicator;
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Expressive 载入指示器：一个 squircle 在旋转中呼吸形变。
+/// Expressive 载入指示器 —— **直接使用 Bunpod vendor 进来的
+/// `LoadingIndicator`**（`third_party/bunpod/expressive_loading_indicator`）。
 ///
-/// 与 `CircularProgressIndicator` 的差别：形状会变化（M3 Expressive 语言），
-/// 但速度恒定、无回弹，不会拖慢感知。
-class ExpressiveLoadingIndicator extends StatefulWidget {
+/// 它会按 Material 3 Expressive 的形状序列连续 Morph（圆 → 软爆形 → 花瓣…），
+/// 不是自绘弧线。外层 [size] 只是给调用方一个正方形盒子，内部按 48dp 规范绘制。
+class ExpressiveLoadingIndicator extends StatelessWidget {
   const ExpressiveLoadingIndicator({
     super.key,
     this.size = 32,
     this.color,
-    this.strokeWidth = 3,
+    this.semanticsLabel,
+    this.contained = false,
   });
 
+  /// 命中盒子的边长。内部指示器按 48 逻辑像素的容器比例缩放。
   final double size;
+
+  /// 前景色；缺省取 `colorScheme.primary`。
   final Color? color;
-  final double strokeWidth;
 
-  @override
-  State<ExpressiveLoadingIndicator> createState() =>
-      _ExpressiveLoadingIndicatorState();
-}
+  final String? semanticsLabel;
 
-class _ExpressiveLoadingIndicatorState extends State<ExpressiveLoadingIndicator>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1600),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
+  /// 是否带底色容器（Bunpod 的 contained 变体）。
+  final bool contained;
 
   @override
   Widget build(BuildContext context) {
-    final Color color = widget.color ?? Theme.of(context).colorScheme.primary;
-    if (ExpressiveMotionReduce.of(context)) {
-      return SizedBox(
-        width: widget.size,
-        height: widget.size,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border.all(color: color, width: widget.strokeWidth),
-            borderRadius: BorderRadius.circular(widget.size / 2),
-          ),
-        ),
-      );
-    }
-    return SizedBox(
-      width: widget.size,
-      height: widget.size,
-      child: AnimatedBuilder(
-        animation: _ctrl,
-        builder: (BuildContext context, Widget? child) {
-          return CustomPaint(
-            painter: _ExpressiveSpinnerPainter(
-              t: _ctrl.value,
-              color: color,
-              strokeWidth: widget.strokeWidth,
-            ),
+    final Color active = color ?? Theme.of(context).colorScheme.primary;
+    final Widget indicator = contained
+        ? LoadingIndicator.contained(activeIndicatorColor: active, semanticsLabel: semanticsLabel)
+        : LoadingIndicator(
+            activeIndicatorColor: active,
+            semanticsLabel: semanticsLabel,
+            containerColor: const Color(0x00000000),
           );
-        },
-      ),
+    // 内部按 48dp 容器比例绘制，这里用 FittedBox 收进调用方给的边长。
+    return SizedBox(
+      width: size,
+      height: size,
+      child: FittedBox(fit: BoxFit.contain, child: indicator),
     );
   }
-}
-
-class _ExpressiveSpinnerPainter extends CustomPainter {
-  _ExpressiveSpinnerPainter({
-    required this.t,
-    required this.color,
-    required this.strokeWidth,
-  });
-
-  final double t;
-  final Color color;
-  final double strokeWidth;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Offset center = size.center(Offset.zero);
-    final double radius = (size.shortestSide - strokeWidth) / 2;
-
-    // 三段弧，长度随时间呼吸（0.22 → 0.38），旋转恒速。
-    final double baseSweep = 0.22 + 0.16 * (0.5 - 0.5 * math.cos(t * 2 * math.pi));
-    final Paint paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-
-    for (int i = 0; i < 3; i++) {
-      final double start = t * 2 * math.pi + i * (2 * math.pi / 3);
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        start,
-        2 * math.pi * baseSweep,
-        false,
-        paint..color = color.withValues(alpha: i == 0 ? 1 : 0.35 + 0.15 * (2 - i)),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_ExpressiveSpinnerPainter old) =>
-      old.t != t || old.color != color || old.strokeWidth != strokeWidth;
 }
 
 /// 骨架屏：柔和呼吸的高光，不用生硬的灰色方块。
@@ -164,6 +99,5 @@ class _ExpressiveSkeletonState extends State<ExpressiveSkeleton>
 
 /// 供组件内部判断"系统是否要求减少动效"。
 abstract final class ExpressiveMotionReduce {
-  static bool of(BuildContext context) =>
-      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  static bool of(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 }

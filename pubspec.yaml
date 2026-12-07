@@ -43,6 +43,21 @@ dependencies:
   flutter_js: ^0.8.7
   motor: ^1.1.0
 
+  # Bunpod Expressive 组件（Apache-2.0，本地 path 依赖）。
+  # 来源与改动说明见 third_party/bunpod/README.md：dart 源码逐字保留，只放宽了 pubspec 依赖。
+  expressive_shapes:
+    path: third_party/bunpod/expressive_shapes
+  expressive_loading_indicator:
+    path: third_party/bunpod/expressive_loading_indicator
+  expressive_refresh_indicator:
+    path: third_party/bunpod/expressive_refresh_indicator
+  expressive_sheet:
+    path: third_party/bunpod/expressive_sheet
+  expressive_snack:
+    path: third_party/bunpod/expressive_snack
+  material_wavy_progress_indicator:
+    path: third_party/bunpod/material_wavy_progress_indicator
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

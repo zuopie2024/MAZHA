@@ -26,6 +26,9 @@ abstract final class ExpressiveTokens {
   static const double cornerXl = AppCorner.xl; // 24
   static const double cornerXxl = AppCorner.xxl; // 28
   static const double cornerSheet = AppCorner.xxl; // 28
+
+  /// 弹出层的最大宽度：窗口很宽时也不让内容拉成一整行（窄窗口无影响）。
+  static const double sheetMaxWidth = 520;
   static const double cornerFull = AppCorner.full; // 1000
 
   /// 按压收角（M3 Expressive：round → squarer）。
@@ -148,11 +151,10 @@ abstract final class ExpressiveShape {
     ),
   );
 
-  static Widget clip({required double radius, required Widget child}) =>
-      ClipPath(
-        clipper: ShapeBorderClipper(shape: squircle(radius)),
-        child: child,
-      );
+  static Widget clip({required double radius, required Widget child}) => ClipPath(
+    clipper: ShapeBorderClipper(shape: squircle(radius)),
+    child: child,
+  );
 }
 
 /// 动效令牌：motor 的 Material 3 弹簧。
@@ -162,16 +164,11 @@ abstract final class ExpressiveShape {
 /// * [effectsFast]/[effectsDefault]：颜色、透明度等轻量变化；
 /// * 所有弹簧在"减少动效"下必须跳过（见 [reduceMotionOf]）。
 abstract final class ExpressiveMotion {
-  static const SpringMotion spatialFast =
-      MaterialSpringMotion.expressiveSpatialFast();
-  static const SpringMotion spatialDefault =
-      MaterialSpringMotion.expressiveSpatialDefault();
-  static const SpringMotion spatialSlow =
-      MaterialSpringMotion.expressiveSpatialSlow();
-  static const SpringMotion effectsFast =
-      MaterialSpringMotion.expressiveEffectsFast();
-  static const SpringMotion effectsDefault =
-      MaterialSpringMotion.expressiveEffectsDefault();
+  static const SpringMotion spatialFast = MaterialSpringMotion.expressiveSpatialFast();
+  static const SpringMotion spatialDefault = MaterialSpringMotion.expressiveSpatialDefault();
+  static const SpringMotion spatialSlow = MaterialSpringMotion.expressiveSpatialSlow();
+  static const SpringMotion effectsFast = MaterialSpringMotion.expressiveEffectsFast();
+  static const SpringMotion effectsDefault = MaterialSpringMotion.expressiveEffectsDefault();
 
   static const Duration pageTransition = AppMotion.transition;
 
@@ -209,10 +206,8 @@ abstract final class ExpressiveColors {
   static Color stateLayer(ColorScheme cs) => cs.onSurface;
 
   static Color cardContainer(ColorScheme cs) => cs.surfaceContainerHigh;
-  static Color cardBorder(ColorScheme cs) =>
-      cs.outlineVariant.withValues(alpha: 0.5);
-  static Color divider(ColorScheme cs) =>
-      cs.outlineVariant.withValues(alpha: 0.6);
+  static Color cardBorder(ColorScheme cs) => cs.outlineVariant.withValues(alpha: 0.5);
+  static Color divider(ColorScheme cs) => cs.outlineVariant.withValues(alpha: 0.6);
 
   static Color success(ColorScheme cs) => cs.tertiary;
   static Color onSuccess(ColorScheme cs) => cs.onTertiary;
