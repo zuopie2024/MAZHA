@@ -19,6 +19,7 @@ import 'package:m3_catvod/ui/null_status.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/shell/app_shell.dart';
 import 'package:m3_catvod/ui/surface.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -222,9 +223,11 @@ class _SearchViewState extends ConsumerState<SearchView> {
       return NullStatus(
         label: _s(context).id('search.failed'),
         description: '${asyncSession.error}',
-        action: TextButton(
+        action: ExpressiveButton(
+          variant: ExpressiveButtonVariant.text,
+          size: ExpressiveButtonSize.small,
+          label: _s(context).id('search.retry'),
           onPressed: () => ref.invalidate(searchSessionProvider(keyword)),
-          child: Text(_s(context).id('search.retry')),
         ),
       );
     }
@@ -286,9 +289,11 @@ class _SearchViewState extends ConsumerState<SearchView> {
                 'notes': notes.join(_s(context).id('search.noteSep')),
               }),
         action: unavailable > 0
-            ? TextButton(
+            ? ExpressiveButton(
+                variant: ExpressiveButtonVariant.text,
+                size: ExpressiveButtonSize.small,
+                label: _s(context).id('search.retryThese'),
                 onPressed: () => ref.invalidate(searchSessionProvider(keyword)),
-                child: Text(_s(context).id('search.retryThese')),
               )
             : null,
       );
@@ -848,9 +853,11 @@ class _HotWords extends ConsumerWidget {
               ),
             ),
             if (history.isNotEmpty)
-              TextButton(
+              ExpressiveButton(
+                variant: ExpressiveButtonVariant.text,
+                size: ExpressiveButtonSize.small,
+                label: _s(context).id('search.clear'),
                 onPressed: onClearHistory,
-                child: Text(_s(context).id('search.clear')),
               ),
           ],
         ),

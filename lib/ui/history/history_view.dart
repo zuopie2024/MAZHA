@@ -1,6 +1,7 @@
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/data/watchlist.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
@@ -78,10 +79,13 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
           title: '观看记录',
           actions: <Widget>[
             if (_tab == 0 && records.isNotEmpty)
-              TextButton(
+              ExpressiveButton(
+                variant: ExpressiveButtonVariant.text,
+                size: ExpressiveButtonSize.small,
+                label: '清空',
+
                 // 一次误触就把所有进度删光，比单条删除危险得多，先问一句。
                 onPressed: () => _confirmClear(records, notifier),
-                child: const Text('清空'),
               ),
           ],
         ),
@@ -150,13 +154,16 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
                 : '会删掉全部 $rawCount 条观看记录（按作品折叠后 $works 部），继续观看和进度都会被清空。收藏和追剧不受影响。',
           ),
           actions: <Widget>[
-            TextButton(
+            ExpressiveButton(
+              variant: ExpressiveButtonVariant.text,
+              size: ExpressiveButtonSize.small,
+              label: '取消',
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('取消'),
             ),
-            FilledButton(
+            ExpressiveButton(
+              size: ExpressiveButtonSize.small,
+              label: '清空',
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('清空'),
             ),
           ],
         );

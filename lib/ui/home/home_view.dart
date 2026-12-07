@@ -7,8 +7,6 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
 
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
@@ -34,6 +32,9 @@ import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/shell/app_shell.dart';
 import 'package:m3_catvod/ui/subscription/subscription_view.dart';
 import 'package:m3_catvod/ui/surface.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
+import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
 import 'package:m3_catvod/ui/text_scale.dart';
 import 'package:m3_catvod/ui/typography.dart';
@@ -189,12 +190,9 @@ class _HomeViewState extends ConsumerState<HomeView> {
                 ),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: FilledButton(
-                    onPressed: () {
-                      Haptics.tap();
-                      openSubscriptionPage(context);
-                    },
-                    child: const Text('去换一个订阅源'),
+                  child: ExpressiveButton(
+                    label: '去换一个订阅源',
+                    onPressed: () => openSubscriptionPage(context),
                   ),
                 ),
               ],
@@ -457,7 +455,10 @@ class _CategoryStripState extends ConsumerState<CategoryStrip> {
       children: [
         SectionHeader(
           title: widget.category.typeName,
-          trailing: TextButton(
+          trailing: ExpressiveButton(
+            variant: ExpressiveButtonVariant.text,
+            size: ExpressiveButtonSize.small,
+            label: '更多',
             onPressed: () {
               Haptics.tap();
               Navigator.of(context).push(
@@ -471,7 +472,6 @@ class _CategoryStripState extends ConsumerState<CategoryStrip> {
                 ),
               );
             },
-            child: const Text('更多'),
           ),
         ),
         SizedBox(
@@ -651,30 +651,14 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
+    // 筛选是「选择」语义：交给 ExpressiveChip 统一收角、状态层与触觉，
+    // 页面不再自己拼 Material + InkWell（P9 第一批）。
     return Center(
-      child: Material(
-        color: selected
-            ? colorScheme.primaryContainer
-            : SurfaceLevel.card.colorOf(colorScheme),
-        borderRadius: AppRadius.all(999),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-            child: Text(
-              label,
-              style: AppTextStyle.caption1
-                  .of(context)
-                  .copyWith(
-                    color: selected
-                        ? colorScheme.onPrimaryContainer
-                        : colorScheme.onSurface,
-                  ),
-            ),
-          ),
-        ),
+      child: ExpressiveChip(
+        label: label,
+        selected: selected,
+        onTap: onTap,
+        dense: true,
       ),
     );
   }
@@ -756,12 +740,11 @@ class VodPosterCard extends StatelessWidget {
     PosterPalette.warm(vod.vodPic);
     return SizedBox(
       width: width,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: AppRadius.all(14),
-          onTap: () {
-            Haptics.tap();
+      // 卡片是「容器 + 动作」：按压收角与触觉交给 MotionPressable，
+      // 页面不再自己拼 Material + InkWell（P9 第一批）。
+      child: MotionPressable(
+        restRadius: 14,
+        onTap: () {
             _openDetail(
               context,
               siteKey: siteKey,
@@ -827,7 +810,6 @@ class VodPosterCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
       ),
     );
   }
