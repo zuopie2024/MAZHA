@@ -58,6 +58,7 @@ import 'package:m3_catvod/ui/player/player_window.dart';
 import 'package:m3_catvod/ui/player/stage_v2/ref_more_sheet.dart';
 import 'package:m3_catvod/ui/player/stage_v2/ref_palette.dart';
 import 'package:m3_catvod/ui/player/player_layout_decision.dart';
+import 'package:m3_catvod/ui/player/player_attitude.dart';
 import 'package:m3_catvod/ui/player/stage_v2/ref_player_stage.dart';
 import 'package:m3_catvod/ui/player/widgets/player_media_info.dart';
 import 'package:m3_catvod/ui/detail/unified_detail_view.dart';

@@ -63,7 +63,8 @@ void main() {
       expect(d.form, PlayerForm.halfFoldVertical);
       expect(d.controls, PlayerControlLayout.splitSide);
       expect(d.mirrorAxis, Axis.vertical);
-      expect(d.showMirror, isTrue);
+      // P8.3/P8.4 规范：纵向折叠线是左右分区，**不使用上下倒影**。
+      expect(d.showMirror, isFalse);
     });
 
     test('外屏（folded）竖/横都不镜像', () {

@@ -172,6 +172,12 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   /// Jetpack WindowManager 报上来的真实折叠信息（MediaQuery 常常为空）。
   FoldSnapshot? _foldSnapshot;
 
+  /// P8.4：加速度计判定的人怎么拿（portrait / landscape / unknown）。
+  final DeviceAttitudeTracker _attitude = DeviceAttitudeTracker();
+
+  /// 已经下发给系统的方向，避免每帧重复调用 SystemChrome。
+  String _appliedOrientations = '';
+
   /// 当前作品的标题 Logo（TMDB），由 build 解析后塞进来。
   String? _mediaLogoUrl;
   /// P8 验收：上一次落盘的窗口判定，避免每帧重复写日志。
@@ -298,6 +304,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   @override
   void initState() {
     unawaited(_watchFoldProbe());
+    // P8.4：物理方向来自加速度计（复用 com.m3catvod/sensors），
+    // 不复用 MediaQuery.orientation —— 那是窗口宽高关系，不是人怎么拿。
+    _attitude.addListener(_onAttitudeChanged);
+    _attitude.start();
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     // UI-2C-6-R1 §6：播放器内部的方向策略（姿态跟随 / 锁定），
@@ -874,6 +884,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     _wait?.cancel();
     _seekPreviewTimer?.cancel();
     _foldSub?.cancel();
+    _attitude.removeListener(_onAttitudeChanged);
+    _attitude.dispose();
     // P2-08B2-1：舞台销毁 = 播放控制器真正释放。只在「离开页面」时记一次
     // `playback_released`；横竖屏切换等重建（路由仍是当前页）不记，避免误报。
     final ModalRoute<dynamic>? host = _hostRoute;
@@ -1163,6 +1175,38 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     }
   }
 
+  void _onAttitudeChanged() {
+    if (!mounted) {
+      return;
+    }
+    setState(() {});
+  }
+
+  /// 把决策器要求的方向真正下发给系统。
+  ///
+  /// 只在「结论变了」时调用 `SystemChrome`，避免旋转过程中反复重排；
+  /// 空列表 = 不干预（交还系统/用户的方向锁）。
+  void _applyOrientation(PlayerLayoutDecision decision) {
+    final String key =
+        decision.requestedOrientations.map((DeviceOrientation o) => o.name).join(',');
+    if (key == _appliedOrientations) {
+      return;
+    }
+    _appliedOrientations = key;
+    if (decision.requestedOrientations.isEmpty) {
+      SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
+    } else {
+      SystemChrome.setPreferredOrientations(decision.requestedOrientations);
+    }
+    sourceLog(
+      'POSTURE form=${decision.form.name} attitude=${decision.attitude.name} '
+      'controls=${decision.controls.name} mirror=${decision.showMirror} '
+      'axis=${decision.mirrorAxis.name} orient=${key.isEmpty ? "system" : key} '
+      'confidence=${decision.confidence.toStringAsFixed(2)} '
+      'reason=${decision.reason} fallback=${decision.fallbackReason ?? "none"}',
+    );
+  }
+
   /// P8 验收：把 PlayerWindowInfo 的判定落盘一次（同一状态不重复刷日志）。
   void _logWindowOnce(
     PlayerWindowInfo window,
@@ -1226,7 +1270,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       insets: MediaQuery.paddingOf(context),
       probeHingeAxis: probeAxis,
       probeHingeBounds: probeBounds,
+      attitude: _attitude.attitude,
     );
+    _applyOrientation(decision);
     final bool split = decision.showMirror;
     _logWindowOnce(window, split, decision);
     final PlayerAspectMode mode = _facade.aspectMode.value;
