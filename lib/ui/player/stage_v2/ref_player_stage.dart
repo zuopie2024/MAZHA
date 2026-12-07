@@ -50,6 +50,7 @@ class RefPlayerStage extends StatelessWidget {
     this.preview,
     this.bufferingLabel,
     this.splitRatio = 0.5,
+    this.splitAxis = Axis.horizontal,
   });
 
   final RefStageMode mode;
@@ -86,6 +87,8 @@ class RefPlayerStage extends StatelessWidget {
 
   /// 上半屏占比（参考帧 ≈ 0.5）。
   final double splitRatio;
+  /// 分区方向：horizontal = 上下（桌面模式），vertical = 左右（横向持握）。
+  final Axis splitAxis;
 
   @override
   Widget build(BuildContext context) {
@@ -95,66 +98,66 @@ class RefPlayerStage extends StatelessWidget {
   }
 
   Widget _buildSplit(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: <Widget>[
-        Column(
-          children: <Widget>[
-            Expanded(
-              flex: (splitRatio * 1000).round(),
-              child: ColoredBox(
-                color: const Color(0xFF000000),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    Center(child: video),
-                    if (subtitleOverlay != null) subtitleOverlay!,
-                    Positioned.fill(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: onTapSurface,
-                      ),
-                    ),
-                  ],
+    final bool sideBySide = splitAxis == Axis.vertical;
+    final List<Widget> panes = <Widget>[
+      Expanded(
+        flex: (splitRatio * 1000).round(),
+        child: ColoredBox(
+          color: const Color(0xFF000000),
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              Center(child: video),
+              if (subtitleOverlay != null) subtitleOverlay!,
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onTapSurface,
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+      Expanded(
+        flex: ((1 - splitRatio) * 1000).round(),
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            ColoredBox(
+              color: const Color(0xFF0B0B0C),
+              child: RefMirror(child: mirror),
             ),
-            Expanded(
-              flex: ((1 - splitRatio) * 1000).round(),
-              child: Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  ColoredBox(
-                    color: const Color(0xFF0B0B0C),
-                    child: RefMirror(child: mirror),
-                  ),
-                  // 控件只在下半屏。
-                  _Controls(
-                    snapshot: snapshot,
-                    palette: palette,
-                    visible: controlsVisible,
-                    locked: locked,
-                    title: title,
-                    episodeLabel: episodeLabel,
-                    logo: logo,
-                    preview: preview,
-                    bufferingLabel: bufferingLabel,
-                    onBack: onBack,
-                    onPlayPause: onPlayPause,
-                    onSeekBy: onSeekBy,
-                    onSeek: onSeek,
-                    onToggleLock: onToggleLock,
-                    onSubtitle: onSubtitle,
-                    onAudio: onAudio,
-                    onSettings: onSettings,
-                    onDisplayMode: onDisplayMode,
-                    onTapSurface: onTapSurface,
-                  ),
-                ],
-              ),
+            // 控件只落在镜像分区（水平铰链在下半屏，垂直铰链在右半区）。
+            _Controls(
+              snapshot: snapshot,
+              palette: palette,
+              visible: controlsVisible,
+              locked: locked,
+              title: title,
+              episodeLabel: episodeLabel,
+              logo: logo,
+              preview: preview,
+              bufferingLabel: bufferingLabel,
+              onBack: onBack,
+              onPlayPause: onPlayPause,
+              onSeekBy: onSeekBy,
+              onSeek: onSeek,
+              onToggleLock: onToggleLock,
+              onSubtitle: onSubtitle,
+              onAudio: onAudio,
+              onSettings: onSettings,
+              onDisplayMode: onDisplayMode,
+              onTapSurface: onTapSurface,
             ),
           ],
         ),
+      ),
+    ];
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        sideBySide ? Row(children: panes) : Column(children: panes),
       ],
     );
   }

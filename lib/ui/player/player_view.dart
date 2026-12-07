@@ -55,6 +55,7 @@ import 'package:m3_catvod/ui/player/player_watch_status.dart';
 import 'package:m3_catvod/ui/player/player_window.dart';
 import 'package:m3_catvod/ui/player/stage_v2/ref_more_sheet.dart';
 import 'package:m3_catvod/ui/player/stage_v2/ref_palette.dart';
+import 'package:m3_catvod/ui/player/player_layout_decision.dart';
 import 'package:m3_catvod/ui/player/stage_v2/ref_player_stage.dart';
 import 'package:m3_catvod/ui/player/widgets/player_media_info.dart';
 import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
@@ -248,11 +249,10 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   @override
   void initState() {
     super.initState();
-    // P3-2 纠偏：播放页默认竖屏，只有主动进入全屏才切横屏。
+    // P8.2：进播放页不再锁竖屏。方向交给系统与窗口约束决定，
+    // 播放器自己按 PlayerLayoutDecision 重新排布（旋转不重建控制器）。
     unawaited(
-      SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
-        DeviceOrientation.portraitUp,
-      ]),
+      SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]),
     );
     debugPrint(
       'PLAYER page create site=${widget.siteKey} flag=$_flag '

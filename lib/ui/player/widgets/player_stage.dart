@@ -167,6 +167,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
   /// 当前色板对应的「来源|地址」，避免每次 build 重复提色。
   String? _paletteKey;
+  String? _lastLogoLog;
   /// P8 验收：上一次落盘的窗口判定，避免每帧重复写日志。
   String? _lastWindowLog;
   Size? _videoSize;
@@ -877,9 +878,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       FoldProbeHub.instance.detach(identityHashCode(this));
     }
     // P3-2：退出播放页恢复竖屏（应用默认竖屏）。
-    SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
-      DeviceOrientation.portraitUp,
-    ]);
+    // P8.2：退出播放页不强行锁竖屏 —— 交回系统（尊重用户的旋转锁）。
+    // 强行 portraitUp 会让「展开横屏」「半折叠横向持握」永远回不到真实方向。
+    SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     final PlayerSnapshot s = _facade.snapshot.value;
     widget.onPositionChanged(
@@ -947,13 +948,43 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   ///
   /// 优先级：当前条目的图片 → 订阅配置的品牌 `logo` → 空。
   /// **绝不**用 MAZHA 自己的图标冒充来源品牌。
+  /// 当前**播放源**的 Logo（不是 MAZHA 应用 Logo，也不是影片海报）。
+  ///
+  /// P8.2：TVBox 配置里的 `logo` 经常是**相对路径**（`./logo.png`、`images/a.png`），
+  /// 直接丢给 `Image.network` 必然失败，这正是 2386 上「配了 Logo 却不显示」的原因。
+  /// 这里按订阅地址解析成绝对 URL；解析不出来就返回 null（交给海报取色）。
   String? _logoUrl() {
     final TvBoxConfig? cfg = ref.watch(activeConfigProvider);
-    final String? logo = cfg?.logo;
-    if (logo != null && logo.trim().isNotEmpty) {
-      return logo.trim();
+    final String? raw = cfg?.logo?.trim();
+    if (raw == null || raw.isEmpty) {
+      return null;
     }
-    return null;
+    final Uri? parsed = Uri.tryParse(raw);
+    if (parsed != null && parsed.hasScheme) {
+      return (parsed.scheme == 'http' || parsed.scheme == 'https') ? raw : null;
+    }
+    final String base = ref.watch(activeSourceProvider).value?.url ?? '';
+    if (base.isEmpty) {
+      return null;
+    }
+    return Uri.tryParse(base)?.resolve(raw).toString();
+  }
+
+  /// Logo 链路只落盘一次，便于真机核对「到底有没有拿到 URL」。
+  void _logLogoOnce(String? url) {
+    if (_lastLogoLog == url) {
+      return;
+    }
+    _lastLogoLog = url;
+    final String raw =
+        (ref.read(activeConfigProvider)?.logo ?? '').trim();
+    final String base = ref.read(activeSourceProvider).value?.url ?? '';
+    sourceLog(
+      'PLAYER logo raw=${raw.isEmpty ? "none" : raw} '
+      'base=${base.isEmpty ? "none" : Uri.tryParse(base)?.host ?? base} '
+      'resolved=${url ?? "none"} '
+      'source=${url == null ? "poster-fallback" : "config"}',
+    );
   }
 
   /// 海报地址：没有 Logo 时用它取色（任务书 §6.2 第二优先级）。
@@ -971,8 +1002,12 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       url,
       fit: BoxFit.contain,
       alignment: Alignment.centerLeft,
-      errorBuilder: (BuildContext _, Object __, StackTrace? ___) =>
-          const SizedBox.shrink(),
+      errorBuilder: (BuildContext _, Object error, StackTrace? __) {
+        // 订阅里的 Logo 可能是死链（真机实测：域名被解析到 127.0.0.1）。
+        // 失败必须留痕，否则「配了 Logo 却不显示」无从定位。
+        sourceLog('PLAYER logo.fail url=$url error=$error');
+        return const SizedBox.shrink();
+      },
     );
   }
 
@@ -1003,9 +1038,26 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       PlayerPaletteCache.resolve(url, source: source).then((
         PlayerPalette palette,
       ) {
-        if (mounted && _paletteKey == key) {
-          _palette.value = palette;
+        if (!mounted || _paletteKey != key) {
+          return;
         }
+        // Logo 取不到主色（死链/超时）时退回影片海报：进度条仍要有真实取色。
+        if (palette.primary == PlayerPalette.fallback.primary &&
+            source == 'logo' &&
+            poster != null) {
+          sourceLog('PLAYER logo.color fallback-to-poster url=$poster');
+          unawaited(
+            PlayerPaletteCache.resolve(poster, source: 'poster').then((
+              PlayerPalette posterPalette,
+            ) {
+              if (mounted && _paletteKey == key) {
+                _palette.value = posterPalette;
+              }
+            }),
+          );
+          return;
+        }
+        _palette.value = palette;
       }),
     );
   }
@@ -1068,12 +1120,17 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   }
 
   /// P8 验收：把 PlayerWindowInfo 的判定落盘一次（同一状态不重复刷日志）。
-  void _logWindowOnce(PlayerWindowInfo window, bool mirror) {
+  void _logWindowOnce(
+    PlayerWindowInfo window,
+    bool mirror, [
+    PlayerLayoutDecision? decision,
+  ]) {
     final Size screen = MediaQuery.sizeOf(context);
     final EdgeInsets pad = MediaQuery.paddingOf(context);
     final String key = '${window.posture}|${window.postureSource}|'
         '${window.fold}|${window.hingeAxis}|${window.layout}|$mirror|'
-        '${screen.width.toStringAsFixed(1)}x${screen.height.toStringAsFixed(1)}';
+        '${screen.width.toStringAsFixed(1)}x${screen.height.toStringAsFixed(1)}|'
+        '${decision?.form.name ?? "none"}|${decision?.mirrorAxis.name ?? "none"}';
     if (_lastWindowLog == key) {
       return;
     }
@@ -1082,6 +1139,11 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       'PLAYERWIN posture=${window.posture.name} '
       'src=${window.postureSource.name} fold=${window.fold.name} '
       'hinge=${window.hingeAxis.name} layout=${window.layout.name} '
+      'form=${decision?.form.name ?? "none"} '
+      'axis=${decision?.mirrorAxis.name ?? "none"} '
+      'controls=${decision?.controls.name ?? "none"} '
+      'assumed=${decision?.hingeAssumed ?? false} '
+      'reason=${decision?.reason ?? "none"} '
       'mirror=$mirror mq=${screen.width.toStringAsFixed(1)}x${screen.height.toStringAsFixed(1)} '
       'padTop=${pad.top.toStringAsFixed(1)} padBottom=${pad.bottom.toStringAsFixed(1)} '
       'dpr=${MediaQuery.devicePixelRatioOf(context).toStringAsFixed(2)}',
@@ -1090,6 +1152,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
   /// 参考播放器的正式 UI（任务书 §5–§7）。
   Widget _refStage(PlayerWindowInfo window) {
+    _logLogoOnce(_logoUrl());
     _ensurePalette();
     // 任务书 §3.3 / §3.4：**只有真·半折叠**才渲染镜像。
     //
@@ -1099,8 +1162,13 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     //   1) 系统真实上报的 HALF_OPEN 姿态；
     //   2) 观测到铰链且铰链是水平方向（叙事里半折叠是上下两半）。
     // 外屏（无论竖横）两条都不满足 → 走 full，不创建镜像纹理。
-    final bool split = window.wantsVideoMirror;
-    _logWindowOnce(window, split);
+    // P8.2：单一布局决策器。姿态 / 方向 / 窗口 / 铰链都在这里收口，不许再散落 if。
+    final PlayerLayoutDecision decision = PlayerLayoutDecision.of(
+      window,
+      insets: MediaQuery.paddingOf(context),
+    );
+    final bool split = decision.showMirror;
+    _logWindowOnce(window, split, decision);
     final PlayerAspectMode mode = _facade.aspectMode.value;
     final Widget surface = PlayerVideoSurface(
       controller: _facade.controller,
@@ -1129,6 +1197,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       title: widget.vodName,
       episodeLabel: widget.episodeName,
       logo: _logoWidget(),
+      splitAxis: decision.mirrorAxis,
       preview: _seekPreview,
       bufferingLabel: (_ready && _facade.snapshot.value.isBuffering)
           ? '缓冲中…'
