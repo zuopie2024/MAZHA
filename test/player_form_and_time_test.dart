@@ -91,6 +91,7 @@ void main() {
       PlayerLayoutState layout = PlayerLayoutState.expandedCinema,
       FoldPresence fold = FoldPresence.unknown,
       HingeAxis hingeAxis = HingeAxis.none,
+      Rect? hingeBounds,
       double width = 707,
       double height = 822,
     }) => PlayerWindowInfo(
@@ -103,12 +104,27 @@ void main() {
       rightPaneWidth: width / 2,
       posture: posture,
       hingeAxis: hingeAxis,
+      hingeBounds: hingeBounds,
     );
 
-    test('真实半折叠要镜像', () {
+    test('真实半折叠要镜像（姿态 + 横向分隔带都在）', () {
+      expect(
+        info(
+          posture: PlayerPhysicalPosture.halfOpen,
+          fold: FoldPresence.hinge,
+          hingeAxis: HingeAxis.horizontal,
+          hingeBounds: const Rect.fromLTWH(0, 411, 707, 2),
+        ).wantsVideoMirror,
+        isTrue,
+      );
+    });
+
+    // P8 真机缺陷回归：Fold6 摊平仍被系统报成 HALF_OPENED（folds=unknown）。
+    // 只看 posture 会给普通全屏长出倒影，因此没有分隔带时必须不镜像。
+    test('系统报 HALF_OPENED 但没有分隔带时不要镜像', () {
       expect(
         info(posture: PlayerPhysicalPosture.halfOpen).wantsVideoMirror,
-        isTrue,
+        isFalse,
       );
     });
 
@@ -148,6 +164,7 @@ void main() {
           posture: PlayerPhysicalPosture.unknown,
           fold: FoldPresence.hinge,
           hingeAxis: HingeAxis.horizontal,
+          hingeBounds: const Rect.fromLTWH(0, 411, 707, 2),
         ).wantsVideoMirror,
         isTrue,
       );

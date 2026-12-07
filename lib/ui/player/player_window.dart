@@ -217,16 +217,27 @@ class PlayerWindowInfo {
   ///
   /// 外屏（posture == folded，或仅由窗口启发式判成 foldedCinema）**一律不镜像**：
   /// 小窗口不是半折叠，只是屏幕小 —— 这一点与旧实现（`layout == foldedCinema`）相反。
+  /// 2026-12-07 真机修正（P8）：只信 posture 会让普通全屏长出倒影。
+  ///
+  /// Fold6 实测日志：
+  /// `posture=halfOpen src=windowManager fold=unknown hinge=none` ——
+  /// 设备摊平放在桌上（铰链角≈180°），系统仍把 FoldingFeature.state 报成
+  /// HALF_OPENED，但**没有给出任何可用的分隔带**。此时把窗口切成上下两半，
+  /// 结果就是「上半屏视频 + 下半屏糊影」的错误布局。
+  ///
+  /// 因此判据改成：**几何上真的存在横向分隔带**才镜像。
+  /// - 没有可用 hinge bounds（[hasHinge] 为假）→ 不镜像；
+  /// - 分隔带是纵向（左右分屏）→ 不镜像；
+  /// - 系统明确报 flat / folded → 不镜像。
   bool get wantsVideoMirror {
-    if (posture == PlayerPhysicalPosture.halfOpen) {
-      return true;
+    if (posture == PlayerPhysicalPosture.flat ||
+        posture == PlayerPhysicalPosture.folded) {
+      return false;
     }
-    if (!postureKnown &&
-        fold == FoldPresence.hinge &&
-        hingeAxis == HingeAxis.horizontal) {
-      return true;
+    if (!hasHinge || hingeAxis != HingeAxis.horizontal) {
+      return false;
     }
-    return false;
+    return true;
   }
 
   /// 扣掉侧栏后真正可用的宽度。
