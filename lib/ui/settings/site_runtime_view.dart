@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/catvod/catvod_repository.dart';
@@ -211,7 +212,7 @@ class _SiteRuntimeViewState extends ConsumerState<SiteRuntimeView> {
     return Scaffold(
       appBar: AppBar(title: const Text('站源运行时诊断')),
       body: subscription.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: ExpressiveLoadingIndicator(size: 36)),
         error: (Object error, StackTrace _) => Padding(
           padding: const EdgeInsets.all(20),
           child: Text('读不到订阅配置：$error'),

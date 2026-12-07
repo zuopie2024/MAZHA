@@ -5,6 +5,8 @@ import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/settings/diag_view.dart';
+import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
+import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// SOURCE-P2-08B2-2：设置页里的「播放诊断」入口。
@@ -17,49 +19,34 @@ class DiagSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = context.colorScheme;
-    return Material(
+    return MotionPressable(
+      restRadius: ExpressiveTokens.cornerLg,
       color: SurfaceLevel.card.colorOf(colorScheme),
-      borderRadius: AppRadius.all(18),
-      child: InkWell(
-        borderRadius: AppRadius.all(18),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const DiagView()),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-          child: Row(
-            children: <Widget>[
-              GlyphIcon(
-                AppGlyphs.logs,
-                size: 18,
-                color: colorScheme.onSurfaceVariant,
+      onTap: () =>
+          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DiagView())),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+        child: Row(
+          children: <Widget>[
+            GlyphIcon(AppGlyphs.logs, size: 18, color: colorScheme.onSurfaceVariant),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('播放诊断', style: AppTextStyle.headline.of(context, emphasized: true)),
+                  const SizedBox(height: 4),
+                  Text(
+                    '本地记录 · 开关 · 导出 · 清空',
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: colorScheme.onSurfaceVariant),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      '播放诊断',
-                      style: AppTextStyle.headline.of(context, emphasized: true),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '本地记录 · 开关 · 导出 · 清空',
-                      style: AppTextStyle.caption1
-                          .of(context)
-                          .copyWith(color: colorScheme.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-              GlyphIcon(
-                AppGlyphs.chevronForward,
-                size: 18,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ),
+            ),
+            GlyphIcon(AppGlyphs.chevronForward, size: 18, color: colorScheme.onSurfaceVariant),
+          ],
         ),
       ),
     );

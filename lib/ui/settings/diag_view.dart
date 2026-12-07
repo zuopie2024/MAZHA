@@ -11,6 +11,8 @@ import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
@@ -109,14 +111,8 @@ class _DiagViewState extends State<DiagView> {
         title: const Text('清空诊断记录'),
         content: const Text('将删除本机全部播放诊断记录，不影响观看历史、账号与站源配置。'),
         actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('清空'),
-          ),
+          ExpressiveButton(onPressed: () => Navigator.of(ctx).pop(false), variant: ExpressiveButtonVariant.text, size: ExpressiveButtonSize.small, label: '取消'),
+          ExpressiveButton(onPressed: () => Navigator.of(ctx).pop(true), variant: ExpressiveButtonVariant.filled, size: ExpressiveButtonSize.small, label: '清空'),
         ],
       ),
     );
@@ -151,7 +147,7 @@ class _DiagViewState extends State<DiagView> {
             _header(context),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(child: ExpressiveLoadingIndicator(size: 36))
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
                       children: <Widget>[

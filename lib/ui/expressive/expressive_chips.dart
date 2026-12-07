@@ -45,29 +45,26 @@ class ExpressiveChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme cs = Theme.of(context).colorScheme;
     final bool enabled = onTap != null;
-    final double height = dense
-        ? ExpressiveTokens.chipHeightDense
-        : ExpressiveTokens.chipHeight;
+    final double height = dense ? ExpressiveTokens.chipHeightDense : ExpressiveTokens.chipHeight;
     final double radius = height / 2;
 
     final (Color bg, Color fg, Color? border) = switch (kind) {
-      ExpressiveChipKind.selectable => selected
-          ? (cs.secondaryContainer, cs.onSecondaryContainer, null)
-          : (
-              Colors.transparent,
-              enabled ? cs.onSurfaceVariant : ExpressiveColors.disabledContent(cs),
-              cs.outlineVariant,
-            ),
+      ExpressiveChipKind.selectable =>
+        selected
+            ? (cs.secondaryContainer, cs.onSecondaryContainer, null)
+            : (
+                // 未选中态用软底而不是 1px 描边：squircle 收角会把 hairline 的
+                // 左右竖边压到亚像素，真机上只剩四个角的弧线（2403 实测像坏控件）。
+                cs.surfaceContainerHigh,
+                enabled ? cs.onSurfaceVariant : ExpressiveColors.disabledContent(cs),
+                null,
+              ),
       ExpressiveChipKind.status => (
         (tone ?? cs.secondary).withValues(alpha: 0.14),
         tone ?? cs.secondary,
         null,
       ),
-      ExpressiveChipKind.meta => (
-        Colors.transparent,
-        cs.onSurfaceVariant,
-        cs.outlineVariant,
-      ),
+      ExpressiveChipKind.meta => (cs.surfaceContainerHigh, cs.onSurfaceVariant, null),
     };
 
     final Widget content = Row(
@@ -84,10 +81,8 @@ class ExpressiveChip extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: fg,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-          ),
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: fg, fontWeight: selected ? FontWeight.w600 : FontWeight.w500),
         ),
       ],
     );
@@ -97,7 +92,10 @@ class ExpressiveChip extends StatelessWidget {
       selected: kind == ExpressiveChipKind.selectable ? selected : null,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: ExpressiveTokens.minTapTarget),
-        child: Center(
+        child: Align(
+          alignment: Alignment.center,
+          widthFactor: 1,
+          heightFactor: 1,
           child: MotionPressable(
             onTap: onTap,
             enabled: enabled,

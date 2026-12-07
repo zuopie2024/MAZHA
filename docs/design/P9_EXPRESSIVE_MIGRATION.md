@@ -1,4 +1,4 @@
-# P9 全局 M3 Expressive 迁移（MAZHA）
+﻿# P9 全局 M3 Expressive 迁移（MAZHA）
 
 本轮目标不是「换颜色」，而是把 MAZHA 交互件收敛到一套语义组件上：
 **页面对基础控件（`FilledButton`/`TextButton`/`Material+InkWell` 拼的按钮/胶囊/卡片）零直接依赖**，
@@ -241,3 +241,43 @@ const ExpressiveEmptyState({
 | 真机截图 | NOT TESTED | 「订阅源管理」页唯一入口是首页无订阅源时的「去换一个订阅源」；清空现网 6 条订阅才能进页，代价是破坏用户当前源配置，本轮不执行。设备同时刻截图见 `docs/evidence/p9/p9_11_switch_source_sheet_2400.png`（长按 Dock 打开的「切换播放源」Sheet，属另一处待迁移弹层） |
 | 成功 Sheet 真机 | NOT TESTED | 需要真实订阅导入成功才能弹出 |
 | 浅色主题 | PARTIAL | 沿用前几批的代码路径检查 |
+
+## 8. 第六批（设置与主题）
+
+范围：`lib/ui/settings/**`（设置主页卡片、播放设置、TMDB 资料、诊断、站源运行时）与 `lib/ui/theme/**`（外观中心、取色编辑器）。
+
+### 8.1 迁移清单
+
+| 文件 | 旧写法 | 现写法 |
+|---|---|---|
+| `lib/ui/settings/diag_view.dart` | `TextButton('取消')`、`FilledButton('清空')` 两处对话框动作；`Center(CircularProgressIndicator())` | `ExpressiveButton(variant: text/filled, size: small)`；`ExpressiveLoadingIndicator(size: 36)` |
+| `lib/ui/settings/tmdb_section.dart` | 卡片外壳 `Material(borderRadius: 18) + InkWell`；对话框 4 个 `TextButton/FilledButton` | `MotionPressable(restRadius: ExpressiveTokens.cornerLg, color: SurfaceLevel.card)`；`ExpressiveButton` |
+| `lib/ui/settings/diag_section.dart` | 同上卡片外壳 | `MotionPressable(restRadius: cornerLg)` |
+| `lib/ui/settings/player_settings_view.dart` | 字幕语言 `ChoiceChip`；两个 `TextButton` | `ExpressiveChip`（选中态走同一套胶囊形变与触觉）；`ExpressiveButton(text, small)` |
+| `lib/ui/settings/site_runtime_view.dart` | `Center(CircularProgressIndicator())` | `ExpressiveLoadingIndicator(size: 36)`（Bunpod 七形 morph） |
+| `lib/ui/theme/theme_center_view.dart` | 字体族与配色风格两处 `ChoiceChip`；重置 `TextButton` | `ExpressiveChip`；`ExpressiveButton(text, small)` |
+| `lib/ui/theme/color_editor_dialog.dart` | 两个 `TextButton/FilledButton` | `ExpressiveButton(text/filled, small)` |
+
+有意保留：
+
+- `SwitchListTile`（`diag_view.dart`、`tmdb_section.dart`）：Material 3 原生开关行本身就是语义正确组件，MAZHA 没有第二套开关；只在卡片外壳与标题字阶上统一。
+- `Slider`（字幕/文字/圆角等数值项）：同上，原生滑杆已有 M3 指示器。
+- `showDialog` 系列：对话框内容已统一按钮与字阶，但**容器仍是 Material `AlertDialog`**（Bunpod 没有 dialog 实现，强行改写会自造第二套弹层语言）→ 记为待办。
+
+### 8.2 守卫
+
+`test/p9_page_migration_test.dart` 追加 7 个条目（diag_view / tmdb_section / diag_section / player_settings_view / site_runtime_view / theme_center_view / color_editor_dialog），断言必须出现 expressive 标记（含 `ExpressiveTokens.cornerLg`、`ExpressiveLoadingIndicator(`），且不得出现 `FilledButton(`/`TextButton(`/`ChoiceChip(` 等旧写法 —— 现为 **60 passed**。
+
+### 8.3 验证
+
+| 项 | 结果 |
+|---|---|
+| `flutter analyze lib --no-pub` | 0 error |
+| `test/p9_page_migration_test.dart` | 60 passed |
+| `test/p8h_subtitle_settings_test.dart` / `tmdb_settings_test.dart` / `theme_preview_test.dart` / `diag_manage_test.dart` / `playback_diag_test.dart` | 70 passed |
+| 真机截图 | 见 §8.4 |
+| 浅色主题 | PARTIAL（代码路径一致，未逐页取浅色截图） |
+
+### 8.4 真机
+
+（随本轮 APK 2403 采集：设置主页、播放设置选择态、外观中心、TMDB 资料、诊断页。见 `docs/evidence/p9/`。）

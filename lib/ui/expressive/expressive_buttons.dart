@@ -68,10 +68,9 @@ class ExpressiveButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme cs = Theme.of(context).colorScheme;
     final (Color bg, Color fg, Color? border) = _colors(cs);
-    final Color bgColor = containerColor ??
-        (_enabled ? bg : ExpressiveColors.disabledContainer(cs));
-    final Color fgColor = contentColor ??
-        (_enabled ? fg : ExpressiveColors.disabledContent(cs));
+    final Color bgColor =
+        containerColor ?? (_enabled ? bg : ExpressiveColors.disabledContainer(cs));
+    final Color fgColor = contentColor ?? (_enabled ? fg : ExpressiveColors.disabledContent(cs));
     final double height = switch (size) {
       ExpressiveButtonSize.small => ExpressiveTokens.controlHeightSm,
       ExpressiveButtonSize.medium => ExpressiveTokens.controlHeightMd,
@@ -85,15 +84,12 @@ class ExpressiveButton extends StatelessWidget {
     };
     final TextStyle style =
         (switch (size) {
-              ExpressiveButtonSize.small => Theme.of(context).textTheme.labelMedium,
-              ExpressiveButtonSize.medium => Theme.of(context).textTheme.labelLarge,
-              ExpressiveButtonSize.large => Theme.of(context).textTheme.titleSmall,
-            } ??
-            const TextStyle())
-            .copyWith(
-              color: fgColor,
-              fontWeight: FontWeight.w600,
-            );
+                  ExpressiveButtonSize.small => Theme.of(context).textTheme.labelMedium,
+                  ExpressiveButtonSize.medium => Theme.of(context).textTheme.labelLarge,
+                  ExpressiveButtonSize.large => Theme.of(context).textTheme.titleSmall,
+                } ??
+                const TextStyle())
+            .copyWith(color: fgColor, fontWeight: FontWeight.w600);
 
     final Widget content = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
@@ -112,12 +108,7 @@ class ExpressiveButton extends StatelessWidget {
           ),
         if (loading || icon != null) SizedBox(width: ExpressiveTokens.space2),
         Flexible(
-          child: Text(
-            label,
-            style: style,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          child: Text(label, style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
         if (trailingIcon != null) ...<Widget>[
           SizedBox(width: ExpressiveTokens.space2),
@@ -131,7 +122,10 @@ class ExpressiveButton extends StatelessWidget {
 
     Widget button = ConstrainedBox(
       constraints: BoxConstraints(minHeight: ExpressiveTokens.minTapTarget),
-      child: Center(
+      child: Align(
+        alignment: Alignment.center,
+        widthFactor: 1,
+        heightFactor: 1,
         child: MotionPressable(
           onTap: _enabled ? onPressed : null,
           enabled: _enabled,
@@ -190,11 +184,7 @@ class ExpressiveButton extends StatelessWidget {
       ExpressiveColors.outlinedText(cs),
       ExpressiveColors.outlinedBorder(cs),
     ),
-    ExpressiveButtonVariant.text => (
-      Colors.transparent,
-      ExpressiveColors.textText(cs),
-      null,
-    ),
+    ExpressiveButtonVariant.text => (Colors.transparent, ExpressiveColors.textText(cs), null),
   };
 }
 
@@ -264,7 +254,10 @@ class ExpressiveIconButton extends StatelessWidget {
         minWidth: ExpressiveTokens.minTapTarget,
         minHeight: ExpressiveTokens.minTapTarget,
       ),
-      child: Center(
+      child: Align(
+        alignment: Alignment.center,
+        widthFactor: 1,
+        heightFactor: 1,
         child: MotionPressable(
           onTap: onPressed,
           enabled: enabled,
@@ -277,8 +270,7 @@ class ExpressiveIconButton extends StatelessWidget {
             width: size,
             height: size,
             decoration: BoxDecoration(
-              color: backgroundColor ??
-                  (enabled ? bg : ExpressiveColors.disabledContainer(cs)),
+              color: backgroundColor ?? (enabled ? bg : ExpressiveColors.disabledContainer(cs)),
               border: border == null
                   ? null
                   : Border.all(color: border, width: ExpressiveTokens.strokeThin),
@@ -286,8 +278,7 @@ class ExpressiveIconButton extends StatelessWidget {
             child: IconTheme.merge(
               data: IconThemeData(
                 size: ExpressiveTokens.iconLg,
-                color: foregroundColor ??
-                    (enabled ? fg : ExpressiveColors.disabledContent(cs)),
+                color: foregroundColor ?? (enabled ? fg : ExpressiveColors.disabledContent(cs)),
               ),
               child: Center(child: icon),
             ),
@@ -299,12 +290,7 @@ class ExpressiveIconButton extends StatelessWidget {
     if (tooltip != null) {
       button = Tooltip(message: tooltip!, child: button);
     }
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      selected: selected,
-      child: button,
-    );
+    return Semantics(button: true, enabled: enabled, selected: selected, child: button);
   }
 }
 
@@ -339,8 +325,7 @@ class ExpressiveConnectedGroup<T> extends StatelessWidget {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double width = constraints.maxWidth;
-        final double segWidth =
-            (width - separator * (values.length - 1)) / values.length;
+        final double segWidth = (width - separator * (values.length - 1)) / values.length;
 
         return Container(
           height: height,
@@ -367,8 +352,7 @@ class ExpressiveConnectedGroup<T> extends StatelessWidget {
               Row(
                 children: <Widget>[
                   for (int i = 0; i < values.length; i++) ...<Widget>[
-                    if (i > 0)
-                      Container(width: separator, color: cs.outlineVariant),
+                    if (i > 0) Container(width: separator, color: cs.outlineVariant),
                     Expanded(
                       child: Semantics(
                         selected: i == index,
@@ -402,17 +386,12 @@ class ExpressiveConnectedGroup<T> extends StatelessWidget {
                                     labels[i],
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelLarge
-                                        ?.copyWith(
-                                          color: i == index
-                                              ? cs.onSecondaryContainer
-                                              : cs.onSurfaceVariant,
-                                          fontWeight: i == index
-                                              ? FontWeight.w600
-                                              : FontWeight.w500,
-                                        ),
+                                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                      color: i == index
+                                          ? cs.onSecondaryContainer
+                                          : cs.onSurfaceVariant,
+                                      fontWeight: i == index ? FontWeight.w600 : FontWeight.w500,
+                                    ),
                                   ),
                                 ),
                               ],

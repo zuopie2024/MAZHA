@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/theme/theme_style.dart';
@@ -123,15 +124,9 @@ class _ColorEditorDialogState extends State<ColorEditorDialog> {
         ),
       ),
       actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        FilledButton(
-          onPressed: () =>
-              Navigator.of(context).pop(hexOfColor(color)),
-          child: const Text('确定'),
-        ),
+        ExpressiveButton(onPressed: () => Navigator.of(context).pop(), variant: ExpressiveButtonVariant.text, size: ExpressiveButtonSize.small, label: '取消'),
+        ExpressiveButton(onPressed: () =>
+              Navigator.of(context).pop(hexOfColor(color)), variant: ExpressiveButtonVariant.filled, size: ExpressiveButtonSize.small, label: '确定'),
       ],
     );
   }

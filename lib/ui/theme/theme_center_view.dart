@@ -16,6 +16,8 @@ import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
+import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 工具 · 主题 —— FlClash `views/theme.dart` 的一比一移植：
@@ -49,10 +51,7 @@ class ThemeCenterView extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       AppStrings.of(context).id('appearance.toolAppearance'),
-                      style: AppTextStyle.pageTitle.of(
-                        context,
-                        emphasized: true,
-                      ),
+                      style: AppTextStyle.pageTitle.of(context, emphasized: true),
                     ),
                   ),
                   GlassIconButton(
@@ -69,223 +68,229 @@ class ThemeCenterView extends ConsumerWidget {
                 children: [
                   const ThemeLivePreview(),
                   const SizedBox(height: 16),
-          // ── 主题模式 ───────────────────────────────────────────────
-          _Section(
-            title: AppStrings.of(context).id('appearance.appearanceMode'),
-            glyph: AppGlyphs.sun,
-            child: ConnectedButtonGroup(
-              height: 44,
-              showLabels: true,
-              actions: <ConnectedAction>[
-                ConnectedAction(
-                  icon: Icons.light_mode_rounded,
-                  label: AppStrings.of(context).id('appearance.modeLight'),
-                  selected: settings.themeMode == ThemeMode.light,
-                  onTap: () => ref
-                      .read(appearanceProvider.notifier)
-                      .setThemeMode(ThemeMode.light),
-                ),
-                ConnectedAction(
-                  icon: Icons.dark_mode_rounded,
-                  label: AppStrings.of(context).id('appearance.modeDark'),
-                  selected: settings.themeMode == ThemeMode.dark,
-                  onTap: () => ref
-                      .read(appearanceProvider.notifier)
-                      .setThemeMode(ThemeMode.dark),
-                ),
-                ConnectedAction(
-                  icon: Icons.brightness_auto_rounded,
-                  label: AppStrings.of(context).id('appearance.modeAuto'),
-                  selected: settings.themeMode == ThemeMode.system,
-                  onTap: () => ref
-                      .read(appearanceProvider.notifier)
-                      .setThemeMode(ThemeMode.system),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // ── 纯黑模式 ───────────────────────────────────────────────
-          _Section(
-            title: AppStrings.of(context).id('appearance.pureBlack'),
-            glyph: AppGlyphs.pureBlack,
-            subtitle: AppStrings.of(context).id('appearance.darkSurface'),
-            child: CapsuleSegmented<bool>(
-              values: const <bool>[false, true],
-              labels: <String>[AppStrings.of(context).id('appearance.standard'), AppStrings.of(context).id('appearance.darkSurface')],
-              selected: settings.pureBlack,
-              onChanged: notifier.setPureBlack,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // ── 主题色 ─────────────────────────────────────────────────
-          _ColorSection(settings: settings),
-
-          // ── 导航栏样式 ─────────────────────────────────────────────
-          _Section(
-            title: AppStrings.of(context).id('appearance.navStyle'),
-            glyph: AppGlyphs.dashboard,
-            subtitle: AppStrings.of(context).id('appearance.navFloatHint'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                CapsuleSegmented<NavigationBarStyle>(
-                  values: NavigationBarStyle.values,
-                  labels: <String>[
-                    for (final style in NavigationBarStyle.values) style.label,
-                  ],
-                  selected: settings.navigationBarStyle,
-                  onChanged: notifier.setNavigationBarStyle,
-                ),
-                // 方向只在内屏（展开态）出现；外屏固定横向，不提供这项。
-                if (ref.watch(innerDisplayProvider)) ...[
-                  const SizedBox(height: 10),
-                  CapsuleSegmented<String>(
-                    values: <String>['vertical', 'horizontal'],
-                    labels: <String>[AppStrings.of(context).id('appearance.navVertical'), AppStrings.of(context).id('appearance.navHorizontal')],
-                    selected: settings.navMode,
-                    onChanged: notifier.setNavMode,
+                  // ── 主题模式 ───────────────────────────────────────────────
+                  _Section(
+                    title: AppStrings.of(context).id('appearance.appearanceMode'),
+                    glyph: AppGlyphs.sun,
+                    child: ConnectedButtonGroup(
+                      height: 44,
+                      showLabels: true,
+                      actions: <ConnectedAction>[
+                        ConnectedAction(
+                          icon: Icons.light_mode_rounded,
+                          label: AppStrings.of(context).id('appearance.modeLight'),
+                          selected: settings.themeMode == ThemeMode.light,
+                          onTap: () =>
+                              ref.read(appearanceProvider.notifier).setThemeMode(ThemeMode.light),
+                        ),
+                        ConnectedAction(
+                          icon: Icons.dark_mode_rounded,
+                          label: AppStrings.of(context).id('appearance.modeDark'),
+                          selected: settings.themeMode == ThemeMode.dark,
+                          onTap: () =>
+                              ref.read(appearanceProvider.notifier).setThemeMode(ThemeMode.dark),
+                        ),
+                        ConnectedAction(
+                          icon: Icons.brightness_auto_rounded,
+                          label: AppStrings.of(context).id('appearance.modeAuto'),
+                          selected: settings.themeMode == ThemeMode.system,
+                          onTap: () =>
+                              ref.read(appearanceProvider.notifier).setThemeMode(ThemeMode.system),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
+                  const SizedBox(height: 16),
 
-          // ── 切换动画 ───────────────────────────────────────────────
-          _Section(
-            title: AppStrings.of(context).id('appearance.switchMotion'),
-            glyph: AppGlyphs.motion,
-            subtitle: AppStrings.of(context).id('appearance.pageSwitch'),
-            child: CapsuleSegmented<TabAnimation>(
-              values: TabAnimation.values,
-              labels: <String>[
-                for (final animation in TabAnimation.values) animation.label,
-              ],
-              selected: settings.tabAnimation,
-              onChanged: notifier.setTabAnimation,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // ── 液态玻璃 ───────────────────────────────────────────────
-          _Section(
-            title: AppStrings.of(context).id('appearance.liquidGlass'),
-            glyph: AppGlyphs.liquidGlass,
-            subtitle: AppStrings.of(context).id('appearance.glassQuality'),
-            child: CapsuleSegmented<LiquidGlassMode>(
-              values: LiquidGlassMode.values,
-              labels: <String>[
-                for (final mode in LiquidGlassMode.values) mode.label,
-              ],
-              selected: settings.liquidGlassMode,
-              onChanged: notifier.setLiquidGlassMode,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // 内屏的方向选择并入了上面的「导航栏样式」，这里不再单独设一块。
-          // ── 导航栏自定义 ───────────────────────────────────────────
-          _Section(
-            title: AppStrings.of(context).id('appearance.navCustom'),
-            glyph: AppGlyphs.dashboard,
-            subtitle: AppStrings.of(context).id('appearance.navCustomHint'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                _NavOrderEditor(
-                  order: settings.navOrder,
-                  hidden: settings.navHidden,
-                  onReorder: notifier.setNavOrder,
-                  onToggle: (String id, bool next) {
-                    final hidden = <String>{...settings.navHidden};
-                    if (next) {
-                      hidden.remove(id);
-                    } else {
-                      if (hidden.length + 1 >= kNavItemIds.length) {
-                        return;
-                      }
-                      hidden.add(id);
-                    }
-                    notifier.setNavHidden(hidden.toList());
-                  },
-                ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: () {
-                      notifier.setNavOrder(kNavItemIds);
-                      notifier.setNavHidden(<String>[]);
-                    },
-                    child: Text(AppStrings.of(context).id('appearance.reset')),
+                  // ── 纯黑模式 ───────────────────────────────────────────────
+                  _Section(
+                    title: AppStrings.of(context).id('appearance.pureBlack'),
+                    glyph: AppGlyphs.pureBlack,
+                    subtitle: AppStrings.of(context).id('appearance.darkSurface'),
+                    child: CapsuleSegmented<bool>(
+                      values: const <bool>[false, true],
+                      labels: <String>[
+                        AppStrings.of(context).id('appearance.standard'),
+                        AppStrings.of(context).id('appearance.darkSurface'),
+                      ],
+                      selected: settings.pureBlack,
+                      onChanged: notifier.setPureBlack,
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
+                  const SizedBox(height: 16),
 
+                  // ── 主题色 ─────────────────────────────────────────────────
+                  _ColorSection(settings: settings),
 
-          // ── 字体 ───────────────────────────────────────────────────
-          _Section(
-            title: AppStrings.of(context).id('appearance.font'),
-            glyph: AppGlyphs.font,
-            subtitle: fontFamilyLabel(settings.fontFamily),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final family in kFontFamilies)
-                  ChoiceChip(
-                    label: Text(fontFamilyLabel(family)),
-                    selected: settings.fontFamily == family,
-                    onSelected: (_) => notifier.setFontFamily(family),
+                  // ── 导航栏样式 ─────────────────────────────────────────────
+                  _Section(
+                    title: AppStrings.of(context).id('appearance.navStyle'),
+                    glyph: AppGlyphs.dashboard,
+                    subtitle: AppStrings.of(context).id('appearance.navFloatHint'),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        CapsuleSegmented<NavigationBarStyle>(
+                          values: NavigationBarStyle.values,
+                          labels: <String>[
+                            for (final style in NavigationBarStyle.values) style.label,
+                          ],
+                          selected: settings.navigationBarStyle,
+                          onChanged: notifier.setNavigationBarStyle,
+                        ),
+                        // 方向只在内屏（展开态）出现；外屏固定横向，不提供这项。
+                        if (ref.watch(innerDisplayProvider)) ...[
+                          const SizedBox(height: 10),
+                          CapsuleSegmented<String>(
+                            values: <String>['vertical', 'horizontal'],
+                            labels: <String>[
+                              AppStrings.of(context).id('appearance.navVertical'),
+                              AppStrings.of(context).id('appearance.navHorizontal'),
+                            ],
+                            selected: settings.navMode,
+                            onChanged: notifier.setNavMode,
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
+                  const SizedBox(height: 16),
 
-          // ── 文字大小 ───────────────────────────────────────────────
-          _Section(
-            title: AppStrings.of(context).id('appearance.textScale'),
-            glyph: AppGlyphs.textSize,
-            subtitle: '${(settings.textScale * 100).round()}%（0.8x – 1.5x）',
-            child: Row(
-              children: [
-                Text('A', style: AppTextStyle.caption1.of(context)),
-                Expanded(
-                  child: Slider(
-                    value: settings.textScale,
-                    min: 0.8,
-                    max: 1.5,
-                    divisions: 14,
-                    label: '${(settings.textScale * 100).round()}%',
-                    onChanged: notifier.setTextScale,
+                  // ── 切换动画 ───────────────────────────────────────────────
+                  _Section(
+                    title: AppStrings.of(context).id('appearance.switchMotion'),
+                    glyph: AppGlyphs.motion,
+                    subtitle: AppStrings.of(context).id('appearance.pageSwitch'),
+                    child: CapsuleSegmented<TabAnimation>(
+                      values: TabAnimation.values,
+                      labels: <String>[
+                        for (final animation in TabAnimation.values) animation.label,
+                      ],
+                      selected: settings.tabAnimation,
+                      onChanged: notifier.setTabAnimation,
+                    ),
                   ),
-                ),
-                Text('A', style: AppTextStyle.title3.of(context)),
-              ],
-            ),
-          ),
+                  const SizedBox(height: 16),
 
-          const SizedBox(height: 16),
+                  // ── 液态玻璃 ───────────────────────────────────────────────
+                  _Section(
+                    title: AppStrings.of(context).id('appearance.liquidGlass'),
+                    glyph: AppGlyphs.liquidGlass,
+                    subtitle: AppStrings.of(context).id('appearance.glassQuality'),
+                    child: CapsuleSegmented<LiquidGlassMode>(
+                      values: LiquidGlassMode.values,
+                      labels: <String>[for (final mode in LiquidGlassMode.values) mode.label],
+                      selected: settings.liquidGlassMode,
+                      onChanged: notifier.setLiquidGlassMode,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
 
-          // ── 播放诊断（SOURCE-P2-08B2-2）─────────────────────────────
-          const DiagSection(),
-          const SizedBox(height: 16),
+                  // 内屏的方向选择并入了上面的「导航栏样式」，这里不再单独设一块。
+                  // ── 导航栏自定义 ───────────────────────────────────────────
+                  _Section(
+                    title: AppStrings.of(context).id('appearance.navCustom'),
+                    glyph: AppGlyphs.dashboard,
+                    subtitle: AppStrings.of(context).id('appearance.navCustomHint'),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _NavOrderEditor(
+                          order: settings.navOrder,
+                          hidden: settings.navHidden,
+                          onReorder: notifier.setNavOrder,
+                          onToggle: (String id, bool next) {
+                            final hidden = <String>{...settings.navHidden};
+                            if (next) {
+                              hidden.remove(id);
+                            } else {
+                              if (hidden.length + 1 >= kNavItemIds.length) {
+                                return;
+                              }
+                              hidden.add(id);
+                            }
+                            notifier.setNavHidden(hidden.toList());
+                          },
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: ExpressiveButton(
+                            variant: ExpressiveButtonVariant.text,
+                            size: ExpressiveButtonSize.small,
+                            label: AppStrings.of(context).id('appearance.reset'),
+                            onPressed: () {
+                              notifier.setNavOrder(kNavItemIds);
+                              notifier.setNavHidden(<String>[]);
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
 
-          // ── TMDB 影视资料（SOURCE-P3-2）─────────────────────────────
-          const SizedBox(height: 20),
-          Text(
-            AppStrings.of(context).idf('appearance.currentStyle', <String, String>{'style': settings.colorStyle.label}) +
-                AppStrings.of(context).idf('appearance.primaryColor', <String, String>{'hex': hexOfColor(colorScheme.primary)}),
-            style: AppTextStyle.caption1
-                .of(context)
-                .copyWith(color: colorScheme.onSurfaceVariant),
-          ),
+                  // ── 字体 ───────────────────────────────────────────────────
+                  _Section(
+                    title: AppStrings.of(context).id('appearance.font'),
+                    glyph: AppGlyphs.font,
+                    subtitle: fontFamilyLabel(settings.fontFamily),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final family in kFontFamilies)
+                          ExpressiveChip(
+                            label: fontFamilyLabel(family),
+                            selected: settings.fontFamily == family,
+                            onTap: () => notifier.setFontFamily(family),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // ── 文字大小 ───────────────────────────────────────────────
+                  _Section(
+                    title: AppStrings.of(context).id('appearance.textScale'),
+                    glyph: AppGlyphs.textSize,
+                    subtitle: '${(settings.textScale * 100).round()}%（0.8x – 1.5x）',
+                    child: Row(
+                      children: [
+                        Text('A', style: AppTextStyle.caption1.of(context)),
+                        Expanded(
+                          child: Slider(
+                            value: settings.textScale,
+                            min: 0.8,
+                            max: 1.5,
+                            divisions: 14,
+                            label: '${(settings.textScale * 100).round()}%',
+                            onChanged: notifier.setTextScale,
+                          ),
+                        ),
+                        Text('A', style: AppTextStyle.title3.of(context)),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // ── 播放诊断（SOURCE-P2-08B2-2）─────────────────────────────
+                  const DiagSection(),
+                  const SizedBox(height: 16),
+
+                  // ── TMDB 影视资料（SOURCE-P3-2）─────────────────────────────
+                  const SizedBox(height: 20),
+                  Text(
+                    AppStrings.of(context).idf('appearance.currentStyle', <String, String>{
+                          'style': settings.colorStyle.label,
+                        }) +
+                        AppStrings.of(context).idf('appearance.primaryColor', <String, String>{
+                          'hex': hexOfColor(colorScheme.primary),
+                        }),
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: colorScheme.onSurfaceVariant),
+                  ),
                 ],
               ),
             ),
@@ -302,16 +307,11 @@ class _ColorSection extends ConsumerWidget {
 
   final AppearanceSettings settings;
 
-  Future<void> _edit(
-    BuildContext context,
-    WidgetRef ref, {
-    int? oldColor,
-  }) async {
+  Future<void> _edit(BuildContext context, WidgetRef ref, {int? oldColor}) async {
     final result = await showDialog<String>(
       context: context,
-      builder: (context) => ColorEditorDialog(
-        initialHex: oldColor == null ? null : hexOfColor(colorOfInt(oldColor)),
-      ),
+      builder: (context) =>
+          ColorEditorDialog(initialHex: oldColor == null ? null : hexOfColor(colorOfInt(oldColor))),
     );
     final parsed = result == null ? null : parseHexColor(result);
     if (parsed == null) {
@@ -333,7 +333,9 @@ class _ColorSection extends ConsumerWidget {
     return _Section(
       title: AppStrings.of(context).id('appearance.themeColor'),
       glyph: AppGlyphs.palette,
-      subtitle: settings.primaryColor == null ? AppStrings.of(context).id('appearance.systemMaterialYou') : null,
+      subtitle: settings.primaryColor == null
+          ? AppStrings.of(context).id('appearance.systemMaterialYou')
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -363,9 +365,7 @@ class _ColorSection extends ConsumerWidget {
           const SizedBox(height: 14),
           Text(
             AppStrings.of(context).id('appearance.colorStyleTitle'),
-            style: AppTextStyle.caption1
-                .of(context)
-                .copyWith(color: colorScheme.onSurfaceVariant),
+            style: AppTextStyle.caption1.of(context).copyWith(color: colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -373,10 +373,10 @@ class _ColorSection extends ConsumerWidget {
             runSpacing: 8,
             children: [
               for (final style in ColorStyle.values)
-                ChoiceChip(
-                  label: Text(style.label),
+                ExpressiveChip(
+                  label: style.label,
                   selected: settings.colorStyle == style,
-                  onSelected: (_) => notifier.setColorStyle(style),
+                  onTap: () => notifier.setColorStyle(style),
                 ),
             ],
           ),
@@ -415,10 +415,7 @@ class _Swatch extends StatelessWidget {
           Container(
             width: 42,
             height: 42,
-            decoration: ShapeDecoration(
-              color: swatch,
-              shape: AppShape.all(14),
-            ),
+            decoration: ShapeDecoration(color: swatch, shape: AppShape.all(14)),
             child: selected
                 ? const Icon(Icons.check, size: 20, color: Colors.white)
                 : (color == null
@@ -430,22 +427,16 @@ class _Swatch extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _SwatchAction(
-                  glyph: AppGlyphs.edit,
-                  onTap: onEdit,
-                ),
-                _SwatchAction(
-                  glyph: AppGlyphs.delete,
-                  onTap: onDelete,
-                ),
+                _SwatchAction(glyph: AppGlyphs.edit, onTap: onEdit),
+                _SwatchAction(glyph: AppGlyphs.delete, onTap: onDelete),
               ],
             )
           else
             Text(
               AppStrings.of(context).id('appearance.followSystem'),
-              style: AppTextStyle.caption2.of(context).copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
+              style: AppTextStyle.caption2
+                  .of(context)
+                  .copyWith(color: colorScheme.onSurfaceVariant),
             ),
         ],
       ),
@@ -465,11 +456,7 @@ class _SwatchAction extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        child: GlyphIcon(
-          glyph,
-          size: 14,
-          color: context.colorScheme.onSurfaceVariant,
-        ),
+        child: GlyphIcon(glyph, size: 14, color: context.colorScheme.onSurfaceVariant),
       ),
     );
   }
@@ -496,18 +483,12 @@ class _AddSwatch extends StatelessWidget {
               color: SurfaceLevel.card.colorOf(colorScheme),
               shape: AppShape.all(14),
             ),
-            child: GlyphIcon(
-              AppGlyphs.add,
-              size: 18,
-              color: colorScheme.onSurfaceVariant,
-            ),
+            child: GlyphIcon(AppGlyphs.add, size: 18, color: colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 4),
           Text(
             AppStrings.of(context).id('appearance.add'),
-            style: AppTextStyle.caption2
-                .of(context)
-                .copyWith(color: colorScheme.onSurfaceVariant),
+            style: AppTextStyle.caption2.of(context).copyWith(color: colorScheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -517,12 +498,7 @@ class _AddSwatch extends StatelessWidget {
 
 /// 统一的设置区块容器（标题 + 图标 + 说明 + 内容）。
 class _Section extends StatelessWidget {
-  const _Section({
-    required this.title,
-    required this.glyph,
-    required this.child,
-    this.subtitle,
-  });
+  const _Section({required this.title, required this.glyph, required this.child, this.subtitle});
 
   final String title;
   final Glyph glyph;
@@ -542,16 +518,9 @@ class _Section extends StatelessWidget {
           children: [
             Row(
               children: [
-                GlyphIcon(
-                  glyph,
-                  size: 18,
-                  color: colorScheme.onSurfaceVariant,
-                ),
+                GlyphIcon(glyph, size: 18, color: colorScheme.onSurfaceVariant),
                 const SizedBox(width: 8),
-                Text(
-                  title,
-                  style: AppTextStyle.headline.of(context, emphasized: true),
-                ),
+                Text(title, style: AppTextStyle.headline.of(context, emphasized: true)),
               ],
             ),
             if (subtitle != null) ...[
@@ -596,17 +565,16 @@ class _NavOrderEditorState extends State<_NavOrderEditor> {
   int? _to;
 
   void _start(int index) => setState(() {
-        _from = index;
-        _to = index;
-      });
+    _from = index;
+    _to = index;
+  });
 
   void _move(double dy) {
     final int? from = _from;
     if (from == null) {
       return;
     }
-    final int shifted =
-        (from + (dy / _rowHeight).round()).clamp(0, widget.order.length - 1);
+    final int shifted = (from + (dy / _rowHeight).round()).clamp(0, widget.order.length - 1);
     if (shifted != _to) {
       setState(() => _to = shifted);
     }
@@ -645,9 +613,7 @@ class _NavOrderEditorState extends State<_NavOrderEditor> {
                 height: _rowHeight,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  color: target
-                      ? colorScheme.primary.withValues(alpha: 0.14)
-                      : Colors.transparent,
+                  color: target ? colorScheme.primary.withValues(alpha: 0.14) : Colors.transparent,
                 ),
                 child: Opacity(
                   opacity: dragging ? 0.55 : 1,
@@ -672,22 +638,18 @@ class _NavOrderEditorState extends State<_NavOrderEditor> {
                       });
                     },
                     child: Row(
-                    children: <Widget>[
-                      Listener(
-                        behavior: HitTestBehavior.opaque,
-                        onPointerDown: (_) => _start(i),
-                        child: const Padding(
-                          padding:
-                              EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                          child: Icon(Icons.drag_handle, size: 22),
+                      children: <Widget>[
+                        Listener(
+                          behavior: HitTestBehavior.opaque,
+                          onPointerDown: (_) => _start(i),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                            child: Icon(Icons.drag_handle, size: 22),
+                          ),
                         ),
-                      ),
-                      Expanded(child: Text(navItemLabels(context)[id] ?? id)),
-                      Switch(
-                        value: visible,
-                        onChanged: (bool next) => widget.onToggle(id, next),
-                      ),
-                    ],
+                        Expanded(child: Text(navItemLabels(context)[id] ?? id)),
+                        Switch(value: visible, onChanged: (bool next) => widget.onToggle(id, next)),
+                      ],
                     ),
                   ),
                 ),

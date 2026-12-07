@@ -1,4 +1,5 @@
 import 'package:expressive_snack/expressive_snack.dart' show showExpressiveSnack;
+import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +19,20 @@ void showMazhaSnack(
   IconData? icon,
   Duration duration = const Duration(seconds: 4),
 }) {
+  // 诊断：Bunpod 的 pill 在真机上出现的位置与 snack_stack 的 bottomCenter 对齐不符，
+  // 这里记录 root Overlay 的实际尺寸与 MediaQuery。release AOT 下 Dart stdout 不进
+  // logcat（见 lib/diag/diag_log.dart 的注释），所以落盘成 SNACKANCHOR 行。排查完删除。
+  final RenderObject? overlayBox = Overlay.of(
+    context,
+    rootOverlay: true,
+  ).context.findRenderObject();
+  if (overlayBox is RenderBox) {
+    sourceLog(
+      'SNACKANCHOR overlay=${overlayBox.size} '
+      'mq=${MediaQuery.sizeOf(context)} '
+      'padding=${MediaQuery.paddingOf(context)}',
+    );
+  }
   showExpressiveSnack(context: context, message: message, icon: icon, duration: duration);
 }
 

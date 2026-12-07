@@ -12,6 +12,8 @@ import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 
@@ -201,10 +203,10 @@ Widget subtitleSection(
                 children: <Widget>[
                   for (final SubtitleLanguagePreference option
                       in SubtitleLanguagePreference.values)
-                    ChoiceChip(
-                      label: Text(option.label),
+                    ExpressiveChip(
+                      label: option.label,
                       selected: settings.language == option,
-                      onSelected: (_) {
+                      onTap: () {
                         Haptics.tap();
                         notifier.setLanguage(option);
                       },
@@ -253,20 +255,14 @@ Widget subtitleSection(
                         .copyWith(color: colorScheme.onSurfaceVariant),
                   ),
                   const Spacer(),
-                  TextButton(
-                    onPressed: () {
+                  ExpressiveButton(onPressed: () {
                       Haptics.tap();
                       notifier.setDelay(settings.delayMs - 500);
-                    },
-                    child: const Text('提前 0.5s'),
-                  ),
-                  TextButton(
-                    onPressed: () {
+                    }, variant: ExpressiveButtonVariant.text, size: ExpressiveButtonSize.small, label: '提前 0.5s'),
+                  ExpressiveButton(onPressed: () {
                       Haptics.tap();
                       notifier.setDelay(settings.delayMs + 500);
-                    },
-                    child: const Text('延后 0.5s'),
-                  ),
+                    }, variant: ExpressiveButtonVariant.text, size: ExpressiveButtonSize.small, label: '延后 0.5s'),
                 ],
               ),
               const SizedBox(height: 6),

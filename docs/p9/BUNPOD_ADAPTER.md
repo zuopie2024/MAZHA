@@ -56,9 +56,21 @@
 | 真机：抽屉 | `n8_source_sheet_2401.png` | 抓手、28 圆角、`Material` 修复后行内 `InkWell` 正常 |
 | 真机：轻提示 | `n10_snack_2401.png`、`n11_snack_settled_2401.png` | arch pill 与图标正确，**垂直位置待定**（§5） |
 
+## 4.1 本轮修掉的两个真实布局缺陷（真机暴露）
+
+1. **`ExpressiveChip` / `ExpressiveButton` 在松约束里会撑满一行**：两者都是
+   `ConstrainedBox(minHeight: 48) → Center → MotionPressable`，而 `Center` 在**有界 maxWidth**
+   下会横向铺满（`Align` 的 `widthFactor` 为 null）。放在 `Wrap` 里时每个 chip 独占一行、
+   按钮变成整宽 —— 2403 真机在「外观 → 字体 / 配色风格」一眼可见（`s4_theme_style_2403.png`）。
+   修法：`Center` → `Align(alignment: center, widthFactor: 1, heightFactor: 1)`，命中区仍 ≥48dp。
+   回归测试：`test/p9_expressive_adapter_test.dart` 的「标签与按钮在 Wrap 里不会撑满一行」。
+2. **未选中 chip 的 hairline 描边在 squircle 收角下几乎不可见**：1px 边被 `ShapeBorderClipper`
+   裁到亚像素，真机上只剩四个角的弧线（`t3_theme_chips_2404.png`）。改为软底
+   `surfaceContainerHigh`（未选中/元信息），保留选中态 `secondaryContainer`。
+
 ## 5. 已知问题与未完成
 
-1. **轻提示垂直位置（未定位）**：真机两次采样（0.9s / 2.6s）都显示 pill 出现在**屏幕顶部**（预览 y≈104/1386），而 `third_party/bunpod/expressive_snack/lib/src/snack_stack.dart` 明确是 `SafeArea → Align(bottomCenter) → Padding(16,0,16,16+viewInsets)`。已排除"进入动画中段"（2.6s 仍在顶部）。待查：`Overlay.of(context, rootOverlay: true)` 在详情页返回的 Overlay 尺寸、以及 `_Theatre` 给非定位子项的约束。状态：**PARTIAL**。
+1. **轻提示垂直位置（已解释，保留观测记录）**：早期两张截图（`n10_snack_2401.png`、`n11_snack_settled_2401.png`）里 pill 出现在屏幕顶部，看起来与 `snack_stack.dart` 的 `SafeArea → Align(bottomCenter)` 矛盾。后续在 2403 用「分享/复制作品信息」复现（`t2_share_snack_2403.png`）：**Bunpod pill 正常贴在底部**，而同一帧顶部那条灰底提示是 **Android 12+ 的系统剪贴板 Toast**（同样是圆角深色条，容易被误读成我们的组件）。因此结论是：pill 锚定正确；顶部那条不是 MAZHA 的 Snack。先前那次"收藏"提示的顶部位置未能复现，登记为观测差异，不阻塞。状态：**PASS（附一次未复现观测）**。
 2. **按钮分组（#10）** 未实现；**卡片形状 morph（#11）**、**触觉 9 档（#12）** 只做了部分映射。
 3. `barrierColor` 无法从 Adapter 覆盖（上游写死 `Colors.black54`）；若要 0.42 遮罩需改 vendored 源码或提 issue，本次按"不改 lib"的约束保留现状并在此登记。
 4. `snack`/`sheet` 两包上游无 `LICENSE` 文件，已在 `third_party/bunpod/README.md` 与 `NOTICE_BUNPOD` 说明许可来源。

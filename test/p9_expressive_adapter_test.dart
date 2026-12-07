@@ -3,6 +3,8 @@ import 'package:expressive_loading_indicator/expressive_loading_indicator.dart'
 import 'package:expressive_snack/expressive_snack.dart' show showExpressiveSnack;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
 import 'package:m3_catvod/ui/expressive/expressive_shape.dart';
@@ -130,5 +132,61 @@ void main() {
     expect(ExpressiveTokens.cornerSheet, 28);
     expect(ExpressiveTokens.pressedCornerOf(28), 16);
     expect(ExpressiveTokens.pressedCornerOf(16), 9.6);
+  });
+
+  testWidgets('标签与按钮在 Wrap 里不会撑满一行（回归：Center 会吃掉松约束的宽度）', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _host(
+        SizedBox(
+          width: 420,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: const <Widget>[
+              ExpressiveChip(label: '鲜明'),
+              ExpressiveChip(label: '柔和着色'),
+              ExpressiveChip(label: '低饱和', selected: true),
+            ],
+          ),
+        ),
+      ),
+    );
+    final List<Rect> rects = <Rect>[
+      for (final Element e in find.byType(ExpressiveChip).evaluate())
+        tester.getRect(find.byElementPredicate((Element x) => x == e)),
+    ];
+    expect(rects.length, 3);
+    for (final Rect r in rects) {
+      expect(r.width, lessThan(200), reason: '标签不应占满整行: $r');
+    }
+    // 三个标签必须落在同一行（同一 y），并且左右依次排开。
+    expect(rects[0].top, rects[1].top);
+    expect(rects[1].top, rects[2].top);
+    expect(rects[0].left, lessThan(rects[1].left));
+    expect(rects[1].left, lessThan(rects[2].left));
+
+    await tester.pumpWidget(
+      _host(
+        SizedBox(
+          width: 420,
+          child: Wrap(
+            spacing: 8,
+            children: <Widget>[
+              ExpressiveButton(label: '播放', onPressed: () {}),
+              ExpressiveButton(
+                label: '收藏',
+                variant: ExpressiveButtonVariant.tonal,
+                onPressed: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    for (final Element e in find.byType(ExpressiveButton).evaluate()) {
+      final Rect rect = tester.getRect(find.byElementPredicate((Element x) => x == e));
+      expect(rect.width, lessThan(300), reason: '按钮不应占满整行: $rect');
+      expect(rect.height, greaterThanOrEqualTo(ExpressiveTokens.minTapTarget));
+    }
   });
 }
