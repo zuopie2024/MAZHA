@@ -58,3 +58,70 @@ Material(type: transparency)+InkWell    → MotionPressable(onTap:, restRadius:,
 - 发现、我的、云盘、订阅源、设置、日历、集数抽屉、公共弹层：未迁移，理由是本轮时间用在**播放器收尾（P8.5）**上，P9 只完成了第一批里的 3 页按钮层与 1 页完整页。
 - 未迁移页面**没有**改成半套：保持原样，避免出现两套设计语言并存但只做了一半的页面。
 - 未做视觉 A/B 录屏：只有静态截图，动效证据仍是单测级（`expressive_system_test` 里的按压/切组动画断言）。
+
+## 4. 第二批（发现页）
+
+基线 `f03478d`，本轮提交见 §9。发现页 `lib/ui/discover/discover_view.dart`（LF，34 KB）。
+
+### 4.1 迁移清单
+
+| 位置 | 迁移前 | 迁移后 |
+|---|---|---|
+| `_SourceTag` | `InkWell` + `Container(radius 999, surfaceContainerHighest)` 自制胶囊 | `ExpressiveChip(kind: status, dense: true)` |
+| `_FacetWrap` 标签 | `Container(radius 999, SurfaceLevel.card)` 纯装饰胶囊 | `ExpressiveChip(kind: meta, dense: true)` |
+| `_PosterCard` | `GestureDetector` + `ClipRRect(16)` | `MotionPressable(restRadius: ExpressiveTokens.cornerMd)`，圆角取 token |
+| `_PersonTile` 容器 | `GestureDetector` | `MotionPressable(restRadius: ExpressiveTokens.cornerLg)` |
+| 平台/公司磁贴 | `GestureDetector` + `Container(radius 18)` | `MotionPressable(restRadius: ExpressiveTokens.cornerLg)` |
+| `_HeroSkeleton` 载入 | `CommonCircleLoading()` | `ExpressiveLoadingIndicator()` |
+| `_RailSkeleton` 占位 | `DecoratedBox(surfaceContainerHighest, radius 16)` | `ExpressiveSkeleton(width/height/radius: cornerMd)` |
+| `_EmptyLine` 空态 | 单行 `Text(caption1, onSurfaceVariant)` | `ExpressiveEmptyState(compact: true, leading: GlyphIcon(AppGlyphs.info))` |
+
+### 4.2 有意保留
+
+- `_ErrorLine` 保留「警告 glyph + `colorScheme.error` 文本」的行内错误样式：它是 rail 内部的错误行，不是整页空态；语义色来自 `colorScheme.error`，没有另造色值。
+- `_Block` 只做「标题 + 副标题 + 内容」的布局，不含按钮与胶囊，继续复用，不重复造 SectionHeader。
+- `common` 的 `Haptics.tap()` 保留在点击回调里，与 `MotionPressable` 的触觉分级不冲突（一处只触发一次）。
+
+### 4.3 组件层改动
+
+`ExpressiveEmptyState` 之前只接受 `IconData`，而 MAZHA 的空态图标是 `AppGlyphs`（`Glyph`，非 `IconData`）。本轮把它的 API 扩成：
+
+```dart
+const ExpressiveEmptyState({
+  this.icon,          // Material IconData，可空
+  this.leading,       // 自定义 glyph（GlyphIcon）
+  required this.title,
+  ...
+}) : assert(icon != null || leading != null, 'icon or leading required');
+```
+
+这样正式页面不再为了「用一个统一空态」而退回 Material 图标。
+
+### 4.4 守卫测试
+
+`test/p9_page_migration_test.dart` 新增发现页条目，并新增第二类规则（不只禁按钮）：
+
+- 必须出现：`ExpressiveChip(`、`ExpressiveChipKind.status`、`ExpressiveChipKind.meta`、`MotionPressable(`、`ExpressiveSkeleton(`、`ExpressiveLoadingIndicator(`、`ExpressiveTokens.`
+- 不得出现：`FilledButton(` / `ElevatedButton(` / `OutlinedButton(` / `TextButton(` / `BorderRadius.circular(999)` / `InkWell(` / `GestureDetector(` / `CommonCircleLoading(`
+
+### 4.5 验证
+
+- `flutter analyze lib --no-pub`：**0 error**（357 issues 全是存量 warning/info）。
+- 全量 `flutter test --concurrency=1`：**1909 passed / 9 skipped / 0 failed**。
+- 守卫测试 `test/p9_page_migration_test.dart`：**12 passed**。
+- 真机（Fold6 1856×2160 / 420dpi，APK 2397）：hero 载入态、继续观看 rail、热门/趋势/剧集 rail、空态均正常，卡片圆角与文字层级无回退。
+- 证据：`docs/evidence/p9/p9_04_discover_2397.png`（首屏）、`p9_05_discover_loaded_2397.png`（内容加载后）、`p9_06_discover_scrolled_2397.png`（rail 滚动）、`p9_07_discover_facets_2397.png`（空态与人物 rail）。
+
+### 4.6 状态
+
+| 检查项 | 状态 | 说明 |
+|---|---|---|
+| 胶囊/标签 | PASS | 统一 `ExpressiveChip` |
+| 卡片与海报卡 | PASS | `MotionPressable` + token 圆角 |
+| 图标 | PASS | 保留 `GlyphIcon`，空态也走 glyph |
+| 载入/骨架 | PASS | 统一 `ExpressiveLoadingIndicator` / `ExpressiveSkeleton` |
+| 空态 | PASS | `ExpressiveEmptyState(compact)` |
+| 错误态 | PARTIAL | 行内错误保留语义色，未做整页错误模板 |
+| 弹层（Sheet/Dialog） | NOT TESTED | 发现页无自有弹层，详情弹层属详情页范围 |
+| 深浅色对比度 | PARTIAL | 深色实测；浅色仅代码路径检查 |
+| 动效与触觉 | PARTIAL | 按压形变走 Motor 弹簧；未录屏 |
