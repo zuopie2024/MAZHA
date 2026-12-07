@@ -125,3 +125,45 @@ const ExpressiveEmptyState({
 | 弹层（Sheet/Dialog） | NOT TESTED | 发现页无自有弹层，详情弹层属详情页范围 |
 | 深浅色对比度 | PARTIAL | 深色实测；浅色仅代码路径检查 |
 | 动效与触觉 | PARTIAL | 按压形变走 Motor 弹簧；未录屏 |
+
+## 5. 第三批（我的）
+
+### 5.1 迁移清单
+
+| 位置 | 迁移前 | 迁移后 |
+|---|---|---|
+| `_Hero`（状态卡） | `GestureDetector(behavior: opaque)` | `MotionPressable(restRadius: ExpressiveTokens.cornerXl)` |
+| `_SectionLabel`（库/偏好） | 裸 `TextStyle(fontSize 12.5, w700, letterSpacing .4)` | `AppTextStyle.caption2.of(context, emphasized: true)` + `onSurfaceVariant` |
+| `MineRow` 标题 | 裸 `TextStyle(fontSize 15, w600)` | `AppTextStyle.subheadline.of(context, emphasized: true)` |
+| `MineRow` 行尾值 | 裸 `TextStyle(fontSize 13)` | `AppTextStyle.footnote.of(context)` + `onSurfaceVariant` |
+| `MineRow` 行尾动作 | `TextButton(minimumSize 0×34)` | `MotionPressable(restRadius: cornerSm)` + `AppTextStyle.caption1(emphasized)` |
+| `MineRow` 按压 | `Pressable`（vendored） | `MotionPressable(restRadius: ExpressiveTokens.cornerLg)` |
+
+### 5.2 为什么行内动作不用 `ExpressiveButton`
+
+先按「统一按钮」写成 `ExpressiveButton(variant: text, size: small)`，`test/p11_mine_row_narrow_test.dart` 立刻抓到：393dp 下按钮的胶囊内边距把标题挤到只剩 1 个字宽（标题实测 18×20）。这不是测试苛刻，而是真实窄屏回归，所以行内次级动作改为「`MotionPressable` + token 文本」：仍然是同一套动效/触觉/语义（`Semantics(button: true)`、48dp 命中区由 `MotionPressable` 提供），但不吃宽度。整页主按钮仍走 `ExpressiveButton`。
+
+### 5.3 组件级修复
+
+`MotionPressable` 的命中区原实现是 `ConstrainedBox(minWidth/minHeight: 48) + Center(child)`。`Center` 在有界高度里会**铺满父级**，导致列表行被撑到整屏高（我的页行高实测 376px，`test/p11_mine_row_narrow_test.dart` 的 `card.height < title.height * 3` 断言抓到）。改成 `Align(alignment: center, widthFactor: 1, heightFactor: 1)`：命中区仍至少 48dp，但不再放大到父级尺寸。这个 bug 影响所有把 `MotionPressable` 放进 Column/列表行的页面，属公共层缺陷。
+
+### 5.4 验证
+
+- `flutter analyze lib --no-pub`：0 error（353 issues 全存量）。
+- 全量 `flutter test --concurrency=1`：**1915 passed / 9 skipped / 0 failed**。
+- `test/p11_mine_row_narrow_test.dart` + `test/p11_mine_row_gutter_test.dart` + `test/p9_page_migration_test.dart`：全绿（含 369dp×2.0 字号堆叠、393dp 单行、浮条让位）。
+- 真机（Fold6 1856×2160 / 420dpi，APK 2398）：状态卡、库/偏好分组、行尾值与行内动作排版正常，无截断与溢出。
+- 证据：`docs/evidence/p9/p9_08_mine_2398.png`。
+
+### 5.5 状态
+
+| 检查项 | 状态 | 说明 |
+|---|---|---|
+| 页面头部（状态卡） | PASS | `MotionPressable` + 原 FlowingBackground 保留 |
+| 功能入口行 | PASS | 统一 `MineRow` → MotionPressable + token 字阶 |
+| 图标 | PASS | 仍用 `GlyphIcon(AppGlyphs.*)` |
+| 分隔与分组 | PASS | `_SectionLabel` 走 token；卡片间距沿用既有布局 |
+| 行内次级动作 | PASS | MotionPressable 文本，48dp 命中区 |
+| 弹层（数据与同步等子页） | NOT TESTED | 属子页面范围，本轮未迁 |
+| 深浅色对比度 | PARTIAL | 深色实测；浅色仅代码路径检查 |
+| 动效与触觉 | PARTIAL | 按压弹簧 + 触觉走公共层；未录屏 |
