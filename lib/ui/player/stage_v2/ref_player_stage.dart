@@ -371,20 +371,29 @@ class _Controls extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
-                                    Row(
-                                      children: <Widget>[
-                                        if (logo != null) ...<Widget>[
-                                          SizedBox(
-                                            height: 20,
-                                            width: 92,
+                                    // 影视标题 Logo：独立占位在进度条左上方（不压画面、不参与拖动）。
+                                    if (logo != null)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          left: 2,
+                                          bottom: 6,
+                                        ),
+                                        child: SizedBox(
+                                          height: 24,
+                                          child: ConstrainedBox(
+                                            constraints: const BoxConstraints(
+                                              maxWidth: 148,
+                                            ),
                                             child: FittedBox(
                                               fit: BoxFit.contain,
                                               alignment: Alignment.centerLeft,
                                               child: logo,
                                             ),
                                           ),
-                                          const SizedBox(width: 12),
-                                        ],
+                                        ),
+                                      ),
+                                    Row(
+                                      children: <Widget>[
                                         Text(
                                           _fmt(
                                             (preview ?? snap.position),

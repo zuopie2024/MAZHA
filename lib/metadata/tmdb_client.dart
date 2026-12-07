@@ -756,10 +756,8 @@ class TmdbClient {
       pickLocalizedImage(backdrops, imageLanguage),
       TmdbImageKind.backdrop,
     );
-    final localizedLogo = urlFor(
-      pickLocalizedImage(logos, imageLanguage),
-      TmdbImageKind.logo,
-    );
+    // 标题 Logo 走「zh-CN → zh → en → 其它」的专用优先级（见 pickTitleLogo）。
+    final localizedLogo = urlFor(pickTitleLogo(logos), TmdbImageKind.logo);
 
     // Watch Providers：按地区取，平台名字与 Logo 都来自 TMDB 的真实返回。
     final providers = <TmdbProvider>[];

@@ -32,6 +32,8 @@ import 'package:m3_catvod/dev/fold_probe/fold_probe_models.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_test_page.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
+import 'package:m3_catvod/metadata/tmdb_models.dart';
+import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/playback_providers.dart';
 import 'package:m3_catvod/providers/subtitle_providers.dart';

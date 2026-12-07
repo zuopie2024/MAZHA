@@ -134,4 +134,39 @@ void main() {
       );
     });
   });
+
+  test('真实半折叠 + Jetpack 报来纵向铰链 → 左右分区、不用上下倒影', () {
+    final PlayerLayoutDecision d = PlayerLayoutDecision.resolve(
+      posture: PlayerPhysicalPosture.halfOpen,
+      windowSize: const Size(707, 822.9),
+      probeHingeAxis: Axis.vertical,
+      probeHingeBounds: const Rect.fromLTWH(352, 0, 2, 822.9),
+    );
+    expect(d.form, PlayerForm.halfFoldVertical);
+    expect(d.controls, PlayerControlLayout.splitSide);
+    expect(d.mirrorAxis, Axis.vertical);
+  });
+
+  test('真实半折叠 + Jetpack 报来横向铰链 → 上下分区 + 倒影', () {
+    final PlayerLayoutDecision d = PlayerLayoutDecision.resolve(
+      posture: PlayerPhysicalPosture.halfOpen,
+      windowSize: const Size(707, 822.9),
+      probeHingeAxis: Axis.horizontal,
+      probeHingeBounds: const Rect.fromLTWH(0, 411, 707, 2),
+    );
+    expect(d.form, PlayerForm.halfFoldHorizontal);
+    expect(d.controls, PlayerControlLayout.splitBottom);
+    expect(d.showMirror, isTrue);
+    expect(d.mirrorAxis, Axis.horizontal);
+  });
+
+  test('Jetpack 没报铰链时仍然是真实的半折叠（不因缺 bounds 退化）', () {
+    final PlayerLayoutDecision d = PlayerLayoutDecision.resolve(
+      posture: PlayerPhysicalPosture.halfOpen,
+      windowSize: const Size(707, 822.9),
+    );
+    expect(d.form, PlayerForm.halfFoldHorizontal);
+    expect(d.showMirror, isTrue);
+    expect(d.hingeAssumed, isTrue);
+  });
 }

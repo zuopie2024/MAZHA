@@ -105,6 +105,10 @@ class PlayerLayoutDecision {
   /// [windowSize] 是应用窗口在**当前方向**下的 dp 尺寸。
   /// [insets] 是系统状态栏/导航条/刘海。
   static PlayerLayoutDecision resolve({
+    /// Jetpack WindowManager 通过 `m3catvod/fold_probe` 报上来的真实铰链；
+    /// MediaQuery 在三星上常常拿不到 DisplayFeature，这一路才是权威值。
+    Axis? probeHingeAxis,
+    Rect? probeHingeBounds,
     required PlayerPhysicalPosture posture,
     required Size windowSize,
     EdgeInsets insets = EdgeInsets.zero,
@@ -119,6 +123,17 @@ class PlayerLayoutDecision {
     );
     final bool wide = available.width >= available.height;
     final double ratio = splitRatio.clamp(0.35, 0.7);
+
+    // Jetpack WindowManager 的 FoldingFeature 优先于 MediaQuery（三星常不给 DisplayFeature）。
+    final FoldPresence effectiveFold = probeHingeBounds != null
+        ? FoldPresence.hinge
+        : fold;
+    final HingeAxis effectiveAxis = switch (probeHingeAxis) {
+      Axis.vertical => HingeAxis.vertical,
+      Axis.horizontal => HingeAxis.horizontal,
+      null => hingeAxis,
+    };
+    final Rect? effectiveBounds = probeHingeBounds ?? hingeBounds;
 
     // 1) 明确合盖（外屏）：永远不镜像。
     if (posture == PlayerPhysicalPosture.folded) {
@@ -136,9 +151,10 @@ class PlayerLayoutDecision {
 
     // 2) 真实半折叠：分区方向由铰链决定。
     if (posture == PlayerPhysicalPosture.halfOpen) {
-      final bool hasHinge = fold == FoldPresence.hinge && hingeBounds != null;
+      final bool hasHinge =
+          effectiveFold == FoldPresence.hinge && effectiveBounds != null;
       if (hasHinge) {
-        final bool verticalHinge = hingeAxis == HingeAxis.vertical;
+        final bool verticalHinge = effectiveAxis == HingeAxis.vertical;
         return PlayerLayoutDecision(
           form: verticalHinge
               ? PlayerForm.halfFoldVertical
@@ -187,6 +203,8 @@ class PlayerLayoutDecision {
     PlayerWindowInfo window, {
     EdgeInsets insets = EdgeInsets.zero,
     double splitRatio = 0.5,
+    Axis? probeHingeAxis,
+    Rect? probeHingeBounds,
   }) =>
       resolve(
         posture: window.posture,
@@ -196,5 +214,7 @@ class PlayerLayoutDecision {
         hingeAxis: window.hingeAxis,
         hingeBounds: window.hingeBounds,
         splitRatio: splitRatio,
+        probeHingeAxis: probeHingeAxis,
+        probeHingeBounds: probeHingeBounds,
       );
 }

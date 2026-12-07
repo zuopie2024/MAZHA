@@ -411,3 +411,34 @@ class TmdbEpisodeAir {
     return day.isAfter(today) || day.isAtSameMomentAs(today);
   }
 }
+
+
+/// 影视标题 Logo 的语言优先级：`zh-CN` → `zh` → `en` → 其它（按票数）。
+///
+/// 为什么不用 [pickLocalizedImage]：TMDB 的 logo `iso_639_1` 常常只写 `zh`
+/// （不是 `zh-CN`），直接按界面语言匹配会漏掉中文片名 Logo，退化成英文。
+/// 播放器要的是「这部作品自己的片名图形」，所以这里单独给一条明确的优先级链。
+TmdbImage? pickTitleLogo(List<TmdbImage> images) {
+  if (images.isEmpty) {
+    return null;
+  }
+  TmdbImage? best(String language) {
+    final List<TmdbImage> hits = images
+        .where((TmdbImage i) => i.language.toLowerCase() == language)
+        .toList()
+      ..sort((TmdbImage a, TmdbImage b) => b.vote.compareTo(a.vote));
+    return hits.isEmpty ? null : hits.first;
+  }
+
+  final TmdbImage? chinese = best('zh-cn') ?? best('zh');
+  if (chinese != null) {
+    return chinese;
+  }
+  final TmdbImage? english = best('en');
+  if (english != null) {
+    return english;
+  }
+  final List<TmdbImage> rest = List<TmdbImage>.of(images)
+    ..sort((TmdbImage a, TmdbImage b) => b.vote.compareTo(a.vote));
+  return rest.first;
+}

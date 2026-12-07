@@ -168,6 +168,12 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   /// 当前色板对应的「来源|地址」，避免每次 build 重复提色。
   String? _paletteKey;
   String? _lastLogoLog;
+
+  /// Jetpack WindowManager 报上来的真实折叠信息（MediaQuery 常常为空）。
+  FoldSnapshot? _foldSnapshot;
+
+  /// 当前作品的标题 Logo（TMDB），由 build 解析后塞进来。
+  String? _mediaLogoUrl;
   /// P8 验收：上一次落盘的窗口判定，避免每帧重复写日志。
   String? _lastWindowLog;
   Size? _videoSize;
@@ -291,6 +297,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
   @override
   void initState() {
+    unawaited(_watchFoldProbe());
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     // UI-2C-6-R1 §6：播放器内部的方向策略（姿态跟随 / 锁定），
@@ -953,21 +960,61 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   /// P8.2：TVBox 配置里的 `logo` 经常是**相对路径**（`./logo.png`、`images/a.png`），
   /// 直接丢给 `Image.network` 必然失败，这正是 2386 上「配了 Logo 却不显示」的原因。
   /// 这里按订阅地址解析成绝对 URL；解析不出来就返回 null（交给海报取色）。
+  /// 播放器上显示的**影视标题 Logo**（TMDB `images.logos`，已按语言挑选）。
+  ///
+  /// 订阅的 `TvBoxConfig.logo` 是**点播源**品牌标识，不是这部作品的身份，
+  /// 从这里移除它的展示链路（P8.3 §2.1）。
   String? _logoUrl() {
-    final TvBoxConfig? cfg = ref.watch(activeConfigProvider);
-    final String? raw = cfg?.logo?.trim();
-    if (raw == null || raw.isEmpty) {
+    final String? url = _mediaLogoUrl;
+    return (url != null && url.isNotEmpty) ? url : null;
+  }
+
+  /// 真机折叠信息：优先 Jetpack WindowManager 的 FoldingFeature。
+  ///
+  /// MediaQuery.displayFeatures 在三星上经常是空的（真机日志里一直是
+  /// `fold=unknown hinge=none`），所以这里单独接 `m3catvod/fold_probe`。
+  /// 只读、不改系统设置，取不到就保持 null（上层按未知降级）。
+  Future<void> _watchFoldProbe() async {
+    try {
+      final FoldSnapshot? snap = await FoldProbeBridge.instance.snapshot();
+      if (!mounted || snap == null) {
+        return;
+      }
+      _logFoldProbe(snap);
+      setState(() => _foldSnapshot = snap);
+    } catch (error) {
+      sourceLog('FOLDPROBE snapshot failed: $error');
+    }
+  }
+
+  void _logFoldProbe(FoldSnapshot snap) {
+    final FoldFeature? feature = _separatingFeature(snap);
+    final String features = snap.features
+        .map(
+          (FoldFeature f) =>
+              '${f.kind}:${f.state}:${f.orientation}:sep=${f.isSeparating}'
+              ':bounds=(${f.left},${f.top},${f.right},${f.bottom})',
+        )
+        .join('|');
+    sourceLog(
+      'FOLDPROBE source=${snap.source} orient=${snap.orientation} '
+      'rot=${snap.rotationDegrees} window=${snap.windowPx.width.toInt()}x'
+      '${snap.windowPx.height.toInt()} features=${snap.features.length} '
+      'separating=${feature == null ? "none" : feature.orientation} '
+      'detail=$features',
+    );
+  }
+
+  FoldFeature? _separatingFeature(FoldSnapshot? snap) {
+    if (snap == null) {
       return null;
     }
-    final Uri? parsed = Uri.tryParse(raw);
-    if (parsed != null && parsed.hasScheme) {
-      return (parsed.scheme == 'http' || parsed.scheme == 'https') ? raw : null;
+    for (final FoldFeature f in snap.features) {
+      if (f.isSeparating) {
+        return f;
+      }
     }
-    final String base = ref.watch(activeSourceProvider).value?.url ?? '';
-    if (base.isEmpty) {
-      return null;
-    }
-    return Uri.tryParse(base)?.resolve(raw).toString();
+    return null;
   }
 
   /// Logo 链路只落盘一次，便于真机核对「到底有没有拿到 URL」。
@@ -976,12 +1023,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       return;
     }
     _lastLogoLog = url;
-    final String raw =
-        (ref.read(activeConfigProvider)?.logo ?? '').trim();
-    final String base = ref.read(activeSourceProvider).value?.url ?? '';
     sourceLog(
-      'PLAYER logo raw=${raw.isEmpty ? "none" : raw} '
-      'base=${base.isEmpty ? "none" : Uri.tryParse(base)?.host ?? base} '
+      'PLAYER logo kind=tmdb-title '
+      'raw=${url == null || url.isEmpty ? "none" : url} '
       'resolved=${url ?? "none"} '
       'source=${url == null ? "poster-fallback" : "config"}',
     );
@@ -1163,9 +1207,25 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     //   2) 观测到铰链且铰链是水平方向（叙事里半折叠是上下两半）。
     // 外屏（无论竖横）两条都不满足 → 走 full，不创建镜像纹理。
     // P8.2：单一布局决策器。姿态 / 方向 / 窗口 / 铰链都在这里收口，不许再散落 if。
+    final FoldFeature? probeFeature = _separatingFeature(_foldSnapshot);
+    final Axis? probeAxis = probeFeature == null
+        ? null
+        : (probeFeature.orientation.toLowerCase().contains('vertical')
+              ? Axis.vertical
+              : Axis.horizontal);
+    final Rect? probeBounds = probeFeature == null
+        ? null
+        : Rect.fromLTRB(
+            probeFeature.left.toDouble(),
+            probeFeature.top.toDouble(),
+            probeFeature.right.toDouble(),
+            probeFeature.bottom.toDouble(),
+          );
     final PlayerLayoutDecision decision = PlayerLayoutDecision.of(
       window,
       insets: MediaQuery.paddingOf(context),
+      probeHingeAxis: probeAxis,
+      probeHingeBounds: probeBounds,
     );
     final bool split = decision.showMirror;
     _logWindowOnce(window, split, decision);
