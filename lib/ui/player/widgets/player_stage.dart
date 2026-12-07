@@ -167,6 +167,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
   /// 当前色板对应的「来源|地址」，避免每次 build 重复提色。
   String? _paletteKey;
+  /// P8 验收：上一次落盘的窗口判定，避免每帧重复写日志。
+  String? _lastWindowLog;
   Size? _videoSize;
   PlayerPhase _phase = PlayerPhase.initializing;
 
@@ -1062,6 +1064,27 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     }
   }
 
+  /// P8 验收：把 PlayerWindowInfo 的判定落盘一次（同一状态不重复刷日志）。
+  void _logWindowOnce(PlayerWindowInfo window, bool mirror) {
+    final Size screen = MediaQuery.sizeOf(context);
+    final EdgeInsets pad = MediaQuery.paddingOf(context);
+    final String key = '${window.posture}|${window.postureSource}|'
+        '${window.fold}|${window.hingeAxis}|${window.layout}|$mirror|'
+        '${screen.width.toStringAsFixed(1)}x${screen.height.toStringAsFixed(1)}';
+    if (_lastWindowLog == key) {
+      return;
+    }
+    _lastWindowLog = key;
+    sourceLog(
+      'PLAYERWIN posture=${window.posture.name} '
+      'src=${window.postureSource.name} fold=${window.fold.name} '
+      'hinge=${window.hingeAxis.name} layout=${window.layout.name} '
+      'mirror=$mirror mq=${screen.width.toStringAsFixed(1)}x${screen.height.toStringAsFixed(1)} '
+      'padTop=${pad.top.toStringAsFixed(1)} padBottom=${pad.bottom.toStringAsFixed(1)} '
+      'dpr=${MediaQuery.devicePixelRatioOf(context).toStringAsFixed(2)}',
+    );
+  }
+
   /// 参考播放器的正式 UI（任务书 §5–§7）。
   Widget _refStage(PlayerWindowInfo window) {
     _ensurePalette();
@@ -1074,6 +1097,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     //   2) 观测到铰链且铰链是水平方向（叙事里半折叠是上下两半）。
     // 外屏（无论竖横）两条都不满足 → 走 full，不创建镜像纹理。
     final bool split = window.wantsVideoMirror;
+    _logWindowOnce(window, split);
     final PlayerAspectMode mode = _facade.aspectMode.value;
     final Widget surface = PlayerVideoSurface(
       controller: _facade.controller,
