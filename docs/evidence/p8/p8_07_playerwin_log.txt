@@ -1,0 +1,7 @@
+﻿== BEFORE fix (2383) with mirror ==
+2026-12-07T12:16:52.373653 PLAYERWIN posture=unknown src=none fold=unknown hinge=none layout=expandedPortrait mirror=false mq=707.0x822.9 padTop=32.4 padBottom=14.9 dpr=2.63
+2026-12-07T12:16:52.407510 PLAYERWIN posture=halfOpen src=windowManager fold=unknown hinge=none layout=expandedPortrait mirror=true mq=707.0x822.9 padTop=0.0 padBottom=0.0 dpr=2.63
+
+== AFTER fix (2384) ==
+2026-12-07T12:26:25.761220 PLAYERWIN posture=unknown src=none fold=unknown hinge=none layout=expandedPortrait mirror=false mq=707.0x822.9 padTop=32.4 padBottom=14.9 dpr=2.63
+2026-12-07T12:26:25.787654 PLAYERWIN posture=halfOpen src=windowManager fold=unknown hinge=none layout=expandedPortrait mirror=false mq=707.0x822.9 padTop=0.0 padBottom=0.0 dpr=2.63
