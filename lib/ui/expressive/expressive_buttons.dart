@@ -42,6 +42,8 @@ class ExpressiveButton extends StatelessWidget {
     this.expand = false,
     this.loading = false,
     this.tooltip,
+    this.containerColor,
+    this.contentColor,
   });
 
   final String label;
@@ -54,12 +56,22 @@ class ExpressiveButton extends StatelessWidget {
   final bool loading;
   final String? tooltip;
 
+  /// 覆盖容器色（例如详情页用海报主色作主操作底）。
+  final Color? containerColor;
+
+  /// 覆盖内容色（文字与图标）。
+  final Color? contentColor;
+
   bool get _enabled => onPressed != null && !loading;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme cs = Theme.of(context).colorScheme;
     final (Color bg, Color fg, Color? border) = _colors(cs);
+    final Color bgColor = containerColor ??
+        (_enabled ? bg : ExpressiveColors.disabledContainer(cs));
+    final Color fgColor = contentColor ??
+        (_enabled ? fg : ExpressiveColors.disabledContent(cs));
     final double height = switch (size) {
       ExpressiveButtonSize.small => ExpressiveTokens.controlHeightSm,
       ExpressiveButtonSize.medium => ExpressiveTokens.controlHeightMd,
@@ -79,7 +91,7 @@ class ExpressiveButton extends StatelessWidget {
             } ??
             const TextStyle())
             .copyWith(
-              color: _enabled ? fg : ExpressiveColors.disabledContent(cs),
+              color: fgColor,
               fontWeight: FontWeight.w600,
             );
 
@@ -91,11 +103,11 @@ class ExpressiveButton extends StatelessWidget {
           SizedBox(
             width: iconSize,
             height: iconSize,
-            child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+            child: CircularProgressIndicator(strokeWidth: 2, color: fgColor),
           )
         else if (icon != null)
           IconTheme.merge(
-            data: IconThemeData(size: iconSize, color: fg),
+            data: IconThemeData(size: iconSize, color: fgColor),
             child: icon!,
           ),
         if (loading || icon != null) SizedBox(width: ExpressiveTokens.space2),
@@ -110,7 +122,7 @@ class ExpressiveButton extends StatelessWidget {
         if (trailingIcon != null) ...<Widget>[
           SizedBox(width: ExpressiveTokens.space2),
           IconTheme.merge(
-            data: IconThemeData(size: iconSize, color: fg),
+            data: IconThemeData(size: iconSize, color: fgColor),
             child: trailingIcon!,
           ),
         ],
@@ -137,7 +149,7 @@ class ExpressiveButton extends StatelessWidget {
                   : ExpressiveTokens.space5,
             ),
             decoration: BoxDecoration(
-              color: _enabled ? bg : ExpressiveColors.disabledContainer(cs),
+              color: bgColor,
               border: border == null
                   ? null
                   : Border.all(color: border, width: ExpressiveTokens.strokeThin),
@@ -197,6 +209,8 @@ class ExpressiveIconButton extends StatelessWidget {
     this.tooltip,
     this.selected = false,
     this.haptic = true,
+    this.backgroundColor,
+    this.foregroundColor,
   });
 
   final Widget icon;
@@ -206,6 +220,12 @@ class ExpressiveIconButton extends StatelessWidget {
   final String? tooltip;
   final bool selected;
   final bool haptic;
+
+  /// 覆盖背景（null 用变体色）。
+  final Color? backgroundColor;
+
+  /// 覆盖图标色（null 用变体色）。
+  final Color? foregroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -257,7 +277,8 @@ class ExpressiveIconButton extends StatelessWidget {
             width: size,
             height: size,
             decoration: BoxDecoration(
-              color: enabled ? bg : ExpressiveColors.disabledContainer(cs),
+              color: backgroundColor ??
+                  (enabled ? bg : ExpressiveColors.disabledContainer(cs)),
               border: border == null
                   ? null
                   : Border.all(color: border, width: ExpressiveTokens.strokeThin),
@@ -265,7 +286,8 @@ class ExpressiveIconButton extends StatelessWidget {
             child: IconTheme.merge(
               data: IconThemeData(
                 size: ExpressiveTokens.iconLg,
-                color: enabled ? fg : ExpressiveColors.disabledContent(cs),
+                color: foregroundColor ??
+                    (enabled ? fg : ExpressiveColors.disabledContent(cs)),
               ),
               child: Center(child: icon),
             ),

@@ -5,6 +5,7 @@ import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/ui/detail/detail_accent.dart';
 import 'package:m3_catvod/ui/detail/detail_dynamic_colors.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/motion.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/typography.dart';
@@ -387,34 +388,20 @@ class DetailQuickActions extends StatelessWidget {
         ThemeData.estimateBrightnessForColor(accent) == Brightness.dark
         ? const Color(0xFFFFFFFF)
         : colorScheme.onSurface;
+    final DetailDynamicColors? dyn = DetailDynamicScope.maybeOf(context);
+    // 快捷区的次级胶囊沿用详情页的动态语义底，但形状/按压/命中区由 Expressive 组件统一。
+    final Color softBg =
+        dyn?.chipBackground ?? colorScheme.onSurface.withValues(alpha: 0.08);
+    final Color softFg = dyn?.textPrimary ?? colorScheme.onSurface;
+
     return Row(
       children: <Widget>[
         Expanded(
-          child: GestureDetector(
-            onTap: () {
-              Haptics.tap();
-              onPlay();
-            },
-            child: Container(
-              height: 46,
-              decoration: BoxDecoration(
-                color: accent,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  Icon(Icons.play_arrow_rounded, size: 22, color: onAccent),
-                  const SizedBox(width: 6),
-                  Text(
-                    playLabel,
-                    style: AppTextStyle.callout
-                        .of(context, emphasized: true)
-                        .copyWith(color: onAccent),
-                  ),
-                ],
-              ),
-            ),
+          child: _PlayAction(
+            label: playLabel,
+            accent: accent,
+            onAccent: onAccent,
+            onPressed: onPlay,
           ),
         ),
         if (favoriteSlot != null) ...<Widget>[
@@ -422,94 +409,79 @@ class DetailQuickActions extends StatelessWidget {
           favoriteSlot!,
         ] else if (onFavorite != null) ...<Widget>[
           const SizedBox(width: 8),
-          _SoftPill(
-            icon: favorited
-                ? Icons.favorite_rounded
-                : Icons.favorite_border_rounded,
-            label: favorited ? '已收藏' : '收藏',
-            active: favorited,
-            onTap: onFavorite!,
+          ExpressiveIconButton(
+            icon: Icon(
+              favorited ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            ),
+            tooltip: favorited ? '已收藏' : '收藏',
+            selected: favorited,
+            backgroundColor: favorited
+                ? (dyn?.accentFill ?? accent.withValues(alpha: 0.20))
+                : softBg,
+            foregroundColor: favorited ? accent : softFg,
+            onPressed: onFavorite,
           ),
         ],
         if (onFollow != null) ...<Widget>[
           const SizedBox(width: 8),
-          _SoftPill(
-            icon: followed
-                ? Icons.notifications_active_rounded
-                : Icons.notifications_none_rounded,
-            label: followed ? '追更中' : '追更',
-            active: followed,
-            onTap: onFollow!,
+          ExpressiveIconButton(
+            icon: Icon(
+              followed
+                  ? Icons.notifications_active_rounded
+                  : Icons.notifications_none_rounded,
+            ),
+            tooltip: followed ? '追更中' : '追更',
+            selected: followed,
+            backgroundColor: followed
+                ? (dyn?.accentFill ?? accent.withValues(alpha: 0.20))
+                : softBg,
+            foregroundColor: followed ? accent : softFg,
+            onPressed: onFollow,
           ),
         ],
         if (onMore != null) ...<Widget>[
           const SizedBox(width: 8),
-          _SoftPill(icon: Icons.more_horiz_rounded, onTap: onMore!),
+          ExpressiveIconButton(
+            icon: const Icon(Icons.more_horiz_rounded),
+            tooltip: '更多',
+            backgroundColor: softBg,
+            foregroundColor: softFg,
+            onPressed: onMore,
+          ),
         ],
       ],
     );
   }
 }
 
-class _SoftPill extends StatelessWidget {
-  const _SoftPill({
-    required this.icon,
-    this.label,
-    this.active = false,
-    required this.onTap,
+/// 详情页主操作：由 [ExpressiveButton] 承担形状、按压与命中区，
+/// 这里只负责把海报强调色传进去（动态取色仅限主动作，不外溢）。
+class _PlayAction extends StatelessWidget {
+  const _PlayAction({
+    required this.label,
+    required this.accent,
+    required this.onAccent,
+    required this.onPressed,
   });
 
-  final IconData icon;
-  final String? label;
-  final bool active;
-  final VoidCallback onTap;
+  final String label;
+  final Color accent;
+  final Color onAccent;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = context.colorScheme;
-    // P2K.1：胶囊段用动态语义色（选中实底 / 未选中弱底 / 前景 / 描边）。
-    final DetailDynamicColors? dyn = DetailDynamicScope.maybeOf(context);
-    final Color accent = dyn?.accent ?? DetailAccentScope.colorOf(context);
-    final Color bg = active
-        ? (dyn?.accentFill ?? accent.withValues(alpha: 0.20))
-        : (dyn?.chipBackground ??
-              colorScheme.onSurface.withValues(alpha: 0.08));
-    final Color fg = active
-        ? accent
-        : (dyn?.textPrimary ?? colorScheme.onSurface);
-    return Semantics(
-      button: true,
-      label: label ?? '更多',
-      child: GestureDetector(
-        onTap: () {
-          Haptics.tap();
-          onTap();
-        },
-        child: Container(
-          height: 46,
-          padding: EdgeInsets.symmetric(horizontal: label == null ? 14 : 16),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(
-            children: <Widget>[
-              Icon(icon, size: 20, color: fg),
-              if (label != null) ...<Widget>[
-                const SizedBox(width: 6),
-                Text(
-                  label!,
-                  style: AppTextStyle.callout.of(context).copyWith(color: fg),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
+    return ExpressiveButton(
+      label: label,
+      icon: const Icon(Icons.play_arrow_rounded),
+      onPressed: onPressed,
+      size: ExpressiveButtonSize.large,
+      expand: true,
+      containerColor: accent,
+      contentColor: onAccent,
     );
   }
 }
-
 /// 5) 内容分类胶囊栏：圆润胶囊、选中实心、未选中弱化。不是 TabBar。
 class DetailCapsuleTabs extends StatelessWidget {
   const DetailCapsuleTabs({
