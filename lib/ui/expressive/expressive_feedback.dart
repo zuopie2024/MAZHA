@@ -1,101 +1,42 @@
-import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
+import 'package:m3_catvod/ui/expressive/expressive_snack.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum ExpressiveFeedbackKind { info, success, warning, error }
 
-/// 统一反馈条（Snackbar 的 MAZHA 版本）。
+/// 统一反馈条（全软件唯一的轻提示入口）。
 ///
-/// 全软件只用这一个入口，避免每个页面各写一套提示样式。
-/// 形态：浮起的 squircle 卡片 + 左侧语义图标 + 可选动作。
+/// 底层换成 Bunpod 的 `showExpressiveSnack`：root Overlay 里最多堆 3 条、
+/// 同文案同图标只抖一下不重复新增、按住暂停倒计时、下滑 24px 或 300px/s
+/// 甩出即关闭、入场弹簧 + arch 形 pill。MAZHA 只保留自己的语义层 ——
+/// 四档 [ExpressiveFeedbackKind] 决定图标与触觉，样式仍由 Adapter 决定。
+///
+/// 不再提供"反馈条里的动作按钮"：Bunpod 的 pill 是单行文案架构，
+/// 需要动作的反馈改用对话框或 Sheet（调用方自行承担，仓库内无此用法）。
 abstract final class ExpressiveFeedback {
   static void show(
     BuildContext context, {
     required String message,
     ExpressiveFeedbackKind kind = ExpressiveFeedbackKind.info,
-    String? actionLabel,
-    VoidCallback? onAction,
-    Duration duration = const Duration(seconds: 3),
+    Duration duration = const Duration(seconds: 4),
   }) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
-    final (Color bg, Color fg, IconData icon) = switch (kind) {
-      ExpressiveFeedbackKind.info => (
-        cs.surfaceContainerHighest,
-        cs.onSurface,
-        Icons.info_outline_rounded,
-      ),
-      ExpressiveFeedbackKind.success => (
-        cs.tertiaryContainer,
-        cs.onTertiaryContainer,
-        Icons.check_circle_outline_rounded,
-      ),
-      ExpressiveFeedbackKind.warning => (
-        cs.secondaryContainer,
-        cs.onSecondaryContainer,
-        Icons.warning_amber_rounded,
-      ),
-      ExpressiveFeedbackKind.error => (
-        cs.errorContainer,
-        cs.onErrorContainer,
-        Icons.error_outline_rounded,
-      ),
+    final IconData icon = switch (kind) {
+      ExpressiveFeedbackKind.info => ExpressiveSnackIcons.info,
+      ExpressiveFeedbackKind.success => ExpressiveSnackIcons.success,
+      ExpressiveFeedbackKind.warning => ExpressiveSnackIcons.warning,
+      ExpressiveFeedbackKind.error => ExpressiveSnackIcons.error,
     };
-
     if (kind == ExpressiveFeedbackKind.success) {
       ExpressiveHaptics.confirm();
     } else if (kind == ExpressiveFeedbackKind.error) {
       ExpressiveHaptics.tap();
     }
-
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        elevation: 0,
-        backgroundColor: bg,
-        duration: duration,
-        margin: const EdgeInsets.fromLTRB(
-          ExpressiveTokens.space4,
-          0,
-          ExpressiveTokens.space4,
-          ExpressiveTokens.space4,
-        ),
-        padding: const EdgeInsets.symmetric(
-          horizontal: ExpressiveTokens.space4,
-          vertical: ExpressiveTokens.space3,
-        ),
-        shape: ExpressiveShape.squircle(ExpressiveTokens.cornerLg),
-        content: Row(
-          children: <Widget>[
-            Icon(icon, size: ExpressiveTokens.iconMd, color: fg),
-            const SizedBox(width: ExpressiveTokens.space2),
-            Expanded(
-              child: Text(
-                message,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: fg),
-              ),
-            ),
-            if (actionLabel != null && onAction != null) ...<Widget>[
-              const SizedBox(width: ExpressiveTokens.space2),
-              ExpressiveButton(
-                label: actionLabel,
-                size: ExpressiveButtonSize.small,
-                variant: ExpressiveButtonVariant.text,
-                onPressed: () {
-                  messenger.hideCurrentSnackBar();
-                  onAction();
-                },
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
+    showMazhaSnack(context, message: message, icon: icon, duration: duration);
   }
+
+  static void warning(BuildContext context, String message) =>
+      show(context, message: message, kind: ExpressiveFeedbackKind.warning);
 
   static void success(BuildContext context, String message) =>
       show(context, message: message, kind: ExpressiveFeedbackKind.success);
@@ -103,8 +44,7 @@ abstract final class ExpressiveFeedback {
   static void error(BuildContext context, String message) =>
       show(context, message: message, kind: ExpressiveFeedbackKind.error);
 
-  static void info(BuildContext context, String message) =>
-      show(context, message: message);
+  static void info(BuildContext context, String message) => show(context, message: message);
 }
 
 /// 统一空状态 / 错误状态。
@@ -149,12 +89,11 @@ class ExpressiveEmptyState extends StatelessWidget {
                 color: cs.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(ExpressiveTokens.cornerXl),
               ),
-              child: leading ??
+              child:
+                  leading ??
                   Icon(
                     icon,
-                    size: compact
-                        ? ExpressiveTokens.iconXl
-                        : ExpressiveTokens.iconDisplay,
+                    size: compact ? ExpressiveTokens.iconXl : ExpressiveTokens.iconDisplay,
                     color: cs.onSurfaceVariant,
                   ),
             ),
@@ -162,20 +101,16 @@ class ExpressiveEmptyState extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: cs.onSurface,
-              ),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600, color: cs.onSurface),
             ),
             if (description != null) ...<Widget>[
               const SizedBox(height: ExpressiveTokens.space2),
               Text(
                 description!,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: cs.onSurfaceVariant,
-                  height: 1.35,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: cs.onSurfaceVariant, height: 1.35),
               ),
             ],
             if (action != null) ...<Widget>[

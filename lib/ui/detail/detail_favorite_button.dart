@@ -10,6 +10,7 @@ import 'package:m3_catvod/data/subscription_ids.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
+import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
 
 /// 详情页收藏按钮（D 阶段批次 A：把收藏从「只有底层」接到真实业务入口）。
 ///
@@ -43,15 +44,11 @@ class DetailFavoriteButton extends ConsumerWidget {
       vodId: vod.vodId,
       subscriptionId: scope.subscriptionId,
     );
-    final bool favorite = ref
-        .watch(favoritesProvider)
-        .any((Favorite f) => f.identity == identity);
+    final bool favorite = ref.watch(favoritesProvider).any((Favorite f) => f.identity == identity);
 
     final Widget button = GlassIconButton(
       glyph: AppGlyphs.star,
-      tooltip: strings(
-        favorite ? 'detail.favoriteRemove' : 'detail.favoriteAdd',
-      ),
+      tooltip: strings(favorite ? 'detail.favoriteRemove' : 'detail.favoriteAdd'),
       onPressed: () => _toggle(context, ref, scope, favorite),
     );
     if (!favorite) {
@@ -76,10 +73,8 @@ class DetailFavoriteButton extends ConsumerWidget {
     bool favorite,
   ) async {
     // 详情页可能挂在没有 ScaffoldMessenger 的子树里（真机上 `.of` 会抛空）；
-    // 反馈是次要的，收藏本身不能因此失败 —— 先取快照，取不到就只写日志。
-    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(
-      context,
-    );
+    // 反馈走 Bunpod 的 Overlay 堆叠 Snack，不再依赖 ScaffoldMessenger，
+    // 只保留「上下文已销毁就只写日志」这一条防线。
     await Haptics.tap();
     final FavoriteToggle result = await ref
         .read(favoritesProvider.notifier)
@@ -98,23 +93,12 @@ class DetailFavoriteButton extends ConsumerWidget {
       'why=${scope.reason} result=${result.name}',
     );
     final String message = result == FavoriteToggle.added
-        ? (scope.scoped
-              ? 'detail.favoriteAdded'
-              : 'detail.favoriteAddedUnscoped')
+        ? (scope.scoped ? 'detail.favoriteAdded' : 'detail.favoriteAddedUnscoped')
         : 'detail.favoriteRemoved';
-    if (messenger == null) {
-      debugPrint(
-        'SOURCE_03_A favorite.snackbar skipped (no ScaffoldMessenger)',
-      );
+    if (!context.mounted) {
+      debugPrint('SOURCE_03_A favorite.snackbar skipped (context unmounted)');
       return;
     }
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(strings(message)),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    ExpressiveFeedback.show(context, message: strings(message));
   }
 }

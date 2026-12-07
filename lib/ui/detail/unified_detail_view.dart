@@ -65,6 +65,8 @@ import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/detail/detail_shell.dart';
 import 'package:m3_catvod/ui/detail/detail_section_order.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
+import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
+import 'package:m3_catvod/ui/expressive/expressive_sheets.dart';
 
 AppStrings _s(BuildContext context) => AppStrings.of(context);
 
@@ -1526,8 +1528,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
         '${widget.year.isEmpty ? '' : ' (${widget.year})'}'
         ' · ${_hit.site.name}';
     unawaited(Clipboard.setData(ClipboardData(text: text)));
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(_s(context).id('detail.copiedWork'))));
+    ExpressiveFeedback.info(context, _s(context).id('detail.copiedWork'));
   }
 
   /// 换源：轻量菜单，不新建页面层级。
@@ -1571,10 +1572,8 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   void _openSourcePicker() {
     unawaited(Haptics.tap());
     final DetailDynamicColors dyn = _semanticColors(context.colorScheme);
-    showModalBottomSheet<void>(
+    showExpressiveSheet<void>(
       context: context,
-      showDragHandle: true,
-      backgroundColor: dyn.surfaceElevated,
       builder: (BuildContext sheetContext) {
         // 弹层由 root Navigator 渲染，不在 DetailDynamicScope 之下，
         // 必须把详情页的语义色闭包进来，否则会退回主题色。

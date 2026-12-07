@@ -44,6 +44,8 @@ import 'package:m3_catvod/ui/settings/tmdb_section.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
+import 'package:m3_catvod/ui/expressive/expressive_sheets.dart';
+import 'package:m3_catvod/ui/expressive/expressive_refresh.dart';
 
 /// 把 TMDB 的失败分类翻译成一句人话，避免所有情况都显示「暂无数据」。
 String _feedReason(WidgetRef ref, String kind, AppStrings s) {
@@ -126,7 +128,7 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
             colors: <Color>[_heroBottom, _heroBottom, colorScheme.surface],
           ),
         ),
-        child: RefreshIndicator(
+        child: ExpressiveRefresh(
           onRefresh: () async {
             ref.invalidate(tmdbTrendingProvider('movie'));
             ref.invalidate(tmdbTrendingProvider('tv'));
@@ -148,10 +150,8 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
 
   void _openSettings(BuildContext context) {
     Haptics.tap();
-    showModalBottomSheet<void>(
+    showExpressiveSheet<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
       builder: (BuildContext context) => const Padding(
         padding: EdgeInsets.fromLTRB(16, 0, 16, 24),
         child: TmdbSection(),

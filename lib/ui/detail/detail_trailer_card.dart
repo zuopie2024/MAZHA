@@ -14,6 +14,7 @@ import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 
 import 'detail_dynamic_colors.dart';
+import 'package:m3_catvod/ui/expressive/expressive_sheets.dart';
 
 /// 预告片入口（P2F 调整）。
 ///
@@ -100,10 +101,8 @@ class DetailTrailerCard extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     unawaited(Haptics.tap());
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    await showModalBottomSheet<void>(
+    await showExpressiveSheet<void>(
         context: context,
-      showDragHandle: true,
-      backgroundColor: DetailDynamicScope.of(context).surfaceElevated,
       builder: (BuildContext sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),

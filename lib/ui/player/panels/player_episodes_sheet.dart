@@ -18,11 +18,8 @@ Future<void> showPlayerEpisodesSheet({
     return;
   }
   unawaited(Haptics.tap());
-  await showModalBottomSheet<void>(
+  await showExpressiveSheet<void>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
     builder: (BuildContext sheetContext) => _PlayerEpisodesSheet(
       groups: groups,
       currentFlag: currentFlag,

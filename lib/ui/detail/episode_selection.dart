@@ -16,6 +16,7 @@ import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
+import 'package:m3_catvod/ui/expressive/expressive_sheets.dart';
 
 /// B1：选集区的**唯一**实现。
 ///
@@ -454,10 +455,8 @@ class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
     List<Episode> episodes,
   ) async {
     Haptics.tap();
-    await showModalBottomSheet<void>(
+    await showExpressiveSheet<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
       builder: (BuildContext sheetContext) {
         final ColorScheme colorScheme = sheetContext.colorScheme;
         return DraggableScrollableSheet(

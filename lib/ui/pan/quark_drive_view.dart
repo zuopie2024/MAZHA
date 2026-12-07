@@ -14,6 +14,7 @@ import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
 
 /// 夸克网盘文件浏览：验证「登录态 → 真实文件列表」这一段是否真的通。
 class QuarkDriveView extends ConsumerStatefulWidget {
@@ -60,8 +61,7 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
         await ref.read(quarkTvStatusProvider.notifier).reload();
         await _load();
         if (mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('已重新授权，账号信息已刷新')));
+          ExpressiveFeedback.info(context, '已重新授权，账号信息已刷新');
         }
       }
     } finally {
@@ -113,9 +113,7 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
       return;
     }
     Haptics.select();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg, style: const TextStyle(fontSize: 11))),
-    );
+    ExpressiveFeedback.info(context, msg);
   }
 
   Future<void> _open(Map<String, dynamic> f) async {
@@ -248,8 +246,7 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
     await quarkTvApi.logout();
     await ref.read(quarkTvStatusProvider.notifier).reload();
     if (mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('已退出夸克 TV 授权')));
+      ExpressiveFeedback.info(context, '已退出夸克 TV 授权');
     }
   }
 

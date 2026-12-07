@@ -7,6 +7,7 @@ import 'package:m3_catvod/providers/subscription_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/home/home_view.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
+import 'package:m3_catvod/ui/expressive/expressive_sheets.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/shape.dart';
@@ -16,11 +17,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// 长按底部栏「首页」弹出的换源面板：整屏大卡片，一行一个源。
 Future<void> showSourceSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showExpressiveSheet<void>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: Colors.transparent,
     builder: (_) => const _SourceSheet(),
   );
 }

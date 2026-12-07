@@ -84,6 +84,8 @@ import 'package:m3_catvod/ui/feedback/message_capsule.dart';
 import 'controller/next_line.dart';
 import 'controller/player_hud_actions.dart';
 import '../../l10n/player_option_strings.dart';
+import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
+import 'package:m3_catvod/ui/expressive/expressive_sheets.dart';
 
 part 'layouts/player_landscape_layout.dart';
 part 'layouts/player_portrait_layout.dart';
@@ -584,9 +586,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     }
     if (_attempts >= 3) {
       debugPrint('PLAYER retry blocked attempts=$_attempts key=$_attemptKey');
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('已重试 3 次仍未成功，换一条线路或重新解析试试')));
+      ExpressiveFeedback.error(context, '已重试 3 次仍未成功，换一条线路或重新解析试试');
       return;
     }
     _attempts++;

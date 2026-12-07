@@ -1,4 +1,6 @@
-import 'package:flutter/widgets.dart';
+import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
+import 'package:m3_catvod/ui/expressive/expressive_spring.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'ref_palette.dart';
 
@@ -7,8 +9,16 @@ import 'ref_palette.dart';
 /// 视觉（对齐 `ref_016.png` 量到的比例）：
 /// - 轨道高 3dp、两端圆角，未播放部分是 22% 白；
 /// - 已播放部分是 [PlayerPalette] 的 primary→tertiary 渐变（M3 Expressive）；
-/// - 拖动时指示器 12dp，平时隐藏（参考帧里静止时看不到指示器）；
 /// - 命中高度 28dp，不改动视觉高度。
+///
+/// 交互（取 Bunpod `PlayerProgress` 的机制，但不搬它的视觉）：
+/// - **grab 弹簧**：按下/拖动时 `grab` 由 [ExpressiveSprings.press] 弹到 1，
+///   轨道 3dp → 6dp、拇指弹出；松手弹回。Bunpod 用同一根弹簧把波幅从 3 压到 0，
+///   MAZHA 这里本来就画平条（参考帧是平的、且不允许波浪干扰定位），所以只借
+///   "抓紧变粗"这一半，视觉仍与参考一致。
+/// - **触觉分级**：跨 10% 刻度 `select()`，两端 `settle()`，与 Bunpod 的
+///   selection/rigid 两档对应。
+/// - 拖动期间 `onDraggingChanged(true)`，外层据此暂停自动隐藏。
 class RefProgressBar extends StatefulWidget {
   const RefProgressBar({
     super.key,
@@ -42,10 +52,10 @@ class RefProgressBar extends StatefulWidget {
 class _RefProgressBarState extends State<RefProgressBar> {
   bool _dragging = false;
   Duration? _localPreview;
+  int _lastTick = -1;
 
-  double get _totalMs => widget.duration.inMilliseconds <= 0
-      ? 0
-      : widget.duration.inMilliseconds.toDouble();
+  double get _totalMs =>
+      widget.duration.inMilliseconds <= 0 ? 0 : widget.duration.inMilliseconds.toDouble();
 
   double _fractionOf(Duration d) {
     if (_totalMs <= 0) {
@@ -62,9 +72,23 @@ class _RefProgressBarState extends State<RefProgressBar> {
     return Duration(milliseconds: (f * _totalMs).round());
   }
 
+  void _hapticFor(double fraction) {
+    final int tick = (fraction * 10).floor();
+    if (tick == _lastTick) {
+      return;
+    }
+    _lastTick = tick;
+    if (tick <= 0 || tick >= 10) {
+      ExpressiveHaptics.settle();
+    } else {
+      ExpressiveHaptics.select();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final Duration shown = _localPreview ?? widget.preview ?? widget.position;
+    final double fraction = _fractionOf(shown);
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double width = constraints.maxWidth;
@@ -72,18 +96,22 @@ class _RefProgressBarState extends State<RefProgressBar> {
           behavior: HitTestBehavior.opaque,
           onHorizontalDragStart: widget.enabled
               ? (DragStartDetails d) {
+                  final Duration at = _durationAt(d.localPosition.dx, width);
                   setState(() {
                     _dragging = true;
-                    _localPreview = _durationAt(d.localPosition.dx, width);
+                    _localPreview = at;
                   });
+                  _hapticFor(_fractionOf(at));
                   widget.onDraggingChanged?.call(true);
                 }
               : null,
           onHorizontalDragUpdate: widget.enabled
               ? (DragUpdateDetails d) {
+                  final Duration at = _durationAt(d.localPosition.dx, width);
                   setState(() {
-                    _localPreview = _durationAt(d.localPosition.dx, width);
+                    _localPreview = at;
                   });
+                  _hapticFor(_fractionOf(at));
                 }
               : null,
           onHorizontalDragEnd: widget.enabled
@@ -97,26 +125,36 @@ class _RefProgressBarState extends State<RefProgressBar> {
                   if (target != null) {
                     widget.onSeek(target);
                   }
+                  _lastTick = -1;
                 }
               : null,
           onTapDown: widget.enabled
               ? (TapDownDetails d) {
-                  widget.onSeek(_durationAt(d.localPosition.dx, width));
+                  final Duration at = _durationAt(d.localPosition.dx, width);
+                  _hapticFor(_fractionOf(at));
+                  widget.onSeek(at);
+                  _lastTick = -1;
                 }
               : null,
           child: SizedBox(
             height: 28,
             child: Center(
-              child: SizedBox(
-                height: 14,
-                child: CustomPaint(
-                  size: Size(width, 14),
-                  painter: _BarPainter(
-                    fraction: _fractionOf(shown),
-                    palette: widget.palette,
-                    showThumb: _dragging,
-                  ),
-                ),
+              child: ExpressiveSpringValue(
+                value: _dragging ? 1 : 0,
+                animateWhen: widget.enabled,
+                builder: (BuildContext context, double grab) {
+                  return SizedBox(
+                    height: 14,
+                    child: CustomPaint(
+                      size: Size(width, 14),
+                      painter: _BarPainter(
+                        fraction: fraction,
+                        palette: widget.palette,
+                        grab: grab.clamp(0.0, 1.0),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ),
@@ -127,63 +165,53 @@ class _RefProgressBarState extends State<RefProgressBar> {
 }
 
 class _BarPainter extends CustomPainter {
-  _BarPainter({
-    required this.fraction,
-    required this.palette,
-    required this.showThumb,
-  });
+  _BarPainter({required this.fraction, required this.palette, required this.grab});
 
   final double fraction;
   final PlayerPalette palette;
-  final bool showThumb;
+
+  /// 0 = 静止细条，1 = 抓紧加粗（弹簧驱动）。
+  final double grab;
 
   static const double _trackHeight = 3;
+  static const double _grabTrackHeight = 6;
   static const double _thumbRadius = 6;
 
   @override
   void paint(Canvas canvas, Size size) {
     final double cy = size.height / 2;
     final double w = size.width;
-    final double r = _trackHeight / 2;
-    final Rect track = Rect.fromLTWH(0, cy - r, w, _trackHeight);
+    final double h = _trackHeight + (_grabTrackHeight - _trackHeight) * grab;
+    final double r = h / 2;
+    final Rect track = Rect.fromLTWH(0, cy - r, w, h);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(track, const Radius.circular(2)),
+      RRect.fromRectAndRadius(track, Radius.circular(r)),
       Paint()..color = const Color(0x38FFFFFF),
     );
 
     final double fw = (w * fraction).clamp(0.0, w);
     if (fw > 0.5) {
-      final Rect active = Rect.fromLTWH(0, cy - r, fw, _trackHeight);
+      final Rect active = Rect.fromLTWH(0, cy - r, fw, h);
       final Paint paint = Paint()
-        ..shader = LinearGradient(
-          colors: <Color>[palette.primary, palette.tertiary],
-        ).createShader(Rect.fromLTWH(0, 0, w, _trackHeight));
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(active, const Radius.circular(2)),
-        paint,
-      );
+        ..shader = LinearGradient(colors: <Color>[palette.primary, palette.tertiary])
+            .createShader(Rect.fromLTWH(0, 0, w, h));
+      canvas.drawRRect(RRect.fromRectAndRadius(active, Radius.circular(r)), paint);
     }
 
-    if (showThumb) {
+    // 拇指随 grab 弹入，静止时不出现（参考帧里静止看不到指示器）。
+    if (grab > 0.02) {
       final Offset c = Offset(fw, cy);
-      canvas.drawCircle(
-        c,
-        _thumbRadius + 2,
-        Paint()..color = const Color(0x66000000),
-      );
-      canvas.drawCircle(c, _thumbRadius, Paint()..color = palette.primary);
-      canvas.drawCircle(
-        c,
-        _thumbRadius - 3,
-        Paint()..color = palette.onPrimary,
-      );
+      final double scale = grab.clamp(0.0, 1.0);
+      canvas.drawCircle(c, (_thumbRadius + 2) * scale, Paint()..color = const Color(0x66000000));
+      canvas.drawCircle(c, _thumbRadius * scale, Paint()..color = palette.primary);
+      canvas.drawCircle(c, (_thumbRadius - 3) * scale, Paint()..color = palette.onPrimary);
     }
   }
 
   @override
   bool shouldRepaint(_BarPainter old) =>
       old.fraction != fraction ||
-      old.showThumb != showThumb ||
+      old.grab != grab ||
       old.palette.primary != palette.primary ||
       old.palette.tertiary != palette.tertiary;
 }

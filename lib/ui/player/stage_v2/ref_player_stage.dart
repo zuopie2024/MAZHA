@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
+import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 
 import '../controller/player_facade.dart';
 import '../controller/player_snapshot.dart';
@@ -91,14 +92,13 @@ class RefPlayerStage extends StatelessWidget {
 
   /// 上半屏占比（参考帧 ≈ 0.5）。
   final double splitRatio;
+
   /// 分区方向：horizontal = 上下（桌面模式），vertical = 左右（横向持握）。
   final Axis splitAxis;
 
   @override
   Widget build(BuildContext context) {
-    return mode == RefStageMode.split
-        ? _buildSplit(context)
-        : _buildFull(context);
+    return mode == RefStageMode.split ? _buildSplit(context) : _buildFull(context);
   }
 
   Widget _buildSplit(BuildContext context) {
@@ -114,10 +114,7 @@ class RefPlayerStage extends StatelessWidget {
               Center(child: video),
               if (subtitleOverlay != null) subtitleOverlay!,
               Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onTapSurface,
-                ),
+                child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTapSurface),
               ),
             ],
           ),
@@ -161,9 +158,7 @@ class RefPlayerStage extends StatelessWidget {
     ];
     return Stack(
       fit: StackFit.expand,
-      children: <Widget>[
-        sideBySide ? Row(children: panes) : Column(children: panes),
-      ],
+      children: <Widget>[sideBySide ? Row(children: panes) : Column(children: panes)],
     );
   }
 
@@ -179,10 +174,7 @@ class RefPlayerStage extends StatelessWidget {
               Center(child: video),
               if (subtitleOverlay != null) subtitleOverlay!,
               Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onTapSurface,
-                ),
+                child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTapSurface),
               ),
             ],
           ),
@@ -303,22 +295,10 @@ class _Controls extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
                 child: Row(
                   children: <Widget>[
-                    _IconButton(
-                      glyph: RefGlyph.close,
-                      label: '退出',
-                      onTap: onBack,
-                    ),
+                    _IconButton(glyph: RefGlyph.close, label: '退出', onTap: onBack),
                     const Spacer(),
-                    _IconButton(
-                      glyph: RefGlyph.displayMode,
-                      label: '显示模式',
-                      onTap: onDisplayMode,
-                    ),
-                    _IconButton(
-                      glyph: RefGlyph.settings,
-                      label: '更多设置',
-                      onTap: onSettings,
-                    ),
+                    _IconButton(glyph: RefGlyph.displayMode, label: '显示模式', onTap: onDisplayMode),
+                    _IconButton(glyph: RefGlyph.settings, label: '更多设置', onTap: onSettings),
                   ],
                 ),
               ),
@@ -331,28 +311,27 @@ class _Controls extends StatelessWidget {
                   _IconButton(
                     glyph: RefGlyph.replay15,
                     size: 32,
+                    pressedRadius: 12,
                     label: '后退 15 秒',
                     onTap: () => onSeekBy(-15),
                   ),
                   const SizedBox(width: 34),
                   ValueListenableBuilder<PlayerSnapshot>(
                     valueListenable: snapshot,
-                    builder:
-                        (BuildContext context, PlayerSnapshot snap, Widget? _) =>
-                            _IconButton(
-                              glyph: snap.isPlaying
-                                  ? RefGlyph.pause
-                                  : RefGlyph.play,
-                              size: 36,
-                              filled: !snap.isPlaying,
-                              label: snap.isPlaying ? '暂停' : '播放',
-                              onTap: onPlayPause,
-                            ),
+                    builder: (BuildContext context, PlayerSnapshot snap, Widget? _) => _IconButton(
+                      glyph: snap.isPlaying ? RefGlyph.pause : RefGlyph.play,
+                      size: 36,
+                      filled: !snap.isPlaying,
+                      pressedRadius: 16,
+                      label: snap.isPlaying ? '暂停' : '播放',
+                      onTap: onPlayPause,
+                    ),
                   ),
                   const SizedBox(width: 34),
                   _IconButton(
                     glyph: RefGlyph.forward15,
                     size: 32,
+                    pressedRadius: 12,
                     label: '前进 15 秒',
                     onTap: () => onSeekBy(15),
                   ),
@@ -368,104 +347,83 @@ class _Controls extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
                 child: ValueListenableBuilder<PlayerSnapshot>(
                   valueListenable: snapshot,
-                  builder:
-                      (BuildContext context, PlayerSnapshot snap, Widget? _) =>
-                          ValueListenableBuilder<PlayerPalette>(
-                            valueListenable: palette,
-                            builder:
-                                (
-                                  BuildContext context,
-                                  PlayerPalette pal,
-                                  Widget? _,
-                                ) => Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    // 影视标题 Logo：独立占位在进度条左上方（不压画面、不参与拖动）。
-                                    if (logo != null)
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          left: 2,
-                                          bottom: 4,
-                                        ),
-                                        child: SizedBox(
-                                          // 22554.mp4 抽帧实测：标题 Logo 高约为
-                                          // 时间文字（11sp）的 2 倍、宽约为控件区 12%，
-                                          // 紧贴时间行上方 4dp，左缘与时间文字对齐。
-                                          height: 22,
-                                          child: ConstrainedBox(
-                                            constraints: const BoxConstraints(
-                                              maxWidth: 140,
-                                            ),
-                                            child: FittedBox(
-                                              fit: BoxFit.contain,
-                                              alignment: Alignment.centerLeft,
-                                              child: logo,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    Row(
-                                      children: <Widget>[
-                                        Text(
-                                          _fmt(
-                                            (preview ?? snap.position),
-                                          ),
-                                          style: _timeStyle,
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: RefProgressBar(
-                                            position: snap.position,
-                                            duration: snap.duration,
-                                            palette: pal,
-                                            preview: preview,
-                                            enabled: !locked,
-                                            onSeek: onSeek,
-                                            onDraggingChanged:
-                                                onSeekDragChanged,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Text(
-                                          _remainingLabel(snap, preview),
-                                          style: _timeStyle.copyWith(
-                                            color: const Color(0xB3FFFFFF),
-                                          ),
-                                        ),
-                                      ],
+                  builder: (BuildContext context, PlayerSnapshot snap, Widget? _) =>
+                      ValueListenableBuilder<PlayerPalette>(
+                        valueListenable: palette,
+                        builder: (BuildContext context, PlayerPalette pal, Widget? _) => Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            // 影视标题 Logo：独立占位在进度条左上方（不压画面、不参与拖动）。
+                            if (logo != null)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 2, bottom: 4),
+                                child: SizedBox(
+                                  // 22554.mp4 抽帧实测：标题 Logo 高约为
+                                  // 时间文字（11sp）的 2 倍、宽约为控件区 12%，
+                                  // 紧贴时间行上方 4dp，左缘与时间文字对齐。
+                                  height: 22,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(maxWidth: 140),
+                                    child: FittedBox(
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.centerLeft,
+                                      child: logo,
                                     ),
-                                    Row(
-                                      children: <Widget>[
-                                        _IconButton(
-                                          glyph: locked
-                                              ? RefGlyph.unlock
-                                              : RefGlyph.lock,
-                                          size: 22,
-                                          compact: true,
-                                          label: locked ? '解锁' : '锁定',
-                                          onTap: onToggleLock,
-                                        ),
-                                        const Spacer(),
-                                        _IconButton(
-                                          glyph: RefGlyph.subtitle,
-                                          size: 22,
-                                          compact: true,
-                                          label: '字幕',
-                                          onTap: onSubtitle,
-                                        ),
-                                        _IconButton(
-                                          glyph: RefGlyph.audio,
-                                          size: 22,
-                                          compact: true,
-                                          label: '音轨',
-                                          onTap: onAudio,
-                                        ),
-                                      ],
-                                    ),
-                                  ],
+                                  ),
                                 ),
-                          ),
+                              ),
+                            Row(
+                              children: <Widget>[
+                                Text(_fmt((preview ?? snap.position)), style: _timeStyle),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: RefProgressBar(
+                                    position: snap.position,
+                                    duration: snap.duration,
+                                    palette: pal,
+                                    preview: preview,
+                                    enabled: !locked,
+                                    onSeek: onSeek,
+                                    onDraggingChanged: onSeekDragChanged,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  _remainingLabel(snap, preview),
+                                  style: _timeStyle.copyWith(color: const Color(0xB3FFFFFF)),
+                                ),
+                              ],
+                            ),
+                            Row(
+                              children: <Widget>[
+                                _IconButton(
+                                  glyph: locked ? RefGlyph.unlock : RefGlyph.lock,
+                                  size: 22,
+                                  compact: true,
+                                  label: locked ? '解锁' : '锁定',
+                                  onTap: onToggleLock,
+                                ),
+                                const Spacer(),
+                                _IconButton(
+                                  glyph: RefGlyph.subtitle,
+                                  size: 22,
+                                  compact: true,
+                                  label: '字幕',
+                                  onTap: onSubtitle,
+                                ),
+                                _IconButton(
+                                  glyph: RefGlyph.audio,
+                                  size: 22,
+                                  compact: true,
+                                  label: '音轨',
+                                  onTap: onAudio,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
                 ),
               ),
             ),
@@ -539,6 +497,7 @@ class _IconButton extends StatelessWidget {
     this.size = 24,
     this.filled = false,
     this.compact = false,
+    this.pressedRadius = 14,
   });
 
   final RefGlyph glyph;
@@ -547,6 +506,9 @@ class _IconButton extends StatelessWidget {
   final double size;
   final bool filled;
   final bool compact;
+
+  /// 按下时收拢到的圆角。取 Bunpod 的实测值：普通键 14、播放键 16、±15 键 12。
+  final double pressedRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -557,7 +519,7 @@ class _IconButton extends StatelessWidget {
       child: MotionPressable(
         onTap: onTap,
         restRadius: touch / 2,
-        pressedRadius: 14,
+        pressedRadius: pressedRadius,
         haptic: true,
         semanticLabel: label,
         child: SizedBox(
@@ -565,17 +527,16 @@ class _IconButton extends StatelessWidget {
           height: touch,
           child: Center(
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 150),
+              duration: ExpressiveTokens.durationFast,
               switchInCurve: Curves.easeOutCubic,
               switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (Widget child, Animation<double> a) =>
-                  FadeTransition(
-                    opacity: a,
-                    child: ScaleTransition(
-                      scale: Tween<double>(begin: 0.86, end: 1).animate(a),
-                      child: child,
-                    ),
-                  ),
+              transitionBuilder: (Widget child, Animation<double> a) => FadeTransition(
+                opacity: a,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.86, end: 1).animate(a),
+                  child: child,
+                ),
+              ),
               child: RefGlyphIcon(
                 glyph,
                 key: ValueKey<RefGlyph>(glyph),

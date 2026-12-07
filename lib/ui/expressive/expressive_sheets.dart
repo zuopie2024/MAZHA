@@ -1,11 +1,16 @@
+import 'package:m3_catvod/ui/expressive/expressive_sheet.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// 统一的弹层入口。
+/// 统一的弹层入口（全软件唯一）。
 ///
-/// 与项目里散落的 `showModalBottomSheet` 相比，这里固定了：
-/// 圆角（顶部 squircle 28）、遮罩、拖动关闭、安全区、背景色、入场时长。
-/// 页面只需要给内容，不再各写一套 shape/barrier。
+/// 走 Bunpod 的弹簧 route（见 [showMazhaSheet]）：入场
+/// `expressiveSpatialDefault`、退场 `standardSpatialFast`、拖拽按自身高度归一化、
+/// 过拖有阻尼、遮罩不吃过冲。MAZHA 只补外观（`cornerSheet` 圆角、容器色、抓手）
+/// 与内容骨架。
+///
+/// `dismissible: false` 的调用点仍走旧的 Material route —— Bunpod 的 route 把
+/// `barrierDismissible` 写死为 true，本次不改上游源码（见 third_party/bunpod/README.md）。
 Future<T?> showExpressiveSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -14,14 +19,23 @@ Future<T?> showExpressiveSheet<T>({
   double maxHeightFactor = 0.92,
   Color? backgroundColor,
 }) {
+  if (dismissible) {
+    return showMazhaSheet<T>(
+      context: context,
+      builder: (BuildContext frameContext) => MazhaSheetSurface(
+        maxHeightFactor: maxHeightFactor,
+        child: _maybeTint(backgroundColor, builder(frameContext)),
+      ),
+    );
+  }
+
   final ColorScheme cs = Theme.of(context).colorScheme;
   final Size size = MediaQuery.sizeOf(context);
-
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
-    isDismissible: dismissible,
-    enableDrag: dismissible,
+    isDismissible: false,
+    enableDrag: false,
     useSafeArea: true,
     showDragHandle: false,
     backgroundColor: backgroundColor ?? cs.surfaceContainerLow,
@@ -39,6 +53,13 @@ Future<T?> showExpressiveSheet<T>({
   );
 }
 
+Widget _maybeTint(Color? background, Widget child) {
+  if (background == null) {
+    return child;
+  }
+  return ColoredBox(color: background, child: child);
+}
+
 class _ExpressiveSheetFrame extends StatelessWidget {
   const _ExpressiveSheetFrame({required this.child});
 
@@ -51,7 +72,10 @@ class _ExpressiveSheetFrame extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.only(top: ExpressiveTokens.space3, bottom: ExpressiveTokens.space2),
+          padding: const EdgeInsets.only(
+            top: ExpressiveTokens.space3,
+            bottom: ExpressiveTokens.space2,
+          ),
           child: Container(
             width: 36,
             height: 4,
@@ -123,18 +147,15 @@ class ExpressiveSheetScaffold extends StatelessWidget {
             children: <Widget>[
               Text(
                 title,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: cs.onSurface,
-                ),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700, color: cs.onSurface),
               ),
               if (subtitle != null) ...<Widget>[
                 const SizedBox(height: 4),
                 Text(
                   subtitle!,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: cs.onSurfaceVariant,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: cs.onSurfaceVariant),
                 ),
               ],
             ],

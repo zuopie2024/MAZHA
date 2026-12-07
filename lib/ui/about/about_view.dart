@@ -10,6 +10,7 @@ import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
+import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
 
 /// MAZHA「关于」页（SOURCE-P3-2 页面职责调整）。
 ///
@@ -358,9 +359,7 @@ class _AboutContent extends StatelessWidget {
               onPressed: () {
                 Haptics.tap();
                 // 本轮只保留按钮视觉与位置：不接支付、捐赠或外链。
-                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                  SnackBar(content: Text(_s(context).id('about.supportLocked'))),
-                );
+                ExpressiveFeedback.info(context, _s(context).id('about.supportLocked'));
               },
               icon: const GlyphIcon(AppGlyphs.check, size: 18),
               label: Text(_s(context).id('about.support')),

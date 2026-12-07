@@ -12,6 +12,7 @@ import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
 import 'package:m3_catvod/ui/discover/collection_providers.dart';
 import 'package:m3_catvod/ui/typography.dart';
+import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
 
 /// 平台 / 制作公司的作品集合页：真实 /discover 接口，点击仍进唯一详情页。
 class CollectionView extends ConsumerStatefulWidget {
@@ -137,9 +138,7 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
         return;
       }
       if (hits.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppStrings.of(context).id('detail.noMatchInSources'))),
-        );
+        ExpressiveFeedback.info(context, AppStrings.of(context).id('detail.noMatchInSources'));
         return;
       }
       await Navigator.of(context).push(
@@ -153,9 +152,7 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
       );
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppStrings.of(context).id('discover.matchFailedRetry'))),
-        );
+        ExpressiveFeedback.error(context, AppStrings.of(context).id('discover.matchFailedRetry'));
       }
     } finally {
       if (mounted) {

@@ -11,6 +11,7 @@ import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
+import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
 
 /// 夸克网盘网页登录：走官方登录页（扫码/手机号都行），登录后由原生侧读 cookie。
 ///
@@ -104,8 +105,7 @@ class _PanWebLoginViewState extends State<PanWebLoginView> {
     await _readCookies();
     if (!_ready) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('还没读到登录态，请先在网页里登录')));
+      ExpressiveFeedback.info(context, '还没读到登录态，请先在网页里登录');
       return;
     }
     await QuarkCredential.save(_cookie);
@@ -154,9 +154,8 @@ class _PanWebLoginViewState extends State<PanWebLoginView> {
             if (_progress < 100)
               ExpressiveLinearProgress(
                 value: (_progress <= 0 ? 0 : _progress / 100).toDouble(),
-                minHeight: 2,
-              ),
-            Expanded(child: WebViewWidget(controller: _web)),
+                height: 2,
+              ),            Expanded(child: WebViewWidget(controller: _web)),
             Container(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
               color: cs.surface,

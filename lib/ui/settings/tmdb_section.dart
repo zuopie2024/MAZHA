@@ -15,6 +15,7 @@ import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
+import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
 
 /// SOURCE-P3-2 / P3-3-FIX：设置页里的 TMDB 资料卡。
 ///
@@ -354,11 +355,7 @@ class TmdbSection extends ConsumerWidget {
     ref.invalidate(tmdbImageBaseProvider);
     ref.invalidate(tmdbImageServiceProvider);
     if (context.mounted) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(
-          content: Text(action == 'clear' ? '已清除 TMDB 凭据' : '已保存 TMDB 凭据'),
-        ),
-      );
+      ExpressiveFeedback.info(context, action == 'clear' ? '已清除 TMDB 凭据' : '已保存 TMDB 凭据');
     }
   }
 

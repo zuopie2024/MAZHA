@@ -13,6 +13,7 @@ import '../typography.dart';
 import '../widgets/tmdb_picture.dart';
 import 'air_placeholder.dart';
 import 'air_refresh_outcome.dart';
+import 'package:m3_catvod/ui/expressive/expressive_refresh.dart';
 
 /// 追剧列表内容区（P2D）。
 ///
@@ -128,7 +129,7 @@ class _WatchlistPaneState extends ConsumerState<WatchlistPane> {
         Expanded(
           child: shows.isEmpty
               ? _emptyState(scheme)
-              : RefreshIndicator(
+              : ExpressiveRefresh(
                   onRefresh: _refreshAir,
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),

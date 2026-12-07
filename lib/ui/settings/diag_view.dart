@@ -13,6 +13,7 @@ import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
+import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
 
 /// SOURCE-P2-08B2-2：播放诊断管理页（开关 / 最近记录 / 导出 / 清空）。
 ///
@@ -136,7 +137,7 @@ class _DiagViewState extends State<DiagView> {
   }
 
   void _toast(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    ExpressiveFeedback.info(context, text);
   }
 
   @override

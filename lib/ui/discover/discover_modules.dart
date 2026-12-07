@@ -10,6 +10,7 @@ import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/discover_modules.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/widgets/segmented_capsule.dart';
+import 'package:m3_catvod/ui/expressive/expressive_sheets.dart';
 
 /// 发现页的一个内容模块：标题 + 横排海报，自带加载 / 空态 / 错误重试。
 class DiscoverModuleSection extends ConsumerWidget {
@@ -209,10 +210,8 @@ class _ModuleNote extends StatelessWidget {
 /// 手势沿用导航自定义里验证过的「整行 Listener 原始指针」方案：
 /// 设置页嵌在滚动容器里，Flutter 的手势竞技场拿不到长按/拖动事件。
 Future<void> showDiscoverLayoutSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showExpressiveSheet<void>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
     builder: (_) => const _DiscoverLayoutSheet(),
   );
 }

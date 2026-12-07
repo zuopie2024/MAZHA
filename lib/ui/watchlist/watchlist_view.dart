@@ -15,6 +15,7 @@ import '../../providers/catvod_providers.dart';
 import '../detail/unified_detail_view.dart';
 import '../navigation/soft_fade_route.dart';
 import 'air_placeholder.dart';
+import 'package:m3_catvod/ui/expressive/expressive_refresh.dart';
 
 /// 追剧列表（YXI-P2 的第二入口）。
 ///
@@ -115,7 +116,7 @@ class _WatchlistViewState extends ConsumerState<WatchlistView> {
           ? const Center(child: CircularProgressIndicator())
           : shows.isEmpty
           ? _emptyState(scheme)
-          : RefreshIndicator(
+          : ExpressiveRefresh(
               onRefresh: _refreshAir,
               child: ListView.separated(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),

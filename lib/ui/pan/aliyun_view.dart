@@ -25,6 +25,7 @@ import 'package:m3_catvod/ui/player/player_view.dart';
 import 'package:m3_catvod/ui/pan/aliyun_qr_login_view.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
+import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
 
 class AliyunView extends StatefulWidget {
   const AliyunView({super.key});
@@ -118,8 +119,7 @@ class _AliyunViewState extends State<AliyunView> {
     if (!mounted) return;
     if (result == 'authorized') {
       // 官方网页已登录，但官方不向第三方客户端交付 refresh_token。
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_s.id('pan.qrNoCredential'))));
+      ExpressiveFeedback.info(context, _s.id('pan.qrNoCredential'));
     }
     await _restore();
   }
@@ -269,9 +269,7 @@ class _AliyunViewState extends State<AliyunView> {
                       Clipboard.setData(
                         ClipboardData(text: app.authorizeUrl()),
                       );
-                      ScaffoldMessenger.of(ctx).showSnackBar(
-                        SnackBar(content: Text(_s.id('pan.oauthCopied'))),
-                      );
+                      ExpressiveFeedback.info(ctx, _s.id('pan.oauthCopied'));
                     },
                     icon: const Icon(Icons.link_rounded, size: 18),
                     label: _s.id('pan.oauthCopyUrl'),

@@ -40,6 +40,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:m3_catvod/ui/typography.dart';
+import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
+import 'package:m3_catvod/ui/expressive/expressive_sheets.dart';
 
 /// 我的：顶上一张会呼吸的状态卡 + 「库」「偏好」两组圆角行。
 class MineView extends ConsumerWidget {
@@ -54,9 +56,8 @@ class MineView extends ConsumerWidget {
     Haptics.tap();
     final notifier = ref.read(appearanceProvider.notifier);
     final current = ref.read(appearanceProvider).localeCode;
-    await showModalBottomSheet<void>(
+    await showExpressiveSheet<void>(
       context: context,
-      showDragHandle: true,
       builder: (BuildContext sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -251,17 +252,11 @@ class MineView extends ConsumerWidget {
               final TmdbProbeEntry? last = TmdbNetProbe.entries.isEmpty
                   ? null
                   : TmdbNetProbe.entries.last;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    last == null
+              ExpressiveFeedback.info(context, last == null
                         ? 'probe: no record'
                         : 'probe: ${last.layer.name} '
                               'status=${last.status ?? '-'} '
-                              '${last.elapsedMs}ms',
-                  ),
-                ),
-              );
+                              '${last.elapsedMs}ms',);
             },
           ),
           const SizedBox(height: 10),
@@ -301,11 +296,7 @@ class MineView extends ConsumerWidget {
       await ref.read(quarkTvStatusProvider.notifier).reload();
       if (ok == true && context.mounted) {
         Haptics.success();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.of(context).id('mine.reauthorized')),
-          ),
-        );
+        ExpressiveFeedback.info(context, AppStrings.of(context).id('mine.reauthorized'));
       }
     } finally {
       _authing = false;

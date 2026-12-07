@@ -24,6 +24,7 @@ import 'package:m3_catvod/ui/typography.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
+import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
 
 AppStrings _s(BuildContext context) => AppStrings.of(context);
 
@@ -141,9 +142,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
       );
     }
     if (alive.isEmpty) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(_s(context).id('search.expired'))),
-      );
+      ExpressiveFeedback.info(context, _s(context).id('search.expired'));
       return;
     }
     Haptics.select();
