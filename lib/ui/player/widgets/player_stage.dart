@@ -1065,7 +1065,15 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   /// 参考播放器的正式 UI（任务书 §5–§7）。
   Widget _refStage(PlayerWindowInfo window) {
     _ensurePalette();
-    final bool split = window.layout == PlayerLayoutState.foldedCinema;
+    // 任务书 §3.3 / §3.4：**只有真·半折叠**才渲染镜像。
+    //
+    // 旧写法 `split = layout == foldedCinema` 把「外屏/合盖」也算成了半折叠
+    // （外屏是靠窗口宽度启发式判出来的 foldedCinema），于是外屏也去渲染倒影，
+    // 正是本轮要纠正的错误。这里改成两条与姿态/几何直接相关的判据：
+    //   1) 系统真实上报的 HALF_OPEN 姿态；
+    //   2) 观测到铰链且铰链是水平方向（叙事里半折叠是上下两半）。
+    // 外屏（无论竖横）两条都不满足 → 走 full，不创建镜像纹理。
+    final bool split = window.wantsVideoMirror;
     final PlayerAspectMode mode = _facade.aspectMode.value;
     final Widget surface = PlayerVideoSurface(
       controller: _facade.controller,

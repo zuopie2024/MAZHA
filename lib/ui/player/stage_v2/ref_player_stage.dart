@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
+
 import '../controller/player_facade.dart';
 import '../controller/player_snapshot.dart';
 import 'ref_glyph.dart';
@@ -399,7 +401,7 @@ class _Controls extends StatelessWidget {
                                         ),
                                         const SizedBox(width: 10),
                                         Text(
-                                          _fmt(snap.duration),
+                                          _remainingLabel(snap, preview),
                                           style: _timeStyle.copyWith(
                                             color: const Color(0xB3FFFFFF),
                                           ),
@@ -471,6 +473,25 @@ class _Controls extends StatelessWidget {
     decoration: TextDecoration.none,
   );
 
+  /// 右侧时间是**剩余时间**（任务书 §4）：`-mm:ss`。
+  ///
+  /// 规则：
+  /// * 时长未知（还没拿到 duration）→ `--:--`，不做假数字；
+  /// * 拖动预览中跟着预览位置算，松手后回到真实位置；
+  /// * 播放结束/越界一律夹到 `-00:00`，不会出现负号加数字。
+  static String _remainingLabel(PlayerSnapshot snap, Duration? preview) {
+    final Duration total = snap.duration;
+    if (!snap.isInitialized || total <= Duration.zero) {
+      return '--:--';
+    }
+    final Duration pos = preview ?? snap.position;
+    Duration remaining = total - pos;
+    if (remaining.isNegative) {
+      remaining = Duration.zero;
+    }
+    return '-${_fmt(remaining)}';
+  }
+
   static String _fmt(Duration d) {
     final int total = d.inSeconds;
     final int h = total ~/ 3600;
@@ -506,18 +527,35 @@ class _IconButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: MotionPressable(
         onTap: onTap,
+        restRadius: touch / 2,
+        pressedRadius: 14,
+        haptic: true,
+        semanticLabel: label,
         child: SizedBox(
           width: touch,
           height: touch,
           child: Center(
-            child: RefGlyphIcon(
-              glyph,
-              size: size,
-              filled: filled,
-              color: const Color(0xF2FFFFFF),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 150),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (Widget child, Animation<double> a) =>
+                  FadeTransition(
+                    opacity: a,
+                    child: ScaleTransition(
+                      scale: Tween<double>(begin: 0.86, end: 1).animate(a),
+                      child: child,
+                    ),
+                  ),
+              child: RefGlyphIcon(
+                glyph,
+                key: ValueKey<RefGlyph>(glyph),
+                size: size,
+                filled: filled,
+                color: const Color(0xF2FFFFFF),
+              ),
             ),
           ),
         ),

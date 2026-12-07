@@ -209,6 +209,26 @@ class PlayerWindowInfo {
     return (hingeBounds!.width + 24).clamp(24, 96);
   }
 
+  /// 是否需要"真实视频镜像"（半折叠专属）。
+  ///
+  /// 判据只认两件事：
+  /// 1. 系统报的真实姿态是 [PlayerPhysicalPosture.halfOpen]；
+  /// 2. 拿不到姿态时，几何上有**横向铰链**把窗口上下切开。
+  ///
+  /// 外屏（posture == folded，或仅由窗口启发式判成 foldedCinema）**一律不镜像**：
+  /// 小窗口不是半折叠，只是屏幕小 —— 这一点与旧实现（`layout == foldedCinema`）相反。
+  bool get wantsVideoMirror {
+    if (posture == PlayerPhysicalPosture.halfOpen) {
+      return true;
+    }
+    if (!postureKnown &&
+        fold == FoldPresence.hinge &&
+        hingeAxis == HingeAxis.horizontal) {
+      return true;
+    }
+    return false;
+  }
+
   /// 扣掉侧栏后真正可用的宽度。
   double get contentWidth => size.width - railWidth;
 

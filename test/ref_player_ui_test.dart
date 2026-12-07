@@ -233,7 +233,8 @@ void main() {
           tester.widget<RefGlyphIcon>(find.byType(RefGlyphIcon).at(i));
       expect(iconAt(4).glyph, RefGlyph.pause);
       n.value = snap(playing: false);
-      await tester.pump();
+      // AnimatedSwitcher 做 150ms 交叉淡出，等动画收敛后只剩一个新图标。
+      await tester.pumpAndSettle();
       expect(iconAt(4).glyph, RefGlyph.play);
     });
 
