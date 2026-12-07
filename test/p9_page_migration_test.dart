@@ -34,6 +34,19 @@ void main() {
       'ExpressiveLoadingIndicator(',
       'ExpressiveTokens.',
     ],
+    // 我的
+    'lib/ui/mine/mine_view.dart': <String>[
+      'MotionPressable(',
+      'AppTextStyle.caption2',
+      'ExpressiveTokens.cornerXl',
+    ],
+    'lib/ui/mine/mine_row.dart': <String>[
+      'MotionPressable(',
+      'AppTextStyle.subheadline',
+      'AppTextStyle.footnote',
+      'AppTextStyle.caption1',
+      'ExpressiveTokens.cornerSm',
+    ],
   };
 
   /// 迁移页里不允许再出现的 Material 按钮。
@@ -51,6 +64,17 @@ void main() {
       'InkWell(',
       'GestureDetector(',
       'CommonCircleLoading(',
+    ],
+    'lib/ui/mine/mine_view.dart': <String>[
+      'GestureDetector(',
+      'TextButton(',
+      'fontSize: 12.5',
+    ],
+    'lib/ui/mine/mine_row.dart': <String>[
+      'TextButton(',
+      'return Pressable(',
+      'fontSize: 15',
+      'fontSize: 13',
     ],
   };
 

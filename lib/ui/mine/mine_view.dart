@@ -37,6 +37,9 @@ import 'package:m3_catvod/ui/theme/theme_center_view.dart';
 import 'package:m3_catvod/ui/widgets/flowing_background.dart';
 import 'package:m3_catvod/ui/widgets/pressable.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
+import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
+import 'package:m3_catvod/ui/typography.dart';
 
 /// 我的：顶上一张会呼吸的状态卡 + 「库」「偏好」两组圆角行。
 class MineView extends ConsumerWidget {
@@ -385,8 +388,8 @@ class _Hero extends StatelessWidget {
     );
     final bool stackedMetrics =
         MediaQuery.textScalerOf(context).scale(1) >= 1.6;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return MotionPressable(
+      restRadius: ExpressiveTokens.cornerXl,
       onTap: onTap,
       child: FlowingBackground(
         radius: 22,
@@ -518,12 +521,9 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4),
       child: Text(
         text,
-        style: TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.4,
-          color: cs.onSurfaceVariant,
-        ),
+        style: AppTextStyle.caption2
+            .of(context, emphasized: true)
+            .copyWith(color: cs.onSurfaceVariant),
       ),
     );
   }

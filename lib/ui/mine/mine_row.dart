@@ -7,7 +7,9 @@ import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/inherited.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
-import 'package:m3_catvod/ui/widgets/pressable.dart';
+import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
+import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
+import 'package:m3_catvod/ui/typography.dart';
 
 /// 「我的」页的一行：左图标 + 标题 + 行尾值/按钮 + 箭头。
 ///
@@ -50,10 +52,9 @@ class MineRow extends StatelessWidget {
     final bool stacked =
         MediaQuery.textScalerOf(context).scale(1) >= stackFromTextScale;
 
-    final TextStyle titleStyle = TextStyle(
-      fontSize: 15,
-      fontWeight: FontWeight.w600,
-      color: cs.onSurface,
+    final TextStyle titleStyle = AppTextStyle.subheadline.of(
+      context,
+      emphasized: true,
     );
     final Widget trailingText = Text(
       trailing,
@@ -61,27 +62,34 @@ class MineRow extends StatelessWidget {
       softWrap: false,
       overflow: TextOverflow.ellipsis,
       textAlign: stacked ? TextAlign.start : TextAlign.end,
-      style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+      style: AppTextStyle.footnote
+          .of(context)
+          .copyWith(color: cs.onSurfaceVariant),
     );
     final Widget? action = actionLabel == null
         ? null
-        : TextButton(
-            onPressed: onAction,
-            style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              minimumSize: const Size(0, 34),
-            ),
-            child: Text(
-              actionLabel!,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12),
+        // 行内次级动作：用 MotionPressable + 文本，而不是 ExpressiveButton。
+        // 原因：ExpressiveButton 的胶囊内边距会在 393dp 窄屏上把标题挤成 1 个字
+        //（`test/p11_mine_row_narrow_test.dart` 抓得到）；这里保持行内紧凑，
+        // 但命中区仍由 MotionPressable 撑到 48dp，动效/触觉/语义与按钮同源。
+        : MotionPressable(
+            restRadius: ExpressiveTokens.cornerSm,
+            onTap: onAction,
+            semanticLabel: actionLabel,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: Text(
+                actionLabel!,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.caption1.of(context, emphasized: true),
+              ),
             ),
           );
 
-    return Pressable(
+    return MotionPressable(
+      restRadius: ExpressiveTokens.cornerLg,
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 58),

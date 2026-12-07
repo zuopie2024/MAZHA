@@ -119,12 +119,19 @@ class _MotionPressableState extends State<MotionPressable> {
     }
 
     // 命中区下限做在组件内部：视觉尺寸可以小，但手势区域不小于 48dp。
+    // Align(widthFactor/heightFactor: 1) 让命中目标「长到至少 48dp、但不再变大」；
+    // 用 Center 会让它在有界高度（Column/列表行）里铺满父级，把整行撑高。
     final Widget hitTarget = ConstrainedBox(
       constraints: const BoxConstraints(
         minWidth: ExpressiveTokens.minTapTarget,
         minHeight: ExpressiveTokens.minTapTarget,
       ),
-      child: Center(child: surface),
+      child: Align(
+        alignment: Alignment.center,
+        widthFactor: 1,
+        heightFactor: 1,
+        child: surface,
+      ),
     );
 
     return Semantics(
