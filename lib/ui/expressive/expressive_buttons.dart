@@ -1,0 +1,411 @@
+import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
+import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// 按钮语义。外观由变体决定，尺寸由 [ExpressiveButtonSize] 决定。
+enum ExpressiveButtonVariant {
+  /// 页面主动作：实心 primary。
+  filled,
+
+  /// 次动作：secondaryContainer 底。
+  tonal,
+
+  /// 中等强调：surfaceContainerHigh 底 + 阴影。
+  elevated,
+
+  /// 低强调：描边 + primary 文字。
+  outlined,
+
+  /// 最低强调：纯文字。
+  text,
+}
+
+enum ExpressiveButtonSize { small, medium, large }
+
+/// MAZHA 统一按钮。
+///
+/// 与 Material 默认按钮的区别（这些就是 Expressive 的部分）：
+/// * squircle 形状，不是圆角矩形；
+/// * 按下收角（弹簧驱动），松手弹回；
+/// * 状态层用统一的按压/悬停不透明度，不各写一套；
+/// * 命中区不小于 48dp（视觉尺寸可以更小）；
+/// * 尊重系统"减少动效"。
+class ExpressiveButton extends StatelessWidget {
+  const ExpressiveButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.variant = ExpressiveButtonVariant.filled,
+    this.size = ExpressiveButtonSize.medium,
+    this.icon,
+    this.trailingIcon,
+    this.expand = false,
+    this.loading = false,
+    this.tooltip,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final ExpressiveButtonVariant variant;
+  final ExpressiveButtonSize size;
+  final Widget? icon;
+  final Widget? trailingIcon;
+  final bool expand;
+  final bool loading;
+  final String? tooltip;
+
+  bool get _enabled => onPressed != null && !loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme cs = Theme.of(context).colorScheme;
+    final (Color bg, Color fg, Color? border) = _colors(cs);
+    final double height = switch (size) {
+      ExpressiveButtonSize.small => ExpressiveTokens.controlHeightSm,
+      ExpressiveButtonSize.medium => ExpressiveTokens.controlHeightMd,
+      ExpressiveButtonSize.large => ExpressiveTokens.controlHeightLg,
+    };
+    final double radius = height / 2;
+    final double iconSize = switch (size) {
+      ExpressiveButtonSize.small => ExpressiveTokens.iconSm,
+      ExpressiveButtonSize.medium => ExpressiveTokens.iconSm + 2,
+      ExpressiveButtonSize.large => ExpressiveTokens.iconMd,
+    };
+    final TextStyle style =
+        (switch (size) {
+              ExpressiveButtonSize.small => Theme.of(context).textTheme.labelMedium,
+              ExpressiveButtonSize.medium => Theme.of(context).textTheme.labelLarge,
+              ExpressiveButtonSize.large => Theme.of(context).textTheme.titleSmall,
+            } ??
+            const TextStyle())
+            .copyWith(
+              color: _enabled ? fg : ExpressiveColors.disabledContent(cs),
+              fontWeight: FontWeight.w600,
+            );
+
+    final Widget content = Row(
+      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        if (loading)
+          SizedBox(
+            width: iconSize,
+            height: iconSize,
+            child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+          )
+        else if (icon != null)
+          IconTheme.merge(
+            data: IconThemeData(size: iconSize, color: fg),
+            child: icon!,
+          ),
+        if (loading || icon != null) SizedBox(width: ExpressiveTokens.space2),
+        Flexible(
+          child: Text(
+            label,
+            style: style,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        if (trailingIcon != null) ...<Widget>[
+          SizedBox(width: ExpressiveTokens.space2),
+          IconTheme.merge(
+            data: IconThemeData(size: iconSize, color: fg),
+            child: trailingIcon!,
+          ),
+        ],
+      ],
+    );
+
+    Widget button = ConstrainedBox(
+      constraints: BoxConstraints(minHeight: ExpressiveTokens.minTapTarget),
+      child: Center(
+        child: MotionPressable(
+          onTap: _enabled ? onPressed : null,
+          enabled: _enabled,
+          restRadius: radius,
+          pressedRadius: height >= ExpressiveTokens.controlHeightLg
+              ? ExpressiveTokens.cornerMd
+              : ExpressiveTokens.cornerSm,
+          semanticLabel: label,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            height: height,
+            padding: EdgeInsets.symmetric(
+              horizontal: size == ExpressiveButtonSize.small
+                  ? ExpressiveTokens.space3
+                  : ExpressiveTokens.space5,
+            ),
+            decoration: BoxDecoration(
+              color: _enabled ? bg : ExpressiveColors.disabledContainer(cs),
+              border: border == null
+                  ? null
+                  : Border.all(color: border, width: ExpressiveTokens.strokeThin),
+            ),
+            child: content,
+          ),
+        ),
+      ),
+    );
+
+    if (expand) {
+      button = SizedBox(width: double.infinity, child: button);
+    }
+    if (tooltip != null) {
+      button = Tooltip(message: tooltip!, child: button);
+    }
+    return Semantics(button: true, enabled: _enabled, child: button);
+  }
+
+  (Color, Color, Color?) _colors(ColorScheme cs) => switch (variant) {
+    ExpressiveButtonVariant.filled => (
+      ExpressiveColors.filledContainer(cs),
+      ExpressiveColors.onFilled(cs),
+      null,
+    ),
+    ExpressiveButtonVariant.tonal => (
+      ExpressiveColors.tonalContainer(cs),
+      ExpressiveColors.onTonal(cs),
+      null,
+    ),
+    ExpressiveButtonVariant.elevated => (
+      ExpressiveColors.elevatedContainer(cs),
+      ExpressiveColors.onElevated(cs),
+      null,
+    ),
+    ExpressiveButtonVariant.outlined => (
+      Colors.transparent,
+      ExpressiveColors.outlinedText(cs),
+      ExpressiveColors.outlinedBorder(cs),
+    ),
+    ExpressiveButtonVariant.text => (
+      Colors.transparent,
+      ExpressiveColors.textText(cs),
+      null,
+    ),
+  };
+}
+
+/// 图标按钮：方/圆 squircle，命中区不小于 48dp。
+class ExpressiveIconButton extends StatelessWidget {
+  const ExpressiveIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.size = ExpressiveTokens.controlHeightMd,
+    this.variant = ExpressiveButtonVariant.text,
+    this.tooltip,
+    this.selected = false,
+    this.haptic = true,
+  });
+
+  final Widget icon;
+  final VoidCallback? onPressed;
+  final double size;
+  final ExpressiveButtonVariant variant;
+  final String? tooltip;
+  final bool selected;
+  final bool haptic;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme cs = Theme.of(context).colorScheme;
+    final bool enabled = onPressed != null;
+    final (Color bg, Color fg, Color? border) = switch (variant) {
+      ExpressiveButtonVariant.filled => (
+        ExpressiveColors.filledContainer(cs),
+        ExpressiveColors.onFilled(cs),
+        null,
+      ),
+      ExpressiveButtonVariant.tonal => (
+        ExpressiveColors.tonalContainer(cs),
+        ExpressiveColors.onTonal(cs),
+        null,
+      ),
+      ExpressiveButtonVariant.elevated => (
+        ExpressiveColors.elevatedContainer(cs),
+        ExpressiveColors.onElevated(cs),
+        null,
+      ),
+      ExpressiveButtonVariant.outlined => (
+        Colors.transparent,
+        ExpressiveColors.outlinedText(cs),
+        ExpressiveColors.outlinedBorder(cs),
+      ),
+      ExpressiveButtonVariant.text => (
+        selected ? cs.secondaryContainer : Colors.transparent,
+        selected ? cs.onSecondaryContainer : cs.onSurface,
+        null,
+      ),
+    };
+
+    Widget button = ConstrainedBox(
+      constraints: const BoxConstraints(
+        minWidth: ExpressiveTokens.minTapTarget,
+        minHeight: ExpressiveTokens.minTapTarget,
+      ),
+      child: Center(
+        child: MotionPressable(
+          onTap: onPressed,
+          enabled: enabled,
+          haptic: haptic,
+          restRadius: size / 2,
+          pressedRadius: size >= 48 ? ExpressiveTokens.cornerMd : ExpressiveTokens.cornerSm,
+          semanticLabel: tooltip,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: enabled ? bg : ExpressiveColors.disabledContainer(cs),
+              border: border == null
+                  ? null
+                  : Border.all(color: border, width: ExpressiveTokens.strokeThin),
+            ),
+            child: IconTheme.merge(
+              data: IconThemeData(
+                size: ExpressiveTokens.iconLg,
+                color: enabled ? fg : ExpressiveColors.disabledContent(cs),
+              ),
+              child: Center(child: icon),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (tooltip != null) {
+      button = Tooltip(message: tooltip!, child: button);
+    }
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      selected: selected,
+      child: button,
+    );
+  }
+}
+
+/// 相连按钮组（等同 M3 connected button group / segmented button）。
+///
+/// 一整条 squircle 外形，内部用一枚会移动的选中指示器，切换时用弹簧滑动，
+/// 而不是每个按钮各画一个背景。
+class ExpressiveConnectedGroup<T> extends StatelessWidget {
+  const ExpressiveConnectedGroup({
+    super.key,
+    required this.values,
+    required this.labels,
+    required this.selected,
+    required this.onChanged,
+    this.icons,
+    this.height = ExpressiveTokens.controlHeightMd,
+  });
+
+  final List<T> values;
+  final List<String> labels;
+  final List<Widget>? icons;
+  final T selected;
+  final ValueChanged<T> onChanged;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme cs = Theme.of(context).colorScheme;
+    final int index = values.indexOf(selected).clamp(0, values.length - 1);
+    const double separator = ExpressiveTokens.strokeHairline;
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double width = constraints.maxWidth;
+        final double segWidth =
+            (width - separator * (values.length - 1)) / values.length;
+
+        return Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(height / 2),
+          ),
+          child: Stack(
+            children: <Widget>[
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 240),
+                curve: AppMotionCurves.morph,
+                left: index * (segWidth + separator),
+                top: 0,
+                bottom: 0,
+                width: segWidth,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: cs.secondaryContainer,
+                    borderRadius: BorderRadius.circular(height / 2),
+                  ),
+                ),
+              ),
+              Row(
+                children: <Widget>[
+                  for (int i = 0; i < values.length; i++) ...<Widget>[
+                    if (i > 0)
+                      Container(width: separator, color: cs.outlineVariant),
+                    Expanded(
+                      child: Semantics(
+                        selected: i == index,
+                        button: true,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            if (values[i] != selected) {
+                              ExpressiveHaptics.select();
+                              onChanged(values[i]);
+                            }
+                          },
+                          child: Center(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                if (icons != null && i < icons!.length) ...<Widget>[
+                                  IconTheme.merge(
+                                    data: IconThemeData(
+                                      size: ExpressiveTokens.iconSm + 2,
+                                      color: i == index
+                                          ? cs.onSecondaryContainer
+                                          : cs.onSurfaceVariant,
+                                    ),
+                                    child: icons![i],
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Flexible(
+                                  child: Text(
+                                    labels[i],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelLarge
+                                        ?.copyWith(
+                                          color: i == index
+                                              ? cs.onSecondaryContainer
+                                              : cs.onSurfaceVariant,
+                                          fontWeight: i == index
+                                              ? FontWeight.w600
+                                              : FontWeight.w500,
+                                        ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
