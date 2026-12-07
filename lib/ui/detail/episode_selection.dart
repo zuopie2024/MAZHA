@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
+import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -47,11 +50,7 @@ int episodePageCount(int total) {
 }
 
 /// 按显示顺序取第 [page] 页：倒序时页内顺序反转、页码也从尾部算起。
-List<Episode> episodePageSlice(
-  List<Episode> episodes,
-  int page,
-  EpisodeOrder order,
-) {
+List<Episode> episodePageSlice(List<Episode> episodes, int page, EpisodeOrder order) {
   if (episodes.isEmpty) return const <Episode>[];
   final int pages = episodePageCount(episodes.length);
   final int safe = page.clamp(0, pages - 1);
@@ -60,10 +59,7 @@ List<Episode> episodePageSlice(
     return episodes.sublist(start, end);
   }
   // 倒序：第 0 页是最后一页的分组，组内同样从大到小。
-  final (int start, int end) = episodePageBounds(
-    episodes.length,
-    pages - 1 - safe,
-  );
+  final (int start, int end) = episodePageBounds(episodes.length, pages - 1 - safe);
   return episodes.sublist(start, end).reversed.toList(growable: false);
 }
 
@@ -97,9 +93,7 @@ class EpisodeSelection {
 
   @override
   bool operator ==(Object other) =>
-      other is EpisodeSelection &&
-      other.lineIndex == lineIndex &&
-      other.episodeKey == episodeKey;
+      other is EpisodeSelection && other.lineIndex == lineIndex && other.episodeKey == episodeKey;
 
   @override
   int get hashCode => Object.hash(lineIndex, episodeKey);
@@ -125,10 +119,7 @@ EpisodeSelection resolveSelectionOnLineChange({
   }
   for (final Episode episode in episodes) {
     if (EpisodeSelection.keyOf(episode) == previous.episodeKey) {
-      return EpisodeSelection(
-        lineIndex: lineIndex,
-        episodeKey: previous.episodeKey,
-      );
+      return EpisodeSelection(lineIndex: lineIndex, episodeKey: previous.episodeKey);
     }
   }
   // 同名但 url 不同（换源后地址变了）：用集名对上。
@@ -136,19 +127,12 @@ EpisodeSelection resolveSelectionOnLineChange({
   if (previousName.isNotEmpty) {
     for (final Episode episode in episodes) {
       final String name = episode.name.trim();
-      if (name.isNotEmpty &&
-          (name == previousName || name.contains(previousName))) {
-        return EpisodeSelection(
-          lineIndex: lineIndex,
-          episodeKey: EpisodeSelection.keyOf(episode),
-        );
+      if (name.isNotEmpty && (name == previousName || name.contains(previousName))) {
+        return EpisodeSelection(lineIndex: lineIndex, episodeKey: EpisodeSelection.keyOf(episode));
       }
     }
   }
-  return EpisodeSelection(
-    lineIndex: lineIndex,
-    episodeKey: EpisodeSelection.keyOf(episodes.first),
-  );
+  return EpisodeSelection(lineIndex: lineIndex, episodeKey: EpisodeSelection.keyOf(episodes.first));
 }
 
 /// 选集记忆存储：接口化，测试用内存实现，生产用 SharedPreferences。
@@ -204,8 +188,9 @@ class PrefsEpisodeMemory implements EpisodeMemoryStore {
   }
 }
 
-final Provider<EpisodeMemoryStore> episodeMemoryStoreProvider =
-    Provider<EpisodeMemoryStore>((Ref ref) => PrefsEpisodeMemory());
+final Provider<EpisodeMemoryStore> episodeMemoryStoreProvider = Provider<EpisodeMemoryStore>(
+  (Ref ref) => PrefsEpisodeMemory(),
+);
 
 /// 记忆键：源 + 影片（不跨源共享，守住源隔离）。
 String episodeMemoryKey(String siteKey, String vodId) => '$siteKey|$vodId';
@@ -214,12 +199,7 @@ String episodeMemoryKey(String siteKey, String vodId) => '$siteKey|$vodId';
 ///
 /// 只负责「选哪条线、第几集」，起播仍走 [playSourceEpisode]（现有真实播放链路）。
 class EpisodeSelectionPanel extends ConsumerStatefulWidget {
-  const EpisodeSelectionPanel({
-    super.key,
-    required this.siteKey,
-    required this.vod,
-    this.onPlay,
-  });
+  const EpisodeSelectionPanel({super.key, required this.siteKey, required this.vod, this.onPlay});
 
   final String siteKey;
   final Vod vod;
@@ -228,8 +208,7 @@ class EpisodeSelectionPanel extends ConsumerStatefulWidget {
   final void Function(EpisodeGroup group, Episode episode)? onPlay;
 
   @override
-  ConsumerState<EpisodeSelectionPanel> createState() =>
-      _EpisodeSelectionPanelState();
+  ConsumerState<EpisodeSelectionPanel> createState() => _EpisodeSelectionPanelState();
 }
 
 class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
@@ -247,9 +226,7 @@ class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
 
   Future<void> _loadMemory() async {
     final EpisodeMemoryStore store = ref.read(episodeMemoryStoreProvider);
-    final String? value = await store.read(
-      episodeMemoryKey(widget.siteKey, widget.vod.vodId),
-    );
+    final String? value = await store.read(episodeMemoryKey(widget.siteKey, widget.vod.vodId));
     if (!mounted) return;
     setState(() {
       _memory = value ?? '';
@@ -260,10 +237,7 @@ class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
   Future<void> _remember(EpisodeSelection selection) async {
     _memory = selection.episodeKey;
     final EpisodeMemoryStore store = ref.read(episodeMemoryStoreProvider);
-    await store.write(
-      episodeMemoryKey(widget.siteKey, widget.vod.vodId),
-      selection.episodeKey,
-    );
+    await store.write(episodeMemoryKey(widget.siteKey, widget.vod.vodId), selection.episodeKey);
   }
 
   int get _selectedLine {
@@ -298,9 +272,7 @@ class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
       children: <Widget>[
         Text(
           '线路',
-          style: AppTextStyle.caption1
-              .of(context)
-              .copyWith(color: colorScheme.onSurfaceVariant),
+          style: AppTextStyle.caption1.of(context).copyWith(color: colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 6),
         Wrap(
@@ -309,9 +281,7 @@ class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
           children: <Widget>[
             for (int i = 0; i < groups.length; i++)
               _Chip(
-                label: groups[i].label.isEmpty
-                    ? '线路 ${i + 1}'
-                    : groups[i].label,
+                label: groups[i].label.isEmpty ? '线路 ${i + 1}' : groups[i].label,
                 suffix: '${groups[i].episodes.length}',
                 selected: i == _selectedLine,
                 onTap: () {
@@ -351,9 +321,7 @@ class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
             // 正序/倒序：MM `MobileDetailScreen.java:1266-1275`。
             _Chip(
               label: _order == EpisodeOrder.ascending ? '正序' : '倒序',
-              glyph: _order == EpisodeOrder.ascending
-                  ? AppGlyphs.arrowDown
-                  : AppGlyphs.arrowUp,
+              glyph: _order == EpisodeOrder.ascending ? AppGlyphs.arrowDown : AppGlyphs.arrowUp,
               selected: false,
               onTap: () {
                 Haptics.tap();
@@ -366,10 +334,7 @@ class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
               },
             ),
             const SizedBox(width: 8),
-            _TextAction(
-              label: '全部剧集',
-              onTap: () => _openAllEpisodes(context, group, episodes),
-            ),
+            _TextAction(label: '全部剧集', onTap: () => _openAllEpisodes(context, group, episodes)),
           ],
         ),
         if (episodes.length > kEpisodePageSize) ...<Widget>[
@@ -410,9 +375,7 @@ class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
                   height: 40,
                   child: _EpisodeCell(
                     label: episodeLabel(episode, _indexOf(episodes, episode)),
-                    selected:
-                        _memoryLoaded &&
-                        EpisodeSelection.keyOf(episode) == _memory,
+                    selected: _memoryLoaded && EpisodeSelection.keyOf(episode) == _memory,
                     onTap: () => _play(group, episode),
                   ),
                 ),
@@ -472,23 +435,19 @@ class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                   child: Text(
                     '全部剧集 · ${group.label.isEmpty ? "线路" : group.label} · ${episodes.length} 集',
-                    style: AppTextStyle.headline.of(
-                      sheetContext,
-                      emphasized: true,
-                    ),
+                    style: AppTextStyle.headline.of(sheetContext, emphasized: true),
                   ),
                 ),
                 Expanded(
                   child: GridView.builder(
                     controller: controller,
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 96,
-                          mainAxisSpacing: 8,
-                          crossAxisSpacing: 8,
-                          childAspectRatio: 2.1,
-                        ),
+                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 96,
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      childAspectRatio: 2.1,
+                    ),
                     itemCount: episodes.length,
                     itemBuilder: (BuildContext context, int index) {
                       final int real = _order == EpisodeOrder.ascending
@@ -521,11 +480,7 @@ class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: <Widget>[
-          GlyphIcon(
-            glyph,
-            size: 16,
-            color: context.colorScheme.onSurfaceVariant,
-          ),
+          GlyphIcon(glyph, size: 16, color: context.colorScheme.onSurfaceVariant),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -550,12 +505,7 @@ class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
 ///
 /// 加载 / 空 / 错误三态都在这里收口，样式走 M3 Expressive 令牌。
 class EpisodeSection extends ConsumerWidget {
-  const EpisodeSection({
-    super.key,
-    required this.siteKey,
-    required this.vodId,
-    this.onPlay,
-  });
+  const EpisodeSection({super.key, required this.siteKey, required this.vodId, this.onPlay});
 
   final String siteKey;
   final String vodId;
@@ -563,13 +513,10 @@ class EpisodeSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<Vod?> detail = ref.watch(
-      detailProvider((siteKey: siteKey, vodId: vodId)),
-    );
+    final AsyncValue<Vod?> detail = ref.watch(detailProvider((siteKey: siteKey, vodId: vodId)));
     return detail.when(
       loading: () => _InlineNote(text: '正在读取该来源的线路…', glyph: AppGlyphs.sync),
-      error: (Object error, _) =>
-          _InlineNote(text: '该来源无响应：$error', glyph: AppGlyphs.warning),
+      error: (Object error, _) => _InlineNote(text: '该来源无响应：$error', glyph: AppGlyphs.warning),
       data: (Vod? vod) {
         if (vod == null) {
           return const _InlineNote(text: '该来源没有返回详情', glyph: AppGlyphs.info);
@@ -598,11 +545,7 @@ class _InlineNote extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          GlyphIcon(
-            glyph,
-            size: 16,
-            color: context.colorScheme.onSurfaceVariant,
-          ),
+          GlyphIcon(glyph, size: 16, color: context.colorScheme.onSurfaceVariant),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -627,18 +570,11 @@ String episodeLabel(Episode episode, int index) {
 }
 
 bool _looksLikeFile(String name) {
-  return RegExp(
-    r'\.(mp4|mkv|avi|flv|ts|m4s|m3u8|mov|wmv)$',
-    caseSensitive: false,
-  ).hasMatch(name);
+  return RegExp(r'\.(mp4|mkv|avi|flv|ts|m4s|m3u8|mov|wmv)$', caseSensitive: false).hasMatch(name);
 }
 
 class _EpisodeCell extends StatelessWidget {
-  const _EpisodeCell({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
+  const _EpisodeCell({required this.label, required this.selected, required this.onTap});
 
   final String label;
   final bool selected;
@@ -666,9 +602,7 @@ class _EpisodeCell extends StatelessWidget {
               style: AppTextStyle.caption1
                   .of(context)
                   .copyWith(
-                    color: selected
-                        ? colorScheme.primary
-                        : colorScheme.onSurface,
+                    color: selected ? colorScheme.primary : colorScheme.onSurface,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
             ),
@@ -697,40 +631,35 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = context.colorScheme;
-    return Material(
+    return MotionPressable(
+      restRadius: ExpressiveTokens.cornerSm,
       color: selected
           ? colorScheme.primary.withValues(alpha: 0.14)
           : SurfaceLevel.block.colorOf(colorScheme),
-      borderRadius: AppRadius.all(12),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              if (glyph != null) ...<Widget>[
-                GlyphIcon(
-                  glyph!,
-                  size: 14,
-                  color: selected ? colorScheme.primary : colorScheme.onSurface,
-                ),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                suffix.isEmpty ? label : '$label · $suffix',
-                style: AppTextStyle.caption1
-                    .of(context)
-                    .copyWith(
-                      color: selected
-                          ? colorScheme.primary
-                          : colorScheme.onSurface,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    ),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (glyph != null) ...<Widget>[
+              GlyphIcon(
+                glyph!,
+                size: 14,
+                color: selected ? colorScheme.primary : colorScheme.onSurface,
               ),
+              const SizedBox(width: 6),
             ],
-          ),
+            Text(
+              suffix.isEmpty ? label : '$label · $suffix',
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(
+                    color: selected ? colorScheme.primary : colorScheme.onSurface,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+            ),
+          ],
         ),
       ),
     );
@@ -745,6 +674,11 @@ class _TextAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextButton(onPressed: onTap, child: Text(label));
+    return ExpressiveButton(
+      variant: ExpressiveButtonVariant.text,
+      size: ExpressiveButtonSize.small,
+      label: label,
+      onPressed: onTap,
+    );
   }
 }

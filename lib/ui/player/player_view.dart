@@ -84,8 +84,12 @@ import 'package:m3_catvod/ui/feedback/message_capsule.dart';
 import 'controller/next_line.dart';
 import 'controller/player_hud_actions.dart';
 import '../../l10n/player_option_strings.dart';
+
 import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
 import 'package:m3_catvod/ui/expressive/expressive_sheets.dart';
+import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
+import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
+import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 
 part 'layouts/player_landscape_layout.dart';
 part 'layouts/player_portrait_layout.dart';
@@ -176,8 +180,7 @@ class PlayerView extends ConsumerStatefulWidget {
 
 class _PlayerViewState extends ConsumerState<PlayerView> {
   /// 当前播放上下文：切线路/选集后仍保留站点与指纹，只换 flag 与 episode。
-  RouteContext? get _context =>
-      widget.route?.copyWith(flag: _flag, episodeUrl: _episodeId);
+  RouteContext? get _context => widget.route?.copyWith(flag: _flag, episodeUrl: _episodeId);
 
   late String _flag = widget.flag;
   late String _episodeId = widget.episodeId;
@@ -214,10 +217,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   /// 夸克线路缺授权时的动作：弹原生扫码页（不是 WebView），扫码成功回来后
   /// invalidate 同一个 playerProvider，让它按原 pwdId/fid 原样重放 —— 用户
   /// 不需要退回列表再点一次。
-  Future<void> _authorizeQuark(
-    QuarkAuthRequired need,
-    PlayerQuery query,
-  ) async {
+  Future<void> _authorizeQuark(QuarkAuthRequired need, PlayerQuery query) async {
     debugPrint('QUARK auth open pwdId=${need.pwdId} fid=${need.fid}');
     final bool? ok = await showQuarkTvLogin(context);
     if (!mounted) {
@@ -257,9 +257,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     super.initState();
     // P8.2：进播放页不再锁竖屏。方向交给系统与窗口约束决定，
     // 播放器自己按 PlayerLayoutDecision 重新排布（旋转不重建控制器）。
-    unawaited(
-      SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]),
-    );
+    unawaited(SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]));
     debugPrint(
       'PLAYER page create site=${widget.siteKey} flag=$_flag '
       'vod.len=${widget.vodName.length} ep.len=${_episodeName.length} '
@@ -275,10 +273,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       DiagEvent.sourceSelected,
       stage: DiagStage.resolve,
       outcome: DiagOutcome.success,
-      payload: <String, Object?>{
-        'id_kind': 'episode',
-        'id_len': _episodeId.length,
-      },
+      payload: <String, Object?>{'id_kind': 'episode', 'id_len': _episodeId.length},
     );
     diag.emit(
       DiagEvent.playerStarted,
@@ -480,10 +475,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   ///
   /// 与自动取字幕的区别只有来源：这里用的是用户明确点选的那一条，
   /// 不再按语言偏好重排；失败照样只记日志 + 提示，不静默装作成功。
-  Future<void> _applySubtitleOffer(
-    SubtitleOffer offer, {
-    bool silent = false,
-  }) async {
+  Future<void> _applySubtitleOffer(SubtitleOffer offer, {bool silent = false}) async {
     final SubtitleService service = ref.read(subtitleServiceProvider);
     try {
       final SubtitleTrack track = await service.load(offer);
@@ -498,15 +490,10 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
         'silent=$silent',
       );
       if (!silent) {
-        AppFeedback.info(
-          context,
-          '已切换字幕：${track.language.isEmpty ? '未标注语言' : track.language}',
-        );
+        AppFeedback.info(context, '已切换字幕：${track.language.isEmpty ? '未标注语言' : track.language}');
       }
     } on SubtitleException catch (error) {
-      sourceLog(
-        'SUBTITLE manual fail code=${error.code} detail=${error.detail}',
-      );
+      sourceLog('SUBTITLE manual fail code=${error.code} detail=${error.detail}');
       if (mounted) {
         AppFeedback.info(context, '这条字幕下载失败：${error.code}');
       }
@@ -571,12 +558,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     setState(() => _forceProxy = true);
   }
 
-  ({String siteKey, String flag, String id, bool forceProxy}) get _query => (
-    siteKey: widget.siteKey,
-    flag: _flag,
-    id: _episodeId,
-    forceProxy: _forceProxy,
-  );
+  ({String siteKey, String flag, String id, bool forceProxy}) get _query =>
+      (siteKey: widget.siteKey, flag: _flag, id: _episodeId, forceProxy: _forceProxy);
 
   /// 重试：只重建播放器会话，重取同一个地址；同集最多 3 次。
   void _retryPlayback() {
@@ -615,16 +598,10 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     _reparsing = true;
     _attempts = 0;
     _attemptKey = '';
-    sourceLog(
-      'SOURCE_03_B player.reparse flag=$_flag ep.len=${_episodeId.length}',
-    );
+    sourceLog('SOURCE_03_B player.reparse flag=$_flag ep.len=${_episodeId.length}');
     try {
-      final PlayerContent refreshed = await ref.refresh(
-        playerProvider(_query).future,
-      );
-      final String freshUrl = refreshed.url.isNotEmpty
-          ? refreshed.url
-          : refreshed.playUrl;
+      final PlayerContent refreshed = await ref.refresh(playerProvider(_query).future);
+      final String freshUrl = refreshed.url.isNotEmpty ? refreshed.url : refreshed.playUrl;
       sourceLog(
         'SOURCE_03_B player.reparse ok url.len=${freshUrl.length} '
         'parse=${refreshed.parse} hdr=${refreshed.header.length}',
@@ -642,16 +619,14 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
 
   /// C4：把站源的线路列表翻成候选（只放**能观测到**的事实）。
   List<LineCandidate> _lineCandidates() {
-    final List<EpisodeGroup> groups =
-        widget.vod?.episodeGroups ?? const <EpisodeGroup>[];
+    final List<EpisodeGroup> groups = widget.vod?.episodeGroups ?? const <EpisodeGroup>[];
     return <LineCandidate>[
       for (final EpisodeGroup g in groups)
         LineCandidate(
           flag: g.flag,
           name: g.label,
           episodeCount: g.episodes.length,
-          hasMediaHint:
-              g.episodes.isNotEmpty && g.episodes.first.url.startsWith('http'),
+          hasMediaHint: g.episodes.isNotEmpty && g.episodes.first.url.startsWith('http'),
           failureCount: _lineFailures[g.flag] ?? 0,
           lastFailure: _lineFailures[g.flag] == null ? null : '本会话内失败',
         ),
@@ -659,24 +634,17 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   }
 
   /// 自动恢复时选下一条线路：跳过当前线路、跳过已到失败上限的线路。
-  RankedLine? _rankNextLine() => const LineRanker().pickNext(
-    _lineCandidates(),
-    currentFlag: _flag,
-    manualFlag: _manualFlag,
-  );
+  RankedLine? _rankNextLine() =>
+      const LineRanker().pickNext(_lineCandidates(), currentFlag: _flag, manualFlag: _manualFlag);
 
   /// 除当前线路外还有没有别的非空线路 —— 决定失败卡上是否出现「换一条线路」。
   bool get _hasOtherLine =>
-      nextEpisodeGroup(
-        widget.vod?.episodeGroups ?? const <EpisodeGroup>[],
-        currentFlag: _flag,
-      ) !=
+      nextEpisodeGroup(widget.vod?.episodeGroups ?? const <EpisodeGroup>[], currentFlag: _flag) !=
       null;
 
   /// C4：换到指定线路，尽量保持当前集的序号（选集名匹配不上就取第 1 集）。
   void _switchToRanked(RankedLine line) {
-    final List<EpisodeGroup> groups =
-        widget.vod?.episodeGroups ?? const <EpisodeGroup>[];
+    final List<EpisodeGroup> groups = widget.vod?.episodeGroups ?? const <EpisodeGroup>[];
     EpisodeGroup? target;
     for (final EpisodeGroup g in groups) {
       if (g.flag == line.flag) {
@@ -688,9 +656,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       sourceLog('SOURCE_03_D line.switch.skip flag=${line.flag} reason=empty');
       return;
     }
-    final int idx = target.episodes.indexWhere(
-      (Episode e) => e.name == _episodeName,
-    );
+    final int idx = target.episodes.indexWhere((Episode e) => e.name == _episodeName);
     final Episode episode = target.episodes[idx >= 0 ? idx : 0];
     sourceLog(
       'SOURCE_03_D line.switch from=$_flag to=${line.flag} '
@@ -707,8 +673,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     final PlaybackFailure failure = classifyPlaybackFailure(raw: message);
     final int count = (_lineFailures[_flag] ?? 0) + 1;
     _lineFailures[_flag] = count;
-    final bool isPanSite =
-        widget.siteKey.startsWith('quark') || widget.siteKey == 'aliyun';
+    final bool isPanSite = widget.siteKey.startsWith('quark') || widget.siteKey == 'aliyun';
     final RankedLine? next = _rankNextLine();
     final RecoveryDecision decision = const RecoveryPlanner().plan(
       failure: failure,
@@ -746,22 +711,17 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   ///
   /// 目标集按序号对齐（先按集名，再按下标，最后退回第 1 集），不做按 URL 猜。
   void _switchToNextLine() {
-    final List<EpisodeGroup> groups =
-        widget.vod?.episodeGroups ?? const <EpisodeGroup>[];
+    final List<EpisodeGroup> groups = widget.vod?.episodeGroups ?? const <EpisodeGroup>[];
     final EpisodeGroup? target = nextEpisodeGroup(groups, currentFlag: _flag);
     if (target == null) {
-      sourceLog(
-        'SOURCE_03_D line.manual.skip from=$_flag reason=no-other-line',
-      );
+      sourceLog('SOURCE_03_D line.manual.skip from=$_flag reason=no-other-line');
       return;
     }
     final EpisodeGroup current = groups.firstWhere(
       (EpisodeGroup g) => g.flag == _flag,
       orElse: () => target,
     );
-    final int currentIndex = current.episodes.indexWhere(
-      (Episode e) => e.url == _episodeId,
-    );
+    final int currentIndex = current.episodes.indexWhere((Episode e) => e.url == _episodeId);
     final Episode? episode = episodeInGroupAt(
       target,
       episodeName: _episodeName,
@@ -786,8 +746,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   /// 选中后走 [_switchTo]，改的是 `_flag/_episodeId/_episodeUrl` 三个真实字段，
   /// `playerProvider(_query)` 随之换 key → 真的重新取地址，而不是只改高亮。
   void _openEpisodeSheet(String flag) {
-    final List<EpisodeGroup> groups =
-        widget.vod?.episodeGroups ?? const <EpisodeGroup>[];
+    final List<EpisodeGroup> groups = widget.vod?.episodeGroups ?? const <EpisodeGroup>[];
     if (groups.isEmpty) {
       return;
     }
@@ -797,8 +756,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
         groups: groups,
         currentFlag: flag,
         currentEpisodeId: _episodeId,
-        onSelect: (String flag, Episode ep) =>
-            _switchTo(flag, ep, manual: flag != _flag),
+        onSelect: (String flag, Episode ep) => _switchTo(flag, ep, manual: flag != _flag),
       ),
     );
   }
@@ -818,8 +776,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     if (!mounted) return;
     navigator.push<void>(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            UnifiedDetailView(title: card.title, year: card.year, hits: hits),
+        builder: (_) => UnifiedDetailView(title: card.title, year: card.year, hits: hits),
       ),
     );
   }
@@ -830,10 +787,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     final tokens = PlayerTokens.of(context);
     // 动态色：当前作品海报 → 页面信息区底色（取不到就保持中性，不伪造）。
     final String poster = widget.vod?.vodPic ?? '';
-    final Color? tint = ref
-        .watch(playerPosterPaletteProvider(poster))
-        .value
-        ?.primary;
+    final Color? tint = ref.watch(playerPosterPaletteProvider(poster)).value?.primary;
     // 身份快照：闭包捕获的是「这一帧的线路/集」，不是可变的 _flag/_episodeId。
     // 否则切线路时，旧 stage 被 dispose 时的最后一次保存会写到新线路的记录上。
     final saveFlag = _flag;
@@ -871,10 +825,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
         return 0;
       }();
       final int? duration = knownDuration > 0 ? knownDuration : null;
-      final int fresh = notifier.positionOf(
-        savePositionKey,
-        durationMs: duration,
-      );
+      final int fresh = notifier.positionOf(savePositionKey, durationMs: duration);
       if (fresh > 0 || savePositionKey == legacyPositionKey) {
         return fresh;
       }
@@ -915,9 +866,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                   'url.len=${url.length} parse=${content.parse}',
                 );
               } else {
-                debugPrint(
-                  'ROUTECTX stage=PLAY missing site=${widget.siteKey}',
-                );
+                debugPrint('ROUTECTX stage=PLAY missing site=${widget.siteKey}');
               }
             }
             if (url.isEmpty) {
@@ -926,9 +875,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
               // 以及这条线路根本没有直链（重试无意义，只能换线路）。
               final bool needsParser = content.jx.isNotEmpty;
               return PlayerErrorView(
-                message: needsParser
-                    ? '该源要求解析器：${content.jx}'
-                    : '这条线路没有直链，换一条线路再试',
+                message: needsParser ? '该源要求解析器：${content.jx}' : '这条线路没有直链，换一条线路再试',
                 actionLabel: needsParser ? '重新解析' : '返回换线路',
                 onAction: needsParser
                     ? () => unawaited(_reparse())
@@ -969,41 +916,28 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                 tmdb: ref
                     .watch(
                       tmdbInfoProvider(
-                        TmdbQuery(
-                          title: widget.vodName,
-                          year: widget.vod?.vodYear ?? '',
-                        ),
+                        TmdbQuery(title: widget.vodName, year: widget.vod?.vodYear ?? ''),
                       ),
                     )
                     .value,
                 onOpenRecommendation: _openRecommendation,
               ),
               tint: tint,
-              route: widget.route?.copyWith(
-                flag: saveFlag,
-                episodeUrl: saveEpisodeId,
-              ),
+              route: widget.route?.copyWith(flag: saveFlag, episodeUrl: saveEpisodeId),
               onPositionChanged: (position, duration) {
                 // 观看记录：同一集更新进度，不同集插到最前面。
                 // 直播两样都不做：既没有续播语义，也会把频道塞进「继续观看」。
                 if (!widget.isLive) {
                   ref
                       .read(playbackSettingsProvider.notifier)
-                      .savePosition(
-                        savePositionKey,
-                        position,
-                        durationMs: duration,
-                      );
+                      .savePosition(savePositionKey, position, durationMs: duration);
                   final vod = widget.vod;
                   ref
                       .read(watchHistoryProvider.notifier)
                       .upsert(
                         WatchRecord(
-                          sourceKey:
-                              ref.read(activeSourceProvider).value?.sourceKey ??
-                              '',
-                          origin:
-                              ref.read(activeSourceProvider).value?.url ?? '',
+                          sourceKey: ref.read(activeSourceProvider).value?.sourceKey ?? '',
+                          origin: ref.read(activeSourceProvider).value?.url ?? '',
                           siteKey: widget.siteKey,
                           vodId: saveVodId,
                           vodName: saveVodName,
@@ -1045,10 +979,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
             ? Stack(
                 children: <Widget>[
                   Positioned.fill(child: stage),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: _FoldTestEntry(),
-                  ),
+                  Align(alignment: Alignment.centerRight, child: _FoldTestEntry()),
                 ],
               )
             : stage,
@@ -1078,11 +1009,7 @@ class _FoldTestEntry extends StatelessWidget {
                 child: Text(
                   '折\n叠',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    height: 1.15,
-                  ),
+                  style: TextStyle(color: Colors.white, fontSize: 11, height: 1.15),
                 ),
               ),
             ),

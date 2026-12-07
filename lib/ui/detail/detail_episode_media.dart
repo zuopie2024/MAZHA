@@ -1,4 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
+import 'package:m3_catvod/ui/icons/app_glyphs.dart';
+import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/haptics.dart';
@@ -319,11 +323,13 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
                     style: AppTextStyle.caption2.of(context).copyWith(color: dyn.textSecondary),
                   ),
                   const Spacer(),
-                  IconButton(
+                  ExpressiveIconButton(
+                    icon: GlyphIcon(AppGlyphs.close, size: 20),
+                    variant: ExpressiveButtonVariant.text,
+                    haptic: false,
                     tooltip: '关闭',
-                    color: dyn.iconSecondary,
+                    foregroundColor: dyn.iconSecondary,
                     onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.close_rounded, size: 20),
                   ),
                 ],
               ),
@@ -364,7 +370,7 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
               child: async.when(
                 loading: () => Padding(
                   padding: const EdgeInsets.symmetric(vertical: 48),
-                  child: Center(child: CircularProgressIndicator(color: dyn.accent)),
+                  child: Center(child: ExpressiveLoadingIndicator(size: 32, color: dyn.accent)),
                 ),
                 error: (Object error, StackTrace _) => _fallback(dyn, '播出安排读取失败，可稍后重试'),
                 data: (TmdbSeasonInfo? info) {
@@ -677,11 +683,13 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                     style: AppTextStyle.title3.of(context).copyWith(color: dyn.textPrimary),
                   ),
                   const Spacer(),
-                  IconButton(
+                  ExpressiveIconButton(
+                    icon: GlyphIcon(AppGlyphs.close, size: 20),
+                    variant: ExpressiveButtonVariant.text,
+                    haptic: false,
                     tooltip: '关闭',
-                    color: dyn.iconSecondary,
+                    foregroundColor: dyn.iconSecondary,
                     onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.close_rounded, size: 20),
                   ),
                 ],
               ),
@@ -776,22 +784,17 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                     final int labelPage = _order == EpisodeOrder.ascending ? p : pages - 1 - p;
                     final bool selected = p == page;
                     return Center(
-                      child: TextButton(
+                      child: ExpressiveButton(
+                        variant: ExpressiveButtonVariant.text,
+                        size: ExpressiveButtonSize.small,
+                        label: episodePageLabel(rows, labelPage),
+                        containerColor: selected ? dyn.accentFill : dyn.surface,
+                        contentColor: selected ? dyn.accent : dyn.textSecondary,
                         onPressed: () {
                           if (selected) return;
                           Haptics.tap();
                           setState(() => _page = labelPage);
                         },
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(0, 32),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          backgroundColor: selected ? dyn.accentFill : dyn.surface,
-                          foregroundColor: selected ? dyn.accent : dyn.textSecondary,
-                        ),
-                        child: Text(
-                          episodePageLabel(rows, labelPage),
-                          style: AppTextStyle.caption1.of(context),
-                        ),
                       ),
                     );
                   },

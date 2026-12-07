@@ -50,11 +50,10 @@ class _PlayerEpisodesSheet extends StatefulWidget {
 }
 
 class _PlayerEpisodesSheetState extends State<_PlayerEpisodesSheet> {
-  late String _flag = groupOfFlag(widget.groups, widget.currentFlag)?.flag ??
-      widget.groups.first.flag;
+  late String _flag =
+      groupOfFlag(widget.groups, widget.currentFlag)?.flag ?? widget.groups.first.flag;
 
-  EpisodeGroup get _group =>
-      groupOfFlag(widget.groups, _flag) ?? widget.groups.first;
+  EpisodeGroup get _group => groupOfFlag(widget.groups, _flag) ?? widget.groups.first;
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +94,9 @@ class _PlayerEpisodesSheetState extends State<_PlayerEpisodesSheet> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      playerStringf(AppStrings.of(context), 'player.p71', <String, String>{'count': '${group.episodes.length}'}),
+                      playerStringf(AppStrings.of(context), 'player.p71', <String, String>{
+                        'count': '${group.episodes.length}',
+                      }),
                       style: AppTextStyle.caption1
                           .of(context)
                           .copyWith(color: scheme.onSurfaceVariant),
@@ -103,11 +104,12 @@ class _PlayerEpisodesSheetState extends State<_PlayerEpisodesSheet> {
                     const Spacer(),
                     if (currentIndex >= 0)
                       Text(
-                        playerStringf(AppStrings.of(context), 'player.p72', <String, String>{'index': '${currentIndex + 1}'}),
-                        style: AppTextStyle.caption1.of(context).copyWith(
-                              color: scheme.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
+                        playerStringf(AppStrings.of(context), 'player.p72', <String, String>{
+                          'index': '${currentIndex + 1}',
+                        }),
+                        style: AppTextStyle.caption1
+                            .of(context)
+                            .copyWith(color: scheme.primary, fontWeight: FontWeight.w600),
                       ),
                   ],
                 ),
@@ -126,36 +128,14 @@ class _PlayerEpisodesSheetState extends State<_PlayerEpisodesSheet> {
                       final String label = item.label.trim().isEmpty
                           ? item.flag
                           : item.label.trim();
-                      return GestureDetector(
+                      return ExpressiveChip(
+                        label: label,
+                        selected: selected,
                         onTap: () {
                           if (item.flag == _flag) return;
                           // 只切「看哪条线路」，不把旧线路的集数索引带过来。
                           setState(() => _flag = item.flag);
                         },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 160),
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? scheme.primary
-                                : scheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyle.caption1.of(context).copyWith(
-                                  color: selected
-                                      ? scheme.onPrimary
-                                      : scheme.onSurfaceVariant,
-                                  fontWeight: selected
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                                ),
-                          ),
-                        ),
                       );
                     },
                   ),
@@ -179,7 +159,10 @@ class _PlayerEpisodesSheetState extends State<_PlayerEpisodesSheet> {
                     final String label = episode.name.trim().isEmpty
                         ? '${index + 1}'
                         : episode.name.trim();
-                    return GestureDetector(
+                    return MotionPressable(
+                      restRadius: ExpressiveTokens.cornerSm,
+                      pressedRadius: ExpressiveTokens.cornerXs,
+                      semanticLabel: label,
                       onTap: () {
                         Navigator.of(context).maybePop();
                         // 真实切集：传的是新线路自己的 Episode，地址由它决定。
@@ -188,15 +171,12 @@ class _PlayerEpisodesSheetState extends State<_PlayerEpisodesSheet> {
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 140),
                         decoration: BoxDecoration(
-                          color: selected
-                              ? scheme.primary
-                              : scheme.surfaceContainerHighest,
+                          color: selected ? scheme.primary : scheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: selected
                                 ? scheme.primary
-                                : scheme.outlineVariant
-                                    .withValues(alpha: 0.5),
+                                : scheme.outlineVariant.withValues(alpha: 0.5),
                           ),
                         ),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -211,12 +191,8 @@ class _PlayerEpisodesSheetState extends State<_PlayerEpisodesSheet> {
                               style: AppTextStyle.caption1
                                   .of(context)
                                   .copyWith(
-                                    color: selected
-                                        ? scheme.onPrimary
-                                        : scheme.onSurfaceVariant,
-                                    fontWeight: selected
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
+                                    color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+                                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                                   ),
                             ),
                             if (watch != null && watch.state != EpisodeWatchState.unwatched)

@@ -281,3 +281,32 @@ const ExpressiveEmptyState({
 ### 8.4 真机
 
 （随本轮 APK 2403 采集：设置主页、播放设置选择态、外观中心、TMDB 资料、诊断页。见 `docs/evidence/p9/`。）
+
+## 9. 第七批（集数抽屉与播出日历）
+
+### 9.1 迁移清单
+
+| 文件 | 旧写法 | 现写法 |
+|---|---|---|
+| `lib/ui/player/panels/player_episodes_sheet.dart` | 线路横滑条 `GestureDetector + AnimatedContainer(radius 999)`；集数格 `GestureDetector` | 线路 → `ExpressiveChip(selected:)`；集数格 → `MotionPressable(cornerSm → cornerXs)` + 语义标签 |
+| `lib/ui/detail/episode_selection.dart` | `_Chip` 的 `Material(radius 12) + InkWell`；`_TextAction` 的 `TextButton` | `MotionPressable(cornerSm, color: 选中 0.14 主色 / 常态块)`；`ExpressiveButton(text, small)` |
+| `lib/ui/detail/detail_episode_media.dart` | 两处 `IconButton(Icons.close_rounded)`；`CircularProgressIndicator(color: dyn.accent)`；页码 `TextButton.styleFrom(...)` | `ExpressiveIconButton(GlyphIcon(AppGlyphs.close))`；`ExpressiveLoadingIndicator(size: 32, color: dyn.accent)`；`ExpressiveButton(text, small, containerColor/contentColor: 动态色)` |
+
+有意保留：`ConnectedButtonGroup`（季切换）——它是 MAZHA 自己的"相连按钮组"，Bunpod 没有同类实现，换成手写 Row 反而丢语义；`AnimatedContainer` 的选中描边保留，只把外层手势换成 `MotionPressable`。
+
+踩到两个真实坑，都记在这里避免复发：
+
+1. `player_episodes_sheet.dart` 是 `part of '../player_view.dart'`，**import 必须加在 `lib/ui/player/player_view.dart`**；加在 part 文件里编译器会报 `undefined_method ExpressiveChip` / `Undefined name ExpressiveTokens`。
+2. `ExpressiveIconButton` 的参数名是 `variant: ExpressiveButtonVariant.text` 与 `foregroundColor:`；写成 `ExpressiveIconButtonVariant` / `color:` 会报 `Undefined name` 与 `named parameter 'color' isn't defined`。
+
+### 9.2 验证
+
+| 项 | 结果 |
+|---|---|
+| `flutter analyze lib --no-pub` | 0 error |
+| `test/p9_page_migration_test.dart` | **69 passed**（新增 3 个文件条目，其中 `detail_episode_media.dart` 因残留页码 `TextButton` 首次失败，改成 `ExpressiveButton` 后通过） |
+| 真机 | 见 §9.3 |
+
+### 9.3 真机
+
+（随 APK 2406 采集：集数抽屉的线路胶囊 + 集数网格、播出日历的季切换与日期行。见 `docs/evidence/p9/`。）

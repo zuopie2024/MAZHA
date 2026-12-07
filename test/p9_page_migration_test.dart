@@ -73,6 +73,22 @@ void main() {
     'lib/ui/settings/site_runtime_view.dart': <String>['ExpressiveLoadingIndicator('],
     'lib/ui/theme/theme_center_view.dart': <String>['ExpressiveChip(', 'ExpressiveButton('],
     'lib/ui/theme/color_editor_dialog.dart': <String>['ExpressiveButton('],
+    // 集数抽屉与播出日历（P9 第七批）
+    'lib/ui/detail/episode_selection.dart': <String>[
+      'MotionPressable(',
+      'ExpressiveButton(',
+      'ExpressiveTokens.cornerSm',
+    ],
+    'lib/ui/player/panels/player_episodes_sheet.dart': <String>[
+      'ExpressiveChip(',
+      'MotionPressable(',
+      'ExpressiveTokens.cornerSm',
+    ],
+    'lib/ui/detail/detail_episode_media.dart': <String>[
+      'ExpressiveIconButton(',
+      'ExpressiveLoadingIndicator(',
+      'GlyphIcon(',
+    ],
   };
 
   /// 迁移页里不允许再出现的 Material 按钮。
