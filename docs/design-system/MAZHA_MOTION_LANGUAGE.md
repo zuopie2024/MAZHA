@@ -22,6 +22,10 @@
 | `AppMotion.transition` | 300ms | `enter`/`exit` | 页面路由、共享元素 |
 | `AppMotion.dialog` | 220ms | `standard` | 弹层进出 |
 | `AppMotion.spring` | — | `easeOutBack` | 仅"强调型吸附"，不得连续叠加 |
+| `ExpressiveMotion.spatialFast` | 弹簧 | `MaterialSpringMotion.expressiveSpatialFast()` | 按钮按压收角、图标 morph（见 TOKENS §6.1） |
+| `ExpressiveMotion.spatialDefault/Slow` | 弹簧 | 同族 | 面板/卡片展开 |
+| `ExpressiveMotion.effectsFast/Default` | 弹簧 | 同族 | 颜色/透明度过渡 |
+
 
 低刷新率环境（如 24Hz 采样窗口）：`fast` 是**下限**，不得再压到 60–90ms 制造"闪一下"；反馈清楚优先于顺滑。
 

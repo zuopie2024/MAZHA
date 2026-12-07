@@ -129,7 +129,7 @@ class ExpressiveButton extends StatelessWidget {
               : ExpressiveTokens.cornerSm,
           semanticLabel: label,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
+            duration: ExpressiveTokens.durationFast,
             height: height,
             padding: EdgeInsets.symmetric(
               horizontal: size == ExpressiveButtonSize.small
@@ -253,7 +253,7 @@ class ExpressiveIconButton extends StatelessWidget {
           pressedRadius: size >= 48 ? ExpressiveTokens.cornerMd : ExpressiveTokens.cornerSm,
           semanticLabel: tooltip,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
+            duration: ExpressiveTokens.durationFast,
             width: size,
             height: size,
             decoration: BoxDecoration(
@@ -329,7 +329,7 @@ class ExpressiveConnectedGroup<T> extends StatelessWidget {
           child: Stack(
             children: <Widget>[
               AnimatedPositioned(
-                duration: const Duration(milliseconds: 240),
+                duration: ExpressiveTokens.durationMedium,
                 curve: AppMotionCurves.morph,
                 left: index * (segWidth + separator),
                 top: 0,

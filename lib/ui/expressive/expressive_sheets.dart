@@ -27,7 +27,7 @@ Future<T?> showExpressiveSheet<T>({
     backgroundColor: backgroundColor ?? cs.surfaceContainerLow,
     barrierColor: cs.scrim.withValues(alpha: 0.42),
     sheetAnimationStyle: const AnimationStyle(
-      duration: Duration(milliseconds: 320),
+      duration: ExpressiveTokens.durationTransition,
       reverseDuration: Duration(milliseconds: 220),
     ),
     constraints: BoxConstraints(maxHeight: size.height * maxHeightFactor),
@@ -89,19 +89,19 @@ class ExpressiveSheetScaffold extends StatelessWidget {
     final ColorScheme cs = Theme.of(context).colorScheme;
     final Widget body = scrollable
         ? SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              ExpressiveTokens.pageGutter,
+            padding: EdgeInsets.fromLTRB(
+              ExpressiveTokens.pageGutterOf(context),
               0,
-              ExpressiveTokens.pageGutter,
+              ExpressiveTokens.pageGutterOf(context),
               ExpressiveTokens.space4,
             ),
             child: child,
           )
         : Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ExpressiveTokens.pageGutter,
+            padding: EdgeInsets.fromLTRB(
+              ExpressiveTokens.pageGutterOf(context),
               0,
-              ExpressiveTokens.pageGutter,
+              ExpressiveTokens.pageGutterOf(context),
               ExpressiveTokens.space4,
             ),
             child: child,
@@ -112,10 +112,10 @@ class ExpressiveSheetScaffold extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            ExpressiveTokens.pageGutter,
+          padding: EdgeInsets.fromLTRB(
+            ExpressiveTokens.pageGutterOf(context),
             0,
-            ExpressiveTokens.pageGutter,
+            ExpressiveTokens.pageGutterOf(context),
             ExpressiveTokens.space3,
           ),
           child: Column(
@@ -143,10 +143,10 @@ class ExpressiveSheetScaffold extends StatelessWidget {
         Flexible(child: body),
         if (actions.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ExpressiveTokens.pageGutter,
+            padding: EdgeInsets.fromLTRB(
+              ExpressiveTokens.pageGutterOf(context),
               0,
-              ExpressiveTokens.pageGutter,
+              ExpressiveTokens.pageGutterOf(context),
               ExpressiveTokens.space4,
             ),
             child: Row(

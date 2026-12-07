@@ -35,7 +35,7 @@ class ExpressiveCard extends StatelessWidget {
         (elevated ? cs.surfaceContainerHighest : cs.surfaceContainerHigh);
 
     Widget body = AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+      duration: ExpressiveTokens.durationFast,
       padding: padding,
       decoration: BoxDecoration(
         color: bg,

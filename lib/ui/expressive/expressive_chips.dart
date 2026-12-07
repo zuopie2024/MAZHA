@@ -45,8 +45,10 @@ class ExpressiveChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme cs = Theme.of(context).colorScheme;
     final bool enabled = onTap != null;
-    final double height = dense ? 28 : 32;
-    final double radius = ExpressiveTokens.cornerSm + 2;
+    final double height = dense
+        ? ExpressiveTokens.chipHeightDense
+        : ExpressiveTokens.chipHeight;
+    final double radius = height / 2;
 
     final (Color bg, Color fg, Color? border) = switch (kind) {
       ExpressiveChipKind.selectable => selected
@@ -103,7 +105,7 @@ class ExpressiveChip extends StatelessWidget {
             pressedRadius: ExpressiveTokens.cornerXs,
             haptic: kind == ExpressiveChipKind.selectable,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
+              duration: ExpressiveTokens.durationFast,
               height: height,
               padding: EdgeInsets.symmetric(
                 horizontal: dense ? ExpressiveTokens.space2 : ExpressiveTokens.space3,

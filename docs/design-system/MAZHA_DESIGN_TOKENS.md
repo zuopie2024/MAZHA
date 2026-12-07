@@ -55,6 +55,18 @@ AppCorner.fit(shortestSide)   // 依据短边夹取，避免小元件过度圆�
 
 **禁止**：同一屏出现 `md` 与 `lg` 混用表达同一层级；`BorderRadius.circular(N)` 直接写字面值（现存 126 处，属差距 G-2）。
 
+### 2.1 按压收角（M3 Expressive，登记来源 `lib/ui/expressive/expressive_tokens.dart`）
+
+| 场景 | 取值 |
+|---|---|
+| 静止 → 按下 | `ExpressiveTokens.pressedCornerOf(rest) = clamp(rest × 0.6, 8, 16)` |
+| 大控件（rest ≥ 24） | 收到 16 |
+| 中等控件（rest 20） | 收到 12 |
+| 小控件（rest ≤ 12） | 收到 8 |
+
+只用一档收角，不做连续形变；减少动效时直接取按下值（无动画）。
+
+
 ## 3. 字阶 Token（`lib/ui/typography.dart`）
 
 | 语义 | Token | size / leading / weight |
@@ -87,6 +99,9 @@ AppCorner.fit(shortestSide)   // 依据短边夹取，避免小元件过度圆�
 | 胶囊 chip | 高 40–44 | 高 ≥44（间距 ≥8 时不叠加） | 现状 40，差距 G-1 |
 | 列表行 | 高 ≥56 | 整行 | `listRowMinHeight` |
 | 播放器主键 | 56–64 | ≥56 | 全屏遥控可达性 |
+| 列表内过滤条 chip（dense） | 高 32 | 高 ≥48（外扩命中） | `ExpressiveTokens.chipHeightDense` |
+| Expressive 控件高度 | 32 / 40 / 48 | ≥48 | `controlHeightSm/Md/Lg` |
+
 
 ## 6. 动效 Token（`lib/ui/motion.dart` → `AppMotion`）
 
@@ -100,6 +115,19 @@ AppCorner.fit(shortestSide)   // 依据短边夹取，避免小元件过度圆�
 | 曲线 | `standard=easeOutCubic`、`spring=easeOutBack`、`enter/exit` | 弹簧仅用于强调型吸附 |
 
 **禁止**：直接写 `Duration(milliseconds: N)`（除 Studio 探针与性能测试）。现状：Studio 内允许，`lib/ui/**` 内为差距 G-3。
+
+### 6.1 Expressive 弹簧层（来源 `lib/ui/expressive/expressive_tokens.dart`，依赖 `motor`）
+
+| Token | 来源 | 用途 |
+|---|---|---|
+| `ExpressiveMotion.spatialFast` | `MaterialSpringMotion.expressiveSpatialFast()` | 按钮按压收角、图标 morph |
+| `spatialDefault` / `spatialSlow` | 同上 Standard 档 | 大面板展开、卡片展开 |
+| `effectsFast` / `effectsDefault` | `expressiveEffectsFast/Default()` | 颜色、透明度过渡 |
+| `durationInstant/Fast/Medium/Transition/Dialog` | 转发 `AppMotion` | 组件里禁止再写裸 Duration |
+
+约束：弹簧只用于空间关系明确的交互（按压、展开、形状变化）；普通选中/图标切换仍走 `AppMotion.instant/fast`；
+`MediaQuery.maybeDisableAnimationsOf == true` 时一律跳过弹簧（`ExpressiveMotion.reduceMotionOf`）。
+
 
 ## 7. 表面与层级 Token（`lib/ui/surface.dart`）
 

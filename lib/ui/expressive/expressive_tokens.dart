@@ -1,40 +1,42 @@
+import 'package:m3_catvod/ui/motion.dart';
+import 'package:m3_catvod/ui/shape.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:motor/motor.dart';
 
-/// MAZHA M3 Expressive 设计令牌（唯一权威）。
+/// MAZHA M3 Expressive 令牌（**对 `MAZHA_DESIGN_TOKENS.md` 的补充，不是第二套**）。
 ///
-/// 这里只放"数值与语义"，不放具体组件。页面与组件一律从这里取值，
-/// 不允许在页面里另写圆角 / 时长 / 间距 / 描边 / 图标尺寸。
+/// 规则：
+/// * 形状沿用 `lib/ui/shape.dart` 的 `AppCorner` 刻度（4/8/16/20/24/28/1000），
+///   本文件只登记"按压时的收角目标"这一层新值；
+/// * 时长沿用 `AppMotion`（instant120/fast200/medium280/transition300/dialog220），
+///   组件里不再写 `Duration(milliseconds: N)`；
+/// * 弹簧来自 `motor` 的 Material 3 弹簧令牌（Expressive / Standard 两族）；
+/// * 颜色一律取 `ColorScheme` 角色，不在本文件写死色值。
 ///
-/// 分工：
-/// * 形状、间距、描边、图标尺寸、密度、状态层 → 本文件；
-/// * 颜色 → 一律走 `Theme.of(context).colorScheme` 与 [ExpressiveColors]，
-///   不在这里写死十六进制；
-/// * 弹簧与时长 → [ExpressiveMotion]（包装 motor 的 Material 3 弹簧令牌）。
+/// 组件只从这里取值，页面不得自造圆角 / 间距 / 时长。
 abstract final class ExpressiveTokens {
   // ---------------------------------------------------------------- 形状
   //
-  // 说明：MAZHA 的形状是 squircle（`RoundedSuperellipseBorder`），不是普通
-  // 圆角矩形。因此这里给的是"半径数值"，由组件交给 [ExpressiveShape.squircle]
-  // 使用。
+  // 与 AppCorner 同刻度：xs4 / sm8 / md16 / lg20 / xl24 / xxl28。
 
-  static const double cornerXs = 8;
-  static const double cornerSm = 10;
-  static const double cornerMd = 14;
-  static const double cornerLg = 18;
-  static const double cornerXl = 24;
-  static const double cornerXxl = 28;
-  static const double cornerSheet = 28;
-  static const double cornerFull = 999;
+  static const double cornerXs = AppCorner.xs; // 4
+  static const double cornerSm = AppCorner.sm; // 8
+  static const double cornerMd = AppCorner.md; // 16
+  static const double cornerLg = AppCorner.lg; // 20
+  static const double cornerXl = AppCorner.xl; // 24
+  static const double cornerXxl = AppCorner.xxl; // 28
+  static const double cornerSheet = AppCorner.xxl; // 28
+  static const double cornerFull = AppCorner.full; // 1000
 
-  /// 按压时"收角"的目标值：M3 Expressive 的 round → squarer。
+  /// 按压收角（M3 Expressive：round → squarer）。
   ///
-  /// 大按钮收得多一点（16），小控件收得少一点（8），避免视觉突变。
+  /// 取值规则：静止半径的 0.6，夹在 [cornerSm, cornerMd] 之间；
+  /// 大按钮收到 16、中等控件收到 12、小控件收到 8 —— 只收一档，不夸张。
   static double pressedCornerOf(double rest) {
-    if (rest >= 40) return 18;
-    if (rest >= 20) return 14;
-    if (rest >= 12) return 10;
-    return rest * 0.6;
+    final double raw = rest * 0.6;
+    if (raw >= cornerMd) return cornerMd;
+    if (raw <= cornerSm) return cornerSm;
+    return raw;
   }
 
   // ---------------------------------------------------------------- 间距
@@ -48,8 +50,10 @@ abstract final class ExpressiveTokens {
   static const double space8 = 32;
   static const double space10 = 40;
 
-  /// 页面级内容留白（左右）。
-  static const double pageGutter = 20;
+  /// 页面左右留白：紧凑窗口 16、展开窗口（≥600dp）24（见 TOKENS §4）。
+  static double pageGutterOf(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= 600 ? 24 : 16;
+
   static const double sectionGap = 24;
   static const double rowGap = 12;
 
@@ -76,26 +80,26 @@ abstract final class ExpressiveTokens {
   static const double controlHeightMd = 40;
   static const double controlHeightLg = 48;
 
-  /// 交互命中区下限（无障碍硬约束）。
+  /// 胶囊 / 标签高度（TOKENS §5：chip 40–44；`dense` 32 仅用于列表内过滤条）。
+  static const double chipHeight = 40;
+  static const double chipHeightDense = 32;
+
+  /// 交互命中区下限（无障碍硬约束，TOKENS §5）。
   static const double minTapTarget = 48;
 
   // ---------------------------------------------------------------- 状态层
 
-  /// 状态层不透明度：按压 / 悬停 / 聚焦 / 拖动。
   static const double statePress = 0.12;
   static const double stateHover = 0.08;
   static const double stateFocus = 0.10;
   static const double stateDrag = 0.16;
 
-  /// 禁用态使用 [ColorScheme.onSurface] 的这两个不透明度。
   static const double disabledContainer = 0.12;
   static const double disabledContent = 0.38;
 
   // ---------------------------------------------------------------- 密度
 
-  /// 页面密度：电视/平板更松，手机更紧。
-  ///
-  /// 只影响留白与行高，不改变字号（字号见 `AppTextStyle`）。
+  /// 只影响留白与行高，不改字号；阈值与自适应规则一致（600 / 1000）。
   static ExpressiveDensity densityOf(BuildContext context) {
     final double w = MediaQuery.sizeOf(context).width;
     if (w >= 1000) return ExpressiveDensity.comfortable;
@@ -108,11 +112,18 @@ abstract final class ExpressiveTokens {
     ExpressiveDensity.regular => 56,
     ExpressiveDensity.comfortable => 64,
   };
+
+  /// 时长 token（转发 `AppMotion`，避免组件里出现裸 Duration）。
+  static const Duration durationInstant = AppMotion.instant;
+  static const Duration durationFast = AppMotion.fast;
+  static const Duration durationMedium = AppMotion.medium;
+  static const Duration durationTransition = AppMotion.transition;
+  static const Duration durationDialog = AppMotion.dialog;
 }
 
 enum ExpressiveDensity { compact, regular, comfortable }
 
-/// 形状工具：统一产出 squircle。
+/// 形状工具：统一产出 squircle（`RoundedSuperellipseBorder`）。
 abstract final class ExpressiveShape {
   static RoundedSuperellipseBorder squircle(double radius) =>
       RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(radius));
@@ -131,65 +142,38 @@ abstract final class ExpressiveShape {
     ),
   );
 
-  /// 用 squircle 裁剪子组件。
   static Widget clip({required double radius, required Widget child}) =>
       ClipPath(
         clipper: ShapeBorderClipper(shape: squircle(radius)),
         child: child,
       );
-
-  /// 按 AppCorner 的语义取半径，避免各处重复映射。
-  static double cornerOf(AppCornerToken token) => switch (token) {
-    AppCornerToken.xs => ExpressiveTokens.cornerXs,
-    AppCornerToken.sm => ExpressiveTokens.cornerSm,
-    AppCornerToken.md => ExpressiveTokens.cornerMd,
-    AppCornerToken.lg => ExpressiveTokens.cornerLg,
-    AppCornerToken.xl => ExpressiveTokens.cornerXl,
-    AppCornerToken.xxl => ExpressiveTokens.cornerXxl,
-    AppCornerToken.full => ExpressiveTokens.cornerFull,
-  };
-
-  /// 与既有 `AppShape` 对齐（老代码仍在用 AppCorner 体系）。
-  static double legacyCorner(double appCorner) => appCorner;
 }
 
-enum AppCornerToken { xs, sm, md, lg, xl, xxl, full }
-
-/// 动效令牌：包装 motor 的 Material 3 弹簧 + MAZHA 既有 `AppMotion` 时长。
+/// 动效令牌：motor 的 Material 3 弹簧。
 ///
-/// 分两类（对应任务书 §8.8）：
-/// * **Spatial**：位置/尺寸/形状变化（页面展开、卡片展开、Sheet、按钮形变）；
-/// * **Effects**：颜色/透明度/轻量状态（选中、图标切换、进度）。
+/// 分工（对应 MOtion 文档 §2 与本轮任务书 §8.8）：
+/// * [spatialFast]/[spatialDefault]/[spatialSlow]：位置、尺寸、形状变化；
+/// * [effectsFast]/[effectsDefault]：颜色、透明度等轻量变化；
+/// * 所有弹簧在"减少动效"下必须跳过（见 [reduceMotionOf]）。
 abstract final class ExpressiveMotion {
-  /// 有空间关系的交互：快。
-  static const SpringMotion spatialFast = MaterialSpringMotion.expressiveSpatialFast();
-
-  /// 有空间关系的交互：默认（卡片展开、Sheet 停靠）。
+  static const SpringMotion spatialFast =
+      MaterialSpringMotion.expressiveSpatialFast();
   static const SpringMotion spatialDefault =
       MaterialSpringMotion.expressiveSpatialDefault();
-
-  /// 有空间关系的交互：慢（大范围布局变化）。
   static const SpringMotion spatialSlow =
       MaterialSpringMotion.expressiveSpatialSlow();
-
-  /// 轻量效果：快（按压形变、图标切换）。
-  static const SpringMotion effectsFast = MaterialSpringMotion.expressiveEffectsFast();
-
-  /// 轻量效果：默认（颜色过渡）。
+  static const SpringMotion effectsFast =
+      MaterialSpringMotion.expressiveEffectsFast();
   static const SpringMotion effectsDefault =
       MaterialSpringMotion.expressiveEffectsDefault();
 
-  /// 页面转场时间（与既有路由一致，不制造额外等待）。
-  static const Duration pageTransition = Duration(milliseconds: 300);
+  static const Duration pageTransition = AppMotion.transition;
 
-  /// 系统"减少动效"时一律走这个判断，任何弹簧都必须尊重它。
   static bool reduceMotionOf(BuildContext context) =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 }
 
-/// 颜色语义：组件只从这里取色，禁止页面自造色值。
-///
-/// 所有色值都来自 [ColorScheme] 与 [SurfaceLevel]，与主题/动态取色保持一致。
+/// 颜色语义：组件只从这里取色。
 abstract final class ExpressiveColors {
   static Color filledContainer(ColorScheme cs) => cs.primary;
   static Color onFilled(ColorScheme cs) => cs.onPrimary;
@@ -210,18 +194,14 @@ abstract final class ExpressiveColors {
   static Color disabledContent(ColorScheme cs) =>
       cs.onSurface.withValues(alpha: ExpressiveTokens.disabledContent);
 
-  /// 选中态的背景（标签、分段、列表选中）。
   static Color selectedContainer(ColorScheme cs) => cs.secondaryContainer;
   static Color onSelected(ColorScheme cs) => cs.onSecondaryContainer;
 
-  /// 未选中态的容器与文字。
   static Color unselectedContainer(ColorScheme cs) => Colors.transparent;
   static Color onUnselected(ColorScheme cs) => cs.onSurfaceVariant;
 
-  /// 状态层颜色（按压/悬停/聚焦叠加）。
   static Color stateLayer(ColorScheme cs) => cs.onSurface;
 
-  /// 卡片与描边：M3 Expressive 里卡片靠 elevation + 极淡描边，不靠重边框。
   static Color cardContainer(ColorScheme cs) => cs.surfaceContainerHigh;
   static Color cardBorder(ColorScheme cs) =>
       cs.outlineVariant.withValues(alpha: 0.5);

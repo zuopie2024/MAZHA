@@ -98,7 +98,7 @@ class _MotionPressableState extends State<MotionPressable> {
       child: DecoratedBox(
         decoration: BoxDecoration(color: base),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
+          duration: ExpressiveTokens.durationInstant,
           color: _down
               ? overlay.withValues(alpha: ExpressiveTokens.statePress)
               : (_hover && _interactive
@@ -112,7 +112,7 @@ class _MotionPressableState extends State<MotionPressable> {
     if (widget.pressedScale != 1.0) {
       surface = AnimatedScale(
         scale: (_down && !reduce) ? widget.pressedScale : 1.0,
-        duration: const Duration(milliseconds: 140),
+        duration: ExpressiveTokens.durationInstant,
         curve: AppMotionCurves.press,
         child: surface,
       );
