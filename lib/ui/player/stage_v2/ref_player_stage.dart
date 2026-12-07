@@ -1,0 +1,527 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
+import '../controller/player_facade.dart';
+import '../controller/player_snapshot.dart';
+import 'ref_glyph.dart';
+import 'ref_mirror.dart';
+import 'ref_palette.dart';
+import 'ref_progress.dart';
+
+/// 播放器形态：半折叠 / 其他。
+enum RefStageMode {
+  /// 半折叠：上半屏画面 + 下半屏动态镜像与控件（参考视频的主形态）。
+  split,
+
+  /// 完整展开 / 外屏 / 横屏：单画面，控件浮在画面上。
+  full,
+}
+
+/// 参考播放器的整套 UI（任务书 §4–§7）。
+///
+/// 只管**画面与控件**：播放、选集、轨道、字幕、换源等能力全部由外部回调提供，
+/// 组件内部不持有播放器状态，也不读 provider。
+class RefPlayerStage extends StatelessWidget {
+  const RefPlayerStage({
+    super.key,
+    required this.mode,
+    required this.video,
+    required this.mirror,
+    required this.snapshot,
+    required this.palette,
+    required this.controlsVisible,
+    required this.locked,
+    required this.title,
+    required this.episodeLabel,
+    required this.onBack,
+    required this.onPlayPause,
+    required this.onSeekBy,
+    required this.onSeek,
+    required this.onToggleLock,
+    required this.onSubtitle,
+    required this.onAudio,
+    required this.onSettings,
+    required this.onDisplayMode,
+    required this.onTapSurface,
+    this.logo,
+    this.subtitleOverlay,
+    this.preview,
+    this.bufferingLabel,
+    this.splitRatio = 0.5,
+  });
+
+  final RefStageMode mode;
+
+  /// 画面（真实视频 widget）。
+  final Widget video;
+
+  /// 镜像源：与 [video] 同一个 controller 的画面 widget。
+  final Widget mirror;
+
+  final ValueListenable<PlayerSnapshot> snapshot;
+  final ValueListenable<PlayerPalette> palette;
+  final bool controlsVisible;
+  final bool locked;
+  final String title;
+  final String episodeLabel;
+
+  final VoidCallback onBack;
+  final VoidCallback onPlayPause;
+  final ValueChanged<int> onSeekBy;
+  final ValueChanged<Duration> onSeek;
+  final VoidCallback onToggleLock;
+  final VoidCallback onSubtitle;
+  final VoidCallback onAudio;
+  final VoidCallback onSettings;
+  final VoidCallback onDisplayMode;
+  final VoidCallback onTapSurface;
+
+  /// 来源 Logo（真实图片）；为空时按任务书 §6.1 不画任何品牌图形。
+  final Widget? logo;
+  final Widget? subtitleOverlay;
+  final Duration? preview;
+  final String? bufferingLabel;
+
+  /// 上半屏占比（参考帧 ≈ 0.5）。
+  final double splitRatio;
+
+  @override
+  Widget build(BuildContext context) {
+    return mode == RefStageMode.split
+        ? _buildSplit(context)
+        : _buildFull(context);
+  }
+
+  Widget _buildSplit(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        Column(
+          children: <Widget>[
+            Expanded(
+              flex: (splitRatio * 1000).round(),
+              child: ColoredBox(
+                color: const Color(0xFF000000),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    Center(child: video),
+                    if (subtitleOverlay != null) subtitleOverlay!,
+                    Positioned.fill(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onTapSurface,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              flex: ((1 - splitRatio) * 1000).round(),
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  ColoredBox(
+                    color: const Color(0xFF0B0B0C),
+                    child: RefMirror(child: mirror),
+                  ),
+                  // 控件只在下半屏。
+                  _Controls(
+                    snapshot: snapshot,
+                    palette: palette,
+                    visible: controlsVisible,
+                    locked: locked,
+                    title: title,
+                    episodeLabel: episodeLabel,
+                    logo: logo,
+                    preview: preview,
+                    bufferingLabel: bufferingLabel,
+                    onBack: onBack,
+                    onPlayPause: onPlayPause,
+                    onSeekBy: onSeekBy,
+                    onSeek: onSeek,
+                    onToggleLock: onToggleLock,
+                    onSubtitle: onSubtitle,
+                    onAudio: onAudio,
+                    onSettings: onSettings,
+                    onDisplayMode: onDisplayMode,
+                    onTapSurface: onTapSurface,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFull(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        ColoredBox(
+          color: const Color(0xFF000000),
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              Center(child: video),
+              if (subtitleOverlay != null) subtitleOverlay!,
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onTapSurface,
+                ),
+              ),
+            ],
+          ),
+        ),
+        _Controls(
+          snapshot: snapshot,
+          palette: palette,
+          visible: controlsVisible,
+          locked: locked,
+          title: title,
+          episodeLabel: episodeLabel,
+          logo: logo,
+          preview: preview,
+          bufferingLabel: bufferingLabel,
+          overlayScrim: true,
+          onBack: onBack,
+          onPlayPause: onPlayPause,
+          onSeekBy: onSeekBy,
+          onSeek: onSeek,
+          onToggleLock: onToggleLock,
+          onSubtitle: onSubtitle,
+          onAudio: onAudio,
+          onSettings: onSettings,
+          onDisplayMode: onDisplayMode,
+          onTapSurface: onTapSurface,
+        ),
+      ],
+    );
+  }
+}
+
+class _Controls extends StatelessWidget {
+  const _Controls({
+    required this.snapshot,
+    required this.palette,
+    required this.visible,
+    required this.locked,
+    required this.title,
+    required this.episodeLabel,
+    required this.logo,
+    required this.preview,
+    required this.bufferingLabel,
+    required this.onBack,
+    required this.onPlayPause,
+    required this.onSeekBy,
+    required this.onSeek,
+    required this.onToggleLock,
+    required this.onSubtitle,
+    required this.onAudio,
+    required this.onSettings,
+    required this.onDisplayMode,
+    required this.onTapSurface,
+    this.overlayScrim = false,
+  });
+
+  final ValueListenable<PlayerSnapshot> snapshot;
+  final ValueListenable<PlayerPalette> palette;
+  final bool visible;
+  final bool locked;
+  final String title;
+  final String episodeLabel;
+  final Widget? logo;
+  final Duration? preview;
+  final String? bufferingLabel;
+  final VoidCallback onBack;
+  final VoidCallback onPlayPause;
+  final ValueChanged<int> onSeekBy;
+  final ValueChanged<Duration> onSeek;
+  final VoidCallback onToggleLock;
+  final VoidCallback onSubtitle;
+  final VoidCallback onAudio;
+  final VoidCallback onSettings;
+  final VoidCallback onDisplayMode;
+  final VoidCallback onTapSurface;
+  final bool overlayScrim;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      // 控件隐藏时必须同时「看不见」和「点不到」；锁定态另有锁屏层负责拦截。
+      ignoring: !visible,
+      child: AnimatedOpacity(
+        opacity: visible ? 1 : 0,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            if (overlayScrim)
+              const IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: <Color>[
+                        Color(0x99000000),
+                        Color(0x11000000),
+                        Color(0x11000000),
+                        Color(0xCC000000),
+                      ],
+                      stops: <double>[0, 0.28, 0.62, 1],
+                    ),
+                  ),
+                ),
+              ),
+            // 顶部：退出 + 显示模式 + 更多设置。
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                child: Row(
+                  children: <Widget>[
+                    _IconButton(
+                      glyph: RefGlyph.close,
+                      label: '退出',
+                      onTap: onBack,
+                    ),
+                    const Spacer(),
+                    _IconButton(
+                      glyph: RefGlyph.displayMode,
+                      label: '显示模式',
+                      onTap: onDisplayMode,
+                    ),
+                    _IconButton(
+                      glyph: RefGlyph.settings,
+                      label: '更多设置',
+                      onTap: onSettings,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // 中央：-15 / 播放暂停 / +15（只有这三个）。
+            Center(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  _IconButton(
+                    glyph: RefGlyph.replay15,
+                    size: 32,
+                    label: '后退 15 秒',
+                    onTap: () => onSeekBy(-15),
+                  ),
+                  const SizedBox(width: 34),
+                  ValueListenableBuilder<PlayerSnapshot>(
+                    valueListenable: snapshot,
+                    builder:
+                        (BuildContext context, PlayerSnapshot snap, Widget? _) =>
+                            _IconButton(
+                              glyph: snap.isPlaying
+                                  ? RefGlyph.pause
+                                  : RefGlyph.play,
+                              size: 36,
+                              filled: !snap.isPlaying,
+                              label: snap.isPlaying ? '暂停' : '播放',
+                              onTap: onPlayPause,
+                            ),
+                  ),
+                  const SizedBox(width: 34),
+                  _IconButton(
+                    glyph: RefGlyph.forward15,
+                    size: 32,
+                    label: '前进 15 秒',
+                    onTap: () => onSeekBy(15),
+                  ),
+                ],
+              ),
+            ),
+            // 底部：Logo + 时间 + 进度 + 时长；下一行是锁定 / 字幕 / 音轨。
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                child: ValueListenableBuilder<PlayerSnapshot>(
+                  valueListenable: snapshot,
+                  builder:
+                      (BuildContext context, PlayerSnapshot snap, Widget? _) =>
+                          ValueListenableBuilder<PlayerPalette>(
+                            valueListenable: palette,
+                            builder:
+                                (
+                                  BuildContext context,
+                                  PlayerPalette pal,
+                                  Widget? _,
+                                ) => Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Row(
+                                      children: <Widget>[
+                                        if (logo != null) ...<Widget>[
+                                          SizedBox(
+                                            height: 20,
+                                            width: 92,
+                                            child: FittedBox(
+                                              fit: BoxFit.contain,
+                                              alignment: Alignment.centerLeft,
+                                              child: logo,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                        ],
+                                        Text(
+                                          _fmt(
+                                            (preview ?? snap.position),
+                                          ),
+                                          style: _timeStyle,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: RefProgressBar(
+                                            position: snap.position,
+                                            duration: snap.duration,
+                                            palette: pal,
+                                            preview: preview,
+                                            enabled: !locked,
+                                            onSeek: onSeek,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Text(
+                                          _fmt(snap.duration),
+                                          style: _timeStyle.copyWith(
+                                            color: const Color(0xB3FFFFFF),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    Row(
+                                      children: <Widget>[
+                                        _IconButton(
+                                          glyph: locked
+                                              ? RefGlyph.unlock
+                                              : RefGlyph.lock,
+                                          size: 22,
+                                          compact: true,
+                                          label: locked ? '解锁' : '锁定',
+                                          onTap: onToggleLock,
+                                        ),
+                                        const Spacer(),
+                                        _IconButton(
+                                          glyph: RefGlyph.subtitle,
+                                          size: 22,
+                                          compact: true,
+                                          label: '字幕',
+                                          onTap: onSubtitle,
+                                        ),
+                                        _IconButton(
+                                          glyph: RefGlyph.audio,
+                                          size: 22,
+                                          compact: true,
+                                          label: '音轨',
+                                          onTap: onAudio,
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                          ),
+                ),
+              ),
+            ),
+            if (bufferingLabel != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 44,
+                child: Center(
+                  child: Text(
+                    bufferingLabel!,
+                    style: const TextStyle(
+                      color: Color(0xCCFFFFFF),
+                      fontSize: 11,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static const TextStyle _timeStyle = TextStyle(
+    color: Color(0xF2FFFFFF),
+    fontSize: 11,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0.2,
+    fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+    decoration: TextDecoration.none,
+  );
+
+  static String _fmt(Duration d) {
+    final int total = d.inSeconds;
+    final int h = total ~/ 3600;
+    final int m = (total % 3600) ~/ 60;
+    final int s = total % 60;
+    final String mm = m.toString().padLeft(2, '0');
+    final String ss = s.toString().padLeft(2, '0');
+    return h > 0 ? '$h:$mm:$ss' : '$mm:$ss';
+  }
+}
+
+/// 播放器按钮：视觉尺寸与触控尺寸分离（任务书 §4.10）。
+class _IconButton extends StatelessWidget {
+  const _IconButton({
+    required this.glyph,
+    required this.label,
+    required this.onTap,
+    this.size = 24,
+    this.filled = false,
+    this.compact = false,
+  });
+
+  final RefGlyph glyph;
+  final String label;
+  final VoidCallback onTap;
+  final double size;
+  final bool filled;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final double touch = compact ? 40 : 48;
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: touch,
+          height: touch,
+          child: Center(
+            child: RefGlyphIcon(
+              glyph,
+              size: size,
+              filled: filled,
+              color: const Color(0xF2FFFFFF),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

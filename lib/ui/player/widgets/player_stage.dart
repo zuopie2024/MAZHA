@@ -159,6 +159,14 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   Timer? _levelHudTimer;
   bool _wasPlayingBeforeBackground = false;
   double _mediaAspect = 16 / 9;
+
+  /// 进度条专用的 M3 Expressive 色板（任务书 §6.2：只有进度条用它）。
+  final ValueNotifier<PlayerPalette> _palette = ValueNotifier<PlayerPalette>(
+    PlayerPalette.fallback,
+  );
+
+  /// 当前色板对应的「来源|地址」，避免每次 build 重复提色。
+  String? _paletteKey;
   Size? _videoSize;
   PlayerPhase _phase = PlayerPhase.initializing;
 
@@ -930,6 +938,186 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     );
   }
 
+  /// 来源 Logo（任务书 §6.1）：只认真实数据。
+  ///
+  /// 优先级：当前条目的图片 → 订阅配置的品牌 `logo` → 空。
+  /// **绝不**用 MAZHA 自己的图标冒充来源品牌。
+  String? _logoUrl() {
+    final TvBoxConfig? cfg = ref.watch(activeConfigProvider);
+    final String? logo = cfg?.logo;
+    if (logo != null && logo.trim().isNotEmpty) {
+      return logo.trim();
+    }
+    return null;
+  }
+
+  /// 海报地址：没有 Logo 时用它取色（任务书 §6.2 第二优先级）。
+  String? _posterUrl() {
+    final String pic = (widget.vod?.vodPic ?? '').trim();
+    return pic.isEmpty ? null : pic;
+  }
+
+  Widget? _logoWidget() {
+    final String? url = _logoUrl();
+    if (url == null) {
+      return null;
+    }
+    return Image.network(
+      url,
+      fit: BoxFit.contain,
+      alignment: Alignment.centerLeft,
+      errorBuilder: (BuildContext _, Object __, StackTrace? ___) =>
+          const SizedBox.shrink(),
+    );
+  }
+
+  /// 视频/来源变化时重算色板；已有缓存则同步命中，不阻塞首帧。
+  void _ensurePalette() {
+    final String? logo = _logoUrl();
+    final String? poster = _posterUrl();
+    final String? url = logo ?? poster;
+    final String source = logo != null ? 'logo' : 'poster';
+    if (url == null) {
+      if (_paletteKey != null) {
+        _paletteKey = null;
+        _palette.value = PlayerPalette.fallback;
+      }
+      return;
+    }
+    final String key = '$source|$url';
+    if (_paletteKey == key) {
+      return;
+    }
+    _paletteKey = key;
+    final PlayerPalette? hit = PlayerPaletteCache.peek(url);
+    if (hit != null) {
+      _palette.value = hit.withSource(source);
+      return;
+    }
+    unawaited(
+      PlayerPaletteCache.resolve(url, source: source).then((
+        PlayerPalette palette,
+      ) {
+        if (mounted && _paletteKey == key) {
+          _palette.value = palette;
+        }
+      }),
+    );
+  }
+
+  /// 「更多设置」：把低频功能收进参考面板（任务书 §7）。
+  ///
+  /// 面板只负责收集点击，真正的能力仍走既有链路：
+  /// 选集 → `_openLibrary()`；字幕/音轨 → 既有选择器；换源/刷新/重新解析
+  /// → 页面注入的回调；画面比例与倍速 → 舞台自己的 `_setAspect`/`_setSpeed`。
+  Future<void> _openRefMore() async {
+    if (!mounted) {
+      return;
+    }
+    final PlayerSnapshot s = _facade.snapshot.value;
+    final RefMoreAction? action = await showModalBottomSheet<RefMoreAction>(
+      context: context,
+      backgroundColor: const Color(0xF2101012),
+      isScrollControlled: true,
+      useSafeArea: true,
+      barrierColor: const Color(0x33000000),
+      builder: (BuildContext ctx) => RefMoreSheet(
+        aspectLabel: _aspectLabels[_indexOfAspect(_facade.aspectMode.value)],
+        speedLabel: '${s.playbackSpeed.toStringAsFixed(2)}x',
+        locked: _locked,
+        hasEpisodes: true,
+        hasLines: widget.onSwitchLine != null,
+        tracksSummary: s.isInitialized ? '音频 / 字幕可切换' : '尚未就绪',
+        subtitleSummary: (widget.subtitleCues?.isEmpty ?? true)
+            ? '无外挂字幕'
+            : '已加载字幕',
+        onAction: (RefMoreAction a) => Navigator.of(ctx).pop(a),
+      ),
+    );
+    if (!mounted || action == null) {
+      return;
+    }
+    switch (action) {
+      case RefMoreAction.episodes:
+        await _openLibrary();
+      case RefMoreAction.aspect:
+        await _setAspect((_indexOfAspect(_facade.aspectMode.value) + 1) % _aspectLabels.length);
+      case RefMoreAction.speed:
+        final List<double> speeds = <double>[0.5, 0.75, 1, 1.25, 1.5, 2, 3];
+        final double now = _facade.snapshot.value.playbackSpeed;
+        final int i = speeds.indexWhere((double v) => (v - now).abs() < 0.01);
+        await _setSpeed(speeds[(i < 0 ? 2 : i + 1) % speeds.length]);
+      case RefMoreAction.switchLine:
+        widget.onSwitchLine?.call();
+      case RefMoreAction.refreshSession:
+        widget.onRefreshSession?.call();
+      case RefMoreAction.reparse:
+        widget.onReparse?.call();
+      case RefMoreAction.subtitle:
+        await _openSubtitlePicker();
+      case RefMoreAction.audio:
+        await _openTracks();
+      case RefMoreAction.lock:
+        _toggleLock();
+    }
+  }
+
+  /// 参考播放器的正式 UI（任务书 §5–§7）。
+  Widget _refStage(PlayerWindowInfo window) {
+    _ensurePalette();
+    final bool split = window.layout == PlayerLayoutState.foldedCinema;
+    final PlayerAspectMode mode = _facade.aspectMode.value;
+    final Widget surface = PlayerVideoSurface(
+      controller: _facade.controller,
+      aspectMode: mode,
+      mediaAspect: _mediaAspect,
+      videoSize: _videoSize,
+      ready: _ready,
+      brightness: _brightness,
+    );
+    final Widget mirrorSurface = PlayerVideoSurface(
+      controller: _facade.controller,
+      aspectMode: mode,
+      mediaAspect: _mediaAspect,
+      videoSize: _videoSize,
+      ready: _ready,
+      brightness: 1,
+    );
+    return RefPlayerStage(
+      mode: split ? RefStageMode.split : RefStageMode.full,
+      video: _withVideoSubtitle(_withGestures(surface)),
+      mirror: mirrorSurface,
+      snapshot: _facade.snapshot,
+      palette: _palette,
+      controlsVisible: _showControls,
+      locked: _locked,
+      title: widget.vodName,
+      episodeLabel: widget.episodeName,
+      logo: _logoWidget(),
+      preview: _seekPreview,
+      bufferingLabel: (_ready && _facade.snapshot.value.isBuffering)
+          ? '缓冲中…'
+          : null,
+      onBack: () => widget.onBack(),
+      onPlayPause: () => unawaited(_togglePlay()),
+      onSeekBy: (int seconds) => _seekRelative(seconds * 1000),
+      onSeek: _commitSeek,
+      onToggleLock: _toggleLock,
+      onSubtitle: () => unawaited(_openSubtitlePicker()),
+      onAudio: () => unawaited(_openTracks()),
+      onSettings: () => unawaited(_openRefMore()),
+      onDisplayMode: () => unawaited(
+        _setAspect((_indexOfAspect(mode) + 1) % _aspectLabels.length),
+      ),
+      onTapSurface: () {
+        setState(() => _showControls = !_showControls);
+        if (!_locked) {
+          _scheduleHide();
+        }
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // UI-2C-2：每帧按真实窗口数据更新布局模型；只在状态变化时留痕（去重）。
@@ -1012,11 +1200,13 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       child: KeyedSubtree(
         key: ValueKey<String>(window.layout.name),
         child: switch (window.layout) {
-          // A（合盖唯一布局）与 B（展开横屏、侧栏放不下）共用同一套 Cinema 沉浸层。
-          PlayerLayoutState.foldedCinema => _cinematicStage(window),
-          PlayerLayoutState.expandedCinema => _cinematicStage(window),
-          PlayerLayoutState.expandedSplit => _splitStage(window),
-          PlayerLayoutState.expandedPortrait => _portraitStage(window),
+          // P-REF：四种形态统一走参考播放器 UI（任务书 §8）。
+          // 半折叠 = split（上半屏画面 + 下半屏镜像与控件），其余 = full。
+          // 旧的 A/B/C/D 布局构建器保留在下方仅作回退参考，不再接线。
+          PlayerLayoutState.foldedCinema ||
+          PlayerLayoutState.expandedCinema ||
+          PlayerLayoutState.expandedSplit ||
+          PlayerLayoutState.expandedPortrait => _refStage(window),
         },
       ),
     );
