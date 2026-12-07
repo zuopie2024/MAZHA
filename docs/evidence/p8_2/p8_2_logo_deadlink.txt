@@ -1,0 +1,17 @@
+﻿# Logo 死链证据（APK 2388，设备 SM-W9025）
+
+设备内 DNS 解析：
+PING bdcache1-f1.v3mh.com.a.bdydns.com (127.0.0.1) 56(84) bytes of data.
+64 bytes from localhost (127.0.0.1): icmp_seq=1 ttl=64 time=0.329 ms
+
+设备内 HTTPS：
+$ adb shell curl -sS -I --max-time 12 'https://bdcache1-f1.v3mh.com/image/25-12-16/6941612717007.gif'
+curl: (7) Failed to connect to bdcache1-f1.v3mh.com port 443 after 17 ms: Couldn't connect to server
+
+应用侧（新增留痕）：
+PLAYER logo.fail url=https://bdcache1-f1.v3mh.com/image/25-12-16/6941612717007.gif
+  error=SocketException: Connection refused (OS Error: Connection refused, errno = 111),
+  address = bdcache1-f1.v3mh.com, port = 52410
+
+结论：Logo 配置存在且被正确解析为绝对 URL，失败原因是域名被解析到回环地址，
+与播放器渲染/布局无关；errorBuilder 静默隐藏导致「配了 Logo 却不显示」。
