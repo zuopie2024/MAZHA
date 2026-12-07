@@ -246,6 +246,23 @@ class PlayerLayoutDecision {
           attitude: input.attitude,
         );
       }
+      // P8.5 §2：半折叠**竖屏**不显示倒影，按正常播放器呈现。
+      // 倒影是「半折叠 + 横向使用」的专属体验，不是所有折叠状态的默认装饰。
+      if (!landscapeHold) {
+        return PlayerLayoutDecision(
+          form: PlayerForm.expandedPortrait,
+          availableSize: available,
+          controls: PlayerControlLayout.portrait,
+          showMirror: false,
+          mirrorAxis: Axis.horizontal,
+          splitRatio: ratio,
+          reason: 'posture=halfOpen + hold=portrait -> flat portrait (no mirror)',
+          requestedOrientations: orientationsFor(false),
+          fallbackReason: fallback,
+          confidence: confidence,
+          attitude: input.attitude,
+        );
+      }
       return PlayerLayoutDecision(
         form: PlayerForm.halfFoldHorizontal,
         availableSize: available,

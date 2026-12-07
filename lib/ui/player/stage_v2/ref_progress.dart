@@ -16,6 +16,7 @@ class RefProgressBar extends StatefulWidget {
     required this.duration,
     required this.palette,
     required this.onSeek,
+    this.onDraggingChanged,
     this.enabled = true,
     this.preview,
   });
@@ -26,6 +27,9 @@ class RefProgressBar extends StatefulWidget {
 
   /// 松手时调用，参数是目标位置。
   final ValueChanged<Duration> onSeek;
+
+  /// 拖动开始/结束（P8.5 §3.4：拖动期间暂停自动隐藏倒计时）。
+  final ValueChanged<bool>? onDraggingChanged;
   final bool enabled;
 
   /// 拖动中的位置（由外层维护，可为 null）。
@@ -72,6 +76,7 @@ class _RefProgressBarState extends State<RefProgressBar> {
                     _dragging = true;
                     _localPreview = _durationAt(d.localPosition.dx, width);
                   });
+                  widget.onDraggingChanged?.call(true);
                 }
               : null,
           onHorizontalDragUpdate: widget.enabled
@@ -88,6 +93,7 @@ class _RefProgressBarState extends State<RefProgressBar> {
                     _dragging = false;
                     _localPreview = null;
                   });
+                  widget.onDraggingChanged?.call(false);
                   if (target != null) {
                     widget.onSeek(target);
                   }

@@ -180,6 +180,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
   /// 当前作品的标题 Logo（TMDB），由 build 解析后塞进来。
   String? _mediaLogoUrl;
+
+  /// TMDB 查询状态只落盘一次（loading → data/error），便于真机核对链路。
+  String? _lastTmdbLog;
   /// P8 验收：上一次落盘的窗口判定，避免每帧重复写日志。
   String? _lastWindowLog;
   Size? _videoSize;
@@ -981,6 +984,49 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     return (url != null && url.isNotEmpty) ? url : null;
   }
 
+  /// 影视标题 Logo（P8.5 §4）：用当前作品名 + 年份问 TMDB（官方线路 → 映匣 Worker）。
+  ///
+  /// P8.3 只建了字段没接线，`_mediaLogoUrl` 一直是 null，真机自然什么都不显示——
+  /// 这正是「代码已写但功能没上」的那类问题。这里把 provider 真正接进来，并把
+  /// AsyncValue 的三种状态（loading / data / error）连同 URL 一起落盘。
+  void _wireTitleLogo() {
+    final String rawTitle = widget.vodName.trim();
+    final String title = logoTitleOf(widget.vodName);
+    if (title.isEmpty) {
+      _mediaLogoUrl = null;
+      if (_lastTmdbLog != 'no-title') {
+        _lastTmdbLog = 'no-title';
+        sourceLog('PLAYER tmdb state=skip reason=empty-title');
+      }
+      _logLogoOnce(null);
+      return;
+    }
+    final String year = widget.vod?.vodYear ?? '';
+    final AsyncValue<TmdbInfo?> state = ref.watch(
+      tmdbInfoProvider(TmdbQuery(title: title, year: year)),
+    );
+    final String url = (state.asData?.value?.logoUrl ?? '').trim();
+    _mediaLogoUrl = url.isEmpty ? null : url;
+    final String phase = state.isLoading
+        ? 'loading'
+        : state.hasError
+        ? 'error'
+        : 'data';
+    final String key = '$phase|$url';
+    if (_lastTmdbLog != key) {
+      _lastTmdbLog = key;
+      final Object? err = state.error;
+      sourceLog(
+        'PLAYER tmdb state=$phase raw=$rawTitle query=$title year=$year '
+        'id=${state.asData?.value?.id ?? -1} '
+        'kind=${state.asData?.value?.kind.name ?? "none"} '
+        'logo=${url.isEmpty ? "none" : url} '
+        'err=${err == null ? "none" : err.toString().split("\n").first}',
+      );
+    }
+    _logLogoOnce(_logoUrl());
+  }
+
   /// 真机折叠信息：优先 Jetpack WindowManager 的 FoldingFeature。
   ///
   /// MediaQuery.displayFeatures 在三星上经常是空的（真机日志里一直是
@@ -1035,11 +1081,11 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       return;
     }
     _lastLogoLog = url;
+    final bool has = url != null && url.isNotEmpty;
     sourceLog(
-      'PLAYER logo kind=tmdb-title '
-      'raw=${url == null || url.isEmpty ? "none" : url} '
-      'resolved=${url ?? "none"} '
-      'source=${url == null ? "poster-fallback" : "config"}',
+      'PLAYER logo kind=${has ? "tmdb-title" : "none"} '
+      'resolved=${has ? url : "none"}'
+      '${has ? "" : " reason=no-tmdb-logo"}',
     );
   }
 
@@ -1240,7 +1286,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
   /// 参考播放器的正式 UI（任务书 §5–§7）。
   Widget _refStage(PlayerWindowInfo window) {
-    _logLogoOnce(_logoUrl());
+    _wireTitleLogo();
     _ensurePalette();
     // 任务书 §3.3 / §3.4：**只有真·半折叠**才渲染镜像。
     //
@@ -1312,6 +1358,13 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       onPlayPause: () => unawaited(_togglePlay()),
       onSeekBy: (int seconds) => _seekRelative(seconds * 1000),
       onSeek: _commitSeek,
+      onSeekDragChanged: (bool dragging) {
+        // P8.5 §3.4：拖动进度条时暂停自动隐藏，松手后重新计时。
+        _hideTimer?.cancel();
+        if (!dragging) {
+          _scheduleHide();
+        }
+      },
       onToggleLock: _toggleLock,
       onSubtitle: () => unawaited(_openSubtitlePicker()),
       onAudio: () => unawaited(_openTracks()),
@@ -1320,10 +1373,16 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         _setAspect((_indexOfAspect(mode) + 1) % _aspectLabels.length),
       ),
       onTapSurface: () {
-        setState(() => _showControls = !_showControls);
-        if (!_locked) {
-          _scheduleHide();
+        // P8.5 §3.3：锁定（隐藏其余控制）时，触摸**只负责唤醒**，不做切换，
+        // 否则用户点一下又把控件藏起来，等于把自己锁死。
+        if (_locked) {
+          if (!_showControls) {
+            setState(() => _showControls = true);
+          }
+          return;
         }
+        setState(() => _showControls = !_showControls);
+        _scheduleHide();
       },
     );
   }

@@ -41,9 +41,10 @@ void main() {
     test('半折叠 + 水平铰链 → 上下分区，镜像在下', () {
       final PlayerLayoutDecision d = decide(
         posture: PlayerPhysicalPosture.halfOpen,
+        size: const Size(822.9, 707.0),
         fold: FoldPresence.hinge,
         hinge: HingeAxis.horizontal,
-        bounds: const Rect.fromLTWH(0, 411, 707, 2),
+        bounds: const Rect.fromLTWH(0, 353.5, 822.9, 2),
       );
       expect(d.form, PlayerForm.halfFoldHorizontal);
       expect(d.controls, PlayerControlLayout.splitBottom);
@@ -81,8 +82,10 @@ void main() {
 
   group('未知信息的降级', () {
     test('半折叠但系统不给铰链几何 → 按书本式横折降级，并标记为推定', () {
-      final PlayerLayoutDecision d =
-          decide(posture: PlayerPhysicalPosture.halfOpen);
+      final PlayerLayoutDecision d = decide(
+        posture: PlayerPhysicalPosture.halfOpen,
+        size: const Size(822.9, 707.0),
+      );
       expect(d.form, PlayerForm.halfFoldHorizontal);
       expect(d.showMirror, isTrue);
       expect(d.hingeAssumed, isTrue);
@@ -151,9 +154,9 @@ void main() {
   test('真实半折叠 + Jetpack 报来横向铰链 → 上下分区 + 倒影', () {
     final PlayerLayoutDecision d = PlayerLayoutDecision.resolve(
       posture: PlayerPhysicalPosture.halfOpen,
-      windowSize: const Size(707, 822.9),
+      windowSize: const Size(822.9, 707.0),
       probeHingeAxis: Axis.horizontal,
-      probeHingeBounds: const Rect.fromLTWH(0, 411, 707, 2),
+      probeHingeBounds: const Rect.fromLTWH(0, 353.5, 822.9, 2),
     );
     expect(d.form, PlayerForm.halfFoldHorizontal);
     expect(d.controls, PlayerControlLayout.splitBottom);
@@ -164,7 +167,7 @@ void main() {
   test('Jetpack 没报铰链时仍然是真实的半折叠（不因缺 bounds 退化）', () {
     final PlayerLayoutDecision d = PlayerLayoutDecision.resolve(
       posture: PlayerPhysicalPosture.halfOpen,
-      windowSize: const Size(707, 822.9),
+      windowSize: const Size(822.9, 707.0),
     );
     expect(d.form, PlayerForm.halfFoldHorizontal);
     expect(d.showMirror, isTrue);

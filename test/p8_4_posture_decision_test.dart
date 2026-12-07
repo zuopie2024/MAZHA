@@ -97,11 +97,13 @@ void main() {
       expect(d.wantsLandscapeWindow, isTrue);
     });
 
-    test('半折叠 + 竖向使用：画布竖屏，仍是上下分区（铰链横跨宽度）', () {
+    test('半折叠 + 竖向持握：按竖屏播放器呈现，绝不倒影', () {
       final PlayerLayoutDecision d = PlayerLayoutDecision.resolvePosture(
         input(attitude: DeviceAttitude.portrait, size: portraitWindow),
       );
-      expect(d.form, PlayerForm.halfFoldHorizontal);
+      // P8.5：半折叠 + 竖持不再走「上下分区 + 倒影」，而是正常竖屏播放器。
+      expect(d.form, PlayerForm.expandedPortrait);
+      expect(d.showMirror, isFalse);
       expect(d.requestedOrientations, <DeviceOrientation>[DeviceOrientation.portraitUp]);
       expect(d.wantsLandscapeWindow, isFalse);
     });

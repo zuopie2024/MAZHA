@@ -39,6 +39,7 @@ class RefPlayerStage extends StatelessWidget {
     required this.onPlayPause,
     required this.onSeekBy,
     required this.onSeek,
+    this.onSeekDragChanged,
     required this.onToggleLock,
     required this.onSubtitle,
     required this.onAudio,
@@ -72,6 +73,9 @@ class RefPlayerStage extends StatelessWidget {
   final VoidCallback onPlayPause;
   final ValueChanged<int> onSeekBy;
   final ValueChanged<Duration> onSeek;
+
+  /// 进度条拖动状态（拖动期间暂停自动隐藏倒计时）。
+  final ValueChanged<bool>? onSeekDragChanged;
   final VoidCallback onToggleLock;
   final VoidCallback onSubtitle;
   final VoidCallback onAudio;
@@ -143,6 +147,7 @@ class RefPlayerStage extends StatelessWidget {
               onPlayPause: onPlayPause,
               onSeekBy: onSeekBy,
               onSeek: onSeek,
+              onSeekDragChanged: onSeekDragChanged,
               onToggleLock: onToggleLock,
               onSubtitle: onSubtitle,
               onAudio: onAudio,
@@ -197,6 +202,7 @@ class RefPlayerStage extends StatelessWidget {
           onPlayPause: onPlayPause,
           onSeekBy: onSeekBy,
           onSeek: onSeek,
+          onSeekDragChanged: onSeekDragChanged,
           onToggleLock: onToggleLock,
           onSubtitle: onSubtitle,
           onAudio: onAudio,
@@ -224,6 +230,7 @@ class _Controls extends StatelessWidget {
     required this.onPlayPause,
     required this.onSeekBy,
     required this.onSeek,
+    this.onSeekDragChanged,
     required this.onToggleLock,
     required this.onSubtitle,
     required this.onAudio,
@@ -246,6 +253,9 @@ class _Controls extends StatelessWidget {
   final VoidCallback onPlayPause;
   final ValueChanged<int> onSeekBy;
   final ValueChanged<Duration> onSeek;
+
+  /// 进度条拖动状态（拖动期间暂停自动隐藏倒计时）。
+  final ValueChanged<bool>? onSeekDragChanged;
   final VoidCallback onToggleLock;
   final VoidCallback onSubtitle;
   final VoidCallback onAudio;
@@ -376,13 +386,16 @@ class _Controls extends StatelessWidget {
                                       Padding(
                                         padding: const EdgeInsets.only(
                                           left: 2,
-                                          bottom: 6,
+                                          bottom: 4,
                                         ),
                                         child: SizedBox(
-                                          height: 24,
+                                          // 22554.mp4 抽帧实测：标题 Logo 高约为
+                                          // 时间文字（11sp）的 2 倍、宽约为控件区 12%，
+                                          // 紧贴时间行上方 4dp，左缘与时间文字对齐。
+                                          height: 22,
                                           child: ConstrainedBox(
                                             constraints: const BoxConstraints(
-                                              maxWidth: 148,
+                                              maxWidth: 140,
                                             ),
                                             child: FittedBox(
                                               fit: BoxFit.contain,
@@ -409,6 +422,8 @@ class _Controls extends StatelessWidget {
                                             preview: preview,
                                             enabled: !locked,
                                             onSeek: onSeek,
+                                            onDraggingChanged:
+                                                onSeekDragChanged,
                                           ),
                                         ),
                                         const SizedBox(width: 10),
