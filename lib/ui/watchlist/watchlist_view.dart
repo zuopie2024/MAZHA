@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,6 +16,7 @@ import '../../providers/catvod_providers.dart';
 import '../detail/unified_detail_view.dart';
 import '../navigation/soft_fade_route.dart';
 import 'air_placeholder.dart';
+
 import 'package:m3_catvod/ui/expressive/expressive_refresh.dart';
 
 /// 追剧列表（YXI-P2 的第二入口）。
@@ -90,9 +92,7 @@ class _WatchlistViewState extends ConsumerState<WatchlistView> {
 
   @override
   Widget build(BuildContext context) {
-    final List<FollowedShow> shows = sortedFollowedShows(
-      ref.watch(watchlistStoreProvider),
-    );
+    final List<FollowedShow> shows = sortedFollowedShows(ref.watch(watchlistStoreProvider));
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Scaffold(
       backgroundColor: scheme.surface,
@@ -103,17 +103,13 @@ class _WatchlistViewState extends ConsumerState<WatchlistView> {
             tooltip: '刷新官方播出信息',
             onPressed: _refreshing ? null : _refreshAir,
             icon: _refreshing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
+                ? const SizedBox(width: 18, height: 18, child: ExpressiveLoadingIndicator(size: 28))
                 : const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ExpressiveLoadingIndicator(size: 28))
           : shows.isEmpty
           ? _emptyState(scheme)
           : ExpressiveRefresh(
@@ -121,8 +117,7 @@ class _WatchlistViewState extends ConsumerState<WatchlistView> {
               child: ListView.separated(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                 itemCount: shows.length + (_failed ? 1 : 0),
-                separatorBuilder: (BuildContext _, int _) =>
-                    const SizedBox(height: 10),
+                separatorBuilder: (BuildContext _, int _) => const SizedBox(height: 10),
                 itemBuilder: (BuildContext context, int index) {
                   if (_failed && index == 0) {
                     return _failureNote(scheme);
@@ -133,9 +128,7 @@ class _WatchlistViewState extends ConsumerState<WatchlistView> {
                     onOpen: () => unawaited(_openShow(show)),
                     onRemove: () async {
                       unawaited(Haptics.tap());
-                      await ref
-                          .read(watchlistStoreProvider.notifier)
-                          .remove(show.tmdbId);
+                      await ref.read(watchlistStoreProvider.notifier).remove(show.tmdbId);
                     },
                   );
                 },
@@ -157,8 +150,7 @@ class _WatchlistViewState extends ConsumerState<WatchlistView> {
     if (!mounted) return;
     await Navigator.of(context).push<void>(
       SoftFadeRoute<void>(
-        builder: (_) =>
-            UnifiedDetailView(title: show.title, year: '', hits: hits),
+        builder: (_) => UnifiedDetailView(title: show.title, year: '', hits: hits),
       ),
     );
   }
@@ -170,11 +162,7 @@ class _WatchlistViewState extends ConsumerState<WatchlistView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(
-              Icons.notifications_none_rounded,
-              size: 40,
-              color: scheme.onSurfaceVariant,
-            ),
+            Icon(Icons.notifications_none_rounded, size: 40, color: scheme.onSurfaceVariant),
             const SizedBox(height: 12),
             Text('还没有追剧', style: AppTextStyle.title3.of(context)),
             const SizedBox(height: 6),
@@ -209,11 +197,7 @@ class _WatchlistViewState extends ConsumerState<WatchlistView> {
 }
 
 class _FollowRow extends StatelessWidget {
-  const _FollowRow({
-    required this.show,
-    required this.onRemove,
-    required this.onOpen,
-  });
+  const _FollowRow({required this.show, required this.onRemove, required this.onOpen});
 
   final FollowedShow show;
   final Future<void> Function() onRemove;
@@ -231,10 +215,7 @@ class _FollowRow extends StatelessWidget {
       name: show.nextName,
     );
     final String when = show.hasAir
-        ? <String>[
-            if (episode.code.isNotEmpty) episode.code,
-            show.nextAirDate,
-          ].join(' · ')
+        ? <String>[if (episode.code.isNotEmpty) episode.code, show.nextAirDate].join(' · ')
         // 「还没查过」与「查过但没有」不是一回事，别用同一句话糊过去。
         : airPlaceholder(airCheckedAt: show.airCheckedAt);
     return InkWell(
@@ -253,11 +234,7 @@ class _FollowRow extends StatelessWidget {
                 child: show.posterUrl.isEmpty
                     ? ColoredBox(
                         color: scheme.onSurface.withValues(alpha: 0.06),
-                        child: Icon(
-                          Icons.movie_outlined,
-                          size: 20,
-                          color: scheme.onSurfaceVariant,
-                        ),
+                        child: Icon(Icons.movie_outlined, size: 20, color: scheme.onSurfaceVariant),
                       )
                     : TmdbPicture.fromUrl(url: show.posterUrl, label: '追剧海报'),
               ),
@@ -281,11 +258,7 @@ class _FollowRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyle.caption1
                         .of(context)
-                        .copyWith(
-                          color: show.hasAir
-                              ? scheme.primary
-                              : scheme.onSurfaceVariant,
-                        ),
+                        .copyWith(color: show.hasAir ? scheme.primary : scheme.onSurfaceVariant),
                   ),
                   if (show.hasAir && show.nextName.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 2),

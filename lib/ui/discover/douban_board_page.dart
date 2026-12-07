@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/common/haptics.dart';
@@ -23,12 +25,7 @@ import 'douban_board_state.dart';
 /// 2) 失败与空表显示「暂无 / 加载失败」，不生成榜单、不用 TMDB 顶替；
 /// 3) 追加与去重走 `doubanBoardOutcome`（纯函数，可单测）。
 class DoubanBoardPage extends ConsumerStatefulWidget {
-  const DoubanBoardPage({
-    super.key,
-    required this.kind,
-    required this.title,
-    required this.onOpen,
-  });
+  const DoubanBoardPage({super.key, required this.kind, required this.title, required this.onOpen});
 
   /// `movie` 或 `tv`。
   final String kind;
@@ -74,8 +71,7 @@ class _DoubanBoardPageState extends ConsumerState<DoubanBoardPage> {
 
   void _onScroll() {
     if (!_scroll.hasClients) return;
-    final double remaining =
-        _scroll.position.maxScrollExtent - _scroll.position.pixels;
+    final double remaining = _scroll.position.maxScrollExtent - _scroll.position.pixels;
     if (remaining <= _prefetchWindow) unawaited(_loadMore());
   }
 
@@ -89,13 +85,11 @@ class _DoubanBoardPageState extends ConsumerState<DoubanBoardPage> {
     // 失败与空页要分开：失败不能把榜单标成「已经到底了」。
     bool failed = false;
     try {
-      final ({List<DoubanHot> items, bool failed}) feed = await DoubanClient
-          .instance
-          .hotListFeed(
-            type: widget.kind == 'tv' ? 'tv' : 'movie',
-            limit: pageSize,
-            start: _start,
-          );
+      final ({List<DoubanHot> items, bool failed}) feed = await DoubanClient.instance.hotListFeed(
+        type: widget.kind == 'tv' ? 'tv' : 'movie',
+        limit: pageSize,
+        start: _start,
+      );
       received = feed.items;
       failed = feed.failed;
     } finally {
@@ -149,9 +143,11 @@ class _DoubanBoardPageState extends ConsumerState<DoubanBoardPage> {
         title: Text(widget.title),
         actions: <Widget>[
           if (_error != null)
-            TextButton(
+            ExpressiveButton(
+              variant: ExpressiveButtonVariant.text,
+              size: ExpressiveButtonSize.small,
+              label: AppStrings.of(context).id('discover.retry'),
               onPressed: _retry,
-              child: Text(AppStrings.of(context).id('discover.retry')),
             ),
         ],
       ),
@@ -171,21 +167,11 @@ class _DoubanBoardPageState extends ConsumerState<DoubanBoardPage> {
                         spacing: spacing,
                       );
                       final double tileWidth =
-                          (c.maxWidth -
-                              padding * 2 -
-                              spacing * (columns - 1)) /
-                          columns;
-                      final double textScale = MediaQuery.textScalerOf(
-                        context,
-                      ).scale(1);
+                          (c.maxWidth - padding * 2 - spacing * (columns - 1)) / columns;
+                      final double textScale = MediaQuery.textScalerOf(context).scale(1);
                       return GridView.builder(
                         controller: _scroll,
-                        padding: const EdgeInsets.fromLTRB(
-                          padding,
-                          12,
-                          padding,
-                          24,
-                        ),
+                        padding: const EdgeInsets.fromLTRB(padding, 12, padding, 24),
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: columns,
                           mainAxisSpacing: 14,
@@ -213,20 +199,14 @@ class _DoubanBoardPageState extends ConsumerState<DoubanBoardPage> {
           if (_loading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 14),
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+              child: SizedBox(width: 18, height: 18, child: ExpressiveLoadingIndicator(size: 28)),
             )
           else if (_exhausted && _items.isNotEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 14),
               child: Text(
                 AppStrings.of(context).id('discover.doubanBoardEnd'),
-                style: AppTextStyle.caption1.of(context).copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: AppTextStyle.caption1.of(context).copyWith(color: scheme.onSurfaceVariant),
               ),
             ),
         ],
@@ -236,7 +216,7 @@ class _DoubanBoardPageState extends ConsumerState<DoubanBoardPage> {
 
   Widget _emptyBody(BuildContext context) {
     final ColorScheme scheme = context.colorScheme;
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const Center(child: ExpressiveLoadingIndicator(size: 28));
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -275,9 +255,8 @@ class _BoardCard extends StatelessWidget {
                   : Image(
                       image: DoubanCoverImage(item.coverUrl),
                       fit: BoxFit.cover,
-                      errorBuilder:
-                          (BuildContext _, Object error, StackTrace? __) =>
-                              ColoredBox(color: scheme.surfaceContainerHighest),
+                      errorBuilder: (BuildContext _, Object error, StackTrace? __) =>
+                          ColoredBox(color: scheme.surfaceContainerHighest),
                     ),
             ),
           ),
@@ -286,19 +265,17 @@ class _BoardCard extends StatelessWidget {
             item.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(height: 1.25, fontWeight: FontWeight.w600),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(height: 1.25, fontWeight: FontWeight.w600),
           ),
           if (item.hasScore)
             // 榜单接口不返回评价人数，`RatingBadgeRow` 要求 votes ≥ 10 才渲染，
             // 这里用纯文本，宁可朴素也不编人数。
             Text(
               '豆瓣 ${double.parse(item.rate).toStringAsFixed(1)}',
-              style: AppTextStyle.caption2.of(context).copyWith(
-                color: scheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
-              ),
+              style: AppTextStyle.caption2
+                  .of(context)
+                  .copyWith(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600),
             ),
         ],
       ),

@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/common/haptics.dart';
@@ -39,9 +41,7 @@ class DoubanModuleSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ColorScheme scheme = context.colorScheme;
-    final AsyncValue<DoubanHotFeed> async = ref.watch(
-      doubanHotProvider(kind),
-    );
+    final AsyncValue<DoubanHotFeed> async = ref.watch(doubanHotProvider(kind));
     final DoubanHotFeed? feed = async.value;
     final List<DoubanHot>? items = feed?.items;
     final bool loading = async.isLoading && feed == null;
@@ -64,35 +64,27 @@ class DoubanModuleSection extends ConsumerWidget {
                   ),
                 ),
                 if (loading)
-                  const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 1.8),
-                  )
+                  const SizedBox(width: 14, height: 14, child: ExpressiveLoadingIndicator(size: 28))
                 else if (items == null || items.isEmpty)
-                  TextButton(
+                  ExpressiveButton(
+                    variant: ExpressiveButtonVariant.text,
+                    size: ExpressiveButtonSize.small,
+                    label: AppStrings.of(context).id('discover.retry'),
                     onPressed: () {
                       Haptics.tap();
                       ref.invalidate(doubanHotProvider(kind));
                     },
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                    ),
-                    child: Text(AppStrings.of(context).id('discover.retry')),
                   )
                 else if (onMore != null)
                   // 栏里只有一页 20 条；想看后面的进榜单页翻页。
-                  TextButton(
+                  ExpressiveButton(
+                    variant: ExpressiveButtonVariant.text,
+                    size: ExpressiveButtonSize.small,
+                    label: AppStrings.of(context).id('discover.more'),
                     onPressed: () {
                       Haptics.tap();
                       onMore!();
                     },
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                    ),
-                    child: Text(AppStrings.of(context).id('discover.more')),
                   ),
               ],
             ),
@@ -103,11 +95,8 @@ class DoubanModuleSection extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Text(
-                AppStrings.of(context).id(
-                  unavailable
-                      ? 'discover.doubanUnavailable'
-                      : 'discover.doubanEmpty',
-                ),
+                AppStrings.of(context)
+                    .id(unavailable ? 'discover.doubanUnavailable' : 'discover.doubanEmpty'),
                 style: AppTextStyle.caption1
                     .of(context)
                     .copyWith(color: scheme.onSurfaceVariant, height: 1.5),
@@ -161,11 +150,8 @@ class _DoubanCard extends StatelessWidget {
                     : Image(
                         image: DoubanCoverImage(item.coverUrl),
                         fit: BoxFit.cover,
-                        errorBuilder: (
-                          BuildContext _,
-                          Object error,
-                          StackTrace? __,
-                        ) => ColoredBox(color: scheme.surfaceContainerHighest),
+                        errorBuilder: (BuildContext _, Object error, StackTrace? __) =>
+                            ColoredBox(color: scheme.surfaceContainerHighest),
                       ),
               ),
             ),
@@ -184,10 +170,7 @@ class _DoubanCard extends StatelessWidget {
                 '豆瓣 ${double.parse(item.rate).toStringAsFixed(1)}',
                 style: AppTextStyle.caption2
                     .of(context)
-                    .copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    .copyWith(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600),
               ),
           ],
         ),

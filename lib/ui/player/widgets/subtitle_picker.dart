@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/catvod/subtitle/subtitle_service.dart';
 
@@ -15,11 +16,7 @@ import 'package:m3_catvod/catvod/subtitle/subtitle_service.dart';
 /// - 点一条候选项直接 `Navigator.pop(offer)`，由播放页负责下载与加载；
 ///   本页不缓存轨道，也不改任何设置。
 class SubtitlePicker extends StatefulWidget {
-  const SubtitlePicker({
-    super.key,
-    required this.service,
-    this.initialQuery = '',
-  });
+  const SubtitlePicker({super.key, required this.service, this.initialQuery = ''});
 
   final SubtitleService service;
 
@@ -31,9 +28,7 @@ class SubtitlePicker extends StatefulWidget {
 }
 
 class _SubtitlePickerState extends State<SubtitlePicker> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.initialQuery,
-  );
+  late final TextEditingController _controller = TextEditingController(text: widget.initialQuery);
 
   /// 手填字幕直链：字幕站搜不到时（冷门片、中文名、自建片源）唯一的出路。
   final TextEditingController _urlController = TextEditingController();
@@ -69,9 +64,8 @@ class _SubtitlePickerState extends State<SubtitlePicker> {
   void _submitUrl() {
     final String raw = _urlController.text.trim();
     final Uri? uri = Uri.tryParse(raw);
-    final bool schemeOk = uri != null &&
-        (uri.isScheme('http') || uri.isScheme('https')) &&
-        uri.host.isNotEmpty;
+    final bool schemeOk =
+        uri != null && (uri.isScheme('http') || uri.isScheme('https')) && uri.host.isNotEmpty;
     if (!schemeOk) {
       setState(() => _urlError = '请填 http(s) 开头的字幕直链');
       return;
@@ -191,10 +185,7 @@ class _SubtitlePickerState extends State<SubtitlePicker> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                FilledButton.tonal(
-                  onPressed: _submitUrl,
-                  child: const Text('加载'),
-                ),
+                FilledButton.tonal(onPressed: _submitUrl, child: const Text('加载')),
               ],
             ),
           ],
@@ -205,27 +196,17 @@ class _SubtitlePickerState extends State<SubtitlePicker> {
 
   Widget _body(ColorScheme scheme) {
     if (_searching) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: ExpressiveLoadingIndicator(size: 28));
     }
     if (_error != null) {
       return _hint(scheme, Icons.cloud_off_rounded, '搜不到字幕', _error!);
     }
     final List<SubtitleOffer>? offers = _offers;
     if (offers == null) {
-      return _hint(
-        scheme,
-        Icons.subtitles_outlined,
-        '还没有检索',
-        '输入片名或外文名后搜索，选中一条即可立即生效。',
-      );
+      return _hint(scheme, Icons.subtitles_outlined, '还没有检索', '输入片名或外文名后搜索，选中一条即可立即生效。');
     }
     if (offers.isEmpty) {
-      return _hint(
-        scheme,
-        Icons.search_off_rounded,
-        '没有匹配的字幕',
-        '换个外文片名或更短的检索词再试。',
-      );
+      return _hint(scheme, Icons.search_off_rounded, '没有匹配的字幕', '换个外文片名或更短的检索词再试。');
     }
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),

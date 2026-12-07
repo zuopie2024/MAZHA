@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/haptics.dart';
@@ -13,6 +14,7 @@ import '../typography.dart';
 import '../widgets/tmdb_picture.dart';
 import 'air_placeholder.dart';
 import 'air_refresh_outcome.dart';
+
 import 'package:m3_catvod/ui/expressive/expressive_refresh.dart';
 
 /// 追剧列表内容区（P2D）。
@@ -91,12 +93,10 @@ class _WatchlistPaneState extends ConsumerState<WatchlistPane> {
 
   @override
   Widget build(BuildContext context) {
-    final List<FollowedShow> shows = sortedFollowedShows(
-      ref.watch(watchlistStoreProvider),
-    );
+    final List<FollowedShow> shows = sortedFollowedShows(ref.watch(watchlistStoreProvider));
     final ColorScheme scheme = Theme.of(context).colorScheme;
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: ExpressiveLoadingIndicator(size: 28));
     }
     return Column(
       children: <Widget>[
@@ -106,9 +106,7 @@ class _WatchlistPaneState extends ConsumerState<WatchlistPane> {
             children: <Widget>[
               Text(
                 shows.isEmpty ? '追剧' : '追剧 · ${shows.length} 部',
-                style: AppTextStyle.caption1
-                    .of(context)
-                    .copyWith(color: scheme.onSurfaceVariant),
+                style: AppTextStyle.caption1.of(context).copyWith(color: scheme.onSurfaceVariant),
               ),
               const Spacer(),
               IconButton(
@@ -119,7 +117,7 @@ class _WatchlistPaneState extends ConsumerState<WatchlistPane> {
                     ? const SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: ExpressiveLoadingIndicator(size: 28),
                       )
                     : const Icon(Icons.refresh_rounded, size: 20),
               ),
@@ -134,21 +132,17 @@ class _WatchlistPaneState extends ConsumerState<WatchlistPane> {
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                     itemCount: shows.length + (_failed ? 1 : 0),
-                    separatorBuilder: (BuildContext _, int _) =>
-                        const SizedBox(height: 10),
+                    separatorBuilder: (BuildContext _, int _) => const SizedBox(height: 10),
                     itemBuilder: (BuildContext context, int index) {
                       if (_failed && index == 0) {
                         return _failureNote(scheme);
                       }
-                      final FollowedShow show =
-                          shows[_failed ? index - 1 : index];
+                      final FollowedShow show = shows[_failed ? index - 1 : index];
                       return _FollowRow(
                         show: show,
                         onRemove: () async {
                           unawaited(Haptics.tap());
-                          await ref
-                              .read(watchlistStoreProvider.notifier)
-                              .remove(show.tmdbId);
+                          await ref.read(watchlistStoreProvider.notifier).remove(show.tmdbId);
                         },
                       );
                     },
@@ -166,11 +160,7 @@ class _WatchlistPaneState extends ConsumerState<WatchlistPane> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(
-              Icons.notifications_none_rounded,
-              size: 40,
-              color: scheme.onSurfaceVariant,
-            ),
+            Icon(Icons.notifications_none_rounded, size: 40, color: scheme.onSurfaceVariant),
             const SizedBox(height: 12),
             Text('还没有追剧', style: AppTextStyle.title3.of(context)),
             const SizedBox(height: 6),
@@ -268,9 +258,7 @@ class _FollowRow extends StatelessWidget {
                     style: AppTextStyle.caption1
                         .of(context)
                         .copyWith(
-                          color: show.hasAir
-                              ? scheme.primary
-                              : scheme.onSurfaceVariant,
+                          color: show.hasAir ? scheme.primary : scheme.onSurfaceVariant,
                           height: 1.3,
                         ),
                   ),
@@ -282,10 +270,7 @@ class _FollowRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyle.caption1
                           .of(context)
-                          .copyWith(
-                            color: scheme.onSurfaceVariant,
-                            height: 1.3,
-                          ),
+                          .copyWith(color: scheme.onSurfaceVariant, height: 1.3),
                     ),
                   ],
                 ],

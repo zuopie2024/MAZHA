@@ -16,26 +16,17 @@ class PlayerBufferingPill extends StatelessWidget {
     return IgnorePointer(
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-        decoration: ShapeDecoration(
-          color: tokens.scrimTop,
-          shape: AppShape.all(999),
-        ),
+        decoration: ShapeDecoration(color: tokens.scrimTop, shape: AppShape.all(999)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
               width: 12,
               height: 12,
-              child: CircularProgressIndicator(
-                strokeWidth: 1.6,
-                color: tokens.onMedia,
-              ),
+              child: ExpressiveLoadingIndicator(size: 28, color: tokens.onMedia),
             ),
             const SizedBox(width: 8),
-            Text(
-              label,
-              style: AppTextStyle.caption2.of(context).copyWith(color: tokens.onMedia),
-            ),
+            Text(label, style: AppTextStyle.caption2.of(context).copyWith(color: tokens.onMedia)),
           ],
         ),
       ),

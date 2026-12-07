@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/common/haptics.dart';
@@ -14,12 +16,7 @@ import 'package:m3_catvod/ui/expressive/expressive_sheets.dart';
 
 /// 发现页的一个内容模块：标题 + 横排海报，自带加载 / 空态 / 错误重试。
 class DiscoverModuleSection extends ConsumerWidget {
-  const DiscoverModuleSection({
-    super.key,
-    required this.module,
-    required this.onOpen,
-    this.tint,
-  });
+  const DiscoverModuleSection({super.key, required this.module, required this.onOpen, this.tint});
 
   final TmdbModule module;
   final ValueChanged<TmdbCard> onOpen;
@@ -28,8 +25,7 @@ class DiscoverModuleSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ColorScheme scheme = context.colorScheme;
-    final AsyncValue<TmdbFeed<TmdbCard>> async =
-        ref.watch(tmdbModuleProvider(module));
+    final AsyncValue<TmdbFeed<TmdbCard>> async = ref.watch(tmdbModuleProvider(module));
     final TmdbFeed<TmdbCard>? feed = async.value;
     final bool blocked = module.isBlocked;
 
@@ -49,44 +45,44 @@ class DiscoverModuleSection extends ConsumerWidget {
                   ),
                 ),
                 if (async.isLoading)
-                  const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 1.8),
-                  )
+                  const SizedBox(width: 14, height: 14, child: ExpressiveLoadingIndicator(size: 28))
                 else if (!blocked && (feed?.failure != TmdbFailureKind.ok))
-                  TextButton(
+                  ExpressiveButton(
+                    variant: ExpressiveButtonVariant.text,
+                    size: ExpressiveButtonSize.small,
+                    label: AppStrings.of(context).id('discover.retry'),
                     onPressed: () {
                       Haptics.tap();
                       ref.invalidate(tmdbModuleProvider(module));
                     },
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                    ),
-                    child: Text(AppStrings.of(context).id('discover.retry')),
                   ),
               ],
             ),
           ),
           if (blocked)
-            _ModuleNote(text: AppStrings.of(context).id(module.blocked!), tone: scheme.onSurfaceVariant)
+            _ModuleNote(
+              text: AppStrings.of(context).id(module.blocked!),
+              tone: scheme.onSurfaceVariant,
+            )
           else if (async.isLoading && feed == null)
             const _ModuleLoading()
           else if (feed == null)
-            _ModuleNote(text: AppStrings.of(context).id('discover.noData'), tone: scheme.onSurfaceVariant)
+            _ModuleNote(
+              text: AppStrings.of(context).id('discover.noData'),
+              tone: scheme.onSurfaceVariant,
+            )
           else if (feed.items.isEmpty)
             _ModuleNote(
               text: module.id == 'tv_today'
-            ? AppStrings.of(context).id('discover.noPremiereToday')
-            : AppStrings.of(context).id('discover.moduleEmpty'),
+                  ? AppStrings.of(context).id('discover.noPremiereToday')
+                  : AppStrings.of(context).id('discover.moduleEmpty'),
               tone: scheme.onSurfaceVariant,
             )
           else if (feed.failure != TmdbFailureKind.ok)
             _ModuleNote(
               text: feed.message.isNotEmpty
-            ? feed.message
-            : AppStrings.of(context).id('discover.noData'),
+                  ? feed.message
+                  : AppStrings.of(context).id('discover.noData'),
               tone: scheme.error,
             )
           else
@@ -147,10 +143,8 @@ class _ModuleCard extends StatelessWidget {
               card.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    height: 1.25,
-                    fontWeight: FontWeight.w600,
-                  ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(height: 1.25, fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -196,10 +190,7 @@ class _ModuleNote extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
       child: Text(
         text,
-        style: Theme.of(context)
-            .textTheme
-            .bodySmall
-            ?.copyWith(color: tone, height: 1.45),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: tone, height: 1.45),
       ),
     );
   }
@@ -210,18 +201,14 @@ class _ModuleNote extends StatelessWidget {
 /// 手势沿用导航自定义里验证过的「整行 Listener 原始指针」方案：
 /// 设置页嵌在滚动容器里，Flutter 的手势竞技场拿不到长按/拖动事件。
 Future<void> showDiscoverLayoutSheet(BuildContext context) {
-  return showExpressiveSheet<void>(
-    context: context,
-    builder: (_) => const _DiscoverLayoutSheet(),
-  );
+  return showExpressiveSheet<void>(context: context, builder: (_) => const _DiscoverLayoutSheet());
 }
 
 class _DiscoverLayoutSheet extends ConsumerStatefulWidget {
   const _DiscoverLayoutSheet();
 
   @override
-  ConsumerState<_DiscoverLayoutSheet> createState() =>
-      _DiscoverLayoutSheetState();
+  ConsumerState<_DiscoverLayoutSheet> createState() => _DiscoverLayoutSheetState();
 }
 
 class _DiscoverLayoutSheetState extends ConsumerState<_DiscoverLayoutSheet> {
@@ -251,8 +238,7 @@ class _DiscoverLayoutSheetState extends ConsumerState<_DiscoverLayoutSheet> {
     if (from == null) {
       return;
     }
-    final int shifted =
-        (from + (dy / _rowHeight).round()).clamp(0, _order.length - 1);
+    final int shifted = (from + (dy / _rowHeight).round()).clamp(0, _order.length - 1);
     if (shifted != _to) {
       setState(() => _to = shifted);
     }
@@ -277,8 +263,7 @@ class _DiscoverLayoutSheetState extends ConsumerState<_DiscoverLayoutSheet> {
 
   void _toggle(String id, bool visible) {
     final AppearanceSettings settings = ref.read(appearanceProvider);
-    final List<String> hidden =
-        settings.discoverHidden.where((String e) => e != id).toList();
+    final List<String> hidden = settings.discoverHidden.where((String e) => e != id).toList();
     if (!visible) {
       // 至少留一个可见模块。
       if (hidden.length + 1 >= settings.discoverOrder.length) {
@@ -293,8 +278,7 @@ class _DiscoverLayoutSheetState extends ConsumerState<_DiscoverLayoutSheet> {
   Widget build(BuildContext context) {
     final ColorScheme scheme = context.colorScheme;
     final AppearanceSettings settings = ref.watch(appearanceProvider);
-    final List<String> order =
-        _order.isEmpty ? settings.discoverOrder : _order;
+    final List<String> order = _order.isEmpty ? settings.discoverOrder : _order;
 
     return SafeArea(
       top: false,
@@ -304,13 +288,14 @@ class _DiscoverLayoutSheetState extends ConsumerState<_DiscoverLayoutSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(AppStrings.of(context).id('discover.layoutTitle'), style: discoverModuleTitle(context)),
+            Text(
+              AppStrings.of(context).id('discover.layoutTitle'),
+              style: discoverModuleTitle(context),
+            ),
             const SizedBox(height: 4),
             Text(
               AppStrings.of(context).id('discover.layoutHint'),
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
+              style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
@@ -323,8 +308,8 @@ class _DiscoverLayoutSheetState extends ConsumerState<_DiscoverLayoutSheet> {
                   final String id = order[index];
                   final TmdbModule? module = TmdbModule.byId(id);
                   final bool visible = !settings.discoverHidden.contains(id);
-                  final bool dragging = _from == index ||
-                      (_from != null && _to == index && _from != index);
+                  final bool dragging =
+                      _from == index || (_from != null && _to == index && _from != index);
                   return Listener(
                     behavior: HitTestBehavior.translucent,
                     onPointerDown: (_) => _start(index),
@@ -338,20 +323,14 @@ class _DiscoverLayoutSheetState extends ConsumerState<_DiscoverLayoutSheet> {
                       opacity: dragging ? 0.55 : 1,
                       child: Row(
                         children: <Widget>[
-                          const SizedBox(
-                            width: 40,
-                            child: Icon(Icons.drag_handle, size: 20),
-                          ),
+                          const SizedBox(width: 40, child: Icon(Icons.drag_handle, size: 20)),
                           Expanded(
                             child: Text(
                               module == null ? id : AppStrings.of(context).id(module.labelKey),
                               style: Theme.of(context).textTheme.bodyMedium,
                             ),
                           ),
-                          Switch(
-                            value: visible,
-                            onChanged: (bool next) => _toggle(id, next),
-                          ),
+                          Switch(value: visible, onChanged: (bool next) => _toggle(id, next)),
                         ],
                       ),
                     ),
@@ -361,16 +340,17 @@ class _DiscoverLayoutSheetState extends ConsumerState<_DiscoverLayoutSheet> {
             ),
             Row(
               children: <Widget>[
-                TextButton(
+                ExpressiveButton(
+                  variant: ExpressiveButtonVariant.text,
+                  size: ExpressiveButtonSize.small,
+                  label: AppStrings.of(context).id('discover.restoreDefault'),
                   onPressed: () {
                     Haptics.tap();
                     setState(() => _order = kDefaultDiscoverModules);
-                    final AppearanceNotifier notifier =
-                        ref.read(appearanceProvider.notifier);
+                    final AppearanceNotifier notifier = ref.read(appearanceProvider.notifier);
                     notifier.setDiscoverOrder(kDefaultDiscoverModules);
                     notifier.setDiscoverHidden(const <String>[]);
                   },
-                  child: Text(AppStrings.of(context).id('discover.restoreDefault')),
                 ),
                 const Spacer(),
                 CapsuleSegmented<String>(

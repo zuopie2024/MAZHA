@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -14,6 +15,7 @@ import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 
 import 'detail_dynamic_colors.dart';
+
 import 'package:m3_catvod/ui/expressive/expressive_sheets.dart';
 
 /// 预告片入口（P2F 调整）。
@@ -53,11 +55,7 @@ class DetailTrailerCard extends StatelessWidget {
                     color: accent.withValues(alpha: 0.14),
                     shape: BoxShape.circle,
                   ),
-                  child: GlyphIcon(
-                    AppGlyphs.playPause(0),
-                    size: 20,
-                    color: accent,
-                  ),
+                  child: GlyphIcon(AppGlyphs.playPause(0), size: 20, color: accent),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -68,10 +66,7 @@ class DetailTrailerCard extends StatelessWidget {
                         video.name.isEmpty ? '预告片' : video.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyle.callout.of(
-                          context,
-                          emphasized: true,
-                        ),
+                        style: AppTextStyle.callout.of(context, emphasized: true),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -85,11 +80,7 @@ class DetailTrailerCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                GlyphIcon(
-                  AppGlyphs.chevronForward,
-                  size: 18,
-                  color: colorScheme.onSurfaceVariant,
-                ),
+                GlyphIcon(AppGlyphs.chevronForward, size: 18, color: colorScheme.onSurfaceVariant),
               ],
             ),
           ),
@@ -102,7 +93,7 @@ class DetailTrailerCard extends StatelessWidget {
     unawaited(Haptics.tap());
     final ColorScheme scheme = Theme.of(context).colorScheme;
     await showExpressiveSheet<void>(
-        context: context,
+      context: context,
       builder: (BuildContext sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
@@ -136,9 +127,7 @@ class DetailTrailerCard extends StatelessWidget {
                   Expanded(
                     child: FilledButton.tonal(
                       onPressed: () async {
-                        await Clipboard.setData(
-                          ClipboardData(text: video.watchUrl),
-                        );
+                        await Clipboard.setData(ClipboardData(text: video.watchUrl));
                         if (!sheetContext.mounted) {
                           return;
                         }
@@ -150,9 +139,11 @@ class DetailTrailerCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: OutlinedButton(
+                    child: ExpressiveButton(
+                      variant: ExpressiveButtonVariant.outlined,
+                      size: ExpressiveButtonSize.small,
+                      label: '关闭',
                       onPressed: () => Navigator.of(sheetContext).pop(),
-                      child: const Text('关闭'),
                     ),
                   ),
                 ],

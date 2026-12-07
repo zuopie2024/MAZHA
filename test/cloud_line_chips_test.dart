@@ -1,3 +1,4 @@
+import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
@@ -18,9 +19,7 @@ EpisodeGroup _line(String label, {String sampleUrl = '', String? sourceName}) {
     lineName: label,
     sourceName: sourceName ?? label,
     sampleUrl: sampleUrl,
-    episodes: const <Episode>[
-      Episode(name: '第1集', url: 'https://cdn.example.com/1.m3u8'),
-    ],
+    episodes: const <Episode>[Episode(name: '第1集', url: 'https://cdn.example.com/1.m3u8')],
   );
 }
 
@@ -33,13 +32,7 @@ Widget _host(Widget child) {
 void main() {
   testWidgets('只有一条线路时整行不占位', (WidgetTester tester) async {
     await tester.pumpWidget(
-      _host(
-        LineChips(
-          groups: <EpisodeGroup>[_line('直链线路')],
-          selectedIndex: 0,
-          onSelected: (_) {},
-        ),
-      ),
+      _host(LineChips(groups: <EpisodeGroup>[_line('直链线路')], selectedIndex: 0, onSelected: (_) {})),
     );
     expect(find.byType(ChoiceChip), findsNothing);
   });
@@ -95,8 +88,9 @@ void main() {
         ),
       ),
     );
-    final ChoiceChip last = tester.widget<ChoiceChip>(
-      find.widgetWithText(ChoiceChip, 'B'),
+    // 迁移到 ExpressiveChip 后，选中态由 Adapter 统一提供。
+    final ExpressiveChip last = tester.widget<ExpressiveChip>(
+      find.widgetWithText(ExpressiveChip, 'B'),
     );
     expect(last.selected, isTrue);
   });

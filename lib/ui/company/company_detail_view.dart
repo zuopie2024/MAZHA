@@ -2,6 +2,8 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/metadata/tmdb_config.dart';
@@ -28,8 +30,7 @@ class CompanyDetailView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ColorScheme scheme = context.colorScheme;
-    final AsyncValue<TmdbCompanyDetail?> async =
-        ref.watch(tmdbCompanyProvider(companyId));
+    final AsyncValue<TmdbCompanyDetail?> async = ref.watch(tmdbCompanyProvider(companyId));
 
     return Scaffold(
       backgroundColor: scheme.surface,
@@ -54,22 +55,13 @@ class CompanyDetailView extends ConsumerWidget {
     );
   }
 
-  Widget _header(
-    BuildContext context,
-    WidgetRef ref,
-    AsyncValue<TmdbCompanyDetail?> async,
-  ) {
+  Widget _header(BuildContext context, WidgetRef ref, AsyncValue<TmdbCompanyDetail?> async) {
     final TmdbCompanyDetail? detail = async.value;
-    final String name = (detail?.name ?? '').trim().isEmpty
-        ? companyName
-        : detail!.name;
-    final String rawLogo =
-        (detail?.logoPath ?? '').trim().isEmpty ? logoPath : detail!.logoPath;
+    final String name = (detail?.name ?? '').trim().isEmpty ? companyName : detail!.name;
+    final String rawLogo = (detail?.logoPath ?? '').trim().isEmpty ? logoPath : detail!.logoPath;
     final String logo = rawLogo.isEmpty
         ? ''
-        : (TmdbImageService(TmdbImageService.active)
-                .url(rawLogo, TmdbImageKind.logo) ??
-            '');
+        : (TmdbImageService(TmdbImageService.active).url(rawLogo, TmdbImageKind.logo) ?? '');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,15 +72,14 @@ class CompanyDetailView extends ConsumerWidget {
           height: 250,
           meta: <String>[
             if ((detail?.headquarters ?? '').isNotEmpty) detail!.headquarters,
-            if ((detail?.originCountry ?? '').isNotEmpty)
-              '注册地 ${detail!.originCountry}',
+            if ((detail?.originCountry ?? '').isNotEmpty) '注册地 ${detail!.originCountry}',
           ],
           leading: _CompanyLogo(url: logo, name: name),
         ),
         if (async.isLoading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 18),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: ExpressiveLoadingIndicator(size: 28)),
           )
         else if (async.hasError)
           Padding(
@@ -98,14 +89,16 @@ class CompanyDetailView extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     '公司资料加载失败',
-                    style: AppTextStyle.caption1.of(context).copyWith(
-                          color: context.colorScheme.onSurfaceVariant,
-                        ),
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: context.colorScheme.onSurfaceVariant),
                   ),
                 ),
-                TextButton(
+                ExpressiveButton(
+                  variant: ExpressiveButtonVariant.text,
+                  size: ExpressiveButtonSize.small,
+                  label: '重试',
                   onPressed: () => ref.invalidate(tmdbCompanyProvider(companyId)),
-                  child: const Text('重试'),
                 ),
               ],
             ),
@@ -118,10 +111,9 @@ class CompanyDetailView extends ConsumerWidget {
               detail!.description.trim(),
               maxLines: 6,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyle.body.of(context).copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
-                    height: 1.55,
-                  ),
+              style: AppTextStyle.body
+                  .of(context)
+                  .copyWith(color: context.colorScheme.onSurfaceVariant, height: 1.55),
             ),
           ),
         ],
@@ -187,10 +179,9 @@ class _Initials extends StatelessWidget {
         textAlign: TextAlign.center,
         maxLines: 3,
         overflow: TextOverflow.ellipsis,
-        style: AppTextStyle.caption1.of(context).copyWith(
-              color: scheme.onPrimaryContainer,
-              fontWeight: FontWeight.w700,
-            ),
+        style: AppTextStyle.caption1
+            .of(context)
+            .copyWith(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w700),
       ),
     );
   }

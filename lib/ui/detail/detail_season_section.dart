@@ -1,3 +1,5 @@
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
+import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,18 +24,13 @@ import 'package:m3_catvod/ui/widgets/tmdb_picture.dart';
 /// - 不做站源分季映射，不推导集数对应关系；
 /// - 界面上必须写明「TMDB 资料季」，不得伪装成真实播放季切换。
 class DetailSeasonSection extends ConsumerStatefulWidget {
-  const DetailSeasonSection({
-    super.key,
-    required this.tvId,
-    required this.seasonCount,
-  });
+  const DetailSeasonSection({super.key, required this.tvId, required this.seasonCount});
 
   final int tvId;
   final int seasonCount;
 
   @override
-  ConsumerState<DetailSeasonSection> createState() =>
-      _DetailSeasonSectionState();
+  ConsumerState<DetailSeasonSection> createState() => _DetailSeasonSectionState();
 }
 
 class _DetailSeasonSectionState extends ConsumerState<DetailSeasonSection> {
@@ -57,25 +54,19 @@ class _DetailSeasonSectionState extends ConsumerState<DetailSeasonSection> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Text(
-                'TMDB 资料季',
-                style: AppTextStyle.headline.of(context, emphasized: true),
-              ),
+              Text('TMDB 资料季', style: AppTextStyle.headline.of(context, emphasized: true)),
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: DetailDynamicScope.of(context).selectedBackground
-                      .withValues(alpha: 0.55),
+                  color: DetailDynamicScope.of(context).selectedBackground.withValues(alpha: 0.55),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   '资料',
                   style: AppTextStyle.caption2
                       .of(context)
-                      .copyWith(
-                        color: DetailDynamicScope.of(context).selectedOutline,
-                      ),
+                      .copyWith(color: DetailDynamicScope.of(context).selectedOutline),
                 ),
               ),
             ],
@@ -83,9 +74,7 @@ class _DetailSeasonSectionState extends ConsumerState<DetailSeasonSection> {
           const SizedBox(height: 4),
           Text(
             '只切换 TMDB 资料，站源线路与选集不变',
-            style: AppTextStyle.caption1
-                .of(context)
-                .copyWith(color: colorScheme.onSurfaceVariant),
+            style: AppTextStyle.caption1.of(context).copyWith(color: colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 10),
           SizedBox(
@@ -97,22 +86,13 @@ class _DetailSeasonSectionState extends ConsumerState<DetailSeasonSection> {
               itemBuilder: (BuildContext context, int index) {
                 final int number = index + 1;
                 final Color accent = DetailAccentScope.colorOf(context);
-                return ChoiceChip(
-                  label: Text('第 $number 季'),
+                return ExpressiveChip(
+                  label: '第 $number 季',
                   selected: number == selected,
-                  selectedColor: accent.withValues(alpha: 0.18),
-                  labelStyle: TextStyle(
-                    color: number == selected
-                        ? accent
-                        : colorScheme.onSurfaceVariant,
-                    fontWeight: number == selected
-                        ? FontWeight.w600
-                        : FontWeight.w500,
-                  ),
-                  onSelected: (_) {
+                  onTap: () => ((_) {
                     Haptics.tap();
                     setState(() => _season = number);
-                  },
+                  })(true),
                 );
               },
             ),
@@ -121,11 +101,7 @@ class _DetailSeasonSectionState extends ConsumerState<DetailSeasonSection> {
           season.when(
             loading: () => const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+              child: SizedBox(width: 18, height: 18, child: ExpressiveLoadingIndicator(size: 28)),
             ),
             error: (_, _) => Text(
               '这一季的资料暂时取不到',
@@ -165,10 +141,7 @@ class _DetailSeasonSectionState extends ConsumerState<DetailSeasonSection> {
                       children: <Widget>[
                         Text(
                           info.name.isEmpty ? '第 $selected 季' : info.name,
-                          style: AppTextStyle.callout.of(
-                            context,
-                            emphasized: true,
-                          ),
+                          style: AppTextStyle.callout.of(context, emphasized: true),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -188,10 +161,7 @@ class _DetailSeasonSectionState extends ConsumerState<DetailSeasonSection> {
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyle.body
                                 .of(context)
-                                .copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                  height: 1.45,
-                                ),
+                                .copyWith(color: colorScheme.onSurfaceVariant, height: 1.45),
                           ),
                         ],
                       ],

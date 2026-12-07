@@ -14,6 +14,7 @@ import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/widgets/pressable.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 「继续观看」：个人中心里唯一的续播入口（P10 第三片）。
@@ -32,9 +33,7 @@ class ContinueWatchingCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final WatchRecord? record = latestResumable(
-      ref.watch(visibleWatchHistoryProvider),
-    );
+    final WatchRecord? record = latestResumable(ref.watch(visibleWatchHistoryProvider));
     if (record == null) {
       return const SizedBox.shrink();
     }
@@ -108,9 +107,7 @@ class ContinueWatchingCard extends ConsumerWidget {
                         child: Stack(
                           children: <Widget>[
                             Positioned.fill(
-                              child: ColoredBox(
-                                color: scheme.surfaceContainerHighest,
-                              ),
+                              child: ColoredBox(color: scheme.surfaceContainerHighest),
                             ),
                             FractionallySizedBox(
                               widthFactor: record.progress.clamp(0.0, 1.0),
@@ -147,11 +144,7 @@ class ContinueWatchingCard extends ConsumerWidget {
   ///
   /// 先确认再删 —— 这张卡与「记录」页共用同一条 `WatchRecord`，删掉之后
   /// 记录页也看不到它了，误触的代价不该是"再去重新找这部片"。
-  Future<void> _dismiss(
-    BuildContext context,
-    WidgetRef ref,
-    WatchRecord record,
-  ) async {
+  Future<void> _dismiss(BuildContext context, WidgetRef ref, WatchRecord record) async {
     Haptics.tap();
     final bool? confirmed = await showDialog<bool>(
       context: context,
@@ -162,13 +155,17 @@ class ContinueWatchingCard extends ConsumerWidget {
           '收藏和追剧不受影响。下次播放会重新记录进度。',
         ),
         actions: <Widget>[
-          TextButton(
+          ExpressiveButton(
+            variant: ExpressiveButtonVariant.text,
+            size: ExpressiveButtonSize.small,
+            label: '取消',
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
           ),
-          FilledButton(
+          ExpressiveButton(
+            variant: ExpressiveButtonVariant.filled,
+            size: ExpressiveButtonSize.small,
+            label: '移除',
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('移除'),
           ),
         ],
       ),
@@ -209,10 +206,7 @@ String formatRemaining(int milliseconds) {
 WatchRecord? latestResumable(List<WatchRecord> records) {
   WatchRecord? best;
   for (final WatchRecord record in records) {
-    if (watchStateOf(
-          positionMs: record.positionMs,
-          durationMs: record.durationMs,
-        ) !=
+    if (watchStateOf(positionMs: record.positionMs, durationMs: record.durationMs) !=
         WatchState.inProgress) {
       continue;
     }

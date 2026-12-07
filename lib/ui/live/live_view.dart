@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
+import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/catvod/catvod_repository.dart';
@@ -22,13 +24,7 @@ import 'package:m3_catvod/ui/typography.dart';
 /// 分组做横向选择、频道做网格。点频道直接用 `PlayerView` 播放直链 ——
 /// 播放器里 `player()` 对 `http(s)` 地址走的是既有的直链分支，不需要为直播另开一条。
 class LiveView extends ConsumerStatefulWidget {
-  const LiveView({
-    super.key,
-    this.loader,
-    this.epgLoader,
-    this.onPlay,
-    this.clock,
-  });
+  const LiveView({super.key, this.loader, this.epgLoader, this.onPlay, this.clock});
 
   /// 取数入口。缺省取订阅第一条直播源；测试注入假数据，不碰网络。
   final Future<LiveLoad?> Function()? loader;
@@ -37,12 +33,7 @@ class LiveView extends ConsumerStatefulWidget {
   final Future<EpgTable> Function(String url)? epgLoader;
 
   /// 播种回调（测试用）：不给就推真实的 `PlayerView`。
-  final void Function(
-    BuildContext context,
-    LiveGroup group,
-    LiveChannel channel,
-  )?
-  onPlay;
+  final void Function(BuildContext context, LiveGroup group, LiveChannel channel)? onPlay;
 
   /// 当前时间入口。缺省 `DateTime.now`；测试注入可推进的假时钟。
   final DateTime Function()? clock;
@@ -162,16 +153,13 @@ class _LiveViewState extends ConsumerState<LiveView> {
     if (!channel.hasUrl) {
       return;
     }
-    final void Function(BuildContext, LiveGroup, LiveChannel)? hook =
-        widget.onPlay;
+    final void Function(BuildContext, LiveGroup, LiveChannel)? hook = widget.onPlay;
     if (hook != null) {
       hook(context, group, channel);
       return;
     }
     final String url = channel.urls.first;
-    sourceLog(
-      'LIVE play group=${group.name} channel=${channel.name} urls=${channel.urls.length}',
-    );
+    sourceLog('LIVE play group=${group.name} channel=${channel.name} urls=${channel.urls.length}');
     unawaited(_openPlayer(group, channel, url));
   }
 
@@ -181,9 +169,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
     if (keyword.isEmpty) {
       return group.channels;
     }
-    return group.channels
-        .where((LiveChannel c) => c.name.toLowerCase().contains(keyword))
-        .toList();
+    return group.channels.where((LiveChannel c) => c.name.toLowerCase().contains(keyword)).toList();
   }
 
   /// 下一个频道：按界面上过滤后的顺序取，最后一个返回 null（不循环、不编造）。
@@ -202,11 +188,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
     return list[i + 1];
   }
 
-  Future<void> _openPlayer(
-    LiveGroup group,
-    LiveChannel channel,
-    String url,
-  ) async {
+  Future<void> _openPlayer(LiveGroup group, LiveChannel channel, String url) async {
     final LiveChannel? next = _nextChannelAfter(group, channel);
     // 直播一个频道打不开时，文案让用户「换个频道」——这里给一条真能点的路：
     // 播放页把「下一个频道」按钮的结果用 `true` 带回来，我们接着播下一个。
@@ -231,9 +213,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
     if (!next.hasUrl) {
       return;
     }
-    sourceLog(
-      'LIVE play.next from=${channel.name} to=${next.name} of=${group.name}',
-    );
+    sourceLog('LIVE play.next from=${channel.name} to=${next.name} of=${group.name}');
     await _openPlayer(group, next, next.urls.first);
   }
 
@@ -248,7 +228,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
 
   Widget _body(ThemeData theme) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: ExpressiveLoadingIndicator(size: 28));
     }
     if (_error != null) {
       return _hint(theme, '直播源读取失败', _error!);
@@ -271,9 +251,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
     final String keyword = _filter.trim().toLowerCase();
     final List<LiveChannel> channels = keyword.isEmpty
         ? group.channels
-        : group.channels
-              .where((c) => c.name.toLowerCase().contains(keyword))
-              .toList();
+        : group.channels.where((c) => c.name.toLowerCase().contains(keyword)).toList();
     final DateTime now = _now;
     // 同名渠道标签按当前（可能被过滤后的）列表算，序号与界面上看到的顺序一致。
     final List<String?> routeTags = liveRouteTags(channels);
@@ -298,20 +276,19 @@ class _LiveViewState extends ConsumerState<LiveView> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             itemCount: playlist.groups.length,
-            separatorBuilder: (BuildContext context, int i) =>
-                const SizedBox(width: 8),
+            separatorBuilder: (BuildContext context, int i) => const SizedBox(width: 8),
             itemBuilder: (BuildContext context, int i) {
               final LiveGroup g = playlist.groups[i];
               final bool on = i == index;
-              return ChoiceChip(
-                label: Text(
-                  '${g.name.isEmpty ? '未分组' : g.name} ${g.channels.length}',
-                ),
+              return ExpressiveChip(
+                label: '${g.name.isEmpty ? '未分组' : g.name} ${g.channels.length}',
                 selected: on,
-                onSelected: (_) => setState(() {
-                  _groupIndex = i;
-                  _filter = '';
-                }),
+                onTap: () {
+                  setState(() {
+                    _groupIndex = i;
+                    _filter = '';
+                  });
+                },
               );
             },
           ),
@@ -340,9 +317,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
                           note,
                           style: AppTextStyle.caption2
                               .of(context)
-                              .copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
+                              .copyWith(color: theme.colorScheme.onSurfaceVariant),
                         ),
                       ),
                     Expanded(
@@ -352,21 +327,19 @@ class _LiveViewState extends ConsumerState<LiveView> {
                       // 这里，再大的自定义档位按 3.0 处理，避免瓦片无限变大。
                       child: Builder(
                         builder: (BuildContext context) {
-                          final double textScale = MediaQuery.textScalerOf(
-                            context,
-                          ).scale(1).clamp(1.0, 3.0);
+                          final double textScale = MediaQuery.textScalerOf(context)
+                              .scale(1)
+                              .clamp(1.0, 3.0);
                           return GridView.builder(
                             padding:
                                 const EdgeInsets.fromLTRB(16, 8, 16, 24) +
                                 EdgeInsets.only(bottom: context.bottomInset),
-                            gridDelegate:
-                                SliverGridDelegateWithMaxCrossAxisExtent(
-                                  maxCrossAxisExtent:
-                                      168 + (textScale - 1) * 40,
-                                  mainAxisExtent: 56 + (textScale - 1) * 30,
-                                  crossAxisSpacing: 10,
-                                  mainAxisSpacing: 10,
-                                ),
+                            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 168 + (textScale - 1) * 40,
+                              mainAxisExtent: 56 + (textScale - 1) * 30,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 10,
+                            ),
                             itemCount: channels.length,
                             itemBuilder: (BuildContext context, int i) {
                               final LiveChannel channel = channels[i];
@@ -379,9 +352,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
                                 theme: theme,
                                 nowTitle: show?.title,
                                 // 同名渠道（播放列表里同一频道给了多条不同地址）要能分清。
-                                routeTag: i < routeTags.length
-                                    ? routeTags[i]
-                                    : null,
+                                routeTag: i < routeTags.length ? routeTags[i] : null,
                                 onTap: () => _play(group, channel),
                               );
                             },
@@ -403,11 +374,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(
-              Icons.live_tv_rounded,
-              size: 40,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+            Icon(Icons.live_tv_rounded, size: 40, color: theme.colorScheme.onSurfaceVariant),
             const SizedBox(height: 12),
             Text(title, style: AppTextStyle.title3.of(context)),
             const SizedBox(height: 8),
@@ -416,10 +383,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
               textAlign: TextAlign.center,
               style: AppTextStyle.caption1
                   .of(context)
-                  .copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    height: 1.5,
-                  ),
+                  .copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.5),
             ),
           ],
         ),
@@ -549,22 +513,15 @@ class _LogoFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String initial = name.trim().isEmpty
-        ? '?'
-        : name.trim().characters.first.toUpperCase();
+    final String initial = name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase();
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-      ),
+      decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerHighest),
       child: Center(
         child: Text(
           initial,
           style: AppTextStyle.caption2
               .of(context)
-              .copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
-              ),
+              .copyWith(color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w700),
         ),
       ),
     );

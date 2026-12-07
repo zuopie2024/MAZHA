@@ -1,10 +1,11 @@
-﻿import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/dialog.dart';
 import 'package:m3_catvod/ui/icons/icons.dart';
 import 'package:m3_catvod/ui/l10n.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:flutter/services.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:material_ui/material_ui.dart';
 
 class CommonCheckBox extends StatelessWidget {
@@ -82,9 +83,7 @@ class _SecretTextFormFieldState extends State<SecretTextFormField> {
       validator: widget.validator,
       decoration: widget.decoration.copyWith(
         suffixIcon: IconButton(
-          tooltip: _obscure
-              ? localizations.showPassword
-              : localizations.hidePassword,
+          tooltip: _obscure ? localizations.showPassword : localizations.hidePassword,
           icon: GlyphIcon(_obscure ? AppGlyphs.eye : AppGlyphs.eyeOff),
           onPressed: () {
             setState(() {
@@ -98,10 +97,7 @@ class _SecretTextFormFieldState extends State<SecretTextFormField> {
 }
 
 // A limit holds as iOS and macOS hold one, without a counter under the field.
-List<TextInputFormatter>? _limited(
-  List<TextInputFormatter>? formatters,
-  int? maxLength,
-) {
+List<TextInputFormatter>? _limited(List<TextInputFormatter>? formatters, int? maxLength) {
   if (maxLength == null) {
     return formatters;
   }
@@ -160,10 +156,7 @@ class _InputDialogState extends State<InputDialog> {
     super.initState();
     _textController = TextEditingController(text: value);
     if (widget.selectAll) {
-      _textController.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: value.length,
-      );
+      _textController.selection = TextSelection(baseOffset: 0, extentOffset: value.length);
     }
   }
 
@@ -201,20 +194,29 @@ class _InputDialogState extends State<InputDialog> {
           valueListenable: _textController,
           builder: (context, value, _) {
             if (widget.resetValue != null && value.text != widget.resetValue) {
-              return TextButton(
+              return ExpressiveButton(
+                variant: ExpressiveButtonVariant.text,
+                size: ExpressiveButtonSize.small,
+                label: localizations.reset,
                 onPressed: _handleReset,
-                child: Text(localizations.reset),
               );
             }
-            return TextButton(
+            return ExpressiveButton(
+              variant: ExpressiveButtonVariant.text,
+              size: ExpressiveButtonSize.small,
+              label: localizations.cancel,
               onPressed: () {
                 Navigator.of(context).pop();
               },
-              child: Text(localizations.cancel),
             );
           },
         ),
-        TextButton(onPressed: _handleUpdate, child: Text(localizations.submit)),
+        ExpressiveButton(
+          variant: ExpressiveButtonVariant.text,
+          size: ExpressiveButtonSize.small,
+          label: localizations.submit,
+          onPressed: _handleUpdate,
+        ),
       ],
       child: Form(
         autovalidateMode: widget.autovalidateMode,
@@ -238,10 +240,7 @@ class _InputDialogState extends State<InputDialog> {
             else
               TextFormField(
                 autofocus: widget.selectAll,
-                inputFormatters: _limited(
-                  widget.inputFormatters,
-                  widget.maxLength,
-                ),
+                inputFormatters: _limited(widget.inputFormatters, widget.maxLength),
                 keyboardType: widget.keyboardType ?? TextInputType.url,
                 maxLines: null,
                 minLines: 1,
@@ -285,12 +284,7 @@ class NoInputBorder extends InputBorder {
   }
 
   @override
-  void paintInterior(
-    Canvas canvas,
-    Rect rect,
-    Paint paint, {
-    TextDirection? textDirection,
-  }) {
+  void paintInterior(Canvas canvas, Rect rect, Paint paint, {TextDirection? textDirection}) {
     canvas.drawRect(rect, paint);
   }
 
@@ -341,9 +335,7 @@ class FilledInputTheme extends StatelessWidget {
         enabledBorder: none,
         disabledBorder: none,
         errorBorder: none,
-        focusedBorder: shape.copyWith(
-          borderSide: BorderSide(color: colorScheme.primary, width: 2),
-        ),
+        focusedBorder: shape.copyWith(borderSide: BorderSide(color: colorScheme.primary, width: 2)),
         focusedErrorBorder: shape.copyWith(
           borderSide: BorderSide(color: colorScheme.error, width: 2),
         ),

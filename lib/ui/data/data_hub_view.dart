@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/data/backup_package.dart';
 import 'package:m3_catvod/data/backup_files.dart';
@@ -98,11 +99,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
     directory: _dir.text.trim(),
   );
 
-  Future<void> _run(
-    _HubSection section,
-    String label,
-    Future<String> Function() body,
-  ) async {
+  Future<void> _run(_HubSection section, String label, Future<String> Function() body) async {
     if (_running.contains(section)) {
       return;
     }
@@ -133,8 +130,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
     await _run(_HubSection.backup, '导出', () async {
       final String text = await _backup.exportText();
       final BackupFile file = await _files.write(text);
-      final Map<String, dynamic> json =
-          jsonDecode(text) as Map<String, dynamic>;
+      final Map<String, dynamic> json = jsonDecode(text) as Map<String, dynamic>;
       return '已导出 ${file.sizeLabel} → ${file.path}'
           '（格式 ${json['format']} v${json['version']}，可 adb pull 取走）';
     });
@@ -158,8 +154,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
   Future<void> _exportViaSaf() async {
     await _run(_HubSection.backup, '另存到', () async {
       final String text = await _backup.exportText();
-      final String name =
-          'mazha-backup-${DateTime.now().millisecondsSinceEpoch}.json';
+      final String name = 'mazha-backup-${DateTime.now().millisecondsSinceEpoch}.json';
       final String? uri = await ref
           .read(documentExporterProvider)
           .exportText(content: text, fileName: name);
@@ -180,8 +175,9 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
       if (text == null) {
         return '已取消：没有选择文件（原数据未变）';
       }
-      final (BackupPreview? preview, ImportIssue issue, BackupPackage? _) =
-          await _backup.preview(text);
+      final (BackupPreview? preview, ImportIssue issue, BackupPackage? _) = await _backup.preview(
+        text,
+      );
       if (preview == null) {
         return '恢复被拒绝：${issue.name}（原数据未变）';
       }
@@ -196,9 +192,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
   static String _shortUri(String uri) {
     final String decoded = Uri.decodeComponent(uri);
     final int slash = decoded.lastIndexOf('/');
-    return slash >= 0 && slash + 1 < decoded.length
-        ? decoded.substring(slash + 1)
-        : decoded;
+    return slash >= 0 && slash + 1 < decoded.length ? decoded.substring(slash + 1) : decoded;
   }
 
   Future<void> _restoreFromFile() async {
@@ -230,9 +224,11 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
           ),
         ),
         actions: <Widget>[
-          TextButton(
+          ExpressiveButton(
+            variant: ExpressiveButtonVariant.text,
+            size: ExpressiveButtonSize.small,
+            label: '取消',
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('取消'),
           ),
         ],
       ),
@@ -242,8 +238,9 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
     }
     final String text = await _files.read(picked);
     await _run(_HubSection.backup, '恢复', () async {
-      final (BackupPreview? preview, ImportIssue issue, BackupPackage? _) =
-          await _backup.preview(text);
+      final (BackupPreview? preview, ImportIssue issue, BackupPackage? _) = await _backup.preview(
+        text,
+      );
       if (preview == null) {
         return '恢复被拒绝：${issue.name}';
       }
@@ -266,19 +263,21 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
           child: TextField(
             controller: controller,
             maxLines: 8,
-            decoration: const InputDecoration(
-              hintText: '把导出的 JSON 整段粘贴进来',
-            ),
+            decoration: const InputDecoration(hintText: '把导出的 JSON 整段粘贴进来'),
           ),
         ),
         actions: <Widget>[
-          TextButton(
+          ExpressiveButton(
+            variant: ExpressiveButtonVariant.text,
+            size: ExpressiveButtonSize.small,
+            label: '取消',
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('取消'),
           ),
-          FilledButton(
+          ExpressiveButton(
+            variant: ExpressiveButtonVariant.filled,
+            size: ExpressiveButtonSize.small,
+            label: '预览',
             onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('预览'),
           ),
         ],
       ),
@@ -288,8 +287,9 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
       return;
     }
     await _run(_HubSection.backup, '导入', () async {
-      final (BackupPreview? preview, ImportIssue issue, BackupPackage? _) =
-          await _backup.preview(text);
+      final (BackupPreview? preview, ImportIssue issue, BackupPackage? _) = await _backup.preview(
+        text,
+      );
       if (preview == null) {
         return '导入被拒绝：${issue.name}';
       }
@@ -327,8 +327,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       final String raw = prefs.getString('watch_history') ?? '[]';
       final List<Map<String, Object?>> records = _readRecords(prefs);
-      final (List<Map<String, Object?>> out, bool changed) =
-          WatchMigration.apply(records, plan);
+      final (List<Map<String, Object?>> out, bool changed) = WatchMigration.apply(records, plan);
       if (!changed) {
         return '没有需要改动的记录（幂等）';
       }
@@ -372,7 +371,11 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
   List<SubscriptionShape> _subscriptionShapes() {
     final String activeUrl = ref.read(activeSourceProvider).value?.url ?? '';
     final List<String> siteKeys =
-        ref.read(parsedConfigProvider).value?.config.sites
+        ref
+            .read(parsedConfigProvider)
+            .value
+            ?.config
+            .sites
             .map((s) => s.key)
             .toList(growable: false) ??
         const <String>[];
@@ -381,9 +384,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
       shapes.add(SubscriptionShape(url: activeUrl, siteKeys: siteKeys.toSet()));
     }
     for (final SingleFileSource file in ref.read(singleFileSourcesProvider)) {
-      shapes.add(
-        SubscriptionShape(url: file.url, siteKeys: <String>{file.site.key}),
-      );
+      shapes.add(SubscriptionShape(url: file.url, siteKeys: <String>{file.site.key}));
     }
     return shapes;
   }
@@ -430,10 +431,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
       }
       await ref
           .read(favoritesProvider.notifier)
-          .applyIdentityMigration(
-            next: result.favorites,
-            tombstoneRekeys: result.tombstoneRekeys,
-          );
+          .applyIdentityMigration(next: result.favorites, tombstoneRekeys: result.tombstoneRekeys);
       final FavoriteMigrationPlan after = FavoriteMigration.plan(
         favorites: ref.read(favoritesProvider),
         subscriptions: ref.read(subscriptionIdsProvider),
@@ -457,7 +455,8 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
     }
   }
 
-  Future<void> _saveWebdav() async {    await _run(_HubSection.webdav, '保存 WebDAV', () async {
+  Future<void> _saveWebdav() async {
+    await _run(_HubSection.webdav, '保存 WebDAV', () async {
       await _credential.saveConfig(_config);
       await _credential.writePassword(_password.text);
       return '已保存到安全存储（密码不进导出包、不进日志）';
@@ -466,14 +465,9 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
 
   Future<void> _testWebdav() async {
     await _run(_HubSection.webdav, '连接测试', () async {
-      final WebdavClient client = WebdavClient(
-        config: _config,
-        password: _password.text,
-      );
+      final WebdavClient client = WebdavClient(config: _config, password: _password.text);
       final WebdavProbe probe = await client.probe();
-      return probe.directoryExists
-          ? '${probe.detail}：${_config.resolve('')}'
-          : probe.detail;
+      return probe.directoryExists ? '${probe.detail}：${_config.resolve('')}' : probe.detail;
     });
   }
 
@@ -488,9 +482,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
           if (deviceId.isEmpty) {
             return;
           }
-          final DeviceRegistry peers = ref.read(
-            deviceRegistryProvider.notifier,
-          );
+          final DeviceRegistry peers = ref.read(deviceRegistryProvider.notifier);
           await peers.remember(deviceId, label: '同步对端');
           final TombstoneStore stones = ref.read(tombstonesProvider.notifier);
           for (final String identity in remoteTombstones) {
@@ -537,10 +529,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
           if (favorites.isEmpty)
             _box(
               context,
-              child: Text(
-                '还没有收藏。收藏会带上来源，换机器也能追溯是哪条订阅。',
-                style: AppTextStyle.footnote.of(context),
-              ),
+              child: Text('还没有收藏。收藏会带上来源，换机器也能追溯是哪条订阅。', style: AppTextStyle.footnote.of(context)),
             )
           else
             ...favorites.map(
@@ -557,9 +546,9 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
                           Text(
                             '来源 ${f.origin.isEmpty ? '未知（旧记录）' : f.origin}'
                             ' · ${f.siteKey}',
-                            style: AppTextStyle.caption1.of(
-                              context,
-                            ).copyWith(color: scheme.onSurfaceVariant),
+                            style: AppTextStyle.caption1
+                                .of(context)
+                                .copyWith(color: scheme.onSurfaceVariant),
                           ),
                         ],
                       ),
@@ -567,9 +556,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
                     IconButton(
                       tooltip: '取消收藏',
                       onPressed: () async {
-                        await ref
-                            .read(favoritesProvider.notifier)
-                            .remove(f.identity);
+                        await ref.read(favoritesProvider.notifier).remove(f.identity);
                       },
                       icon: const Icon(Icons.delete_outline_rounded),
                     ),
@@ -594,28 +581,29 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
                   const SizedBox(height: 6),
                   Text(
                     _statusText(_HubSection.favorite),
-                    style: AppTextStyle.caption1.of(context).copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: scheme.onSurfaceVariant),
                   ),
                 ],
                 const SizedBox(height: 10),
                 Row(
                   children: <Widget>[
                     FilledButton.tonal(
-                      onPressed: _isRunning(_HubSection.favorite)
-                          ? null
-                          : _planFavoriteMigration,
+                      onPressed: _isRunning(_HubSection.favorite) ? null : _planFavoriteMigration,
                       child: const Text('预览'),
                     ),
                     const SizedBox(width: 10),
-                    FilledButton(
-                      onPressed: (_isRunning(_HubSection.favorite) ||
+                    ExpressiveButton(
+                      variant: ExpressiveButtonVariant.filled,
+                      size: ExpressiveButtonSize.small,
+                      label: '应用',
+                      onPressed:
+                          (_isRunning(_HubSection.favorite) ||
                               _favoritePlan == null ||
                               !_favoritePlan!.hasWork)
                           ? null
                           : _applyFavoriteMigration,
-                      child: const Text('应用'),
                     ),
                   ],
                 ),
@@ -649,9 +637,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
                     ),
                     const SizedBox(width: 10),
                     FilledButton.tonal(
-                      onPressed: _isRunning(_HubSection.backup)
-                          ? null
-                          : _restoreFromFile,
+                      onPressed: _isRunning(_HubSection.backup) ? null : _restoreFromFile,
                       child: const Text('从文件恢复'),
                     ),
                   ],
@@ -659,15 +645,15 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
                 const SizedBox(height: 10),
                 Row(
                   children: <Widget>[
-                    FilledButton(
-                      onPressed:
-                          _isRunning(_HubSection.backup) ? null : _exportViaSaf,
-                      child: const Text('另存到…（系统选择器）'),
+                    ExpressiveButton(
+                      variant: ExpressiveButtonVariant.filled,
+                      size: ExpressiveButtonSize.small,
+                      label: '另存到…（系统选择器）',
+                      onPressed: _isRunning(_HubSection.backup) ? null : _exportViaSaf,
                     ),
                     const SizedBox(width: 10),
                     FilledButton.tonal(
-                      onPressed:
-                          _isRunning(_HubSection.backup) ? null : _importViaSaf,
+                      onPressed: _isRunning(_HubSection.backup) ? null : _importViaSaf,
                       child: const Text('从系统文件恢复'),
                     ),
                   ],
@@ -703,18 +689,17 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
                   children: <Widget>[
                     _statusLine(_HubSection.migration),
                     FilledButton.tonal(
-                      onPressed: _isRunning(_HubSection.migration)
-                          ? null
-                          : _planMigration,
+                      onPressed: _isRunning(_HubSection.migration) ? null : _planMigration,
                       child: const Text('预览'),
                     ),
                     const SizedBox(width: 10),
-                    FilledButton(
-                      onPressed:
-                          (_isRunning(_HubSection.migration) || plan == null)
+                    ExpressiveButton(
+                      variant: ExpressiveButtonVariant.filled,
+                      size: ExpressiveButtonSize.small,
+                      label: '应用',
+                      onPressed: (_isRunning(_HubSection.migration) || plan == null)
                           ? null
                           : _applyMigration,
-                      child: const Text('应用'),
                     ),
                   ],
                 ),
@@ -722,7 +707,11 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
             ),
           ),
           const SizedBox(height: 18),
-          _section(context, 'WebDAV 同步', _statusText(_HubSection.webdav).isEmpty ? '未连接' : _statusText(_HubSection.webdav)),
+          _section(
+            context,
+            'WebDAV 同步',
+            _statusText(_HubSection.webdav).isEmpty ? '未连接' : _statusText(_HubSection.webdav),
+          ),
           _box(
             context,
             child: Column(
@@ -745,9 +734,11 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
                       onPressed: _isRunning(_HubSection.webdav) ? null : _testWebdav,
                       child: const Text('测试连接'),
                     ),
-                    FilledButton(
+                    ExpressiveButton(
+                      variant: ExpressiveButtonVariant.filled,
+                      size: ExpressiveButtonSize.small,
+                      label: '立即同步',
                       onPressed: _isRunning(_HubSection.webdav) ? null : _syncNow,
-                      child: const Text('立即同步'),
                     ),
                   ],
                 ),
@@ -770,9 +761,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
       padding: const EdgeInsets.only(top: 8),
       child: Text(
         text,
-        style: AppTextStyle.caption1.of(context).copyWith(
-          color: scheme.onSurfaceVariant,
-        ),
+        style: AppTextStyle.caption1.of(context).copyWith(color: scheme.onSurfaceVariant),
       ),
     );
   }
@@ -808,9 +797,9 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
             trailing,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyle.caption1.of(
-              context,
-            ).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ),
       ],

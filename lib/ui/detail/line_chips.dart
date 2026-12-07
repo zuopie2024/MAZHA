@@ -1,3 +1,4 @@
+import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:flutter/material.dart';
 
 import 'package:m3_catvod/catvod/catvod_models.dart';
@@ -46,15 +47,12 @@ class LineChips extends StatelessWidget {
             children: <Widget>[
               for (int i = 0; i < groups.length; i++)
                 Padding(
-                  padding: EdgeInsets.only(
-                    right: i == groups.length - 1 ? 0 : 8,
-                  ),
-                  child: ChoiceChip(
+                  padding: EdgeInsets.only(right: i == groups.length - 1 ? 0 : 8),
+                  child: ExpressiveChip(
                     // 带上网盘名：`轉存原畫 · 夸克网盘`；识别不出 provider 时只有线路名。
-                    label: Text(panLineTitle(groups[i])),
+                    label: panLineTitle(groups[i]),
                     selected: i == selected,
-                    selectedColor: selectedBackground,
-                    onSelected: (_) => onSelected(i),
+                    onTap: () => onSelected(i),
                   ),
                 ),
             ],

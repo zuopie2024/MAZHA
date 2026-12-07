@@ -2,6 +2,8 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/metadata/tmdb_card.dart';
@@ -40,8 +42,7 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = context.colorScheme;
-    final AsyncValue<TmdbPersonDetail?> async =
-        ref.watch(tmdbPersonProvider(widget.personId));
+    final AsyncValue<TmdbPersonDetail?> async = ref.watch(tmdbPersonProvider(widget.personId));
     return Scaffold(
       backgroundColor: scheme.surface,
       appBar: AppBar(
@@ -50,7 +51,7 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
         title: const Text('人物'),
       ),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: ExpressiveLoadingIndicator(size: 28)),
         error: (Object error, _) => _ErrorBody(
           message: '$error'.trim().isEmpty ? '加载失败，请重试' : '$error',
           onRetry: () => ref.invalidate(tmdbPersonProvider(widget.personId)),
@@ -59,8 +60,7 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
           if (person == null) {
             return _ErrorBody(
               message: 'TMDB 暂时没有返回这位人物的资料',
-              onRetry: () =>
-                  ref.invalidate(tmdbPersonProvider(widget.personId)),
+              onRetry: () => ref.invalidate(tmdbPersonProvider(widget.personId)),
             );
           }
           return _body(context, person);
@@ -76,12 +76,11 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
     final String profile = person.profilePath.isEmpty
         ? widget.fallbackProfileUrl
         : (TmdbImageService(TmdbImageService.active)
-                .url(person.profilePath, TmdbImageKind.profile) ??
-            widget.fallbackProfileUrl);
+                  .url(person.profilePath, TmdbImageKind.profile) ??
+              widget.fallbackProfileUrl);
 
     final List<TmdbCredit> credits = person.credits
-        .where((TmdbCredit credit) =>
-            _kind == 'all' || credit.kind == _kind)
+        .where((TmdbCredit credit) => _kind == 'all' || credit.kind == _kind)
         .toList(growable: false);
 
     // 按年份分组（已按年份倒序），用于时间轴。
@@ -103,7 +102,9 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
       children: <Widget>[
         EntityHeader(
           title: person.name,
-          subtitle: localized != person.name ? localized : (person.knownFor.isEmpty ? '' : person.knownFor),
+          subtitle: localized != person.name
+              ? localized
+              : (person.knownFor.isEmpty ? '' : person.knownFor),
           backdropUrl: profile,
           leading: ClipRRect(
             borderRadius: BorderRadius.circular(20),
@@ -115,16 +116,13 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
                   : Image.network(
                       profile,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) =>
-                          ColoredBox(color: scheme.surfaceContainerHighest),
+                      errorBuilder: (_, _, _) => ColoredBox(color: scheme.surfaceContainerHighest),
                     ),
             ),
           ),
           meta: <String>[
             if (person.birthday.isNotEmpty)
-              person.deathday.isEmpty
-                  ? person.birthday
-                  : '${person.birthday} – ${person.deathday}',
+              person.deathday.isEmpty ? person.birthday : '${person.birthday} – ${person.deathday}',
             if (person.placeOfBirth.isNotEmpty) person.placeOfBirth,
             if (person.knownFor.isNotEmpty) person.knownFor,
           ],
@@ -137,18 +135,19 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
               person.biography,
               maxLines: _bioExpanded ? null : 5,
               overflow: _bioExpanded ? null : TextOverflow.ellipsis,
-              style: AppTextStyle.body.of(context).copyWith(
-                    color: scheme.onSurfaceVariant,
-                    height: 1.55,
-                  ),
+              style: AppTextStyle.body
+                  .of(context)
+                  .copyWith(color: scheme.onSurfaceVariant, height: 1.55),
             ),
           ),
           if (person.biography.length > 140)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-              child: TextButton(
+              child: ExpressiveButton(
+                variant: ExpressiveButtonVariant.text,
+                size: ExpressiveButtonSize.small,
+                label: _bioExpanded ? '收起' : '展开全部',
                 onPressed: () => setState(() => _bioExpanded = !_bioExpanded),
-                child: Text(_bioExpanded ? '收起' : '展开全部'),
               ),
             ),
         ],
@@ -156,9 +155,7 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
           '作品时间轴',
           trailing: Text(
             '${credits.length} 部',
-            style: AppTextStyle.caption1.of(context).copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+            style: AppTextStyle.caption1.of(context).copyWith(color: scheme.onSurfaceVariant),
           ),
         ),
         Padding(
@@ -178,9 +175,7 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
             child: Text(
               '这个筛选下暂无作品',
-              style: AppTextStyle.caption1.of(context).copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+              style: AppTextStyle.caption1.of(context).copyWith(color: scheme.onSurfaceVariant),
             ),
           )
         else
@@ -189,10 +184,7 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
               child: Row(
                 children: <Widget>[
-                  Text(
-                    year,
-                    style: AppTextStyle.title2.of(context, emphasized: true),
-                  ),
+                  Text(year, style: AppTextStyle.title2.of(context, emphasized: true)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Container(
@@ -203,10 +195,9 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
                   const SizedBox(width: 10),
                   Text(
                     '${byYear[year]!.length} 部',
-                    style: AppTextStyle.caption1.of(context).copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontSize: 11,
-                        ),
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: scheme.onSurfaceVariant, fontSize: 11),
                   ),
                 ],
               ),
@@ -232,9 +223,11 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
             child: Center(
-              child: TextButton(
+              child: ExpressiveButton(
+                variant: ExpressiveButtonVariant.text,
+                size: ExpressiveButtonSize.small,
+                label: '加载更多作品',
                 onPressed: () => setState(() => _yearsShown += 6),
-                child: const Text('加载更多作品'),
               ),
             ),
           ),
@@ -289,10 +282,9 @@ class _CreditCard extends StatelessWidget {
                 credit.role,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.caption1.of(context).copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 11,
-                    ),
+                style: AppTextStyle.caption1
+                    .of(context)
+                    .copyWith(color: scheme.onSurfaceVariant, fontSize: 11),
               ),
           ],
         ),
@@ -319,11 +311,15 @@ class _ErrorBody extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: AppTextStyle.body.of(context)
-                  .copyWith(color: scheme.onSurfaceVariant),
+              style: AppTextStyle.body.of(context).copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
-            FilledButton(onPressed: onRetry, child: const Text('重试')),
+            ExpressiveButton(
+              variant: ExpressiveButtonVariant.filled,
+              size: ExpressiveButtonSize.small,
+              label: '重试',
+              onPressed: onRetry,
+            ),
           ],
         ),
       ),

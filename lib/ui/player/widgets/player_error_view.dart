@@ -53,8 +53,7 @@ class PlayerErrorView extends StatelessWidget {
     // 不做「全都叫播放失败」的一刀切。
     final PlaybackErrorText info = describePlaybackError(text, live: live);
     final bool showDiagnostic =
-        info.diagnostic.isNotEmpty &&
-        info.diagnostic.trim() != info.summary.trim();
+        info.diagnostic.isNotEmpty && info.diagnostic.trim() != info.summary.trim();
     // 舞台级卡片落在面板层上（浅色主题会是浅色面板），所以用 onPanel；
     // 页面级错误直接把整屏压在视频画布上，仍用中性白。
     final Color titleColor = dense ? tokens.onPanel : tokens.onMedia;
@@ -65,9 +64,7 @@ class PlayerErrorView extends StatelessWidget {
       children: [
         Text(
           '播放失败',
-          style: AppTextStyle.title3
-              .of(context, emphasized: true)
-              .copyWith(color: titleColor),
+          style: AppTextStyle.title3.of(context, emphasized: true).copyWith(color: titleColor),
         ),
         if (info.summary.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -88,9 +85,7 @@ class PlayerErrorView extends StatelessWidget {
                 .of(context)
                 .copyWith(
                   color: bodyColor.withValues(alpha: 0.7),
-                  fontFeatures: const <FontFeature>[
-                    FontFeature.tabularFigures(),
-                  ],
+                  fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
                 ),
           ),
         ],
@@ -104,17 +99,26 @@ class PlayerErrorView extends StatelessWidget {
             alignment: WrapAlignment.center,
             children: <Widget>[
               if (tertiaryActionLabel != null && onTertiaryAction != null)
-                TextButton(
+                ExpressiveButton(
+                  variant: ExpressiveButtonVariant.text,
+                  size: ExpressiveButtonSize.small,
+                  label: tertiaryActionLabel!,
                   onPressed: onTertiaryAction,
-                  child: Text(tertiaryActionLabel!),
                 ),
               if (secondaryActionLabel != null && onSecondaryAction != null)
-                TextButton(
+                ExpressiveButton(
+                  variant: ExpressiveButtonVariant.text,
+                  size: ExpressiveButtonSize.small,
+                  label: secondaryActionLabel!,
                   onPressed: onSecondaryAction,
-                  child: Text(secondaryActionLabel!),
                 ),
               if (actionLabel != null && onAction != null)
-                FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+                ExpressiveButton(
+                  variant: ExpressiveButtonVariant.filled,
+                  size: ExpressiveButtonSize.small,
+                  label: actionLabel!,
+                  onPressed: onAction,
+                ),
             ],
           ),
         ],
@@ -127,10 +131,7 @@ class PlayerErrorView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 32),
           child: Container(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-            decoration: ShapeDecoration(
-              color: tokens.panelSurfaceStrong,
-              shape: AppShape.all(20),
-            ),
+            decoration: ShapeDecoration(color: tokens.panelSurfaceStrong, shape: AppShape.all(20)),
             child: content,
           ),
         ),

@@ -25,10 +25,7 @@ class PlayerEndedView extends StatelessWidget {
     return Center(
       child: Container(
         padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
-        decoration: ShapeDecoration(
-          color: tokens.panelSurfaceStrong,
-          shape: AppShape.all(20),
-        ),
+        decoration: ShapeDecoration(color: tokens.panelSurfaceStrong, shape: AppShape.all(20)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -41,18 +38,26 @@ class PlayerEndedView extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               title,
-              style: AppTextStyle.caption2
-                  .of(context)
-                  .copyWith(color: tokens.onPanelMuted),
+              style: AppTextStyle.caption2.of(context).copyWith(color: tokens.onPanelMuted),
             ),
             const SizedBox(height: 14),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (hasNext)
-                  TextButton(onPressed: onNext, child: const Text('下一集')),
+                  ExpressiveButton(
+                    variant: ExpressiveButtonVariant.text,
+                    size: ExpressiveButtonSize.small,
+                    label: '下一集',
+                    onPressed: onNext,
+                  ),
                 const SizedBox(width: 8),
-                TextButton(onPressed: onReplay, child: const Text('重播')),
+                ExpressiveButton(
+                  variant: ExpressiveButtonVariant.text,
+                  size: ExpressiveButtonSize.small,
+                  label: '重播',
+                  onPressed: onReplay,
+                ),
               ],
             ),
           ],

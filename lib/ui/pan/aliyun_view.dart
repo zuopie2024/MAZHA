@@ -12,6 +12,7 @@
 // 不依赖第三方中转、不伪造风控参数的前提下完成。见
 // docs/SOURCE_P7_ALIYUN_QR_REAL_LOGIN_VERIFY.md。
 import 'package:flutter/services.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/catvod/aliyun_auth.dart';
@@ -134,10 +135,7 @@ class _AliyunViewState extends State<AliyunView> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(
-              _s.id('pan.yunTokenHint'),
-              style: Theme.of(ctx).textTheme.bodySmall,
-            ),
+            Text(_s.id('pan.yunTokenHint'), style: Theme.of(ctx).textTheme.bodySmall),
             const SizedBox(height: 12),
             TextField(
               controller: input,
@@ -191,12 +189,8 @@ class _AliyunViewState extends State<AliyunView> {
   /// 打开官方授权页，粘贴回跳链接里的授权码换会话。
   Future<void> _oauthSetup() async {
     final AliyunOAuthApp? saved = await _store.loadOAuthApp();
-    final TextEditingController idCtrl = TextEditingController(
-      text: saved?.clientId ?? '',
-    );
-    final TextEditingController secretCtrl = TextEditingController(
-      text: saved?.clientSecret ?? '',
-    );
+    final TextEditingController idCtrl = TextEditingController(text: saved?.clientId ?? '');
+    final TextEditingController secretCtrl = TextEditingController(text: saved?.clientSecret ?? '');
     final TextEditingController redirectCtrl = TextEditingController(
       text: saved?.redirectUri ?? '',
     );
@@ -211,10 +205,7 @@ class _AliyunViewState extends State<AliyunView> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(
-                _s.id('pan.oauthHint'),
-                style: Theme.of(ctx).textTheme.bodySmall,
-              ),
+              Text(_s.id('pan.oauthHint'), style: Theme.of(ctx).textTheme.bodySmall),
               const SizedBox(height: 12),
               TextField(
                 controller: idCtrl,
@@ -266,9 +257,7 @@ class _AliyunViewState extends State<AliyunView> {
                         redirectUri: redirectCtrl.text.trim(),
                       );
                       if (!app.isComplete) return;
-                      Clipboard.setData(
-                        ClipboardData(text: app.authorizeUrl()),
-                      );
+                      Clipboard.setData(ClipboardData(text: app.authorizeUrl()));
                       ExpressiveFeedback.info(ctx, _s.id('pan.oauthCopied'));
                     },
                     icon: const Icon(Icons.link_rounded, size: 18),
@@ -315,10 +304,7 @@ class _AliyunViewState extends State<AliyunView> {
       _error = '';
     });
     try {
-      final AliyunSession session = await _oauth.exchangeCode(
-        app: app,
-        code: code,
-      );
+      final AliyunSession session = await _oauth.exchangeCode(app: app, code: code);
       if (!session.hasRefreshToken) {
         setState(() {
           _busy = '';
@@ -438,11 +424,7 @@ class _AliyunViewState extends State<AliyunView> {
           fileId: copied.fileId,
         );
       } else {
-        copied = await _pan.copyShareFile(
-          session: usable,
-          shareId: _shareId,
-          fileId: file.fileId,
-        );
+        copied = await _pan.copyShareFile(session: usable, shareId: _shareId, fileId: file.fileId);
         target = await _pan.downloadUrlOfOwnFile(
           session: usable,
           driveId: copied.driveId,
@@ -478,9 +460,7 @@ class _AliyunViewState extends State<AliyunView> {
   /// 错误一律转成人话；令牌本身永不出现在文案里。
   String _describe(Object error) {
     if (error is AliyunAuthException) {
-      return error.needsReimport
-          ? 'refresh_token 已失效，请重新导入'
-          : '登录失败：${error.code}';
+      return error.needsReimport ? 'refresh_token 已失效，请重新导入' : '登录失败：${error.code}';
     }
     if (error is AliyunPanException) {
       // 先按服务端 code 归类（过期/无权限/不存在/空间不足/限流），
@@ -491,9 +471,7 @@ class _AliyunViewState extends State<AliyunView> {
       return '接口返回 ${error.code}';
     }
     if (error is AliyunOAuthException) {
-      return error.needsReauthorize
-          ? '授权码或应用凭据已失效，请重新授权'
-          : 'OAuth 失败：${error.code}';
+      return error.needsReauthorize ? '授权码或应用凭据已失效，请重新授权' : 'OAuth 失败：${error.code}';
     }
     if (error is SecureStoreException) {
       return '系统安全存储写入失败，令牌未保存，请重试';
@@ -518,12 +496,7 @@ class _AliyunViewState extends State<AliyunView> {
                 children: <Widget>[
                   Icon(Icons.cloud_outlined, color: theme.colorScheme.primary),
                   const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      _s.id('pan.aliyun'),
-                      style: theme.textTheme.titleMedium,
-                    ),
-                  ),
+                  Expanded(child: Text(_s.id('pan.aliyun'), style: theme.textTheme.titleMedium)),
                   _pill(
                     theme,
                     loggedIn ? _s.id('pan.loggedIn') : _s.id('pan.notLoggedIn'),
@@ -532,11 +505,7 @@ class _AliyunViewState extends State<AliyunView> {
                 ],
               ),
               const SizedBox(height: 12),
-              if (!loggedIn)
-                Text(
-                  _s.id('pan.yunNeedLogin'),
-                  style: theme.textTheme.bodyMedium,
-                ),
+              if (!loggedIn) Text(_s.id('pan.yunNeedLogin'), style: theme.textTheme.bodyMedium),
               if (loggedIn)
                 Text(
                   session.expiresAt == null
@@ -577,16 +546,10 @@ class _AliyunViewState extends State<AliyunView> {
               ),
               if (_store.isHardwareBacked) ...<Widget>[
                 const SizedBox(height: 8),
-                Text(
-                  _s.id('pan.yunKeystore'),
-                  style: theme.textTheme.bodySmall,
-                ),
+                Text(_s.id('pan.yunKeystore'), style: theme.textTheme.bodySmall),
               ] else ...<Widget>[
                 const SizedBox(height: 8),
-                Text(
-                  _s.id('pan.yunObfuscated'),
-                  style: theme.textTheme.bodySmall,
-                ),
+                Text(_s.id('pan.yunObfuscated'), style: theme.textTheme.bodySmall),
               ],
             ],
           ),
@@ -617,7 +580,7 @@ class _AliyunViewState extends State<AliyunView> {
                     const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: ExpressiveLoadingIndicator(size: 28),
                     ),
                 ],
               ),
@@ -628,23 +591,13 @@ class _AliyunViewState extends State<AliyunView> {
               for (final AliyunShareFile file in _files)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    file.isFolder
-                        ? Icons.folder_outlined
-                        : Icons.movie_outlined,
-                  ),
-                  title: Text(
-                    file.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  leading: Icon(file.isFolder ? Icons.folder_outlined : Icons.movie_outlined),
+                  title: Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   trailing: file.isFolder
                       ? null
                       : ExpressiveButton(
                           variant: ExpressiveButtonVariant.tonal,
-                          onPressed: _busy.isEmpty
-                              ? () => _playFile(file)
-                              : null,
+                          onPressed: _busy.isEmpty ? () => _playFile(file) : null,
                           label: _s.id('pan.playNow'),
                         ),
                 ),
@@ -654,9 +607,7 @@ class _AliyunViewState extends State<AliyunView> {
             const SizedBox(height: 12),
             Text(
               _error,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.error,
-              ),
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
             ),
           ],
         ],
@@ -670,26 +621,19 @@ class _AliyunViewState extends State<AliyunView> {
       color: theme.colorScheme.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(20),
     ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: children,
-    ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
   );
 
   Widget _pill(ThemeData theme, String text, bool on) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
-      color: on
-          ? theme.colorScheme.primaryContainer
-          : theme.colorScheme.surfaceContainerHighest,
+      color: on ? theme.colorScheme.primaryContainer : theme.colorScheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(999),
     ),
     child: Text(
       text,
       style: theme.textTheme.labelSmall?.copyWith(
-        color: on
-            ? theme.colorScheme.onPrimaryContainer
-            : theme.colorScheme.onSurfaceVariant,
+        color: on ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurfaceVariant,
       ),
     ),
   );

@@ -8,6 +8,8 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/metadata/tmdb_card.dart';
@@ -78,23 +80,22 @@ class _EntityWorksGridState extends ConsumerState<EntityWorksGrid> {
       }
     });
     final int nextPage = _page + 1;
-    final TmdbFeed<TmdbCard> feed =
-        await ref.read(tmdbClientProvider).discover(
-              kind: _kind,
-              query: <String, Object?>{
-                widget.filterKey: '${widget.filterId}',
-                if (widget.region.trim().isNotEmpty)
-                  'watch_region': widget.region.trim(),
-              },
-              page: nextPage,
-            );
+    final TmdbFeed<TmdbCard> feed = await ref
+        .read(tmdbClientProvider)
+        .discover(
+          kind: _kind,
+          query: <String, Object?>{
+            widget.filterKey: '${widget.filterId}',
+            if (widget.region.trim().isNotEmpty) 'watch_region': widget.region.trim(),
+          },
+          page: nextPage,
+        );
     if (!mounted) {
       return;
     }
     setState(() {
       _loading = false;
-      if (feed.failure == TmdbFailureKind.ok ||
-          feed.failure == TmdbFailureKind.match) {
+      if (feed.failure == TmdbFailureKind.ok || feed.failure == TmdbFailureKind.match) {
         for (final TmdbCard card in feed.items) {
           if (_seen.add('${card.kind}:${card.id}')) {
             _items.add(card);
@@ -134,7 +135,7 @@ class _EntityWorksGridState extends ConsumerState<EntityWorksGrid> {
         if (_items.isEmpty && _loading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 32),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: ExpressiveLoadingIndicator(size: 28)),
           )
         else if (_items.isEmpty && _error.isNotEmpty)
           Padding(
@@ -144,14 +145,16 @@ class _EntityWorksGridState extends ConsumerState<EntityWorksGrid> {
                 Expanded(
                   child: Text(
                     _error,
-                    style: AppTextStyle.caption1.of(context).copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: scheme.onSurfaceVariant),
                   ),
                 ),
-                TextButton(
+                ExpressiveButton(
+                  variant: ExpressiveButtonVariant.text,
+                  size: ExpressiveButtonSize.small,
+                  label: '重试',
                   onPressed: () => _load(reset: _page == 0),
-                  child: const Text('重试'),
                 ),
               ],
             ),
@@ -161,9 +164,7 @@ class _EntityWorksGridState extends ConsumerState<EntityWorksGrid> {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
             child: Text(
               widget.emptyHint,
-              style: AppTextStyle.caption1.of(context).copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+              style: AppTextStyle.caption1.of(context).copyWith(color: scheme.onSurfaceVariant),
             ),
           )
         else
@@ -181,10 +182,7 @@ class _EntityWorksGridState extends ConsumerState<EntityWorksGrid> {
               itemCount: _items.length,
               itemBuilder: (BuildContext context, int index) {
                 final TmdbCard card = _items[index];
-                return _EntityWorkCard(
-                  card: card,
-                  onTap: () => openWorkDetail(context, card),
-                );
+                return _EntityWorkCard(card: card, onTap: () => openWorkDetail(context, card));
               },
             ),
           ),
@@ -193,9 +191,7 @@ class _EntityWorksGridState extends ConsumerState<EntityWorksGrid> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: Text(
               _error,
-              style: AppTextStyle.caption1.of(context).copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+              style: AppTextStyle.caption1.of(context).copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
         if (_items.isNotEmpty)
@@ -205,22 +201,20 @@ class _EntityWorksGridState extends ConsumerState<EntityWorksGrid> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 if (_loading)
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
+                  const SizedBox(width: 18, height: 18, child: ExpressiveLoadingIndicator(size: 28))
                 else if (!_exhausted)
-                  TextButton(
+                  ExpressiveButton(
+                    variant: ExpressiveButtonVariant.text,
+                    size: ExpressiveButtonSize.small,
+                    label: '加载更多',
                     onPressed: () => _load(),
-                    child: const Text('加载更多'),
                   )
                 else
                   Text(
                     '已经到底了',
-                    style: AppTextStyle.caption1.of(context).copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: scheme.onSurfaceVariant),
                   ),
               ],
             ),
@@ -271,10 +265,9 @@ class _EntityWorkCard extends StatelessWidget {
           if (card.year.isNotEmpty)
             Text(
               card.year,
-              style: AppTextStyle.caption1.of(context).copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 11,
-                  ),
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(color: scheme.onSurfaceVariant, fontSize: 11),
             ),
         ],
       ),

@@ -1,4 +1,4 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:m3_catvod/common/iterable.dart';
@@ -13,6 +13,7 @@ import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/view_scope.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
@@ -38,8 +39,7 @@ import 'sortable.dart';
 
 typedef OnKeywordsUpdateCallback = void Function(List<String> keywords);
 
-typedef AppBarSearchStateBuilder =
-    AppBarSearchState? Function(AppBarSearchState? state);
+typedef AppBarSearchStateBuilder = AppBarSearchState? Function(AppBarSearchState? state);
 
 class CommonScaffold extends StatefulWidget {
   final Widget body;
@@ -104,8 +104,7 @@ class CommonScaffold extends StatefulWidget {
   State<CommonScaffold> createState() => CommonScaffoldState();
 }
 
-class CommonScaffoldState extends State<CommonScaffold>
-    with SingleTickerProviderStateMixin {
+class CommonScaffoldState extends State<CommonScaffold> with SingleTickerProviderStateMixin {
   late final ValueNotifier<AppBarState> _appBarState;
   final ValueNotifier<bool> _loadingNotifier = ValueNotifier(false);
   final ValueNotifier<List<String>> _keywordsNotifier = ValueNotifier([]);
@@ -118,15 +117,11 @@ class CommonScaffoldState extends State<CommonScaffold>
   late final Animation<double> _actionsUnderSearch = _searchMotion.drive(
     (frame) => frame.actionsOpacity,
   );
-  late final Animation<double> _searchOverBar = _searchMotion.drive(
-    (frame) => frame.fieldOpacity,
-  );
+  late final Animation<double> _searchOverBar = _searchMotion.drive((frame) => frame.fieldOpacity);
   late final Animation<double> _leadingUnderSearch = _searchMotion.drive(
     (frame) => frame.leadingOpacity,
   );
-  late final Animation<double> _leadUnderSearch = _searchMotion.drive(
-    (frame) => frame.leadOpacity,
-  );
+  late final Animation<double> _leadUnderSearch = _searchMotion.drive((frame) => frame.leadOpacity);
   final _searchOrigin = ValueNotifier<_SearchOrigin?>(null);
   final _searchCovered = ValueNotifier(false);
   final _searchButtonKey = GlobalKey();
@@ -211,9 +206,7 @@ class CommonScaffoldState extends State<CommonScaffold>
   // A bar's field at its end folds back once left empty, as a toolbar search
   // field does on macOS; one across the bar waits for its cancel button.
   void _handleSearchFocusChange() {
-    if (_searchFocusNode.hasFocus ||
-        _searchFillsBar ||
-        _textController.text.isNotEmpty) {
+    if (_searchFocusNode.hasFocus || _searchFillsBar || _textController.text.isNotEmpty) {
       return;
     }
     handleExitSearching();
@@ -229,9 +222,8 @@ class CommonScaffoldState extends State<CommonScaffold>
     if (event is! KeyDownEvent ||
         _appBarState.value.searchState == null ||
         _sorting ||
-        !controlSingleActivator(
-          LogicalKeyboardKey.keyF,
-        ).accepts(event, HardwareKeyboard.instance) ||
+        !controlSingleActivator(LogicalKeyboardKey.keyF)
+            .accepts(event, HardwareKeyboard.instance) ||
         !_isFrontmost) {
       return false;
     }
@@ -249,9 +241,7 @@ class CommonScaffoldState extends State<CommonScaffold>
 
   // Kept-alive pages and pages under another route stay mounted too.
   bool get _isFrontmost {
-    if (!mounted ||
-        context.getInheritedWidgetOfExactType<PageActivityScope>()?.isActive ==
-            false) {
+    if (!mounted || context.getInheritedWidgetOfExactType<PageActivityScope>()?.isActive == false) {
       return false;
     }
     BuildContext? current = context;
@@ -309,8 +299,7 @@ class CommonScaffoldState extends State<CommonScaffold>
     // The covered bar, search button included, returns with the next frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _searchOrigin.value =
-            _measureSearchOrigin()?.withField(field) ?? _searchOrigin.value;
+        _searchOrigin.value = _measureSearchOrigin()?.withField(field) ?? _searchOrigin.value;
       }
     });
   }
@@ -410,8 +399,7 @@ class CommonScaffoldState extends State<CommonScaffold>
           child: ListenableBuilder(
             listenable: Listenable.merge([_searchFocusNode, _textController]),
             builder: (context, _) {
-              final active =
-                  _searchFocusNode.hasFocus || _textController.text.isNotEmpty;
+              final active = _searchFocusNode.hasFocus || _textController.text.isNotEmpty;
               // iOS 27 offers the cancel button while its bottom field is in
               // use, drawn out of the field's end.
               return TweenAnimationBuilder<double>(
@@ -442,10 +430,7 @@ class CommonScaffoldState extends State<CommonScaffold>
                                     0,
                                     0,
                                   )..scaleByDouble(grown, grown, 1, 1),
-                                  child: Opacity(
-                                    opacity: _shownAt(t),
-                                    child: cancel,
-                                  ),
+                                  child: Opacity(opacity: _shownAt(t), child: cancel),
                                 ),
                               ),
                             ),
@@ -473,10 +458,7 @@ class CommonScaffoldState extends State<CommonScaffold>
   VoidCallback get _closeSheet =>
       SheetProvider.of(context)?.onClose ?? () => context.safeNestedPop();
 
-  Widget _buildSheetPopButton(
-    VoidCallback? backAction, {
-    required bool useCloseIcon,
-  }) {
+  Widget _buildSheetPopButton(VoidCallback? backAction, {required bool useCloseIcon}) {
     final localizations = UiLocalizations.of(context);
     return AppBarActionButton(
       data: useCloseIcon
@@ -517,14 +499,9 @@ class CommonScaffoldState extends State<CommonScaffold>
     );
   }
 
-  Widget? _buildLeadingButton(
-    VoidCallback? backAction, {
-    required _SheetPop? pop,
-  }) {
+  Widget? _buildLeadingButton(VoidCallback? backAction, {required _SheetPop? pop}) {
     if (pop != null) {
-      return pop.atFoot
-          ? null
-          : _buildSheetPopButton(backAction, useCloseIcon: pop.useCloseIcon);
+      return pop.atFoot ? null : _buildSheetPopButton(backAction, useCloseIcon: pop.useCloseIcon);
     }
     if (backAction != null) {
       return BackButton(
@@ -540,9 +517,7 @@ class CommonScaffoldState extends State<CommonScaffold>
     if (route?.impliesAppBarDismissal != true) {
       return null;
     }
-    return route is PageRoute && route.fullscreenDialog
-        ? const CloseButton()
-        : const BackButton();
+    return route is PageRoute && route.fullscreenDialog ? const CloseButton() : const BackButton();
   }
 
   Widget _buildTitle({required bool compact}) {
@@ -551,31 +526,19 @@ class CommonScaffoldState extends State<CommonScaffold>
             ? Text(widget.title!)
             : CommonPopupBox(
                 placement: PopupPlacement.overAnchorStart,
-                targetBuilder: (open) => _TitleMenuButton(
-                  title: widget.title!,
-                  compact: compact,
-                  onPressed: open,
-                ),
-                popupBuilder: (_) =>
-                    CommonPopupMenu(items: widget.titleMenuItems),
+                targetBuilder: (open) =>
+                    _TitleMenuButton(title: widget.title!, compact: compact, onPressed: open),
+                popupBuilder: (_) => CommonPopupMenu(items: widget.titleMenuItems),
               ));
   }
 
-  List<Widget> _buildActions(
-    bool hasSearch,
-    IconButtonData? primaryAction,
-    _SheetForm form,
-  ) {
+  List<Widget> _buildActions(bool hasSearch, IconButtonData? primaryAction, _SheetForm form) {
     if (_sorting) {
       return genActions([
         if (widget.canSort)
           ElasticPress(
             child: AppBarActionButton(
-              data: sortModeAction(
-                context,
-                sorting: true,
-                onPressed: _toggleSorting,
-              ),
+              data: sortModeAction(context, sorting: true, onPressed: _toggleSorting),
             ),
           ),
       ], edge: AppBarActionEdge.container);
@@ -594,8 +557,7 @@ class CommonScaffoldState extends State<CommonScaffold>
       hasLead: lead != null,
       primary: primaryAction,
       icons: [
-        if (widget.canSort)
-          sortModeAction(context, sorting: false, onPressed: _toggleSorting),
+        if (widget.canSort) sortModeAction(context, sorting: false, onPressed: _toggleSorting),
         ...widget.iconActions,
       ],
       confirmation: atFoot ? null : widget.confirmationAction,
@@ -622,16 +584,12 @@ class CommonScaffoldState extends State<CommonScaffold>
         _barButton(
           data,
           icon: identical(data, lead)
-              ? _SearchGlyph(
-                  motion: _searchMotion,
-                  child: GlyphIcon(data.glyph),
-                )
+              ? _SearchGlyph(motion: _searchMotion, child: GlyphIcon(data.glyph))
               : null,
         ),
       ...selection.build(),
       for (final action in widgets) ElasticPress(child: action),
-      if (fold.overflow.isNotEmpty)
-        ElasticPress(child: _OverflowMenuButton(items: fold.overflow)),
+      if (fold.overflow.isNotEmpty) ElasticPress(child: _OverflowMenuButton(items: fold.overflow)),
     ];
     if (lead != null) {
       actions.first = KeyedSubtree(
@@ -660,11 +618,9 @@ class CommonScaffoldState extends State<CommonScaffold>
     final actions = [
       ...selection.build(),
       for (final data in fold.shown) _barButton(data),
-      if (fold.overflow.isNotEmpty)
-        ElasticPress(child: _OverflowMenuButton(items: fold.overflow)),
+      if (fold.overflow.isNotEmpty) ElasticPress(child: _OverflowMenuButton(items: fold.overflow)),
     ];
-    final buttonCount =
-        selection.buttons + fold.shown.length + (fold.overflow.isEmpty ? 0 : 1);
+    final buttonCount = selection.buttons + fold.shown.length + (fold.overflow.isEmpty ? 0 : 1);
     return _BarSearch(
       motion: _searchMotion,
       opacity: _searchOverBar,
@@ -684,9 +640,7 @@ class CommonScaffoldState extends State<CommonScaffold>
               ),
             )
           : null,
-      glass: LiquidGlassScope.of(context)
-          ? LiquidGlassStyle.regular(colorScheme)
-          : null,
+      glass: LiquidGlassScope.of(context) ? LiquidGlassStyle.regular(colorScheme) : null,
       color: context.raisedSurfaceLevel.colorOf(colorScheme),
       // The field's own buttons stay off the bar's button fills and glass.
       field: IconButtonTheme(
@@ -706,9 +660,11 @@ class CommonScaffoldState extends State<CommonScaffold>
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       child: AlertActions(
         actions: [
-          TextButton(
+          ExpressiveButton(
+            variant: ExpressiveButtonVariant.text,
+            size: ExpressiveButtonSize.small,
+            label: UiLocalizations.of(context).cancel,
             onPressed: _closeSheet,
-            child: Text(UiLocalizations.of(context).cancel),
           ),
           TextButton(
             onPressed: confirmation.isLoading ? null : confirmation.onPressed,
@@ -729,13 +685,9 @@ class CommonScaffoldState extends State<CommonScaffold>
         fit: StackFit.passthrough,
         children: [
           appBar,
-          if (barSearch)
-            Positioned.fill(child: _buildBarSearch(fills: _searchFillsBar)),
+          if (barSearch) Positioned.fill(child: _buildBarSearch(fills: _searchFillsBar)),
           if (_isSearch || _sorting)
-            BackLayerScope(
-              onBack: _handleExitAppBarLayer,
-              child: const SizedBox.shrink(),
-            ),
+            BackLayerScope(onBack: _handleExitAppBarLayer, child: const SizedBox.shrink()),
         ],
       ),
     );
@@ -744,9 +696,7 @@ class CommonScaffoldState extends State<CommonScaffold>
   Widget _buildFloatingHeader(Widget appBar) {
     final top = MediaQuery.paddingOf(context).top;
     return FloatingHeader(
-      backgroundColor:
-          widget.backgroundColor ??
-          SurfaceLevel.page.colorOf(context.colorScheme),
+      backgroundColor: widget.backgroundColor ?? SurfaceLevel.page.colorOf(context.colorScheme),
       fadeStart: top / (top + pageToolbarHeight),
       overhang: _headerOverhang,
       child: appBar,
@@ -762,15 +712,11 @@ class CommonScaffoldState extends State<CommonScaffold>
         isMobileView &&
         ModalRoute.of(context)?.impliesAppBarDismissal == true;
     final compactTitle = isCompact || pushed;
-    final titleEndInset = appBarActionInset(
-      _isCompactBar(context, isMobileView),
-    );
+    final titleEndInset = appBarActionInset(_isCompactBar(context, isMobileView));
     // Under a sheet the bar drops its actions, so none reads as the sheet's.
     final uncovered = ReverseAnimation(sheetCoverOf(context));
     return PreferredSize(
-      preferredSize: Size.fromHeight(
-        isCompact ? sheetToolbarHeight : pageToolbarHeight,
-      ),
+      preferredSize: Size.fromHeight(isCompact ? sheetToolbarHeight : pageToolbarHeight),
       child: Stack(
         alignment: Alignment.bottomCenter,
         clipBehavior: Clip.none,
@@ -780,24 +726,15 @@ class CommonScaffoldState extends State<CommonScaffold>
             builder: (_, _) {
               final state = _appBarState.value;
               final leading = _buildLeading(backAction, pop: form.pop);
-              final barSearch =
-                  state.searchState != null && !form.hasDockedSearch;
+              final barSearch = state.searchState != null && !form.hasDockedSearch;
               final covered = barSearch && _searchCovered.value;
               final hidesBar = covered && _searchFillsBar;
-              Widget underSearch(Widget child, Animation<double> opacity) =>
-                  barSearch
-                  ? _UnderBarSearch(
-                      opacity: opacity,
-                      searching: _isSearch,
-                      child: child,
-                    )
+              Widget underSearch(Widget child, Animation<double> opacity) => barSearch
+                  ? _UnderBarSearch(opacity: opacity, searching: _isSearch, child: child)
                   : child;
               Widget? underField(Widget? child, Animation<double> opacity) =>
-                  child == null || !_searchFillsBar
-                  ? child
-                  : underSearch(child, opacity);
-              final searchLeading =
-                  barSearch && _searchFillsBar && leading != null
+                  child == null || !_searchFillsBar ? child : underSearch(child, opacity);
+              final searchLeading = barSearch && _searchFillsBar && leading != null
                   ? KeyedSubtree(
                       key: _searchLeadingKey,
                       child: _SearchSwell(
@@ -818,9 +755,7 @@ class CommonScaffoldState extends State<CommonScaffold>
                 titleTextStyle: compactTitle
                     ? AppTextStyle.headline.of(context)
                     : AppTextStyle.pageTitle.of(context),
-                leading: hidesBar
-                    ? null
-                    : underField(searchLeading, _leadingUnderSearch),
+                leading: hidesBar ? null : underField(searchLeading, _leadingUnderSearch),
                 // The leading slot already trails its button by a margin.
                 titleSpacing: leading == null ? null : 0,
                 title: hidesBar
@@ -829,9 +764,7 @@ class CommonScaffoldState extends State<CommonScaffold>
                         leading == null || isCompact
                             ? _buildTitle(compact: compactTitle)
                             : Padding(
-                                padding: EdgeInsetsDirectional.only(
-                                  end: titleEndInset,
-                                ),
+                                padding: EdgeInsetsDirectional.only(end: titleEndInset),
                                 child: _buildTitle(compact: compactTitle),
                               ),
                         _titleUnderSearch,
@@ -847,25 +780,19 @@ class CommonScaffoldState extends State<CommonScaffold>
                         opacity: uncovered,
                         child: underSearch(
                           action,
-                          action.key == _searchButtonKey
-                              ? _leadUnderSearch
-                              : _actionsUnderSearch,
+                          action.key == _searchButtonKey ? _leadUnderSearch : _actionsUnderSearch,
                         ),
                       ),
                 ],
               );
               final bar = _buildAppBarWrap(appBar, barSearch: barSearch);
-              return isCompact
-                  ? bar
-                  : _buildFloatingHeader(_WindowControlsClearance(child: bar));
+              return isCompact ? bar : _buildFloatingHeader(_WindowControlsClearance(child: bar));
             },
           ),
           ValueListenableBuilder(
             valueListenable: _loadingNotifier,
             builder: (_, value, _) {
-              return value == true
-                  ? const LinearProgressIndicator()
-                  : Container();
+              return value == true ? const LinearProgressIndicator() : Container();
             },
           ),
         ],
@@ -915,20 +842,14 @@ class CommonScaffoldState extends State<CommonScaffold>
               if (hasKeywords)
                 Padding(
                   padding: EdgeInsets.only(top: overlap + 4, bottom: 16),
-                  child: _KeywordStrip(
-                    keywords: keywords,
-                    onDeleted: _deleteKeyword,
-                  ),
+                  child: _KeywordStrip(keywords: keywords, onDeleted: _deleteKeyword),
                 ),
               Flexible(
                 fit: hugsContent ? FlexFit.loose : FlexFit.tight,
                 child: MediaQuery.removePadding(
                   context: context,
                   removeTop: hasKeywords,
-                  child: FloatingBarScope(
-                    inset: hasKeywords ? 0 : overlap,
-                    child: sortableBody,
-                  ),
+                  child: FloatingBarScope(inset: hasKeywords ? 0 : overlap, child: sortableBody),
                 ),
               ),
             ],
@@ -937,9 +858,7 @@ class CommonScaffoldState extends State<CommonScaffold>
             inset: hasKeywords ? 0 : TopInsetScope.of(context),
             child: FloatingBarScope(
               inset: overlap,
-              child: overlap > 0
-                  ? _FocusClearOfBar(inset: overlap, child: content)
-                  : content,
+              child: overlap > 0 ? _FocusClearOfBar(inset: overlap, child: content) : content,
             ),
           );
         },
@@ -947,10 +866,7 @@ class CommonScaffoldState extends State<CommonScaffold>
     );
     final appBar = _buildAppBar(backAction, form);
     final content = form.hasDockedSearch
-        ? BottomInsetScope(
-            inset: bottomInset + BottomInsetScope.dockedSearchInset,
-            child: body,
-          )
+        ? BottomInsetScope(inset: bottomInset + BottomInsetScope.dockedSearchInset, child: body)
         : body;
     if (!isCompact) {
       final docked = form.dockedSearch;
@@ -966,10 +882,7 @@ class CommonScaffoldState extends State<CommonScaffold>
                     children: [
                       content,
                       if (!_sorting)
-                        Align(
-                          alignment: Alignment.bottomCenter,
-                          child: _buildDockedSearch(docked),
-                        ),
+                        Align(alignment: Alignment.bottomCenter, child: _buildDockedSearch(docked)),
                     ],
                   ),
           ),
@@ -979,23 +892,16 @@ class CommonScaffoldState extends State<CommonScaffold>
       );
     }
     final sheetBody = FloatingHeaderBody(
-      backgroundColor:
-          widget.backgroundColor ??
-          SurfaceLevel.page.colorOf(context.colorScheme),
+      backgroundColor: widget.backgroundColor ?? SurfaceLevel.page.colorOf(context.colorScheme),
       header: SheetToolBar(appBar: appBar, dragHandle: form.hasDragHandle),
-      footer: form.dockedSearch == null || _sorting
-          ? null
-          : _buildDockedSearch(form.dockedSearch!),
+      footer: form.dockedSearch == null || _sorting ? null : _buildDockedSearch(form.dockedSearch!),
       body: content,
     );
     final footed = form.pop?.atFoot == true
         ? Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Flexible(
-                fit: hugsContent ? FlexFit.loose : FlexFit.tight,
-                child: sheetBody,
-              ),
+              Flexible(fit: hugsContent ? FlexFit.loose : FlexFit.tight, child: sheetBody),
               _buildFootActions(widget.confirmationAction!),
             ],
           )
@@ -1015,10 +921,7 @@ class CommonScaffoldState extends State<CommonScaffold>
     );
     return AppBarInsetScope(
       child: form.hasDragHandle
-          ? ClipRSuperellipse(
-              borderRadius: AppRadius.top(AppCorner.xxl),
-              child: hugging,
-            )
+          ? ClipRSuperellipse(borderRadius: AppRadius.top(AppCorner.xxl), child: hugging)
           : hugging,
     );
   }
@@ -1034,21 +937,9 @@ class CommonScaffoldState extends State<CommonScaffold>
 // swells; past one across the bar it re-forms out of a droplet that starts a
 // quarter of the way to the field at a quarter of its size and overshoots,
 // or, while a back button takes the field, pinches off the field's end.
-final _searchSpring = SpringDescription.withDampingRatio(
-  mass: 1,
-  stiffness: 390,
-  ratio: 0.75,
-);
-final _searchCloseSpring = SpringDescription.withDampingRatio(
-  mass: 1,
-  stiffness: 600,
-  ratio: 0.75,
-);
-final _searchMorphSpring = SpringDescription.withDampingRatio(
-  mass: 1,
-  stiffness: 241,
-  ratio: 0.77,
-);
+final _searchSpring = SpringDescription.withDampingRatio(mass: 1, stiffness: 390, ratio: 0.75);
+final _searchCloseSpring = SpringDescription.withDampingRatio(mass: 1, stiffness: 600, ratio: 0.75);
+final _searchMorphSpring = SpringDescription.withDampingRatio(mass: 1, stiffness: 241, ratio: 0.77);
 final _droplet = SpringSimulation(dropletSpring, 0, 1, 0);
 const double _dropletSize = 0.25;
 const _searchSettleDuration = Duration(milliseconds: 450);
@@ -1190,14 +1081,11 @@ class _SearchMove {
   final Simulation? growth;
   final double delay;
 
-  double growthAt(double time) =>
-      growth?.x(math.max(0, time - delay)) ?? (opens ? 1 : 0);
+  double growthAt(double time) => growth?.x(math.max(0, time - delay)) ?? (opens ? 1 : 0);
 
-  double growthVelocityAt(double time) =>
-      time < delay ? 0 : growth?.dx(time - delay) ?? 0;
+  double growthVelocityAt(double time) => time < delay ? 0 : growth?.dx(time - delay) ?? 0;
 
-  bool growthSettledAt(double time) =>
-      growth?.isDone(math.max(0, time - delay)) ?? true;
+  bool growthSettledAt(double time) => growth?.isDone(math.max(0, time - delay)) ?? true;
 
   bool isDoneAt(double time) =>
       time >=
@@ -1215,13 +1103,7 @@ class _SearchMove {
     if (isDoneAt(time)) {
       return opens ? _SearchFrame.open : _SearchFrame.closed;
     }
-    double to(
-      double from,
-      double target,
-      double start,
-      double end, [
-      Curve curve = Curves.linear,
-    ]) {
+    double to(double from, double target, double start, double end, [Curve curve = Curves.linear]) {
       final t = ((time - start) / (end - start)).clamp(0.0, 1.0);
       return lerpDouble(from, target, curve.transform(t))!;
     }
@@ -1263,22 +1145,14 @@ class _SearchMove {
     final pinches = returns == _SearchReturn.pinch;
     final actionsOpacity = to(from.actionsOpacity, 1, 0.18, 0.26);
     final swell = grouped
-        ? to(
-            to(from.groupSwell, 1, 0.27, 0.36, Curves.easeOut),
-            0,
-            0.36,
-            0.55,
-            Curves.easeInOut,
-          )
-        : to(from.groupSwell, 0, 0, 0.1) +
-              (morphs ? 0.8 * riseAndFall(time - 0.25, 0.26, 18) : 0);
+        ? to(to(from.groupSwell, 1, 0.27, 0.36, Curves.easeOut), 0, 0.36, 0.55, Curves.easeInOut)
+        : to(from.groupSwell, 0, 0, 0.1) + (morphs ? 0.8 * riseAndFall(time - 0.25, 0.26, 18) : 0);
     final droplet = _droplet.x(time);
     return _SearchFrame(
       fieldGrowth: growthAt(time),
       slotCollapse: to(from.slotCollapse, 0, 0.17, 0.33, Curves.easeInOut),
       fieldOpacity: switch (returns) {
-        _SearchReturn.group ||
-        _SearchReturn.pinch => to(from.fieldOpacity, 0, 0.19, 0.29),
+        _SearchReturn.group || _SearchReturn.pinch => to(from.fieldOpacity, 0, 0.19, 0.29),
         _SearchReturn.morph => to(from.fieldOpacity, 0, 0.62, 0.7),
         _SearchReturn.droplet => to(from.fieldOpacity, 0, 0.02, 0.12),
       },
@@ -1298,36 +1172,24 @@ class _SearchMove {
       leadingOpacity: to(from.leadingOpacity, 1, 0.16, 0.19),
       towardLeading: to(to(from.towardLeading, 1, 0, 0.08), 0, 0.4, 0.41),
       glassLift: grouped || pinches
-          ? to(
-              to(from.glassLift, 1, 0.06, 0.16, Curves.easeOut),
-              0,
-              0.21,
-              0.32,
-              Curves.easeInOut,
-            )
+          ? to(to(from.glassLift, 1, 0.06, 0.16, Curves.easeOut), 0, 0.21, 0.32, Curves.easeInOut)
           : to(from.glassLift, 0, 0, 0.1),
       leadOpacity: switch (returns) {
         _SearchReturn.group => actionsOpacity,
         _SearchReturn.morph => to(from.leadOpacity, 1, 0.61, 0.62),
-        _SearchReturn.droplet ||
-        _SearchReturn.pinch => to(from.leadOpacity, 1, 0, 0.02),
+        _SearchReturn.droplet || _SearchReturn.pinch => to(from.leadOpacity, 1, 0, 0.02),
       },
       fieldGlyphOpacity: morphs
           ? to(from.fieldGlyphOpacity, 1, 0.33, 0.45)
           : to(from.fieldGlyphOpacity, 0, 0, 0.03),
       fieldSwell: morphs ? swell : to(from.fieldSwell, 0, 0, 0.1),
       dropletOffset: switch (returns) {
-        _SearchReturn.droplet =>
-          _dropletSize * (1 - droplet - 0.71 * riseAndFall(time, 0.19, 5.7)),
+        _SearchReturn.droplet => _dropletSize * (1 - droplet - 0.71 * riseAndFall(time, 0.19, 5.7)),
         _SearchReturn.pinch => 0.46 * (1 - droplet),
         _ => to(from.dropletOffset, 0, 0, 0.05),
       },
       dropletSize: switch (returns) {
-        _SearchReturn.droplet => lerpDouble(
-          _dropletSize,
-          1,
-          _droplet.x(math.max(0, time - 0.31)),
-        )!,
+        _SearchReturn.droplet => lerpDouble(_dropletSize, 1, _droplet.x(math.max(0, time - 0.31)))!,
         _SearchReturn.pinch => droplet,
         _ => to(from.dropletSize, 1, 0, 0.05),
       },
@@ -1364,8 +1226,7 @@ class _SearchChannel extends Animatable<double> {
 }
 
 class _SearchMotion {
-  _SearchMotion(TickerProvider vsync)
-    : _clock = AnimationController.unbounded(vsync: vsync);
+  _SearchMotion(TickerProvider vsync) : _clock = AnimationController.unbounded(vsync: vsync);
 
   final AnimationController _clock;
   var _move = _SearchMove.settled(opens: false);
@@ -1389,13 +1250,9 @@ class _SearchMotion {
   Animation<double> drive(double Function(_SearchFrame frame) of) =>
       _clock.drive(_SearchChannel(this, of));
 
-  void addStatusListener(AnimationStatusListener listener) =>
-      _clock.addStatusListener(listener);
+  void addStatusListener(AnimationStatusListener listener) => _clock.addStatusListener(listener);
 
-  void moveTo({
-    required bool open,
-    _SearchReturn returns = _SearchReturn.group,
-  }) {
+  void moveTo({required bool open, _SearchReturn returns = _SearchReturn.group}) {
     final time = _clock.value;
     final last = _move;
     _move = _SearchMove(
@@ -1445,40 +1302,22 @@ class _SearchOrigin {
     this.field,
   });
 
-  factory _SearchOrigin.of(
-    Rect group, {
-    required Rect? lead,
-    required Rect? leading,
-  }) {
+  factory _SearchOrigin.of(Rect group, {required Rect? lead, required Rect? leading}) {
     final button = TonalButtonSize.bar.button;
     final back = leading == null
         ? null
-        : Rect.fromCenter(
-            center: leading.center,
-            width: button,
-            height: button,
-          );
+        : Rect.fromCenter(center: leading.center, width: button, height: button);
     if (lead == null) {
       return _SearchOrigin(group, group, back, lone: true);
     }
     return lead.center.dx < group.center.dx
         ? _SearchOrigin(
-            Rect.fromLTRB(
-              lead.right - button,
-              group.top,
-              group.right,
-              group.bottom,
-            ),
+            Rect.fromLTRB(lead.right - button, group.top, group.right, group.bottom),
             Rect.fromLTRB(lead.right, group.top, group.right, group.bottom),
             back,
           )
         : _SearchOrigin(
-            Rect.fromLTRB(
-              group.left,
-              group.top,
-              lead.left + button,
-              group.bottom,
-            ),
+            Rect.fromLTRB(group.left, group.top, lead.left + button, group.bottom),
             Rect.fromLTRB(group.left, group.top, lead.left, group.bottom),
             back,
           );
@@ -1495,8 +1334,7 @@ class _SearchOrigin {
   _SearchOrigin withField(Rect? field) =>
       _SearchOrigin(group, withoutSearch, leading, lone: lone, field: field);
 
-  Rect at(double slotCollapse) =>
-      Rect.lerp(group, withoutSearch, slotCollapse)!;
+  Rect at(double slotCollapse) => Rect.lerp(group, withoutSearch, slotCollapse)!;
 }
 
 /// The search button of a bar's button group, which gives its place up while
@@ -1559,13 +1397,10 @@ class _SearchSwell extends StatelessWidget {
         final scale =
             (1 + liftOf(frame) * ElasticPress.growthOf(width)) *
             (origin == null ? 1 : frame.dropletSize);
-        final shift = origin == null
-            ? 0.0
-            : origin.toField * frame.dropletOffset;
+        final shift = origin == null ? 0.0 : origin.toField * frame.dropletOffset;
         return Transform(
           alignment: Alignment.center,
-          transform: Matrix4.translationValues(shift, 0, 0)
-            ..scaleByDouble(scale, scale, 1, 1),
+          transform: Matrix4.translationValues(shift, 0, 0)..scaleByDouble(scale, scale, 1, 1),
           child: child,
         );
       },
@@ -1594,11 +1429,7 @@ class _SearchGlyph extends StatelessWidget {
 /// What a bar's search covers: faded out as the field opens over it, and out
 /// of reach while it is open.
 class _UnderBarSearch extends StatelessWidget {
-  const _UnderBarSearch({
-    required this.opacity,
-    required this.searching,
-    required this.child,
-  });
+  const _UnderBarSearch({required this.opacity, required this.searching, required this.child});
 
   final Animation<double> opacity;
   final bool searching;
@@ -1672,31 +1503,19 @@ class _BarSearch extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
-            final top =
-                constraints.maxHeight - (pageToolbarHeight + height) / 2;
+            final top = constraints.maxHeight - (pageToolbarHeight + height) / 2;
             final start = (rtl ? padding.right : padding.left) + inset;
             final end = width - (rtl ? padding.left : padding.right) - inset;
-            final actionsRoom = actionsWidth > 0
-                ? actionsWidth + _searchFieldGap
-                : 0.0;
-            final fieldEnd = cancel == null
-                ? end
-                : end - height - _searchFieldGap;
+            final actionsRoom = actionsWidth > 0 ? actionsWidth + _searchFieldGap : 0.0;
+            final fieldEnd = cancel == null ? end : end - height - _searchFieldGap;
             final fieldStart = cancel == null
                 ? math.max(start + actionsRoom, end - _regularSearchWidth)
                 : start + actionsRoom;
             final actionsStart = fieldStart - actionsRoom;
-            Rect place(double from, double to) => Rect.fromLTRB(
-              rtl ? width - to : from,
-              top,
-              rtl ? width - from : to,
-              top + height,
-            );
+            Rect place(double from, double to) =>
+                Rect.fromLTRB(rtl ? width - to : from, top, rtl ? width - from : to, top + height);
             final slot = place(fieldStart, math.max(fieldStart, fieldEnd));
-            final actionsRect = place(
-              actionsStart,
-              actionsStart + actionsWidth,
-            );
+            final actionsRect = place(actionsStart, actionsStart + actionsWidth);
             final search = AnimatedBuilder(
               animation: Listenable.merge([motion.listenable, origin]),
               child: OverflowBox(
@@ -1714,8 +1533,7 @@ class _BarSearch extends StatelessWidget {
                 final grown = math.max(0.0, growth);
                 final measured = origin.value;
                 final group =
-                    measured?.at(frame.slotCollapse) ??
-                    place(fieldEnd - height, fieldEnd);
+                    measured?.at(frame.slotCollapse) ?? place(fieldEnd - height, fieldEnd);
                 final leading = cancel == null ? null : measured?.leading;
                 final from = leading == null
                     ? group
@@ -1724,21 +1542,10 @@ class _BarSearch extends StatelessWidget {
                   Rect.lerp(from, slot, growth)!,
                   frame.glassLift + frame.fieldSwell,
                 );
-                Widget grow(
-                  Rect rest,
-                  Widget child, {
-                  required bool leads,
-                  Rect? home,
-                }) {
+                Widget grow(Rect rest, Widget child, {required bool leads, Rect? home}) {
                   final facesRight = leads != rtl;
-                  final reach = lerpDouble(
-                    height / 2,
-                    -_searchFieldGap,
-                    grown,
-                  )!;
-                  final anchor = facesRight
-                      ? fieldRect.left + reach
-                      : fieldRect.right - reach;
+                  final reach = lerpDouble(height / 2, -_searchFieldGap, grown)!;
+                  final anchor = facesRight ? fieldRect.left + reach : fieldRect.right - reach;
                   final size = rest.size * grown;
                   var rect = Rect.fromLTWH(
                     facesRight ? anchor - size.width : anchor,
@@ -1747,11 +1554,7 @@ class _BarSearch extends StatelessWidget {
                     size.height,
                   );
                   if (home != null) {
-                    rect = Rect.lerp(
-                      rect,
-                      Rect.lerp(home, rest, grown),
-                      frame.towardLeading,
-                    )!;
+                    rect = Rect.lerp(rect, Rect.lerp(home, rest, grown), frame.towardLeading)!;
                   }
                   rect = _lifted(rect, frame.glassLift);
                   rect = Rect.fromCenter(
@@ -1799,11 +1602,7 @@ class _BarSearch extends StatelessWidget {
                         grow(
                           actionsRect,
                           Row(
-                            children: [
-                              ...actions.separated(
-                                const SizedBox(width: _barButtonGap),
-                              ),
-                            ],
+                            children: [...actions.separated(const SizedBox(width: _barButtonGap))],
                           ),
                           leads: true,
                         ),
@@ -1812,9 +1611,7 @@ class _BarSearch extends StatelessWidget {
                           place(end - height, end),
                           cancel,
                           leads: false,
-                          home: leading == null
-                              ? null
-                              : measured?.withoutSearch,
+                          home: leading == null ? null : measured?.withoutSearch,
                         ),
                     ],
                   ),
@@ -1877,13 +1674,8 @@ class _KeywordStrip extends StatelessWidget {
             final keyword = keywords[index];
             return ConstrainedBox(
               key: ValueKey(keyword),
-              constraints: BoxConstraints(
-                maxWidth: math.max(0, width - 2 * _inset),
-              ),
-              child: CommonChip(
-                label: keyword,
-                onDeleted: () => onDeleted(keyword),
-              ),
+              constraints: BoxConstraints(maxWidth: math.max(0, width - 2 * _inset)),
+              child: CommonChip(label: keyword, onDeleted: () => onDeleted(keyword)),
             );
           },
         ),
@@ -1908,8 +1700,7 @@ class _BodyBoundary extends SingleChildRenderObjectWidget {
   const _BodyBoundary({super.child});
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderBodyBoundary();
+  RenderObject createRenderObject(BuildContext context) => _RenderBodyBoundary();
 }
 
 class _RenderBodyBoundary extends RenderProxyBox {
@@ -1987,14 +1778,9 @@ class _FocusClearOfBarState extends State<_FocusClearOfBar> {
       return;
     }
     final position = scrollable.position;
-    final delta = axisDirectionIsReversed(position.axisDirection)
-        ? covered
-        : -covered;
+    final delta = axisDirectionIsReversed(position.axisDirection) ? covered : -covered;
     position.jumpTo(
-      (position.pixels + delta).clamp(
-        position.minScrollExtent,
-        position.maxScrollExtent,
-      ),
+      (position.pixels + delta).clamp(position.minScrollExtent, position.maxScrollExtent),
     );
   }
 
@@ -2026,16 +1812,14 @@ class _SelectionButtons {
     if (actions.isNotEmpty)
       TonalButtonGroup(
         children: [
-          for (final data in actions.take(_maxGroupedActions))
-            AppBarActionButton(data: data),
+          for (final data in actions.take(_maxGroupedActions)) AppBarActionButton(data: data),
         ],
       ),
     for (final data in _singles) _barButton(data),
   ];
 }
 
-({List<IconButtonData> shown, List<CommonPopupMenuItem> overflow})
-_foldBarActions({
+({List<IconButtonData> shown, List<CommonPopupMenuItem> overflow}) _foldBarActions({
   required bool hasLead,
   IconButtonData? primary,
   List<IconButtonData> icons = const [],
@@ -2044,8 +1828,7 @@ _foldBarActions({
   List<CommonPopupMenuItem> menuItems = const [],
 }) {
   final foldable = [?primary, ...icons];
-  final fixed =
-      (hasLead ? 1 : 0) + widgetCount + (confirmation == null ? 0 : 1);
+  final fixed = (hasLead ? 1 : 0) + widgetCount + (confirmation == null ? 0 : 1);
   if (fixed + foldable.length + (menuItems.isEmpty ? 0 : 1) <= _maxBarButtons) {
     return (shown: [...foldable, ?confirmation], overflow: menuItems);
   }
@@ -2108,9 +1891,7 @@ class AppBarActionButton extends StatelessWidget {
       isSelected: data.isSelected,
       style: data.isSelected == true
           ? IconButton.styleFrom(
-              backgroundColor: TonalButtonTheme.glassOf(context)
-                  ? null
-                  : colorScheme.primary,
+              backgroundColor: TonalButtonTheme.glassOf(context) ? null : colorScheme.primary,
               foregroundColor: colorScheme.onPrimary,
             )
           : null,
@@ -2162,8 +1943,7 @@ class _SheetForm {
           : _SheetPop.of(
               context,
               provider,
-              hasConfirmationAction:
-                  hasConfirmationAction && searchState == null,
+              hasConfirmationAction: hasConfirmationAction && searchState == null,
             ),
     );
   }
@@ -2190,10 +1970,7 @@ class _SheetPop {
     final useCloseIcon =
         provider.nestedNavigatorPop == null ||
         ModalRoute.of(context)?.impliesAppBarDismissal == false;
-    final atFoot =
-        useCloseIcon &&
-        hasConfirmationAction &&
-        provider.type == SheetType.formSheet;
+    final atFoot = useCloseIcon && hasConfirmationAction && provider.type == SheetType.formSheet;
     return _SheetPop(useCloseIcon: useCloseIcon, atFoot: atFoot);
   }
 
@@ -2243,14 +2020,8 @@ double _tapPaddingOf(BuildContext context) =>
     ? _iconButtonTapPadding
     : 0;
 
-List<Widget> genActions(
-  List<Widget> actions, {
-  required AppBarActionEdge edge,
-}) {
-  return <Widget>[
-    ...actions.separated(SizedBox(width: edge.gap)),
-    _ActionEdgeGap(edge),
-  ];
+List<Widget> genActions(List<Widget> actions, {required AppBarActionEdge edge}) {
+  return <Widget>[...actions.separated(SizedBox(width: edge.gap)), _ActionEdgeGap(edge)];
 }
 
 class _ActionEdgeGap extends StatelessWidget {
@@ -2260,9 +2031,7 @@ class _ActionEdgeGap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: edge.spaceOf(context, ViewScope.isMobileOf(context)),
-    );
+    return SizedBox(width: edge.spaceOf(context, ViewScope.isMobileOf(context)));
   }
 }
 
@@ -2290,11 +2059,7 @@ class AppBarInsetScope extends StatelessWidget {
 /// A route over the home page on the root navigator fills the window, with
 /// neither the window header nor the sidebar keeping it off the buttons.
 class _TitleMenuButton extends StatelessWidget {
-  const _TitleMenuButton({
-    required this.title,
-    required this.compact,
-    required this.onPressed,
-  });
+  const _TitleMenuButton({required this.title, required this.compact, required this.onPressed});
 
   final String title;
   final bool compact;

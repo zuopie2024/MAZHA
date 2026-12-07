@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/catvod/aggregate_models.dart';
@@ -16,12 +17,7 @@ import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
 
 /// 平台 / 制作公司的作品集合页：真实 /discover 接口，点击仍进唯一详情页。
 class CollectionView extends ConsumerStatefulWidget {
-  const CollectionView({
-    super.key,
-    required this.title,
-    required this.kind,
-    required this.query,
-  });
+  const CollectionView({super.key, required this.title, required this.kind, required this.query});
 
   final String title;
 
@@ -39,12 +35,8 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = context.colorScheme;
-    final TmdbCollectionQuery key = TmdbCollectionQuery(
-      kind: widget.kind,
-      query: widget.query,
-    );
-    final AsyncValue<TmdbFeed<TmdbCard>> async =
-        ref.watch(tmdbCollectionProvider(key));
+    final TmdbCollectionQuery key = TmdbCollectionQuery(kind: widget.kind, query: widget.query);
+    final AsyncValue<TmdbFeed<TmdbCard>> async = ref.watch(tmdbCollectionProvider(key));
 
     return Scaffold(
       backgroundColor: scheme.surface,
@@ -54,9 +46,12 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
         scrolledUnderElevation: 0,
       ),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: ExpressiveLoadingIndicator(size: 28)),
         error: (Object error, _) => Center(
-          child: Text(AppStrings.of(context).idf('discover.loadFailed', <String, String>{'error': '$error'}), style: AppTextStyle.body.of(context)),
+          child: Text(
+            AppStrings.of(context).idf('discover.loadFailed', <String, String>{'error': '$error'}),
+            style: AppTextStyle.body.of(context),
+          ),
         ),
         data: (TmdbFeed<TmdbCard> feed) {
           if (feed.items.isEmpty || feed.failure != TmdbFailureKind.ok) {
@@ -65,11 +60,10 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
                 padding: const EdgeInsets.all(28),
                 child: Text(
                   feed.message.isNotEmpty
-                  ? feed.message
-                  : AppStrings.of(context).id('discover.noContent'),
+                      ? feed.message
+                      : AppStrings.of(context).id('discover.noContent'),
                   textAlign: TextAlign.center,
-                  style: AppTextStyle.body.of(context)
-                      .copyWith(color: scheme.onSurfaceVariant),
+                  style: AppTextStyle.body.of(context).copyWith(color: scheme.onSurfaceVariant),
                 ),
               ),
             );
@@ -99,9 +93,8 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
                             : Image.network(
                                 card.posterUrl,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => ColoredBox(
-                                  color: scheme.surfaceContainerHighest,
-                                ),
+                                errorBuilder: (_, _, _) =>
+                                    ColoredBox(color: scheme.surfaceContainerHighest),
                               ),
                       ),
                     ),
@@ -110,10 +103,9 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
                       card.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle.caption1.of(context).copyWith(
-                            height: 1.25,
-                            fontWeight: FontWeight.w600,
-                          ),
+                      style: AppTextStyle.caption1
+                          .of(context)
+                          .copyWith(height: 1.25, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -132,8 +124,7 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
     setState(() => _busy = true);
     Haptics.tap();
     try {
-      final List<AggregateHit> hits =
-          await ref.read(aggregateSearchProvider(card.title).future);
+      final List<AggregateHit> hits = await ref.read(aggregateSearchProvider(card.title).future);
       if (!mounted) {
         return;
       }
@@ -143,11 +134,7 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
       }
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => UnifiedDetailView(
-            title: card.title,
-            year: card.year,
-            hits: hits,
-          ),
+          builder: (_) => UnifiedDetailView(title: card.title, year: card.year, hits: hits),
         ),
       );
     } catch (_) {

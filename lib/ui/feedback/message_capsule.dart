@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/ui/detail/detail_accent.dart';
@@ -248,32 +249,16 @@ List<Color> _toneColors(MessageTone tone, Color accent) {
   final double strength;
   switch (tone) {
     case MessageTone.success:
-      base = const <Color>[
-        Color(0xFF10231B),
-        Color(0xFF1E3A2C),
-        Color(0xFF16402F),
-      ];
+      base = const <Color>[Color(0xFF10231B), Color(0xFF1E3A2C), Color(0xFF16402F)];
       strength = 0.42;
     case MessageTone.warning:
-      base = const <Color>[
-        Color(0xFF241B10),
-        Color(0xFF3A2A12),
-        Color(0xFF2C2410),
-      ];
+      base = const <Color>[Color(0xFF241B10), Color(0xFF3A2A12), Color(0xFF2C2410)];
       strength = 0.36;
     case MessageTone.error:
-      base = const <Color>[
-        Color(0xFF26141A),
-        Color(0xFF3B1A22),
-        Color(0xFF2A121B),
-      ];
+      base = const <Color>[Color(0xFF26141A), Color(0xFF3B1A22), Color(0xFF2A121B)];
       strength = 0.34;
     case MessageTone.info:
-      base = const <Color>[
-        Color(0xFF1B1A22),
-        Color(0xFF2A2740),
-        Color(0xFF1F2236),
-      ];
+      base = const <Color>[Color(0xFF1B1A22), Color(0xFF2A2740), Color(0xFF1F2236)];
       strength = 0.30;
   }
   final HSLColor hsl = HSLColor.fromColor(accent);
@@ -283,10 +268,7 @@ List<Color> _toneColors(MessageTone tone, Color accent) {
       .toColor();
   return <Color>[
     for (int i = 0; i < base.length; i++)
-      Color.alphaBlend(
-        tint.withValues(alpha: strength * (i == 1 ? 1.0 : 0.72)),
-        base[i],
-      ),
+      Color.alphaBlend(tint.withValues(alpha: strength * (i == 1 ? 1.0 : 0.72)), base[i]),
   ];
 }
 
@@ -326,8 +308,7 @@ class _MessageCapsule extends StatefulWidget {
   State<_MessageCapsule> createState() => _MessageCapsuleState();
 }
 
-class _MessageCapsuleState extends State<_MessageCapsule>
-    with TickerProviderStateMixin {
+class _MessageCapsuleState extends State<_MessageCapsule> with TickerProviderStateMixin {
   late final AnimationController _entrance = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 260),
@@ -387,10 +368,7 @@ class _MessageCapsuleState extends State<_MessageCapsule>
       child: Align(
         alignment: Alignment.topCenter,
         child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, -0.45),
-            end: Offset.zero,
-          ).animate(curve),
+          position: Tween<Offset>(begin: const Offset(0, -0.45), end: Offset.zero).animate(curve),
           child: FadeTransition(
             opacity: curve,
             child: Semantics(
@@ -408,42 +386,39 @@ class _MessageCapsuleState extends State<_MessageCapsule>
                     ),
                     duration: const Duration(milliseconds: 420),
                     curve: Curves.easeOutCubic,
-                    builder:
-                        (BuildContext context, Color? accent, Widget? child) {
-                          final List<Color> colors = _toneColors(
-                            widget.tone,
-                            accent ?? theme.colorScheme.primary,
-                          );
-                          return DecoratedBox(
-                            // 渐变固定三段，不再做周期漂移；换作品时靠色值过渡。
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(999),
-                              gradient: LinearGradient(
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
-                                colors: colors,
-                                stops: const <double>[0.0, 0.52, 1.0],
-                              ),
-                              boxShadow: <BoxShadow>[
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.28),
-                                  blurRadius: 18,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ],
+                    builder: (BuildContext context, Color? accent, Widget? child) {
+                      final List<Color> colors = _toneColors(
+                        widget.tone,
+                        accent ?? theme.colorScheme.primary,
+                      );
+                      return DecoratedBox(
+                        // 渐变固定三段，不再做周期漂移；换作品时靠色值过渡。
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: colors,
+                            stops: const <double>[0.0, 0.52, 1.0],
+                          ),
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.28),
+                              blurRadius: 18,
+                              offset: const Offset(0, 6),
                             ),
-                            child: child,
-                          );
-                        },
+                          ],
+                        ),
+                        child: child,
+                      );
+                    },
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           Icon(
-                            widget.icon == _toneIcon(widget.tone)
-                                ? widget.icon
-                                : widget.icon,
+                            widget.icon == _toneIcon(widget.tone) ? widget.icon : widget.icon,
                             size: 18,
                             color: Colors.white.withValues(alpha: 0.92),
                           ),
@@ -465,23 +440,14 @@ class _MessageCapsuleState extends State<_MessageCapsule>
                           ),
                           if (widget.actionLabel != null) ...<Widget>[
                             const SizedBox(width: 6),
-                            TextButton(
+                            ExpressiveButton(
+                              variant: ExpressiveButtonVariant.text,
+                              size: ExpressiveButtonSize.small,
+                              label: widget.actionLabel!,
                               onPressed: () {
                                 widget.onAction?.call();
                                 hideNow();
                               },
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(48, 40),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                foregroundColor: const Color(0xFFD7C4FF),
-                                textStyle: theme.textTheme.labelLarge?.copyWith(
-                                  decoration: TextDecoration.none,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              child: Text(widget.actionLabel!),
                             ),
                           ],
                         ],

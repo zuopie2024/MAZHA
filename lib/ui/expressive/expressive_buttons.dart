@@ -1,4 +1,5 @@
 import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
+import 'package:expressive_loading_indicator/expressive_loading_indicator.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -99,7 +100,10 @@ class ExpressiveButton extends StatelessWidget {
           SizedBox(
             width: iconSize,
             height: iconSize,
-            child: CircularProgressIndicator(strokeWidth: 2, color: fgColor),
+            child: LoadingIndicator(
+              activeIndicatorColor: fgColor,
+              containerColor: const Color(0x00000000),
+            ),
           )
         else if (icon != null)
           IconTheme.merge(

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/haptics.dart';
@@ -52,7 +54,7 @@ class _FavoritesViewState extends ConsumerState<FavoritesView> {
     return Scaffold(
       appBar: AppBar(title: Text('收藏 · ${sorted.length}')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ExpressiveLoadingIndicator(size: 28))
           : sorted.isEmpty
           ? _EmptyState(
               onOpenDataHub: () {
@@ -63,8 +65,7 @@ class _FavoritesViewState extends ConsumerState<FavoritesView> {
           : ListView.separated(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
               itemCount: sorted.length,
-              separatorBuilder: (BuildContext _, int _) =>
-                  const SizedBox(height: 10),
+              separatorBuilder: (BuildContext _, int _) => const SizedBox(height: 10),
               itemBuilder: (BuildContext context, int index) {
                 final Favorite favorite = sorted[index];
                 return _FavoriteRow(
@@ -102,11 +103,7 @@ class _FavoritesViewState extends ConsumerState<FavoritesView> {
 }
 
 class _FavoriteRow extends StatelessWidget {
-  const _FavoriteRow({
-    required this.favorite,
-    required this.onOpen,
-    required this.onRemove,
-  });
+  const _FavoriteRow({required this.favorite, required this.onOpen, required this.onRemove});
 
   final Favorite favorite;
   final VoidCallback onOpen;
@@ -128,11 +125,7 @@ class _FavoriteRow extends StatelessWidget {
             children: <Widget>[
               ClipRRect(
                 borderRadius: AppRadius.all(10),
-                child: SizedBox(
-                  width: 62,
-                  height: 86,
-                  child: VodImage(url: favorite.vodPic),
-                ),
+                child: SizedBox(width: 62, height: 86, child: VodImage(url: favorite.vodPic)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -202,23 +195,22 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(
-              Icons.favorite_border_rounded,
-              size: 44,
-              color: scheme.onSurfaceVariant,
-            ),
+            Icon(Icons.favorite_border_rounded, size: 44, color: scheme.onSurfaceVariant),
             const SizedBox(height: 12),
             Text('还没有收藏', style: AppTextStyle.body.of(context)),
             const SizedBox(height: 6),
             Text(
               '在作品详情页点「收藏」，这里就会出现',
               textAlign: TextAlign.center,
-              style: AppTextStyle.caption1
-                  .of(context)
-                  .copyWith(color: scheme.onSurfaceVariant),
+              style: AppTextStyle.caption1.of(context).copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
-            TextButton(onPressed: onOpenDataHub, child: const Text('返回')),
+            ExpressiveButton(
+              variant: ExpressiveButtonVariant.text,
+              size: ExpressiveButtonSize.small,
+              label: '返回',
+              onPressed: onOpenDataHub,
+            ),
           ],
         ),
       ),

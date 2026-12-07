@@ -44,12 +44,7 @@ class PlayerBottomControls extends StatelessWidget {
         children: [
           // 直播没有可信总时长，进度条整个不画（HLS 滑动窗口只有几十秒）。
           if (!isLive)
-            _M3ProgressBar(
-              position: position,
-              duration: duration,
-              buffer: buffer,
-              onSeek: onSeek,
-            ),
+            _M3ProgressBar(position: position, duration: duration, buffer: buffer, onSeek: onSeek),
           Row(
             children: [
               // 主操作：跟随主题强调色（动态取色时这里最先变）。
@@ -66,45 +61,27 @@ class PlayerBottomControls extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Text(
-                playerTimeLabel(
-                  position: position,
-                  duration: duration,
-                  isLive: isLive,
-                ),
-                style: AppTextStyle.caption1
-                    .of(context)
-                    .copyWith(color: tokens.onPanel),
+                playerTimeLabel(position: position, duration: duration, isLive: isLive),
+                style: AppTextStyle.caption1.of(context).copyWith(color: tokens.onPanel),
               ),
               const Spacer(),
               // 倍速（M3 菜单，FongMi 的 1.0x 位）
               MenuAnchor(
-                builder: (context, controller, child) => TextButton(
+                builder: (context, controller, child) => ExpressiveButton(
+                  variant: ExpressiveButtonVariant.text,
+                  size: ExpressiveButtonSize.small,
+                  label: '${speed == speed.roundToDouble() ? speed.toInt() : speed}x',
+                  contentColor: tokens.onPanel,
                   onPressed: () {
                     Haptics.tap();
                     controller.isOpen ? controller.close() : controller.open();
                   },
-                  child: Text(
-                    '${speed == speed.roundToDouble() ? speed.toInt() : speed}x',
-                    style: AppTextStyle.caption1
-                        .of(context, emphasized: true)
-                        .copyWith(color: tokens.onPanel),
-                  ),
                 ),
                 menuChildren: <Widget>[
-                  for (final speed in const <double>[
-                    0.5,
-                    0.75,
-                    1,
-                    1.25,
-                    1.5,
-                    2,
-                    3,
-                  ])
+                  for (final speed in const <double>[0.5, 0.75, 1, 1.25, 1.5, 2, 3])
                     MenuItemButton(
                       leadingIcon: Icon(
-                        speed == this.speed
-                            ? Icons.check_circle_rounded
-                            : Icons.circle_outlined,
+                        speed == this.speed ? Icons.check_circle_rounded : Icons.circle_outlined,
                         size: 18,
                       ),
                       onPressed: () => onSpeedSelected(speed),
@@ -119,10 +96,7 @@ class PlayerBottomControls extends StatelessWidget {
               const SizedBox(width: 8),
               IconButton.filledTonal(
                 onPressed: onToggleFullscreen,
-                icon: GlyphIcon(
-                  CatGlyphs.fullscreen,
-                  color: tokens.onAccentContainer,
-                ),
+                icon: GlyphIcon(CatGlyphs.fullscreen, color: tokens.onAccentContainer),
               ),
             ],
           ),
@@ -136,10 +110,7 @@ class PlayerBottomControls extends StatelessWidget {
             child: bar,
           )
         : Container(
-            decoration: ShapeDecoration(
-              color: tokens.panelSurface,
-              shape: AppShape.all(20),
-            ),
+            decoration: ShapeDecoration(color: tokens.panelSurface, shape: AppShape.all(20)),
             child: bar,
           );
   }
@@ -206,10 +177,7 @@ class PlayerCinematicBottomBar extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
-          colors: <Color>[
-            tokens.scrimBottom,
-            tokens.scrimBottom.withValues(alpha: 0.0),
-          ],
+          colors: <Color>[tokens.scrimBottom, tokens.scrimBottom.withValues(alpha: 0.0)],
         ),
       ),
       child: SafeArea(
@@ -228,19 +196,13 @@ class PlayerCinematicBottomBar extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     isLive
-                        ? playerTimeLabel(
-                            position: position,
-                            duration: duration,
-                            isLive: true,
-                          )
+                        ? playerTimeLabel(position: position, duration: duration, isLive: true)
                         : _formatDuration(shown),
                     style: AppTextStyle.caption1
                         .of(context)
                         .copyWith(
                           color: tokens.onMedia,
-                          fontFeatures: const <FontFeature>[
-                            FontFeature.tabularFigures(),
-                          ],
+                          fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
                         ),
                   ),
                   const SizedBox(width: 12),
@@ -264,9 +226,7 @@ class PlayerCinematicBottomBar extends StatelessWidget {
                           .of(context)
                           .copyWith(
                             color: tokens.onMediaMuted,
-                            fontFeatures: const <FontFeature>[
-                              FontFeature.tabularFigures(),
-                            ],
+                            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
                           ),
                     ),
                 ],
@@ -276,11 +236,7 @@ class PlayerCinematicBottomBar extends StatelessWidget {
                 children: <Widget>[
                   // 六项操作：图标胶囊，无文字；选集排第一。
                   Expanded(
-                    child: PlayerHudBar(
-                      tokens: tokens,
-                      actions: hudActions,
-                      onAction: onHudAction,
-                    ),
+                    child: PlayerHudBar(tokens: tokens, actions: hudActions, onAction: onHudAction),
                   ),
                   const SizedBox(width: 8),
                   // 右下角唯一入口：全屏（原「自动跟随」三态已删除）。

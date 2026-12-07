@@ -13,14 +13,12 @@ import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 长按底部栏「首页」弹出的换源面板：整屏大卡片，一行一个源。
 Future<void> showSourceSheet(BuildContext context) {
-  return showExpressiveSheet<void>(
-    context: context,
-    builder: (_) => const _SourceSheet(),
-  );
+  return showExpressiveSheet<void>(context: context, builder: (_) => const _SourceSheet());
 }
 
 class _SourceSheet extends ConsumerStatefulWidget {
@@ -65,9 +63,7 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
     final colorScheme = context.colorScheme;
     // 只读「当前选中订阅源」自己的配置：换源面板是订阅源的筛选入口，
     // 不把多个订阅源合并后的站点堆在同一个列表里。
-    final activeUrl =
-        ref.watch(subscriptionListProvider.select((s) => s.activeUrl))?.trim() ??
-        '';
+    final activeUrl = ref.watch(subscriptionListProvider.select((s) => s.activeUrl))?.trim() ?? '';
     final activeConfig = ref.watch(activeSubscriptionConfigProvider);
     final current = ref.watch(selectedSiteProvider);
     final disabled = ref.watch(subscriptionListProvider).disabledSites;
@@ -111,10 +107,7 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '切换播放源',
-                      style: AppTextStyle.title2.of(context, emphasized: true),
-                    ),
+                    Text('切换播放源', style: AppTextStyle.title2.of(context, emphasized: true)),
                     Text(
                       subtitle,
                       style: AppTextStyle.caption1
@@ -124,11 +117,7 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
                   ],
                 ),
               ),
-              GlyphIcon(
-                AppGlyphs.swap,
-                size: 22,
-                color: colorScheme.onSurfaceVariant,
-              ),
+              GlyphIcon(AppGlyphs.swap, size: 22, color: colorScheme.onSurfaceVariant),
             ],
           ),
         ),
@@ -141,11 +130,7 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(
                 children: [
-                  GlyphIcon(
-                    AppGlyphs.search,
-                    size: 18,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+                  GlyphIcon(AppGlyphs.search, size: 18, color: colorScheme.onSurfaceVariant),
                   const SizedBox(width: 8),
                   Expanded(
                     child: TextField(
@@ -199,9 +184,7 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
               ? _SourceSheetStatus(
                   icon: AppGlyphs.search,
                   title: _filter.isEmpty ? '当前订阅源没有站点' : '没有匹配的站点',
-                  detail: _filter.isEmpty
-                      ? '这条订阅源解析出的站点为空，换一条试试。'
-                      : '换个关键词，或清空筛选。',
+                  detail: _filter.isEmpty ? '这条订阅源解析出的站点为空，换一条试试。' : '换个关键词，或清空筛选。',
                 )
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
@@ -215,123 +198,103 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
                       child: Opacity(
                         opacity: off ? 0.45 : 1,
                         child: Material(
-                        color: selected
-                            ? colorScheme.secondaryContainer
-                            : SurfaceLevel.card.colorOf(colorScheme),
-                        borderRadius: AppRadius.all(20),
-                        child: InkWell(
+                          color: selected
+                              ? colorScheme.secondaryContainer
+                              : SurfaceLevel.card.colorOf(colorScheme),
                           borderRadius: AppRadius.all(20),
-                          onTap: () {
-                            if (off) {
-                              // 停用的站点点了不切——不然「停用」形同虚设。
+                          child: InkWell(
+                            borderRadius: AppRadius.all(20),
+                            onTap: () {
+                              if (off) {
+                                // 停用的站点点了不切——不然「停用」形同虚设。
+                                Haptics.select();
+                                return;
+                              }
                               Haptics.select();
-                              return;
-                            }
-                            Haptics.select();
-                            ref
-                                .read(selectedSiteProvider.notifier)
-                                .select(site.key);
-                            Navigator.of(context).pop();
-                          },
-                          onLongPress: () {
-                            // 长按 = 启用/停用这一个站（本地开关，不动订阅内容）。
-                            Haptics.select();
-                            ref
-                                .read(subscriptionListProvider.notifier)
-                                .setSiteEnabled(site.key, off);
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 14,
-                            ),
-                            child: Row(
-                              children: [
-                                _SiteAvatar(
-                                  name: site.name,
-                                  selected: selected,
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        site.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTextStyle.title3.of(
-                                          context,
-                                          emphasized: true,
+                              ref.read(selectedSiteProvider.notifier).select(site.key);
+                              Navigator.of(context).pop();
+                            },
+                            onLongPress: () {
+                              // 长按 = 启用/停用这一个站（本地开关，不动订阅内容）。
+                              Haptics.select();
+                              ref
+                                  .read(subscriptionListProvider.notifier)
+                                  .setSiteEnabled(site.key, off);
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                              child: Row(
+                                children: [
+                                  _SiteAvatar(name: site.name, selected: selected),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          site.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTextStyle.title3.of(context, emphasized: true),
                                         ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        site.key,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTextStyle.caption2
-                                            .of(context)
-                                            .copyWith(
-                                              color: colorScheme
-                                                  .onSurfaceVariant,
-                                            ),
-                                      ),
-                                    ],
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          site.key,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTextStyle.caption2
+                                              .of(context)
+                                              .copyWith(color: colorScheme.onSurfaceVariant),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                _TypeBadge(site: site),
-                                const SizedBox(width: 8),
-                                if (selected)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: ShapeDecoration(
-                                      color: colorScheme.onSecondaryContainer
-                                          .withValues(alpha: 0.12),
-                                      shape: AppShape.full,
-                                    ),
-                                    child: Text(
-                                      '当前',
-                                      style: AppTextStyle.caption1
-                                          .of(context, emphasized: true)
-                                          .copyWith(
-                                            color: colorScheme
-                                                .onSecondaryContainer,
-                                          ),
-                                    ),
-                                  )
-                                else if (off)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: ShapeDecoration(
-                                      color: colorScheme.onSurfaceVariant
-                                          .withValues(alpha: 0.14),
-                                      shape: AppShape.full,
-                                    ),
-                                    child: Text(
-                                      '已停用',
-                                      style: AppTextStyle.caption1
-                                          .of(context)
-                                          .copyWith(
-                                            color: colorScheme.onSurfaceVariant,
-                                          ),
-                                    ),
-                                  )
-                                else
-                                  const SizedBox.shrink(),
-                              ],
+                                  const SizedBox(width: 8),
+                                  _TypeBadge(site: site),
+                                  const SizedBox(width: 8),
+                                  if (selected)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 4,
+                                      ),
+                                      decoration: ShapeDecoration(
+                                        color: colorScheme.onSecondaryContainer.withValues(
+                                          alpha: 0.12,
+                                        ),
+                                        shape: AppShape.full,
+                                      ),
+                                      child: Text(
+                                        '当前',
+                                        style: AppTextStyle.caption1
+                                            .of(context, emphasized: true)
+                                            .copyWith(color: colorScheme.onSecondaryContainer),
+                                      ),
+                                    )
+                                  else if (off)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 4,
+                                      ),
+                                      decoration: ShapeDecoration(
+                                        color: colorScheme.onSurfaceVariant.withValues(alpha: 0.14),
+                                        shape: AppShape.full,
+                                      ),
+                                      child: Text(
+                                        '已停用',
+                                        style: AppTextStyle.caption1
+                                            .of(context)
+                                            .copyWith(color: colorScheme.onSurfaceVariant),
+                                      ),
+                                    )
+                                  else
+                                    const SizedBox.shrink(),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
                       ),
                     );
                   },
@@ -353,10 +316,7 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
       minChildSize: 0.55,
       maxChildSize: 0.95,
       expand: false,
-      builder: (context, controller) => ClipRRect(
-        borderRadius: AppRadius.top(28),
-        child: sheet,
-      ),
+      builder: (context, controller) => ClipRRect(borderRadius: AppRadius.top(28), child: sheet),
     );
   }
 }
@@ -373,9 +333,7 @@ class _SiteAvatar extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final trimmed = name.trim();
     // 站点名常以 emoji 开头，substring(0,1) 会切坏代理对 → 用 runes 取首字
-    final letter = trimmed.isEmpty
-        ? '?'
-        : String.fromCharCodes(trimmed.runes.take(1));
+    final letter = trimmed.isEmpty ? '?' : String.fromCharCodes(trimmed.runes.take(1));
     final hue = (name.hashCode.abs() % 360).toDouble();
     final base = HSLColor.fromAHSL(
       1,
@@ -390,11 +348,9 @@ class _SiteAvatar extends StatelessWidget {
       child: Center(
         child: Text(
           letter,
-          style: AppTextStyle.title3.of(context, emphasized: true).copyWith(
-            color: selected
-                ? colorScheme.onSecondaryContainer
-                : colorScheme.onSurface,
-          ),
+          style: AppTextStyle.title3
+              .of(context, emphasized: true)
+              .copyWith(color: selected ? colorScheme.onSecondaryContainer : colorScheme.onSurface),
         ),
       ),
     );
@@ -429,14 +385,17 @@ class _TypeBadge extends StatelessWidget {
       ),
       child: Text(
         _label,
-        style: AppTextStyle.caption2.of(context, emphasized: true).copyWith(
-          color: high ? colorScheme.onSurfaceVariant : colorScheme.primary,
-          fontSize: 10.5,
-        ),
+        style: AppTextStyle.caption2
+            .of(context, emphasized: true)
+            .copyWith(
+              color: high ? colorScheme.onSurfaceVariant : colorScheme.primary,
+              fontSize: 10.5,
+            ),
       ),
     );
   }
 }
+
 /// 换源面板的空/加载/错误态：三态共用一套排版，避免「没有站点」被当成
 /// 「解析成功但零结果」而误显示上一份订阅源的列表。
 class _SourceSheetStatus extends StatelessWidget {
@@ -469,10 +428,7 @@ class _SourceSheetStatus extends StatelessWidget {
               SizedBox(
                 width: 26,
                 height: 26,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.4,
-                  color: colorScheme.primary,
-                ),
+                child: ExpressiveLoadingIndicator(size: 28, color: colorScheme.primary),
               )
             else if (icon != null)
               GlyphIcon(icon!, size: 28, color: colorScheme.onSurfaceVariant),
@@ -492,10 +448,7 @@ class _SourceSheetStatus extends StatelessWidget {
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 16),
-              FilledButton.tonal(
-                onPressed: onAction,
-                child: Text(actionLabel!),
-              ),
+              FilledButton.tonal(onPressed: onAction, child: Text(actionLabel!)),
             ],
           ],
         ),
