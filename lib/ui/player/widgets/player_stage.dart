@@ -891,6 +891,9 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     _orientation.dispose();
     _facade.snapshot.removeListener(_onSnapshot);
     _facade.dispose();
+    // P8.1：调色板 notifier 与舞台同生命周期，必须一起释放（否则每进一次播放页
+    // 泄漏一个 ValueNotifier 及其监听者）。
+    _palette.dispose();
     super.dispose();
   }
 

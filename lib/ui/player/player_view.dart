@@ -296,6 +296,15 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     _guardClock?.stop();
     final PlaybackDiag closer = PlaybackDiag.instance;
     closer.endSession('dispose');
+    // P8.1：退出时记一次图片缓存水位 —— 用来区分「正常缓存」与「真正泄漏」。
+    final ImageCache cache = PaintingBinding.instance.imageCache;
+    sourceLog(
+      'SOURCE_03_D memcache stage=exit '
+      'images=${cache.currentSize} '
+      'bytes=${cache.currentSizeBytes} '
+      'live=${cache.liveImageCount} '
+      'pending=${cache.pendingImageCount}',
+    );
     super.dispose();
   }
 

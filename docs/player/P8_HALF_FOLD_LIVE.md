@@ -78,3 +78,13 @@ posture == halfOpen                    -> true    // 真机唯一可靠信号
 1. 切集 / 换源两项未测（正确做法：折叠态下点「更多 → 选集」）。
 2. 外屏实机截图未取（外屏非默认 display，`screencap -d 1` 在 OFF 时失败）。
 3. P8.1 退出资源释放仍是 FAIL 且未定位根因。
+
+## 7. P8.1 资源释放：目前到哪一步
+
+| 步骤 | 状态 | 事实 |
+|---|---|---|
+| 播放器销毁链 | PASS（代码核对） | `PlayerStage.dispose` → `_facade.dispose()` → `VideoPlayerController.dispose()` + `_aspectMode/_snapshot.dispose()`；`PlayerView.dispose` 只做会话收尾，控制器由舞台释放 |
+| 舞台自有 notifier | **已修** | 新增 `_palette.dispose()`（此前每进一次播放页泄漏一个 `ValueNotifier` 及其监听者） |
+| 图片缓存水位观测 | 已加 | `PlayerView.dispose` 落盘 `SOURCE_03_D memcache images= bytes= live= pending=`（用于区分正常缓存与泄漏） |
+| 端到端复测 | **PARTIAL** | 脚本化点击在首页内容轮换后失准，3 次「进入播放器→退出」未全部命中播放页；本次读到的 PSS 110–150 MB 属于浏览态，不能与先前 828 MB 的播放态读数直接比较 |
+| 根因结论 | **NOT TESTED** | 现有数据不足以判定泄漏点；不得据此写 PASS，也不得把小尺寸余量当泄漏 |
