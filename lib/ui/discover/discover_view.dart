@@ -25,6 +25,11 @@ import 'package:m3_catvod/ui/discover/collection_providers.dart';
 import 'package:m3_catvod/ui/discover/tmdb_fallback_note.dart';
 import 'package:m3_catvod/ui/discover/discover_modules.dart';
 import 'package:m3_catvod/ui/discover/continue_watching_rail.dart';
+import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
+import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
+import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
+import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:m3_catvod/ui/discover/douban_board_page.dart';
 import 'package:m3_catvod/ui/discover/douban_module_section.dart';
 import 'package:m3_catvod/ui/discover/hero_palette.dart';
@@ -335,23 +340,12 @@ class _SourceTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = context.colorScheme;
-    return InkWell(
-      borderRadius: BorderRadius.circular(999),
+    // P9: the source tag is a status chip, not a bespoke pill.
+    return ExpressiveChip(
+      label: text,
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          text,
-          style: AppTextStyle.caption1
-              .of(context)
-              .copyWith(color: colorScheme.onSurfaceVariant),
-        ),
-      ),
+      kind: ExpressiveChipKind.status,
+      dense: true,
     );
   }
 }
@@ -413,7 +407,7 @@ class _HeroSkeleton extends StatelessWidget {
             color: context.colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(24),
           ),
-          child: const Center(child: CommonCircleLoading()),
+          child: const Center(child: ExpressiveLoadingIndicator()),
         ),
       ),
     );
@@ -480,7 +474,8 @@ class _PosterCard extends ConsumerWidget {
     final ColorScheme colorScheme = context.colorScheme;
     return SizedBox(
       width: 124,
-      child: GestureDetector(
+      child: MotionPressable(
+        restRadius: ExpressiveTokens.cornerMd,
         onTap: () => _openWork(context, ref, card),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -609,7 +604,8 @@ class _PeopleRail extends ConsumerWidget {
                   separatorBuilder: (_, _) => const SizedBox(width: 14),
                   itemBuilder: (BuildContext context, int i) {
                     final TmdbCard person = cards[i];
-                    return GestureDetector(
+                    return MotionPressable(
+                      restRadius: ExpressiveTokens.cornerLg,
                       onTap: () {
                         Haptics.tap();
                         Navigator.of(context).push(
@@ -734,7 +730,8 @@ class _FacetSection extends ConsumerWidget {
                       TmdbImageService(TmdbImageService.active)
                           .url(item.logoPath, TmdbImageKind.logo) ??
                       '';
-                  return GestureDetector(
+                  return MotionPressable(
+                    restRadius: ExpressiveTokens.cornerLg,
                     onTap: () {
                       Haptics.tap();
                       Navigator.of(context).push(
@@ -868,13 +865,10 @@ class _FacetWrap extends StatelessWidget {
         runSpacing: 8,
         children: <Widget>[
           for (final TmdbFacet facet in facets)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: SurfaceLevel.card.colorOf(colorScheme),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(facet.name, style: AppTextStyle.caption1.of(context)),
+            ExpressiveChip(
+              label: facet.name,
+              kind: ExpressiveChipKind.meta,
+              dense: true,
             ),
         ],
       ),
@@ -939,13 +933,18 @@ class _EmptyLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // P9: 空态统一走 ExpressiveEmptyState；图沿用 MAZHA 自己的 glyph 语言，
+    // 不引 Material 图标。compact 让它保持单行高度，不把 rail 撑高。
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Text(
-        text,
-        style: AppTextStyle.caption1
-            .of(context)
-            .copyWith(color: context.colorScheme.onSurfaceVariant),
+      child: ExpressiveEmptyState(
+        compact: true,
+        leading: GlyphIcon(
+          AppGlyphs.info,
+          size: 22,
+          color: context.colorScheme.onSurfaceVariant,
+        ),
+        title: text,
       ),
     );
   }
@@ -998,12 +997,10 @@ class _RailSkeleton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: 4,
         separatorBuilder: (_, _) => const SizedBox(width: 12),
-        itemBuilder: (_, _) => DecoratedBox(
-          decoration: BoxDecoration(
-            color: context.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: SizedBox(width: height > 150 ? 124 : 140),
+        itemBuilder: (_, _) => ExpressiveSkeleton(
+          width: height > 150 ? 124 : 140,
+          height: height,
+          radius: ExpressiveTokens.cornerMd,
         ),
       ),
     );

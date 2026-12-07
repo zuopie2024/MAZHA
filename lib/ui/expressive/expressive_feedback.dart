@@ -114,14 +114,20 @@ abstract final class ExpressiveFeedback {
 class ExpressiveEmptyState extends StatelessWidget {
   const ExpressiveEmptyState({
     super.key,
-    required this.icon,
+    this.icon,
+    this.leading,
     required this.title,
     this.description,
     this.action,
     this.compact = false,
-  });
+  }) : assert(icon != null || leading != null, 'icon or leading required');
 
-  final IconData icon;
+  /// Material icon. MAZHA pages pass a [GlyphIcon] through [leading] instead so
+  /// the empty state keeps the product's own icon language.
+  final IconData? icon;
+
+  /// Custom glyph rendered inside the same container as [icon].
+  final Widget? leading;
   final String title;
   final String? description;
   final Widget? action;
@@ -143,11 +149,14 @@ class ExpressiveEmptyState extends StatelessWidget {
                 color: cs.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(ExpressiveTokens.cornerXl),
               ),
-              child: Icon(
-                icon,
-                size: compact ? ExpressiveTokens.iconXl : ExpressiveTokens.iconDisplay,
-                color: cs.onSurfaceVariant,
-              ),
+              child: leading ??
+                  Icon(
+                    icon,
+                    size: compact
+                        ? ExpressiveTokens.iconXl
+                        : ExpressiveTokens.iconDisplay,
+                    color: cs.onSurfaceVariant,
+                  ),
             ),
             SizedBox(height: compact ? ExpressiveTokens.space3 : ExpressiveTokens.space4),
             Text(

@@ -35,6 +35,7 @@ import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
+import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
 import 'package:m3_catvod/ui/text_scale.dart';
 import 'package:m3_catvod/ui/typography.dart';
@@ -743,7 +744,7 @@ class VodPosterCard extends StatelessWidget {
       // 卡片是「容器 + 动作」：按压收角与触觉交给 MotionPressable，
       // 页面不再自己拼 Material + InkWell（P9 第一批）。
       child: MotionPressable(
-        restRadius: 14,
+        restRadius: ExpressiveTokens.cornerMd,
         onTap: () {
             _openDetail(
               context,

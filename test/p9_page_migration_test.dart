@@ -2,18 +2,19 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// P9 逐页迁移的守卫：页面不许直接拼 Material 基础控件当交互件，
-/// 必须走 `lib/ui/expressive/` 里的语义组件。
+/// P9 逐页迁移守卫：页面不得再直接拼 Material 按钮或自制胶囊，
+/// 必须用 lib/ui/expressive/ 里的组件与 token。
 ///
-/// 这条测试不做视觉判断（视觉靠真机截图），只保证「迁移过的页面不会被
-/// 后续改动悄悄退回原样」——迁移一页就把它加进 [_migratedPages]。
+/// 这不是视觉判断（视觉靠截图），只保证「迁移过的页面不会被悄悄改回
+/// 旧写法」。每迁完一页就把该页加进 [_migratedPages]。
 void main() {
   const Map<String, List<String>> _migratedPages = <String, List<String>>{
-    // 点播源（首页）
+    // 点播源首页
     'lib/ui/home/home_view.dart': <String>[
       'ExpressiveButton(',
       'ExpressiveChip(',
       'MotionPressable(',
+      'expressive_tokens.dart',
     ],
     // 搜索
     'lib/ui/search/search_view.dart': <String>[
@@ -23,21 +24,41 @@ void main() {
     'lib/ui/history/history_view.dart': <String>[
       'ExpressiveButton(',
     ],
+    // 发现
+    'lib/ui/discover/discover_view.dart': <String>[
+      'ExpressiveChip(',
+      'ExpressiveChipKind.status',
+      'ExpressiveChipKind.meta',
+      'MotionPressable(',
+      'ExpressiveSkeleton(',
+      'ExpressiveLoadingIndicator(',
+      'ExpressiveTokens.',
+    ],
   };
 
-  /// 这些是「直接拿基础控件当按钮」的写法，迁移过的页面里不该再出现。
-  const List<String> _banned = <String>[
+  /// 迁移页里不允许再出现的 Material 按钮。
+  const List<String> _bannedButtons = <String>[
     'FilledButton(',
     'ElevatedButton(',
     'OutlinedButton(',
     'TextButton(',
   ];
 
+  /// 迁移页里不允许再出现的自制胶囊与裸手势容器。
+  const Map<String, List<String>> _bannedByPage = <String, List<String>>{
+    'lib/ui/discover/discover_view.dart': <String>[
+      'BorderRadius.circular(999)',
+      'InkWell(',
+      'GestureDetector(',
+      'CommonCircleLoading(',
+    ],
+  };
+
   for (final MapEntry<String, List<String>> page in _migratedPages.entries) {
     group(page.key, () {
       final String source = File(page.key).readAsStringSync();
 
-      test('使用 expressive 组件', () {
+      test('uses the expressive components', () {
         for (final String marker in page.value) {
           expect(
             source.contains(marker),
@@ -47,12 +68,22 @@ void main() {
         }
       });
 
-      test('不再直接拼 Material 按钮', () {
-        for (final String banned in _banned) {
+      test('does not build Material buttons by hand', () {
+        for (final String banned in _bannedButtons) {
           expect(
             source.contains(banned),
             isFalse,
-            reason: '${page.key} 仍在使用 $banned，应改为 ExpressiveButton',
+            reason: '${page.key} 不应再使用 $banned，应改用 ExpressiveButton',
+          );
+        }
+      });
+
+      test('does not rebuild a bespoke control that expressive already owns', () {
+        for (final String banned in _bannedByPage[page.key] ?? <String>[]) {
+          expect(
+            source.contains(banned),
+            isFalse,
+            reason: '${page.key} 不应再出现 $banned',
           );
         }
       });
