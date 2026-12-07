@@ -167,3 +167,50 @@ const ExpressiveEmptyState({
 | 弹层（数据与同步等子页） | NOT TESTED | 属子页面范围，本轮未迁 |
 | 深浅色对比度 | PARTIAL | 深色实测；浅色仅代码路径检查 |
 | 动效与触觉 | PARTIAL | 按压弹簧 + 触觉走公共层；未录屏 |
+
+## 6. 第四批（云盘登录与 QR Drawer）
+
+范围：`lib/ui/pan/` 下 8 个文件（账号列表、登录中心、QR 抽屉、阿里 / 百度 / 夸克 / UC / WebView 登录体、夸克网盘）。
+
+### 6.1 迁移清单
+
+| 位置 | 迁移前 | 迁移后 |
+|---|---|---|
+| 抽屉遮罩（底部 Sheet） | `Colors.black.withValues(alpha: 0.42)` | `ExpressiveTokens.scrim`（0.42） |
+| 抽屉遮罩（锚定卡片） | `0.28` | `ExpressiveTokens.scrimCard`（0.28） |
+| 抽屉转场 | `Duration(milliseconds: 220)` | `ExpressiveTokens.durationDialog` |
+| 抽屉圆角 | 字面量 `28` | `ExpressiveTokens.cornerSheet`（=28，`pan_qr_shell_test` 断言 token 值仍是 28） |
+| 抽屉标题/副标题 | 裸 `TextStyle(16/w600)`、`TextStyle(11.5)` | `AppTextStyle.subheadline(emphasized)` / `AppTextStyle.caption2` |
+| 抽屉头部图标 | `IconData` + `Icon(...)` | `Glyph` + `GlyphIcon(...)`（`showPanQrLoginDrawer` / `PanQrDrawerSheet` / `PanQrDrawerCard` / `PanQrDrawerHeader` 全链） |
+| 抽屉关闭按钮 | `IconButton(Icons.close_rounded)` | `ExpressiveIconButton(icon: GlyphIcon(AppGlyphs.close))` |
+| 登录中心厂商切换 | `ChoiceChip(avatar: Icon(...))` | `ExpressiveChip(kind: selectable, icon: GlyphIcon(entry.glyph))` |
+| 登录中心空态 | `Text(bodySmall)` | `ExpressiveEmptyState(compact: true, leading: GlyphIcon(info))` |
+| 各登录体按钮（31 处） | `FilledButton` / `FilledButton.icon` / `FilledButton.tonal` / `TextButton` / `TextButton.icon` | `ExpressiveButton`（variant: filled/tonal/text） |
+| 进度条 | `LinearProgressIndicator` | `ExpressiveLinearProgress` |
+
+### 6.2 没动的部分（有意）
+
+- **认证流程一行未改**：Quark 仍是原生二维码渲染；阿里/百度/UC 仍是官方网页登录 + 本机校验后保存；没有任何「伪造扫码成功」的代码路径。
+- 文案里的真实限制照旧展示（例如阿里云盘那条「官方页面已登录，但未向第三方客户端交付 refresh_token」的说明）。
+- `GlassIconButton`（AppBar 返回等）保留：它是 MAZHA 自己的玻璃图标按钮，不是 Material `IconButton`。
+- 抽屉几何仍是 520dp / 0.92 / 28dp，但用窗口约束计算，没有写死设备尺寸。
+
+### 6.3 验证
+
+- `flutter analyze lib --no-pub`：0 error。
+- 全量 `flutter test --concurrency=1`：**1930 passed / 9 skipped / 0 failed**。
+- 相关既有回归：`test/pan_qr_shell_test.dart`（阿里只读提取官方二维码、WebView 不可见、抽屉规格）、`test/pan_qr_drawer_parity_test.dart`（Sheet 与 Card 同一套头部与几何）、`test/pan_login_center_test.dart`、`test/p9_pan_*_test.dart`、`test/p9_uc_pan_test.dart`、`test/p9_baidu_pan_test.dart`。
+- 真机（Fold6 1856×2160 / 420dpi，APK 2399）：`p9_09_pan_accounts_2399.png`（网盘账号页，夸克已登录 LIANGMINGQI、其余未登录）、`p9_10_qr_drawer_2399.png`（阿里云盘 QR 抽屉：glyph 头部、关闭、真实官方二维码、阻断点说明、重取二维码按钮）。
+
+### 6.4 状态
+
+| 检查项 | 状态 | 说明 |
+|---|---|---|
+| 抽屉形状/遮罩/转场 | PASS | 全部 token 化，几何仍按窗口约束 |
+| 厂商切换胶囊 | PASS | `ExpressiveChip(kind: selectable)` + glyph |
+| 空态 | PASS | `ExpressiveEmptyState(compact)` |
+| 按钮（8 文件 31 处） | PASS | `ExpressiveButton` 全量替换，守卫测试覆盖 5 个文件 |
+| 进度条 | PASS | `ExpressiveLinearProgress` |
+| 扫码成功/失败/超时（真机） | NOT TESTED | 需要真实账号扫码；本轮只验证到「二维码已取到 + 阻断点提示」 |
+| 浮层拖拽关闭 | PARTIAL | 底部 Sheet 由系统 `showModalBottomSheet` 提供拖拽；未逐帧验证 |
+| 浅色主题 | PARTIAL | 深色实测；浅色仅代码路径检查 |
