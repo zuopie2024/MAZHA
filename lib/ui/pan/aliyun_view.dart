@@ -23,6 +23,8 @@ import 'package:m3_catvod/catvod/secure_store.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/ui/player/player_view.dart';
 import 'package:m3_catvod/ui/pan/aliyun_qr_login_view.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
 
 class AliyunView extends StatefulWidget {
   const AliyunView({super.key});
@@ -146,8 +148,8 @@ class _AliyunViewState extends State<AliyunView> {
           ],
         ),
         actions: <Widget>[
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(_s.id('common.back'))),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(_s.id('pan.signIn'))),
+          ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: () => Navigator.of(ctx).pop(false), label: _s.id('common.back')),
+          ExpressiveButton(variant: ExpressiveButtonVariant.filled, onPressed: () => Navigator.of(ctx).pop(true), label: _s.id('pan.signIn')),
         ],
       ),
     );
@@ -240,8 +242,7 @@ class _AliyunViewState extends State<AliyunView> {
               const SizedBox(height: 10),
               Row(
                 children: <Widget>[
-                  TextButton.icon(
-                    onPressed: () {
+                  ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: () {
                       final AliyunOAuthApp app = AliyunOAuthApp(
                         clientId: idCtrl.text.trim(),
                         clientSecret: secretCtrl.text.trim(),
@@ -252,24 +253,15 @@ class _AliyunViewState extends State<AliyunView> {
                       ScaffoldMessenger.of(ctx).showSnackBar(
                         SnackBar(content: Text(_s.id('pan.oauthCopied'))),
                       );
-                    },
-                    icon: const Icon(Icons.link_rounded, size: 18),
-                    label: Text(_s.id('pan.oauthCopyUrl')),
-                  ),
+                    }, icon: const Icon(Icons.link_rounded, size: 18), label: _s.id('pan.oauthCopyUrl')),
                 ],
               ),
             ],
           ),
         ),
         actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(_s.id('common.back')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(_s.id('pan.oauthExchange')),
-          ),
+          ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: () => Navigator.of(ctx).pop(false), label: _s.id('common.back')),
+          ExpressiveButton(variant: ExpressiveButtonVariant.filled, onPressed: () => Navigator.of(ctx).pop(true), label: _s.id('pan.oauthExchange')),
         ],
       ),
     );
@@ -518,23 +510,13 @@ class _AliyunViewState extends State<AliyunView> {
                 spacing: 8,
                 runSpacing: 8,
                 children: <Widget>[
-                  FilledButton.icon(
-                    onPressed: _busy.isEmpty ? _qrLogin : null,
-                    icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-                    label: Text(_s.id('pan.qrLogin')),
-                  ),
+                  ExpressiveButton(variant: ExpressiveButtonVariant.filled, onPressed: _busy.isEmpty ? _qrLogin : null, icon: const Icon(Icons.qr_code_2_rounded, size: 18), label: _s.id('pan.qrLogin')),
                   if (loggedIn)
-                    TextButton(onPressed: _busy.isEmpty ? _logout : null, child: Text(_s.id('pan.logout'))),
+                    ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: _busy.isEmpty ? _logout : null, label: _s.id('pan.logout')),
                   // 高级/调试入口：底层导入能力保留，但不再是主路径。
-                  TextButton(
-                    onPressed: _busy.isEmpty ? _import : null,
-                    child: Text(_s.id('pan.yunToken')),
-                  ),
+                  ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: _busy.isEmpty ? _import : null, label: _s.id('pan.yunToken')),
                   // 本人注册的开放平台应用：官方授权页 + 授权码换会话。
-                  TextButton(
-                    onPressed: _busy.isEmpty ? _oauthSetup : null,
-                    child: Text(_s.id('pan.oauthSetup')),
-                  ),
+                  ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: _busy.isEmpty ? _oauthSetup : null, label: _s.id('pan.oauthSetup')),
                 ],
               ),
               if (_store.isHardwareBacked) ...<Widget>[
@@ -562,11 +544,7 @@ class _AliyunViewState extends State<AliyunView> {
               const SizedBox(height: 12),
               Row(
                 children: <Widget>[
-                  FilledButton.icon(
-                    onPressed: _busy.isEmpty ? _openShare : null,
-                    icon: const Icon(Icons.link_rounded, size: 18),
-                    label: Text(_s.id('pan.openShare')),
-                  ),
+                  ExpressiveButton(variant: ExpressiveButtonVariant.filled, onPressed: _busy.isEmpty ? _openShare : null, icon: const Icon(Icons.link_rounded, size: 18), label: _s.id('pan.openShare')),
                   const SizedBox(width: 12),
                   if (_busy.isNotEmpty)
                     const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
@@ -583,10 +561,7 @@ class _AliyunViewState extends State<AliyunView> {
                   title: Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   trailing: file.isFolder
                       ? null
-                      : FilledButton.tonal(
-                          onPressed: _busy.isEmpty ? () => _playFile(file) : null,
-                          child: Text(_s.id('pan.playNow')),
-                        ),
+                      : ExpressiveButton(variant: ExpressiveButtonVariant.tonal, onPressed: _busy.isEmpty ? () => _playFile(file) : null, label: _s.id('pan.playNow')),
                 ),
             ],
           ),

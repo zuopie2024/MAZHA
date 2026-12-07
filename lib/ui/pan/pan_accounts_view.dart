@@ -12,6 +12,8 @@ import 'package:m3_catvod/ui/pan/baidu_login_view.dart';
 import 'package:m3_catvod/ui/pan/quark_drive_view.dart';
 import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
 import 'package:m3_catvod/ui/pan/uc_login_view.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
 
 /// 百度 / UC 的登录态是 Cookie，存在 Keystore 里。
 ///
@@ -93,8 +95,7 @@ class PanAccountsView extends ConsumerWidget {
                 ? quark.nickname
                 : '',
             actions: <Widget>[
-              FilledButton.tonal(
-                onPressed: () async {
+              ExpressiveButton(variant: ExpressiveButtonVariant.tonal, onPressed: () async {
                   if (quark.loggedIn) {
                     await Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -105,20 +106,13 @@ class PanAccountsView extends ConsumerWidget {
                     await showQuarkTvLogin(context);
                   }
                   await ref.read(quarkTvStatusProvider.notifier).reload();
-                },
-                child: Text(
-                  quark.loggedIn ? s.id('pan.manage') : s.id('pan.qrLogin'),
-                ),
-              ),
+                }, label: quark.loggedIn ? s.id('pan.manage') : s.id('pan.qrLogin')),
               if (quark.loggedIn) ...<Widget>[
                 const SizedBox(width: 8),
-                TextButton(
-                  onPressed: () async {
+                ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: () async {
                     await showQuarkTvLogin(context);
                     await ref.read(quarkTvStatusProvider.notifier).reload();
-                  },
-                  child: Text(s.id('pan.reauthorize')),
-                ),
+                  }, label: s.id('pan.reauthorize')),
               ],
             ],
           ),
@@ -135,24 +129,15 @@ class PanAccountsView extends ConsumerWidget {
             actions: <Widget>[
               // 一级入口：直接弹出与夸克同一套扫码抽屉，不再先进二级页面。
               // 已登录时文案变「重新授权」，与夸克卡的按钮口径一致。
-              FilledButton.icon(
-                onPressed: () async {
+              ExpressiveButton(variant: ExpressiveButtonVariant.filled, onPressed: () async {
                   await showAliyunQrLoginDrawer(context);
                   ref.invalidate(aliyunAccountProvider);
-                },
-                icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-                label: Text(
-                  ali.loggedIn ? s.id('pan.reauthorize') : s.id('pan.qrLogin'),
-                ),
-              ),
+                }, icon: const Icon(Icons.qr_code_2_rounded, size: 18), label: ali.loggedIn ? s.id('pan.reauthorize') : s.id('pan.qrLogin')),
               if (ali.loggedIn) ...<Widget>[
                 const SizedBox(width: 8),
-                TextButton(
-                  onPressed: () => Navigator.of(context).push(
+                ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(builder: (_) => const AliyunView()),
-                  ),
-                  child: Text(s.id('pan.manage')),
-                ),
+                  ), label: s.id('pan.manage')),
               ],
             ],
           ),
@@ -165,18 +150,14 @@ class PanAccountsView extends ConsumerWidget {
             statusOk: ref.watch(baiduLoggedInProvider).value ?? false,
             detail: '走官方网页登录（扫码或账号密码），登录后本机再校验一次才保存',
             actions: <Widget>[
-              FilledButton.icon(
-                onPressed: () async {
+              ExpressiveButton(variant: ExpressiveButtonVariant.filled, onPressed: () async {
                   await Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => const BaiduLoginView(embedded: false),
                     ),
                   );
                   ref.invalidate(baiduLoggedInProvider);
-                },
-                icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-                label: Text(s.id('pan.qrLogin')),
-              ),
+                }, icon: const Icon(Icons.qr_code_2_rounded, size: 18), label: s.id('pan.qrLogin')),
             ],
           ),
           const SizedBox(height: 12),
@@ -188,18 +169,14 @@ class PanAccountsView extends ConsumerWidget {
             statusOk: ref.watch(ucLoggedInProvider).value ?? false,
             detail: '走官方网页登录，登录后按 /1/clouddrive/member 校验会话再保存',
             actions: <Widget>[
-              FilledButton.icon(
-                onPressed: () async {
+              ExpressiveButton(variant: ExpressiveButtonVariant.filled, onPressed: () async {
                   await Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => const UcLoginView(embedded: false),
                     ),
                   );
                   ref.invalidate(ucLoggedInProvider);
-                },
-                icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-                label: Text(s.id('pan.qrLogin')),
-              ),
+                }, icon: const Icon(Icons.qr_code_2_rounded, size: 18), label: s.id('pan.qrLogin')),
             ],
           ),
           const SizedBox(height: 12),

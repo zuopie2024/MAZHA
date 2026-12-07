@@ -14,6 +14,9 @@ import 'package:m3_catvod/data/pan_qr_wiring.dart';
 import 'package:m3_catvod/ui/pan/pan_login_center.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_drawer.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_shell.dart';
+import 'package:m3_catvod/ui/icons/app_glyphs.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
 
 /// 授权界面的承载形态。[page] 仅用于旧的全屏路由调用点，[sheet] 为竖屏底部面板，
 /// [card] 为展开屏右下角锚定卡片。
@@ -266,7 +269,7 @@ class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
       child: PanQrDrawerSheet(
         title: '夸克网盘授权',
         subtitle: '扫码后在本机完成授权',
-        icon: Icons.cloud_outlined,
+        glyph: AppGlyphs.cloudSync,
         child: _body(
           Theme.of(context).colorScheme,
           qrSize: math.min(size.width - 96, 260),
@@ -286,7 +289,7 @@ class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
       child: PanQrDrawerCard(
         title: '夸克网盘授权',
         subtitle: '扫码后在本机完成授权',
-        icon: Icons.cloud_outlined,
+        glyph: AppGlyphs.cloudSync,
         child: _body(
           Theme.of(context).colorScheme,
           qrSize: math.min(w - 116, 224),
@@ -329,11 +332,7 @@ class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            TextButton.icon(
-              onPressed: _busy ? null : _refresh,
-              icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('刷新二维码'),
-            ),
+            ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: _busy ? null : _refresh, icon: const Icon(Icons.refresh_rounded, size: 18), label: '刷新二维码'),
           ],
         ),
         if (!dense) ...<Widget>[

@@ -9,6 +9,8 @@ import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
 
 /// 夸克网盘网页登录：走官方登录页（扫码/手机号都行），登录后由原生侧读 cookie。
 ///
@@ -137,16 +139,13 @@ class _PanWebLoginViewState extends State<PanWebLoginView> {
                       style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
                     ),
                   ),
-                  TextButton(
-                    onPressed: () => unawaited(_readCookies()),
-                    child: const Text('检测登录'),
-                  ),
+                  ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: () => unawaited(_readCookies()), label: '检测登录'),
                 ],
               ),
             ),
             if (_progress < 100)
-              LinearProgressIndicator(
-                  value: _progress <= 0 ? null : _progress / 100, minHeight: 2),
+              ExpressiveLinearProgress(
+                  value: (_progress <= 0 ? 0 : _progress / 100).toDouble(), minHeight: 2),
             Expanded(child: WebViewWidget(controller: _web)),
             Container(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
@@ -159,14 +158,7 @@ class _PanWebLoginViewState extends State<PanWebLoginView> {
                   SizedBox(
                     width: double.infinity,
                     height: 50,
-                    child: FilledButton.icon(
-                      onPressed: () => unawaited(_ready ? _finish() : _readCookies()),
-                      icon: GlyphIcon(_ready ? AppGlyphs.check : AppGlyphs.refresh, size: 18),
-                      label: Text(
-                        _ready ? '完成登录' : '检测登录状态',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                      ),
-                    ),
+                    child: ExpressiveButton(variant: ExpressiveButtonVariant.filled, onPressed: () => unawaited(_ready ? _finish() : _readCookies()), icon: GlyphIcon(_ready ? AppGlyphs.check : AppGlyphs.refresh, size: 18), label: _ready ? '完成登录' : '检测登录状态'),
                   ),
                 ],
               ),

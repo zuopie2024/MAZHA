@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/ui/pan/pan_qr_login_drawer.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_shell.dart';
+import 'package:m3_catvod/ui/icons/app_glyphs.dart';
+import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 
 /// 抽屉一致性：同一容器装不同网盘的内容，几何必须完全相同。
 ///
@@ -26,7 +28,7 @@ void main() {
           body: PanQrDrawerSheet(
             title: title,
             subtitle: subtitle,
-            icon: Icons.cloud_outlined,
+            glyph: AppGlyphs.cloudSync,
             child: PanQrLoginBody(
               status: 'state',
               refreshLabel: 'refresh',
@@ -140,10 +142,18 @@ void main() {
     expect(subtitle.top, greaterThan(title.top));
     expect(title.height, lessThan(30));
 
-    final Icon close = tester.widget<Icon>(find.byIcon(Icons.close_rounded));
-    expect(close.size, 20);
+    // P9 起关闭按钮走 ExpressiveIconButton + GlyphIcon（不再是 Material Icon），
+    // 所以按结构定位：先找 header 里的两个 GlyphIcon（左侧平台图标、右侧关闭）。
+    final Finder glyphs = find.descendant(
+      of: find.byType(PanQrDrawerHeader),
+      matching: find.byType(GlyphIcon),
+    );
+    expect(glyphs, findsNWidgets(2));
+    final Size close = tester.getSize(glyphs.last);
+    expect(close.width, lessThanOrEqualTo(24));
+    expect(close.height, lessThanOrEqualTo(24));
 
-    final Rect icon = tester.getRect(find.byIcon(Icons.cloud_outlined));
+    final Rect icon = tester.getRect(glyphs.first);
     expect(icon.width, closeTo(34, 0.5));
     expect(icon.height, closeTo(34, 0.5));
   });

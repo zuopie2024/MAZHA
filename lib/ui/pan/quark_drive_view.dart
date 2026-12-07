@@ -11,6 +11,8 @@ import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
 import 'package:m3_catvod/ui/player/player_view.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 夸克网盘文件浏览：验证「登录态 → 真实文件列表」这一段是否真的通。
@@ -200,10 +202,7 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             else
-              FilledButton.tonal(
-                onPressed: _reauthorize,
-                child: const Text('重新授权'),
-              ),
+              ExpressiveButton(variant: ExpressiveButtonVariant.tonal, onPressed: _reauthorize, label: '重新授权'),
           ],
         ),
       ),
@@ -225,14 +224,8 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
           '下次播放走夸克线路时需要重新扫码授权。',
         ),
         actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('确认退出'),
-          ),
+          ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: () => Navigator.of(ctx).pop(false), label: '取消'),
+          ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: () => Navigator.of(ctx).pop(true), label: '确认退出'),
         ],
       ),
     );
@@ -256,10 +249,7 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
         title: const Text('夸克网盘文件'),
         actions: <Widget>[
           if (widget.pwdId.isNotEmpty)
-            TextButton(
-              onPressed: _probe,
-              child: const Text('分享探测'),
-            ),
+            ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: _probe, label: '分享探测'),
           IconButton(
             onPressed: () {
               Haptics.tap();
@@ -267,10 +257,7 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
             },
             icon: const GlyphIcon(AppGlyphs.refresh, size: 20),
           ),
-          TextButton(
-            onPressed: _logoutConfirm,
-            child: const Text('退出登录'),
-          ),
+          ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: _logoutConfirm, label: '退出登录'),
         ],
       ),
       body: Column(

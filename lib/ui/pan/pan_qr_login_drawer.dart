@@ -2,6 +2,12 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/icons/app_glyphs.dart';
+import 'package:m3_catvod/ui/icons/glyph.dart';
+import 'package:m3_catvod/ui/icons/glyph_icon.dart';
+import 'package:m3_catvod/ui/typography.dart';
 
 
 /// 网盘扫码登录的**唯一承载形态**：夸克抽屉。
@@ -13,7 +19,7 @@ Future<bool?> showPanQrLoginDrawer(
   BuildContext context, {
   required String title,
   required String subtitle,
-  required IconData icon,
+  required Glyph glyph,
   required WidgetBuilder content,
   String? barrierLabel,
 }) {
@@ -24,11 +30,11 @@ Future<bool?> showPanQrLoginDrawer(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.42),
+      barrierColor: Colors.black.withValues(alpha: ExpressiveTokens.scrim),
       builder: (BuildContext ctx) => PanQrDrawerSheet(
         title: title,
         subtitle: subtitle,
-        icon: icon,
+        glyph: glyph,
         child: content(ctx),
       ),
     );
@@ -37,13 +43,13 @@ Future<bool?> showPanQrLoginDrawer(
     context: context,
     barrierDismissible: true,
     barrierLabel: barrierLabel ?? subtitle,
-    barrierColor: Colors.black.withValues(alpha: 0.28),
-    transitionDuration: const Duration(milliseconds: 220),
+    barrierColor: Colors.black.withValues(alpha: ExpressiveTokens.scrimCard),
+    transitionDuration: ExpressiveTokens.durationDialog,
     pageBuilder: (BuildContext ctx, Animation<double> a, Animation<double> b) =>
         PanQrDrawerCard(
       title: title,
       subtitle: subtitle,
-      icon: icon,
+      glyph: glyph,
       child: content(ctx),
     ),
     transitionBuilder: (BuildContext ctx, Animation<double> a,
@@ -60,13 +66,13 @@ class PanQrDrawerSheet extends StatelessWidget {
     super.key,
     required this.title,
     required this.subtitle,
-    required this.icon,
+    required this.glyph,
     required this.child,
   });
 
   final String title;
   final String subtitle;
-  final IconData icon;
+  final Glyph glyph;
   final Widget child;
 
   @override
@@ -84,7 +90,7 @@ class PanQrDrawerSheet extends StatelessWidget {
           color: cs.surfaceContainerHigh,
           elevation: 3,
           shadowColor: cs.shadow.withValues(alpha: 0.35),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(ExpressiveTokens.cornerSheet)),
           clipBehavior: Clip.antiAlias,
           child: SafeArea(
             top: false,
@@ -98,7 +104,7 @@ class PanQrDrawerSheet extends StatelessWidget {
                   PanQrDrawerHeader(
                     title: title,
                     subtitle: subtitle,
-                    icon: icon,
+                    glyph: glyph,
                     onClose: () => Navigator.of(context).maybePop(),
                   ),
                   const SizedBox(height: 14),
@@ -119,13 +125,13 @@ class PanQrDrawerCard extends StatelessWidget {
     super.key,
     required this.title,
     required this.subtitle,
-    required this.icon,
+    required this.glyph,
     required this.child,
   });
 
   final String title;
   final String subtitle;
-  final IconData icon;
+  final Glyph glyph;
   final Widget child;
 
   @override
@@ -147,7 +153,7 @@ class PanQrDrawerCard extends StatelessWidget {
             color: cs.surfaceContainerHigh,
             elevation: 6,
             shadowColor: cs.shadow.withValues(alpha: 0.42),
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(ExpressiveTokens.cornerSheet),
             clipBehavior: Clip.antiAlias,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
@@ -157,7 +163,7 @@ class PanQrDrawerCard extends StatelessWidget {
                   PanQrDrawerHeader(
                     title: title,
                     subtitle: subtitle,
-                    icon: icon,
+                    glyph: glyph,
                     onClose: () => Navigator.of(context).maybePop(),
                   ),
                   const SizedBox(height: 10),
@@ -199,13 +205,13 @@ class PanQrDrawerHeader extends StatelessWidget {
     super.key,
     required this.title,
     required this.subtitle,
-    required this.icon,
+    required this.glyph,
     required this.onClose,
   });
 
   final String title;
   final String subtitle;
-  final IconData icon;
+  final Glyph glyph;
   final VoidCallback onClose;
 
   @override
@@ -218,9 +224,9 @@ class PanQrDrawerHeader extends StatelessWidget {
           height: 34,
           decoration: BoxDecoration(
             color: cs.primaryContainer,
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(ExpressiveTokens.cornerSm),
           ),
-          child: Icon(icon, size: 19, color: cs.onPrimaryContainer),
+          child: GlyphIcon(glyph, size: 19, color: cs.onPrimaryContainer),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -230,24 +236,27 @@ class PanQrDrawerHeader extends StatelessWidget {
             children: <Widget>[
               Text(
                 title,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: cs.onSurface,
-                ),
+                style: AppTextStyle.subheadline.of(context, emphasized: true),
               ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant),
+                style: AppTextStyle.caption2
+                    .of(context)
+                    .copyWith(color: cs.onSurfaceVariant),
               ),
             ],
           ),
         ),
-        IconButton(
+        ExpressiveIconButton(
+          icon: GlyphIcon(
+            AppGlyphs.close,
+            size: 20,
+            color: cs.onSurfaceVariant,
+          ),
           onPressed: onClose,
-          icon: Icon(Icons.close_rounded, size: 20, color: cs.onSurfaceVariant),
-          tooltip: '',
+          variant: ExpressiveButtonVariant.text,
+          haptic: false,
         ),
       ],
     );

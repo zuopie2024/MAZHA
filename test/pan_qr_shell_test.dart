@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_shell.dart';
+import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 
 /// 1×1 透明 PNG，仅用于让 `Image.memory` 有合法字节。
 final Uint8List _png = base64Decode(
@@ -153,6 +154,8 @@ void main() {
     // 抽屉尺寸规则与夸克一致（520 / 0.92 / 28）。
     expect(drawer.contains('520'), isTrue);
     expect(drawer.contains('0.92'), isTrue);
-    expect(drawer.contains('circular(28)'), isTrue);
+    // 圆角从字面量 28 改成 token：规格没变，只是唯一来源换成 ExpressiveTokens.cornerSheet。
+    expect(drawer.contains('ExpressiveTokens.cornerSheet'), isTrue);
+    expect(ExpressiveTokens.cornerSheet, 28);
   });
 }

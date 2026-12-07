@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/catvod/pan_provider.dart';
 import 'package:m3_catvod/data/pan_qr_provider.dart';
 import 'package:m3_catvod/ui/pan/pan_login_center.dart';
+import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 
 void main() {
   group('panLoginKindOf', () {
@@ -68,7 +69,7 @@ void main() {
     PanLoginEntry entry(String id) => PanLoginEntry(
       id: id,
       label: id,
-      icon: Icons.cloud_outlined,
+      glyph: AppGlyphs.cloudSync,
       body: const SizedBox.shrink(),
     );
 

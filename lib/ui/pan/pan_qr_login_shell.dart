@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/loading.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
 
 /// 网盘扫码登录的统一外壳。
 ///
@@ -64,10 +66,7 @@ class PanQrLoginShell extends StatelessWidget {
         ),
         actions: <Widget>[
           if (onRefresh != null)
-            TextButton(
-              onPressed: busy ? null : onRefresh,
-              child: Text(refreshLabel),
-            ),
+            ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: busy ? null : onRefresh, label: refreshLabel),
         ],
       ),
       body: Center(
@@ -158,11 +157,7 @@ class PanQrLoginBody extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              TextButton.icon(
-                onPressed: busy ? null : onRefresh,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: Text(refreshLabel),
-              ),
+              ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: busy ? null : onRefresh, icon: const Icon(Icons.refresh_rounded, size: 18), label: refreshLabel),
             ],
           ),
         ],

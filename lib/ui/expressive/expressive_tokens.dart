@@ -119,6 +119,12 @@ abstract final class ExpressiveTokens {
   static const Duration durationMedium = AppMotion.medium;
   static const Duration durationTransition = AppMotion.transition;
   static const Duration durationDialog = AppMotion.dialog;
+
+  /// 模态弹层的遮罩不透明度（抽屉 / Sheet）。
+  static const double scrim = 0.42;
+
+  /// 浮层卡片（非模态、锚定在角落）的遮罩：比模态更轻，避免抢画面。
+  static const double scrimCard = 0.28;
 }
 
 enum ExpressiveDensity { compact, regular, comfortable }

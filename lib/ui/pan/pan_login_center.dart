@@ -22,6 +22,11 @@ import 'package:m3_catvod/ui/pan/baidu_login_view.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_drawer.dart';
 import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
 import 'package:m3_catvod/ui/pan/uc_login_view.dart';
+import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
+import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
+import 'package:m3_catvod/ui/icons/app_glyphs.dart';
+import 'package:m3_catvod/ui/icons/glyph.dart';
+import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 
 /// 登录体的种类：决定抽屉里放哪一个自有登录协议（互不复用）。
 enum PanLoginKind { quark, aliyun, baidu, uc, none }
@@ -54,13 +59,13 @@ class PanLoginEntry {
   const PanLoginEntry({
     required this.id,
     required this.label,
-    required this.icon,
+    required this.glyph,
     required this.body,
   });
 
   final String id;
   final String label;
-  final IconData icon;
+  final Glyph glyph;
   final Widget body;
 }
 
@@ -82,7 +87,7 @@ List<PanLoginEntry> buildPanLoginEntries(
           PanLoginEntry(
             id: provider.id,
             label: strings.id('pan.quark'),
-            icon: Icons.cloud_outlined,
+            glyph: AppGlyphs.cloudSync,
             body: const QuarkTvLoginView(
               surface: QuarkTvSurface.sheet,
               embedded: true,
@@ -95,7 +100,7 @@ List<PanLoginEntry> buildPanLoginEntries(
           PanLoginEntry(
             id: provider.id,
             label: strings.id('pan.aliyun'),
-            icon: Icons.cloud_outlined,
+            glyph: AppGlyphs.cloudSync,
             body: const AliyunQrLoginDrawer(),
           ),
         );
@@ -105,7 +110,7 @@ List<PanLoginEntry> buildPanLoginEntries(
           PanLoginEntry(
             id: provider.id,
             label: strings.id('pan.baidu'),
-            icon: Icons.cloud_outlined,
+            glyph: AppGlyphs.cloudSync,
             body: const BaiduLoginView(),
           ),
         );
@@ -115,7 +120,7 @@ List<PanLoginEntry> buildPanLoginEntries(
           PanLoginEntry(
             id: provider.id,
             label: strings.id('pan.uc'),
-            icon: Icons.cloud_outlined,
+            glyph: AppGlyphs.cloudSync,
             body: const UcLoginView(),
           ),
         );
@@ -147,7 +152,7 @@ Future<bool?> showPanLoginCenter(
     context,
     title: title ?? '网盘账号',
     subtitle: subtitle ?? '扫码登录后，站源里的网盘线路才能直接播放',
-    icon: Icons.cloud_outlined,
+    glyph: AppGlyphs.cloudSync,
     content: (BuildContext _) => _PanLoginCenterBody(
       strings: strings,
       initialProviderId: initialProviderId,
@@ -253,14 +258,15 @@ class _PanLoginCenterBodyState extends ConsumerState<_PanLoginCenterBody> {
       onlyProviderId: widget.onlyProviderId,
     );
     if (shown.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(
-          '当前没有已接入的网盘登录协议。',
-          style: Theme.of(context).textTheme.bodySmall,
-          textAlign: TextAlign.center,
-        ),
-      );
+      return ExpressiveEmptyState(
+  compact: true,
+  leading: GlyphIcon(
+    AppGlyphs.info,
+    size: 22,
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+  ),
+  title: '当前没有已接入的网盘登录协议。',
+);
     }
 
     final String? preferred = _selected ?? widget.initialProviderId;
@@ -281,11 +287,12 @@ class _PanLoginCenterBodyState extends ConsumerState<_PanLoginCenterBody> {
               runSpacing: 8,
               children: <Widget>[
                 for (final PanLoginEntry entry in shown)
-                  ChoiceChip(
-                    avatar: Icon(entry.icon, size: 16),
-                    label: Text(entry.label),
+                  ExpressiveChip(
+                    label: entry.label,
+                    icon: GlyphIcon(entry.glyph, size: 16),
+                    kind: ExpressiveChipKind.selectable,
                     selected: entry.id == active.id,
-                    onSelected: (_) => setState(() => _selected = entry.id),
+                    onTap: () => setState(() => _selected = entry.id),
                   ),
               ],
             ),

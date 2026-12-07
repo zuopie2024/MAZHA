@@ -13,6 +13,7 @@ import 'package:m3_catvod/data/pan_qr_wiring.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_drawer.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_shell.dart';
+import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 
 /// 阿里云盘「扫码登录」入口：与夸克同一个抽屉容器，只是内容换成官方二维码。
 Future<bool?> showAliyunQrLoginDrawer(BuildContext context) {
@@ -21,7 +22,7 @@ Future<bool?> showAliyunQrLoginDrawer(BuildContext context) {
     context,
     title: s.id('pan.aliyun'),
     subtitle: s.id('pan.qrScanHint'),
-    icon: Icons.cloud_outlined,
+    glyph: AppGlyphs.cloudSync,
     content: (BuildContext _) => const AliyunQrLoginDrawer(),
   );
 }

@@ -9,6 +9,8 @@ import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
+import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
 
 /// 百度网盘登录：走官方网页（扫码 / 账号都行），登录后由原生侧读 cookie。
 ///
@@ -121,10 +123,7 @@ class _BaiduLoginViewState extends State<BaiduLoginView> {
               style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
             ),
           ),
-          TextButton(
-            onPressed: () => unawaited(_readCookies()),
-            child: const Text('检测登录'),
-          ),
+          ExpressiveButton(variant: ExpressiveButtonVariant.text, onPressed: () => unawaited(_readCookies()), label: '检测登录'),
         ],
       ),
     );
@@ -134,9 +133,9 @@ class _BaiduLoginViewState extends State<BaiduLoginView> {
     if (_progress >= 100) {
       return const SizedBox.shrink();
     }
-    return LinearProgressIndicator(
-      value: _progress <= 0 ? null : _progress / 100,
-      minHeight: 2,
+    return ExpressiveLinearProgress(
+      value: (_progress <= 0 ? 0 : _progress / 100).toDouble(),
+      height: 2,
     );
   }
 
@@ -155,22 +154,12 @@ class _BaiduLoginViewState extends State<BaiduLoginView> {
           SizedBox(
             width: double.infinity,
             height: 50,
-            child: FilledButton.icon(
-              onPressed: _busy
+            child: ExpressiveButton(variant: ExpressiveButtonVariant.filled, onPressed: _busy
                   ? null
-                  : () => unawaited(_ready ? _finish() : _readCookies()),
-              icon: GlyphIcon(
+                  : () => unawaited(_ready ? _finish() : _readCookies()), icon: GlyphIcon(
                 _ready ? AppGlyphs.check : AppGlyphs.refresh,
                 size: 18,
-              ),
-              label: Text(
-                _busy ? '校验中…' : (_ready ? '校验并保存' : '检测登录状态'),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
+              ), label: _busy ? '校验中…' : (_ready ? '校验并保存' : '检测登录状态')),
           ),
         ],
       ),

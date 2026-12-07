@@ -40,7 +40,28 @@ void main() {
       'AppTextStyle.caption2',
       'ExpressiveTokens.cornerXl',
     ],
-    'lib/ui/mine/mine_row.dart': <String>[
+    'lib/ui/pan/pan_accounts_view.dart': <String>[
+    'ExpressiveButton(',
+    'expressive_buttons.dart',
+  ],
+  'lib/ui/pan/pan_login_center.dart': <String>[
+    'ExpressiveChip(',
+    'ExpressiveEmptyState(',
+    'GlyphIcon(',
+  ],
+  'lib/ui/pan/pan_qr_login_drawer.dart': <String>[
+    'ExpressiveIconButton(',
+    'ExpressiveTokens.scrim',
+    'AppTextStyle.subheadline',
+  ],
+  'lib/ui/pan/baidu_login_view.dart': <String>[
+    'ExpressiveButton(',
+    'ExpressiveLinearProgress(',
+  ],
+  'lib/ui/pan/aliyun_view.dart': <String>[
+    'ExpressiveButton('
+  ],
+  'lib/ui/mine/mine_row.dart': <String>[
       'MotionPressable(',
       'AppTextStyle.subheadline',
       'AppTextStyle.footnote',
@@ -55,6 +76,7 @@ void main() {
     'ElevatedButton(',
     'OutlinedButton(',
     'TextButton(',
+    'ChoiceChip(',
   ];
 
   /// 迁移页里不允许再出现的自制胶囊与裸手势容器。
