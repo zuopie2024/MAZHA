@@ -6,6 +6,7 @@ import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/ui/detail/detail_accent.dart';
 import 'package:m3_catvod/ui/detail/detail_dynamic_colors.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:m3_catvod/ui/motion.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/typography.dart';
@@ -497,10 +498,11 @@ class DetailCapsuleTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // P2K.1：分组胶囊用动态语义色（选中实底 + onAccent，未选中弱底 + 次文字）。
-    final DetailDynamicColors dyn =
-        DetailDynamicScope.maybeOf(context) ??
-        DetailDynamicColors.fallback(context.colorScheme);
+    // P9.1-B：分类胶囊是**导航控件**，不是作品内容——它不继承海报动态色。
+    // 旧实现用 `dyn.accent` 实底 + 手搓 GestureDetector/AnimatedContainer(999)，
+    // 结果换一部作品整排标签就换一套颜色，文字对比度也随海报漂移。
+    // 现在改成全局 `ExpressiveChip`：选中态由主题令牌决定，按压走弹簧形变。
+    final ColorScheme cs = context.colorScheme;
     return SizedBox(
       height: 40,
       child: ListView.separated(
@@ -509,28 +511,14 @@ class DetailCapsuleTabs extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (BuildContext context, int i) {
           final bool selected = i == index;
-          return GestureDetector(
+          return ExpressiveChip(
+            label: tabs[i],
+            selected: selected,
             onTap: () {
               Haptics.tap();
               onSelect(i);
             },
-            child: AnimatedContainer(
-              duration: AppMotion.instant,
-              curve: Curves.easeOutCubic,
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? dyn.accent : dyn.chipBackground,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                tabs[i],
-                style: AppTextStyle.callout.of(context, emphasized: selected)
-                    .copyWith(
-                      color: selected ? dyn.onAccent : dyn.textSecondary,
-                    ),
-              ),
-            ),
+            tone: selected ? cs.primary : null,
           );
         },
       ),

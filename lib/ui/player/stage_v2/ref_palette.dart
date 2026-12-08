@@ -44,6 +44,17 @@ class PlayerPalette {
     source: 'fallback',
   );
 
+  /// 没有影视字标时的进度条颜色（任务书 P9.1-A §2：纯白，不再拿海报取色）。
+  ///
+  /// `primary == tertiary` 且都为白色，`RefProgressBar` 的渐变退化成一段纯白。
+  static const PlayerPalette white = PlayerPalette(
+    seed: Color(0xFFFFFFFF),
+    primary: Color(0xFFFFFFFF),
+    onPrimary: Color(0xFF1A1A1A),
+    tertiary: Color(0xFFFFFFFF),
+    source: 'none',
+  );
+
   PlayerPalette withSource(String value) => PlayerPalette(
     seed: seed,
     primary: primary,

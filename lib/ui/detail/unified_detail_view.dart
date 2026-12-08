@@ -1511,17 +1511,24 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     showDialog<void>(
       context: context,
       builder: (BuildContext context) {
-        final DetailDynamicColors dialogDyn =
-            DetailDynamicScope.maybeOf(context) ??
-            DetailDynamicColors.fallback(Theme.of(context).colorScheme);
+        // P9.1-B：演员信息属于**系统级**语义表面，不继承详情页海报的动态色。
+        // 之前这里用了 `dialogDyn.surfaceElevated / textPrimary / textSecondary`，
+        // 结果是"点开哪个演员，整个对话框就被海报主色染一遍"——颜色职责错位。
+        // 对话框只用 ColorScheme + AppTextStyle，深浅主题由主题自己负责。
+        final ColorScheme cs = Theme.of(context).colorScheme;
         return AlertDialog(
-          backgroundColor: dialogDyn.surfaceElevated,
-          title: Text(person.name, style: TextStyle(color: dialogDyn.textPrimary)),
+          backgroundColor: cs.surfaceContainerHigh,
+          title: Text(
+            person.name,
+            style: AppTextStyle.title2.of(context).copyWith(color: cs.onSurface),
+          ),
           content: Text(
             person.role.isEmpty
                 ? _s(context).id('detail.cast')
                 : _s(context).idf('detail.asRole', <String, String>{'role': person.role}),
-            style: AppTextStyle.body.of(context).copyWith(color: dialogDyn.textSecondary),
+            style: AppTextStyle.body.of(context).copyWith(
+              color: cs.onSurfaceVariant,
+            ),
           ),
           actions: <Widget>[
             ExpressiveButton(

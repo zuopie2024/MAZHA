@@ -92,6 +92,8 @@ import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
+import 'package:m3_catvod/ui/player/stage_v2/ref_logo.dart';
+import 'package:m3_catvod/ui/player/player_logo_url.dart';
 
 part 'layouts/player_landscape_layout.dart';
 part 'layouts/player_portrait_layout.dart';

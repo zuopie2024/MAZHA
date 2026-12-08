@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
+import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 
 import 'ref_glyph.dart';
 
@@ -10,6 +12,11 @@ import 'ref_glyph.dart';
 ///
 /// 面板本身**不做业务**：每一项都只是把点击原样交给调用方，
 /// 真正的能力由播放器既有链路执行（不复制、不模拟）。
+///
+/// P9.1-A：行与关闭键从 `Material + InkWell` 换成 `MotionPressable`
+/// （形状弹簧 + 触觉），与播放器主界面、全局按钮同一套按压语言。
+/// 播放器永远是深色表面，所以这里的白色文字是对参考帧的直译，
+/// 不走会随主题翻转的 `AppTextStyle` 颜色；字号/字重/间距仍取自令牌。
 enum RefMoreAction {
   episodes,
   aspect,
@@ -43,6 +50,13 @@ class RefMoreSheet extends StatelessWidget {
   final String tracksSummary;
   final String subtitleSummary;
   final ValueChanged<RefMoreAction> onAction;
+
+  static const Color _surface = Color(0xF2101012);
+  static const Color _rowSurface = Color(0x14FFFFFF);
+  static const Color _title = Color(0xFFFFFFFF);
+  static const Color _label = Color(0xF2FFFFFF);
+  static const Color _trailing = Color(0x99FFFFFF);
+  static const Color _groupTitle = Color(0xB3FFFFFF);
 
   @override
   Widget build(BuildContext context) {
@@ -142,9 +156,10 @@ class RefMoreSheet extends StatelessWidget {
           child: Text(
             '更多',
             style: TextStyle(
-              color: Color(0xFFFFFFFF),
+              color: _title,
               fontSize: 22,
               fontWeight: FontWeight.w700,
+              height: 1.15,
             ),
           ),
         ),
@@ -162,10 +177,11 @@ class RefMoreSheet extends StatelessWidget {
           child: Text(
             title,
             style: const TextStyle(
-              color: Color(0xB3FFFFFF),
+              color: _groupTitle,
               fontSize: 12,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.4,
+              height: 1.2,
             ),
           ),
         ),
@@ -183,43 +199,45 @@ class RefMoreSheet extends StatelessWidget {
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: const Color(0x14FFFFFF),
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-            child: Row(
-              children: <Widget>[
-                RefGlyphIcon(glyph, size: 20),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: const TextStyle(
-                      color: Color(0xF2FFFFFF),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                Text(
-                  trailing,
+      child: MotionPressable(
+        onTap: onTap,
+        restRadius: ExpressiveTokens.cornerMd,
+        pressedRadius: ExpressiveTokens.pressedCornerOf(ExpressiveTokens.cornerMd),
+        color: _rowSurface,
+        haptic: true,
+        semanticLabel: '$label，$trailing',
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: <Widget>[
+              RefGlyphIcon(glyph, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
                   style: const TextStyle(
-                    color: Color(0x99FFFFFF),
-                    fontSize: 12,
+                    color: _label,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    height: 1.25,
                   ),
                 ),
-                const SizedBox(width: 6),
-                const Icon(
-                  Icons.chevron_right,
-                  size: 18,
-                  color: Color(0x66FFFFFF),
+              ),
+              Text(
+                trailing,
+                style: const TextStyle(
+                  color: _trailing,
+                  fontSize: 12,
+                  height: 1.2,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: Color(0x66FFFFFF),
+              ),
+            ],
           ),
         ),
       ),
@@ -239,8 +257,10 @@ class _SheetBody extends StatelessWidget {
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: DecoratedBox(
         decoration: const BoxDecoration(
-          color: Color(0xF2101012),
-          borderRadius: BorderRadius.horizontal(left: Radius.circular(28)),
+          color: RefMoreSheet._surface,
+          borderRadius: BorderRadius.horizontal(
+            left: Radius.circular(ExpressiveTokens.cornerSheet),
+          ),
         ),
         child: SafeArea(
           left: false,
@@ -268,19 +288,15 @@ class _HeaderClose extends StatelessWidget {
     return SizedBox(
       width: 44,
       height: 44,
-      child: Material(
+      child: MotionPressable(
+        onTap: onTap,
+        restRadius: 22,
+        pressedRadius: 14,
         color: const Color(0x1FFFFFFF),
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: const Center(
-            child: RefGlyphIcon(
-              RefGlyph.close,
-              size: 16,
-              strokeWidth: 1.9,
-            ),
-          ),
+        haptic: true,
+        semanticLabel: '关闭更多设置',
+        child: const Center(
+          child: RefGlyphIcon(RefGlyph.close, size: 16, strokeWidth: 1.9),
         ),
       ),
     );

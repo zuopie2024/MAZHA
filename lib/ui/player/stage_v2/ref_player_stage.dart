@@ -357,14 +357,16 @@ class _Controls extends StatelessWidget {
                             // 影视标题 Logo：独立占位在进度条左上方（不压画面、不参与拖动）。
                             if (logo != null)
                               Padding(
-                                padding: const EdgeInsets.only(left: 2, bottom: 4),
+                                padding: const EdgeInsets.only(left: 2, bottom: 6),
                                 child: SizedBox(
-                                  // 22554.mp4 抽帧实测：标题 Logo 高约为
-                                  // 时间文字（11sp）的 2 倍、宽约为控件区 12%，
-                                  // 紧贴时间行上方 4dp，左缘与时间文字对齐。
-                                  height: 22,
+                                  // 22554.mp4 抽帧：Logo 左缘与时间文字对齐、紧贴时间行上方。
+                                  // 首版按「时间文字 2 倍」取 22dp，真机上整块字标只剩一条，
+                                  // 因为 TMDB 的字标 PNG 上下有大量透明留白（视觉高度远小于
+                                  // 画布高度）。这里把画布放到 34dp、宽度上限 220dp，配合
+                                  // 图片自身的透明边界，视觉高度约等于参考帧里的 2.4 倍时间文字。
+                                  height: 34,
                                   child: ConstrainedBox(
-                                    constraints: const BoxConstraints(maxWidth: 140),
+                                    constraints: const BoxConstraints(maxWidth: 220),
                                     child: FittedBox(
                                       fit: BoxFit.contain,
                                       alignment: Alignment.centerLeft,

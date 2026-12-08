@@ -984,6 +984,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     return (url != null && url.isNotEmpty) ? url : null;
   }
 
+  /// TMDB 的字标在 `w500` 下本来就小（常见 500×130），放大到 34dp 画布会糊。
+  /// 尺寸段升级的实现放在 `player_logo_url.dart`，便于单独测试。
+  static String _hiResLogoUrl(String url) => hiResLogoUrl(url);
+
   /// 影视标题 Logo（P8.5 §4）：用当前作品名 + 年份问 TMDB（官方线路 → 映匣 Worker）。
   ///
   /// P8.3 只建了字段没接线，`_mediaLogoUrl` 一直是 null，真机自然什么都不显示——
@@ -1005,7 +1009,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     final AsyncValue<TmdbInfo?> state = ref.watch(
       tmdbInfoProvider(TmdbQuery(title: title, year: year)),
     );
-    final String url = (state.asData?.value?.logoUrl ?? '').trim();
+    final String url = _hiResLogoUrl((state.asData?.value?.logoUrl ?? '').trim());
     _mediaLogoUrl = url.isEmpty ? null : url;
     final String phase = state.isLoading
         ? 'loading'
@@ -1089,74 +1093,50 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     );
   }
 
-  /// 海报地址：没有 Logo 时用它取色（任务书 §6.2 第二优先级）。
-  String? _posterUrl() {
-    final String pic = (widget.vod?.vodPic ?? '').trim();
-    return pic.isEmpty ? null : pic;
-  }
-
   Widget? _logoWidget() {
     final String? url = _logoUrl();
     if (url == null) {
       return null;
     }
-    return Image.network(
-      url,
-      fit: BoxFit.contain,
-      alignment: Alignment.centerLeft,
-      errorBuilder: (BuildContext _, Object error, StackTrace? __) {
-        // 订阅里的 Logo 可能是死链（真机实测：域名被解析到 127.0.0.1）。
-        // 失败必须留痕，否则「配了 Logo 却不显示」无从定位。
-        sourceLog('PLAYER logo.fail url=$url error=$error');
-        return const SizedBox.shrink();
-      },
-    );
+    // 透明留白在 PlayerLogoImage 里被裁掉，所以 34dp 画布能拿到真正的
+    // 34dp 字标高度（`Image.network + BoxFit.contain` 只会有三分之一）。
+    return PlayerLogoImage(url: url);
   }
 
-  /// 视频/来源变化时重算色板；已有缓存则同步命中，不阻塞首帧。
+  /// 影视字标变化时重算色板；已有缓存则同步命中，不阻塞首帧。
+  ///
+  /// 颜色规则（P9.1-A §2 强制）：**字标主色 → 无字标时纯白**。
+  /// 海报取色已经从播放器彻底移除——海报只代表作品，不代表播放器控件。
   void _ensurePalette() {
     final String? logo = _logoUrl();
-    final String? poster = _posterUrl();
-    final String? url = logo ?? poster;
-    final String source = logo != null ? 'logo' : 'poster';
-    if (url == null) {
+    if (logo == null) {
       if (_paletteKey != null) {
         _paletteKey = null;
-        _palette.value = PlayerPalette.fallback;
+        _palette.value = PlayerPalette.white;
       }
       return;
     }
-    final String key = '$source|$url';
+    final String key = 'logo|$logo';
     if (_paletteKey == key) {
       return;
     }
     _paletteKey = key;
-    final PlayerPalette? hit = PlayerPaletteCache.peek(url);
+    final PlayerPalette? hit = PlayerPaletteCache.peek(logo);
     if (hit != null) {
-      _palette.value = hit.withSource(source);
+      _palette.value = hit.withSource('logo');
       return;
     }
     unawaited(
-      PlayerPaletteCache.resolve(url, source: source).then((
+      PlayerPaletteCache.resolve(logo, source: 'logo').then((
         PlayerPalette palette,
       ) {
         if (!mounted || _paletteKey != key) {
           return;
         }
-        // Logo 取不到主色（死链/超时）时退回影片海报：进度条仍要有真实取色。
-        if (palette.primary == PlayerPalette.fallback.primary &&
-            source == 'logo' &&
-            poster != null) {
-          sourceLog('PLAYER logo.color fallback-to-poster url=$poster');
-          unawaited(
-            PlayerPaletteCache.resolve(poster, source: 'poster').then((
-              PlayerPalette posterPalette,
-            ) {
-              if (mounted && _paletteKey == key) {
-                _palette.value = posterPalette;
-              }
-            }),
-          );
+        // 取色失败（死链/超时/全透明）也走纯白，绝不回退到海报。
+        if (palette.primary == PlayerPalette.fallback.primary) {
+          sourceLog('PLAYER logo.color white-fallback url=$logo');
+          _palette.value = PlayerPalette.white;
           return;
         }
         _palette.value = palette;
