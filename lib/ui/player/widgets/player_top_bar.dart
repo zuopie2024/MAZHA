@@ -181,7 +181,7 @@ class _CinemaChip extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {
-          Haptics.tap();
+          ExpressiveHaptics.press();
           onPressed();
         },
         child: Container(
@@ -252,7 +252,7 @@ class _CinemaIconButtonState extends State<_CinemaIconButton> {
         onTapCancel: () => setState(() => _down = false),
         onTapUp: (_) {
           setState(() => _down = false);
-          Haptics.tap();
+          ExpressiveHaptics.press();
           widget.onPressed();
         },
         child: child,

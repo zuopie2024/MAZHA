@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../common/haptics.dart';
 import '../../data/watchlist.dart';
 import '../../metadata/tmdb_client.dart';
 import '../../metadata/tmdb_models.dart';
@@ -141,7 +141,7 @@ class _WatchlistPaneState extends ConsumerState<WatchlistPane> {
                       return _FollowRow(
                         show: show,
                         onRemove: () async {
-                          unawaited(Haptics.tap());
+                          unawaited(ExpressiveHaptics.press());
                           await ref.read(watchlistStoreProvider.notifier).remove(show.tmdbId);
                         },
                       );

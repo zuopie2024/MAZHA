@@ -83,9 +83,9 @@ class _RefProgressBarState extends State<RefProgressBar> {
     }
     _lastTick = tick;
     if (tick <= 0 || tick >= 10) {
-      ExpressiveHaptics.settle();
+      ExpressiveHaptics.snap();
     } else {
-      ExpressiveHaptics.select();
+      ExpressiveHaptics.selection();
     }
   }
 

@@ -73,7 +73,7 @@ class PlayerBottomControls extends StatelessWidget {
                   label: '${speed == speed.roundToDouble() ? speed.toInt() : speed}x',
                   contentColor: tokens.onPanel,
                   onPressed: () {
-                    Haptics.tap();
+                    ExpressiveHaptics.press();
                     controller.isOpen ? controller.close() : controller.open();
                   },
                 ),

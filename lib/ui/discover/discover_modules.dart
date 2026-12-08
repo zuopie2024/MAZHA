@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_card.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
@@ -52,7 +52,7 @@ class DiscoverModuleSection extends ConsumerWidget {
                     size: ExpressiveButtonSize.small,
                     label: AppStrings.of(context).id('discover.retry'),
                     onPressed: () {
-                      Haptics.tap();
+                      ExpressiveHaptics.press();
                       ref.invalidate(tmdbModuleProvider(module));
                     },
                   ),
@@ -116,7 +116,7 @@ class _ModuleCard extends StatelessWidget {
     final ColorScheme scheme = context.colorScheme;
     return GestureDetector(
       onTap: () {
-        Haptics.tap();
+        ExpressiveHaptics.press();
         onTap();
       },
       child: SizedBox(
@@ -345,7 +345,7 @@ class _DiscoverLayoutSheetState extends ConsumerState<_DiscoverLayoutSheet> {
                   size: ExpressiveButtonSize.small,
                   label: AppStrings.of(context).id('discover.restoreDefault'),
                   onPressed: () {
-                    Haptics.tap();
+                    ExpressiveHaptics.press();
                     setState(() => _order = kDefaultDiscoverModules);
                     final AppearanceNotifier notifier = ref.read(appearanceProvider.notifier);
                     notifier.setDiscoverOrder(kDefaultDiscoverModules);

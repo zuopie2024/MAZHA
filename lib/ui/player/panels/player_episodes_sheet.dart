@@ -17,7 +17,7 @@ Future<void> showPlayerEpisodesSheet({
   if (groups.isEmpty) {
     return;
   }
-  unawaited(Haptics.tap());
+  unawaited(ExpressiveHaptics.press());
   await showExpressiveSheet<void>(
     context: context,
     builder: (BuildContext sheetContext) => _PlayerEpisodesSheet(

@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:m3_catvod/common/haptics.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 
 /// 统一的「按下反馈」：轻微缩小 + 可选触感。
 ///
@@ -48,7 +48,7 @@ class _PressableState extends State<Pressable> {
           ? null
           : () {
               if (widget.haptics) {
-                Haptics.tap();
+                ExpressiveHaptics.press();
               }
               widget.onTap!();
             },
@@ -56,7 +56,7 @@ class _PressableState extends State<Pressable> {
           ? null
           : () {
               if (widget.haptics) {
-                Haptics.select();
+                ExpressiveHaptics.selection();
               }
               widget.onLongPress!();
             },

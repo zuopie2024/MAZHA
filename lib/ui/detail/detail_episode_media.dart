@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../common/haptics.dart';
 import '../../metadata/tmdb_models.dart';
 import '../../providers/tmdb_providers.dart';
 import 'detail_dynamic_colors.dart';
@@ -186,7 +186,7 @@ class DetailAirEntry extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () {
-          Haptics.tap();
+          ExpressiveHaptics.press();
           onOpen();
         },
         child: Container(
@@ -357,7 +357,7 @@ class _AirCalendarSheetState extends ConsumerState<_AirCalendarSheet> {
                         tooltip: '第 ${i + 1} 季',
                         selected: (i + 1) == _season,
                         onTap: () {
-                          Haptics.tap();
+                          ExpressiveHaptics.press();
                           setState(() => _season = i + 1);
                         },
                       ),
@@ -726,7 +726,7 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                         tooltip: '第 ${i + 1} 季',
                         selected: (i + 1) == _season,
                         onTap: () {
-                          Haptics.tap();
+                          ExpressiveHaptics.press();
                           setState(() => _season = i + 1);
                         },
                       ),
@@ -746,7 +746,7 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                     const Spacer(),
                     TextButton.icon(
                       onPressed: () {
-                        Haptics.tap();
+                        ExpressiveHaptics.press();
                         setState(() {
                           _order = _order == EpisodeOrder.ascending
                               ? EpisodeOrder.descending
@@ -791,7 +791,7 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                         contentColor: selected ? dyn.accent : dyn.textSecondary,
                         onPressed: () {
                           if (selected) return;
-                          Haptics.tap();
+                          ExpressiveHaptics.press();
                           setState(() => _page = labelPage);
                         },
                       ),
@@ -852,7 +852,7 @@ class _EpisodePickerSheetState extends ConsumerState<_EpisodePickerSheet> {
                               borderRadius: BorderRadius.circular(12),
                               onTap: playable
                                   ? () {
-                                      Haptics.tap();
+                                      ExpressiveHaptics.press();
                                       Navigator.of(context).maybePop();
                                       widget.onPlay(i);
                                     }

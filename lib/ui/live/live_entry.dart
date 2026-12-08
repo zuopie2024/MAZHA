@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:m3_catvod/common/haptics.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/live/live_view.dart';
 
 /// 「我的 → 直播」入口行（P4 直播源）。
@@ -20,7 +20,7 @@ class LiveEntry extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
-          unawaited(Haptics.tap());
+          unawaited(ExpressiveHaptics.press());
           Navigator.of(context)
               .push(MaterialPageRoute<void>(builder: (_) => const LiveView()));
         },

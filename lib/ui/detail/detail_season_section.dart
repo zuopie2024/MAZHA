@@ -1,9 +1,9 @@
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
@@ -88,7 +88,7 @@ class _DetailSeasonSectionState extends ConsumerState<DetailSeasonSection> {
                   label: '第 $number 季',
                   selected: number == selected,
                   onTap: () => ((_) {
-                    Haptics.tap();
+                    ExpressiveHaptics.press();
                     setState(() => _season = number);
                   })(true),
                 );

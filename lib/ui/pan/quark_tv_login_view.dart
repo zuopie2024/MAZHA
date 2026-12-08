@@ -7,10 +7,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:m3_catvod/catvod/pan_provider.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/data/native_quark_qr_backend.dart';
 import 'package:m3_catvod/data/pan_qr_provider.dart';
 import 'package:m3_catvod/data/pan_qr_wiring.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/pan/pan_login_center.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_drawer.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_shell.dart';
@@ -209,7 +209,7 @@ class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
     _poll?.cancel();
     _ttl?.cancel();
     _finished = true;
-    unawaited(Haptics.success());
+    unawaited(ExpressiveHaptics.success());
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -234,7 +234,7 @@ class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
 
   void _refresh() {
     if (_busy) return;
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     // 旧码保留到新码到位，避免中途空白或把旧码当新码。
     unawaited(_start(keepOldQr: true));
   }

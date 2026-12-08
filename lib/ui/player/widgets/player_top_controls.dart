@@ -54,7 +54,7 @@ class PlayerTopControls extends StatelessWidget {
             children: [
               IconButton(
                 onPressed: () {
-                  Haptics.tap();
+                  ExpressiveHaptics.press();
                   onBack();
                 },
                 icon: GlyphIcon(AppGlyphs.arrowBack, color: tokens.onMedia),

@@ -1,13 +1,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/ui/detail/detail_accent.dart';
 import 'package:m3_catvod/ui/detail/detail_dynamic_colors.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/widgets/tmdb_picture.dart';
 
@@ -155,7 +155,7 @@ class DetailSearchSourceRow extends StatelessWidget {
             label: '搜索片源',
             child: GestureDetector(
               onTap: () {
-                Haptics.tap();
+                ExpressiveHaptics.press();
                 onSearch();
               },
               child: Container(
@@ -236,7 +236,7 @@ class DetailEpisodeCard extends StatelessWidget {
         width: width,
         child: GestureDetector(
           onTap: () {
-            Haptics.tap();
+            ExpressiveHaptics.press();
             onPlay();
           },
           child: Column(
@@ -332,7 +332,7 @@ class _CircleAction extends StatelessWidget {
         message: tooltip,
         child: GestureDetector(
           onTap: () {
-            Haptics.tap();
+            ExpressiveHaptics.press();
             onTap();
           },
           child: Container(
@@ -514,7 +514,7 @@ class DetailCapsuleTabs extends StatelessWidget {
             label: tabs[i],
             selected: selected,
             onTap: () {
-              Haptics.tap();
+              ExpressiveHaptics.press();
               onSelect(i);
             },
             tone: selected ? cs.primary : null,

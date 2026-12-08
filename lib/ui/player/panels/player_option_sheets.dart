@@ -505,7 +505,7 @@ class _SheetChip extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {
-          Haptics.tap();
+          ExpressiveHaptics.press();
           onTap();
         },
         child: AnimatedContainer(
@@ -560,7 +560,7 @@ class _ActionRow extends StatelessWidget {
       enabled: true,
       child: InkWell(
         onTap: () {
-          Haptics.tap();
+          ExpressiveHaptics.press();
           onTap();
         },
         borderRadius: AppRadius.all(PlayerMetrics.radiusControl),
@@ -692,7 +692,7 @@ class _StepperButton extends StatelessWidget {
       label: semanticLabel,
       child: InkWell(
         onTap: () {
-          Haptics.tap();
+          ExpressiveHaptics.press();
           onTap();
         },
         borderRadius: AppRadius.all(14),
@@ -813,7 +813,7 @@ class _VolumeRowState extends State<_VolumeRow> {
   }
 
   void _toggleMute() {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     if (_value > 0) {
       _apply(0);
     } else {

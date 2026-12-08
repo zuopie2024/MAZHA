@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/catvod/subtitle/subtitle_settings.dart';
 import 'package:m3_catvod/providers/playback_providers.dart';
 import 'package:m3_catvod/providers/subtitle_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/cat_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
@@ -71,7 +71,7 @@ class _PlayerSettingsBody extends ConsumerWidget {
               Switch.adaptive(
                 value: value,
                 onChanged: (next) {
-                  Haptics.tap();
+                  ExpressiveHaptics.press();
                   onChanged(next);
                 },
               ),
@@ -207,7 +207,7 @@ Widget subtitleSection(
                       label: option.label,
                       selected: settings.language == option,
                       onTap: () {
-                        Haptics.tap();
+                        ExpressiveHaptics.press();
                         notifier.setLanguage(option);
                       },
                     ),
@@ -256,11 +256,11 @@ Widget subtitleSection(
                   ),
                   const Spacer(),
                   ExpressiveButton(onPressed: () {
-                      Haptics.tap();
+                      ExpressiveHaptics.press();
                       notifier.setDelay(settings.delayMs - 500);
                     }, variant: ExpressiveButtonVariant.text, size: ExpressiveButtonSize.small, label: '提前 0.5s'),
                   ExpressiveButton(onPressed: () {
-                      Haptics.tap();
+                      ExpressiveHaptics.press();
                       notifier.setDelay(settings.delayMs + 500);
                     }, variant: ExpressiveButtonVariant.text, size: ExpressiveButtonSize.small, label: '延后 0.5s'),
                 ],
@@ -269,7 +269,7 @@ Widget subtitleSection(
               SubtitleQueryField(
                 value: settings.query,
                 onSubmitted: (String value) {
-                  Haptics.tap();
+                  ExpressiveHaptics.press();
                   notifier.setQuery(value);
                 },
               ),

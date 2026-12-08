@@ -1,11 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/single_file_sources.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
@@ -92,7 +92,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
   }
 
   Future<void> _useUrl(String url) async {
-    Haptics.select();
+    ExpressiveHaptics.selection();
     await ref.read(activeSourceProvider.notifier).switchTo(url);
     if (mounted) {
       setState(() => _message = '已切换到 $url');
@@ -100,7 +100,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
   }
 
   Future<void> _removeUrl(String url) async {
-    Haptics.tap();
+    ExpressiveHaptics.press();
     // 删除与「删的正好是当前源」的处理都收在 notifier 里（A0-1）：
     // 改绑剩余第一条 / 全部删光回 idle / generation 自增让迟到结果作废。
     await ref.read(activeSourceProvider.notifier).forgetSource(url);
@@ -111,7 +111,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
 
   /// 改绑订阅地址（A2）：身份不变、当前源跟着走。
   Future<void> _editUrl(String url) async {
-    await Haptics.tap();
+    await ExpressiveHaptics.press();
     if (!mounted) {
       return;
     }
@@ -133,7 +133,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
 
   /// 单文件站源导入（A5）：地址 + 正文二选一，校验交给纯函数。
   Future<void> _importSingleFile() async {
-    Haptics.tap();
+    ExpressiveHaptics.press();
     final SingleFileImportResult? result =
         await showDialog<SingleFileImportResult>(
           context: context,
@@ -157,7 +157,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
   }
 
   Future<void> _removeSingleFile(String url) async {
-    Haptics.tap();
+    ExpressiveHaptics.press();
     await ref.read(singleFileSourcesProvider.notifier).remove(url);
     await ref.read(activeSourceProvider.notifier).reapplyKernel();
     if (mounted) {
@@ -241,7 +241,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
                               onPressed: _busy
                                   ? null
                                   : () {
-                                      Haptics.tap();
+                                      ExpressiveHaptics.press();
                                       _submit();
                                     },
                               loading: _busy,

@@ -3,11 +3,11 @@ import 'detail_dynamic_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/data/favorite_scope.dart';
 import 'package:m3_catvod/data/favorites.dart';
 import 'package:m3_catvod/data/subscription_ids.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
@@ -75,7 +75,7 @@ class DetailFavoriteButton extends ConsumerWidget {
     // 详情页可能挂在没有 ScaffoldMessenger 的子树里（真机上 `.of` 会抛空）；
     // 反馈走 Bunpod 的 Overlay 堆叠 Snack，不再依赖 ScaffoldMessenger，
     // 只保留「上下文已销毁就只写日志」这一条防线。
-    await Haptics.tap();
+    await ExpressiveHaptics.press();
     final FavoriteToggle result = await ref
         .read(favoritesProvider.notifier)
         .toggle(

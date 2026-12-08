@@ -5,11 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/ui/animated_visibility.dart';
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/history/history_view.dart';
 import 'package:m3_catvod/ui/shell/shell_inset.dart';
 import 'package:m3_catvod/ui/home/home_view.dart';
@@ -169,7 +169,7 @@ class _AppShellState extends ConsumerState<AppShell>
     if (ref.read(shellProvider).index == index) {
       return;
     }
-    Haptics.tap();
+    ExpressiveHaptics.press();
     ref.read(shellProvider.notifier).select(index);
     _pageEnter.forward(from: 0);
   }
@@ -319,7 +319,7 @@ class _AppShellState extends ConsumerState<AppShell>
             // 长按只绑在「点播源」这一项上；隐藏或移动后仍然跟它走。
             onLongPress: kNavItemIds[i] == 'sources'
                 ? () {
-                    Haptics.heavy();
+                    ExpressiveHaptics.expand();
                     showSourceSheet(context);
                   }
                 : null,
@@ -489,7 +489,7 @@ class _LivingBadgeState extends State<_LivingBadge> {
     final pair = palettes[_shapeIndex % palettes.length];
     return GestureDetector(
       onTap: () {
-        Haptics.select();
+        ExpressiveHaptics.selection();
         _shuffle();
       },
       child: Container(

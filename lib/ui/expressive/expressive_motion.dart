@@ -1,9 +1,14 @@
-import 'package:flutter/services.dart';
+import 'dart:async';
 
 import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:motor/motor.dart';
+
+import 'expressive_haptics.dart';
+
+export 'expressive_haptics.dart'
+    show ExpressiveHapticLevel, ExpressiveHaptics, ExpressiveHapticsSession;
 
 /// 一个"按压会形变"的可交互表面。
 ///
@@ -76,7 +81,7 @@ class _MotionPressableState extends State<MotionPressable> {
     if (_down == value) return;
     setState(() => _down = value);
     if (value && widget.haptic) {
-      ExpressiveHaptics.tap();
+      unawaited(ExpressiveHaptics.press());
     }
   }
 
@@ -94,8 +99,11 @@ class _MotionPressableState extends State<MotionPressable> {
     final double target = _down ? pressed : rest;
 
     final Color base = widget.color ?? Colors.transparent;
-    final Color overlay = widget.overlayColor ??
-        (ThemeData.estimateBrightnessForColor(_effectiveBackground(context, base)) ==
+    final Color overlay =
+        widget.overlayColor ??
+        (ThemeData.estimateBrightnessForColor(
+                  _effectiveBackground(context, base),
+                ) ==
                 Brightness.dark
             ? Colors.white
             : ExpressiveColors.stateLayer(cs));
@@ -181,21 +189,4 @@ abstract final class AppMotionCurves {
 
   /// 形状形变使用的强调曲线（无弹簧时的降级路径）。
   static const Curve morph = Curves.easeInOutCubicEmphasized;
-}
-
-/// 触觉反馈分区。
-///
-/// 只分四档，避免"每次重绘都震一下"：轻触、选择、确认、结束。
-abstract final class ExpressiveHaptics {
-  /// 轻触：按压普通按钮。
-  static void tap() => HapticFeedback.selectionClick();
-
-  /// 选择：切换标签、分段、选中项。
-  static void select() => HapticFeedback.lightImpact();
-
-  /// 确认：提交、删除确认、登录成功等。
-  static void confirm() => HapticFeedback.mediumImpact();
-
-  /// 结束：拖动进度完成、长按松手等重动作。
-  static void settle() => HapticFeedback.heavyImpact();
 }

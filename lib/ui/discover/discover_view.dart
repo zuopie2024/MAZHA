@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/catvod/aggregate_models.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_card.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
 import 'package:m3_catvod/metadata/tmdb_config.dart';
@@ -143,7 +142,7 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
   }
 
   void _openSettings(BuildContext context) {
-    Haptics.tap();
+    ExpressiveHaptics.press();
     showExpressiveSheet<void>(
       context: context,
       builder: (BuildContext context) => const Padding(
@@ -253,7 +252,7 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: () {
-                Haptics.tap();
+                ExpressiveHaptics.press();
                 showDiscoverLayoutSheet(context);
               },
               style: TextButton.styleFrom(
@@ -601,7 +600,7 @@ class _PeopleRail extends ConsumerWidget {
                     return MotionPressable(
                       restRadius: ExpressiveTokens.cornerLg,
                       onTap: () {
-                        Haptics.tap();
+                        ExpressiveHaptics.press();
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) => PersonDetailView(
@@ -727,7 +726,7 @@ class _FacetSection extends ConsumerWidget {
                   return MotionPressable(
                     restRadius: ExpressiveTokens.cornerLg,
                     onTap: () {
-                      Haptics.tap();
+                      ExpressiveHaptics.press();
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => queryKey == 'with_watch_providers'
@@ -1008,7 +1007,7 @@ Future<void> _openWork(
   TmdbCard card,
 ) async {
   markDetailEntry('discover.tap');
-  Haptics.tap();
+  ExpressiveHaptics.press();
   final String keyword = card.title.trim();
   if (keyword.isEmpty) return;
   // P2-③：不再「先弹框等聚合搜索」。命中装进 future 一起带进详情页，

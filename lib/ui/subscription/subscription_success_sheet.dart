@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/ui/color.dart';
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/liquid_glass.dart';
@@ -22,7 +22,7 @@ Future<bool?> showSubscribeSuccessSheet(
   required int elapsedMs,
   required String sourceUrl,
 }) {
-  Haptics.success();
+  ExpressiveHaptics.success();
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -110,7 +110,7 @@ class _SuccessSheet extends StatelessWidget {
                 child: ExpressiveButton(
                   variant: ExpressiveButtonVariant.filled,
                   onPressed: () {
-                    Haptics.tap();
+                    ExpressiveHaptics.press();
                     Navigator.of(context).pop(true);
                   },
                   label: '我知道了',

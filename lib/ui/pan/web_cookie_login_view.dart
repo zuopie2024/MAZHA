@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import 'package:m3_catvod/common/haptics.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
@@ -120,7 +120,7 @@ class _WebCookieLoginViewState extends State<WebCookieLoginView> {
     switch (result.valid) {
       case true:
         await widget.onAuthorized(result.cookie);
-        Haptics.success();
+        ExpressiveHaptics.success();
         if (!mounted) {
           return;
         }

@@ -20,7 +20,6 @@ import 'package:m3_catvod/catvod/playback_guard.dart';
 import 'package:m3_catvod/catvod/playback_recovery.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart' show QuarkAuthRequired;
 import 'package:m3_catvod/catvod/route_context.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_bridge.dart';
 import 'package:m3_catvod/diag/diag_event.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
@@ -346,7 +345,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   }
 
   void _switchTo(String flag, Episode episode, {bool manual = false}) {
-    Haptics.select();
+    ExpressiveHaptics.selection();
     // P2-08B1：切集/换线是同一会话内的新 epoch，不新开会话。
     PlaybackDiag.instance.nextEpoch();
     // 换集必须清掉上一集的字幕：cue 的时间轴是按上一集算的，套到新一集上
@@ -817,7 +816,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   Future<void> _openRecommendation(TmdbCard card) async {
     final String keyword = card.title.trim();
     if (keyword.isEmpty) return;
-    Haptics.tap();
+    ExpressiveHaptics.press();
     final NavigatorState navigator = Navigator.of(context);
     List<AggregateHit> hits;
     try {

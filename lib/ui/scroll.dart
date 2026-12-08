@@ -2,6 +2,7 @@
 import 'dart:math';
 
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/scroll_behavior.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
@@ -339,7 +340,7 @@ class _AppScrollbarState extends RawScrollbarState<_AppScrollbar> {
     _scrubRate = 1.0;
     _syncEmphasis();
     if (isTouchPlatform(_platform)) {
-      HapticFeedback.selectionClick();
+      ExpressiveHaptics.selection();
     }
     widget.onScrub?.call(_scrubRate);
   }

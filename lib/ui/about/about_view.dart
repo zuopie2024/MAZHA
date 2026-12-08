@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/expressive/expressive_badge.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
@@ -85,7 +84,7 @@ class AboutView extends StatelessWidget {
 /// 以历史版本的抽屉交互打开「关于」（SOURCE-P3-3 §6）：
 /// 非透明路由 + 背景模糊 + `DraggableScrollableSheet` + 顶部圆角 + 上滑入场 + 彩纸。
 Future<void> openAboutSheet(BuildContext context) {
-  Haptics.tap();
+  ExpressiveHaptics.press();
   return Navigator.of(context, rootNavigator: true).push<void>(
     PageRouteBuilder<void>(
       opaque: false,
@@ -403,7 +402,7 @@ class _AboutContent extends StatelessWidget {
                   size: ExpressiveButtonSize.small,
                   label: strings.id('about.viewLicenses'),
                   onPressed: () {
-                    Haptics.tap();
+                    ExpressiveHaptics.press();
                     showLicensePage(
                       context: context,
                       applicationName: 'MAZHA',
@@ -610,7 +609,7 @@ class _LinkRow extends StatelessWidget {
   final String url;
 
   Future<void> _open(BuildContext context) async {
-    Haptics.tap();
+    ExpressiveHaptics.press();
     final Uri uri = Uri.parse(url);
     bool ok = false;
     try {

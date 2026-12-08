@@ -3,7 +3,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart';
 import 'package:m3_catvod/catvod/quark_tv_api.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/l10n/app_language.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
@@ -53,7 +52,7 @@ class MineView extends ConsumerWidget {
   }
 
   Future<void> _pickLanguage(BuildContext context, WidgetRef ref) async {
-    Haptics.tap();
+    ExpressiveHaptics.press();
     final notifier = ref.read(appearanceProvider.notifier);
     final current = ref.read(appearanceProvider).localeCode;
     await showExpressiveSheet<void>(
@@ -114,7 +113,7 @@ class MineView extends ConsumerWidget {
           urls: urls,
           ready: sites > 0,
           onTap: () {
-            Haptics.tap();
+            ExpressiveHaptics.press();
             Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const SubscriptionView()),
             );
@@ -155,7 +154,7 @@ class MineView extends ConsumerWidget {
           label: s(AppStrings.of(context).id('mine.appearance')),
           trailing: s(AppStrings.of(context).id('mine.appearanceSub')),
           onTap: () {
-            Haptics.tap();
+            ExpressiveHaptics.press();
             Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const ThemeCenterView()),
             );
@@ -174,7 +173,7 @@ class MineView extends ConsumerWidget {
           label: AppStrings.of(context).id('mine.playerSettings'),
           trailing: s(AppStrings.of(context).id('mine.gestures')),
           onTap: () {
-            Haptics.tap();
+            ExpressiveHaptics.press();
             Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => const PlayerSettingsRoute(),
@@ -189,7 +188,7 @@ class MineView extends ConsumerWidget {
           label: AppStrings.of(context).id('mine.siteRuntimeDiag'),
           trailing: 'JS / Py / jar',
           onTap: () {
-            Haptics.tap();
+            ExpressiveHaptics.press();
             Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const SiteRuntimeView()),
             );
@@ -201,7 +200,7 @@ class MineView extends ConsumerWidget {
           label: AppStrings.of(context).id('mine.tmdbSource'),
           trailing: 'TMDB',
           onTap: () {
-            Haptics.tap();
+            ExpressiveHaptics.press();
             Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const TmdbSourceView()),
             );
@@ -216,7 +215,7 @@ class MineView extends ConsumerWidget {
             label: 'TMDB detail (Inception 27205)',
             trailing: 'diag',
             onTap: () {
-              Haptics.tap();
+              ExpressiveHaptics.press();
               // 自检样本的片名/站点名/类型也走文案表：这两块原本是中文字面量，
               // 被 l10n_coverage 与 l10n_keys 两套用例同时抓出来。
               final AppStrings probe = AppStrings.of(context);
@@ -252,7 +251,7 @@ class MineView extends ConsumerWidget {
             label: 'TMDB image probe (diag)',
             trailing: 'manual',
             onTap: () async {
-              Haptics.tap();
+              ExpressiveHaptics.press();
               await TmdbNetProbe.probeImageManually();
               if (!context.mounted) return;
               final TmdbProbeEntry? last = TmdbNetProbe.entries.isEmpty
@@ -297,13 +296,13 @@ class MineView extends ConsumerWidget {
     if (_authing) {
       return;
     }
-    Haptics.tap();
+    ExpressiveHaptics.press();
     _authing = true;
     try {
       final bool? ok = await showQuarkTvLogin(context);
       await ref.read(quarkTvStatusProvider.notifier).reload();
       if (ok == true && context.mounted) {
-        Haptics.success();
+        ExpressiveHaptics.success();
         ExpressiveFeedback.info(
           context,
           AppStrings.of(context).id('mine.reauthorized'),
@@ -315,7 +314,7 @@ class MineView extends ConsumerWidget {
   }
 
   Future<void> _openQuark(BuildContext context, WidgetRef ref) async {
-    Haptics.tap();
+    ExpressiveHaptics.press();
     final QuarkTvStatus st = ref.read(quarkTvStatusProvider);
     if (st.loggedIn) {
       // 只负责导航：退出登录已下沉到网盘页内的独立操作（带二次确认）。
@@ -328,7 +327,7 @@ class MineView extends ConsumerWidget {
     final bool? ok = await showQuarkTvLogin(context);
     await ref.read(quarkTvStatusProvider.notifier).reload();
     if (ok == true) {
-      Haptics.success();
+      ExpressiveHaptics.success();
     }
   }
 }

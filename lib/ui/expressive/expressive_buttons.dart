@@ -365,7 +365,7 @@ class ExpressiveConnectedGroup<T> extends StatelessWidget {
                           behavior: HitTestBehavior.opaque,
                           onTap: () {
                             if (values[i] != selected) {
-                              ExpressiveHaptics.select();
+                              ExpressiveHaptics.selection();
                               onChanged(values[i]);
                             }
                           },

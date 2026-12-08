@@ -699,7 +699,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   }
 
   Future<void> _setAspect(int index) async {
-    unawaited(Haptics.select());
+    unawaited(ExpressiveHaptics.selection());
     final PlayerAspectMode mode = _aspectOfIndex(index);
     await _facade.setAspectMode(mode);
     debugPrint(
@@ -713,7 +713,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   ///
   /// UI-2B-1：不再用本地 `_speed` 冒充显示值——界面只读 `PlayerSnapshot.playbackSpeed`。
   Future<void> _setSpeed(double speed) async {
-    unawaited(Haptics.select());
+    unawaited(ExpressiveHaptics.selection());
     await _facade.setPlaybackSpeed(speed);
     // 平台通道回包与该值进入 `VideoPlayerValue` 之间有极小延迟，等一拍再回读。
     await Future<void>.delayed(const Duration(milliseconds: 150));
@@ -732,7 +732,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     }
     _speedBeforeBoost = _facade.snapshot.value.playbackSpeed;
     _facade.setPlaybackSpeed(2);
-    Haptics.select();
+    ExpressiveHaptics.selection();
     setState(() {
       _boosting = true;
       _showControls = true;
@@ -749,7 +749,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   }
 
   Future<void> _togglePlay() async {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     if (_facade.snapshot.value.isPlaying) {
       await _facade.pause();
     } else {
@@ -759,7 +759,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   }
 
   Future<void> _toggleFullscreen() async {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     final next = !_fullscreen;
     setState(() => _fullscreen = next);
     debugPrint(
@@ -1567,7 +1567,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       onHorizontalDragEnd: () {
         final Duration? target = _seekPreview;
         if (target != null) {
-          unawaited(Haptics.tap());
+          unawaited(ExpressiveHaptics.press());
           _facade.seekTo(target);
         }
         setState(() => _seekPreview = null);
@@ -1634,7 +1634,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
                 unawaited(_openMore());
               },
               onToggleLock: () {
-                Haptics.select();
+                ExpressiveHaptics.selection();
                 setState(() => _locked = !_locked);
                 if (!_locked) {
                   _scheduleHide();
@@ -1665,7 +1665,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
           PlayerEndedView(
             title: _layoutTitle,
             onReplay: () {
-              unawaited(Haptics.tap());
+              unawaited(ExpressiveHaptics.press());
               _facade.seekTo(Duration.zero);
               _facade.play();
             },
@@ -1687,7 +1687,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
                 glass: glass,
                 isLive: widget.isLive,
                 onSeek: (value) {
-                  unawaited(Haptics.tap());
+                  unawaited(ExpressiveHaptics.press());
                   _facade.seekTo(value);
                 },
                 onSpeedSelected: _setSpeed,
@@ -1767,7 +1767,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         onSeekRelative: _seekRelative,
         onSeekPreview: (target) => setState(() => _seekPreview = target),
         onSeekCommit: (target) {
-          unawaited(Haptics.tap());
+          unawaited(ExpressiveHaptics.press());
           _facade.seekTo(target);
           setState(() => _seekPreview = null);
           _scheduleHide();
@@ -1784,7 +1784,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         onReparse: widget.onReparse,
         onOpenAudioTracks: () => unawaited(_openTracks()),
         onToggleLock: () {
-          unawaited(Haptics.select());
+          unawaited(ExpressiveHaptics.selection());
           setState(() => _locked = !_locked);
           if (!_locked) {
             _scheduleHide();
@@ -1924,7 +1924,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
   /// 时间轴落位（A/C/D 与 B 态共用同一套语义：先清预览再 seek）。
   void _commitSeek(Duration target) {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     _facade.seekTo(target);
     setState(() => _seekPreview = null);
     _scheduleHide();
@@ -1932,7 +1932,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
   /// 锁定/解锁（顶栏那把锁）。
   void _toggleLock() {
-    unawaited(Haptics.select());
+    unawaited(ExpressiveHaptics.selection());
     setState(() => _locked = !_locked);
     if (!_locked) {
       _scheduleHide();
@@ -1941,7 +1941,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
   /// 重播（结束态）：用户主动点「重播」。
   void _replay() {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     _restartCurrent();
   }
 
@@ -1990,7 +1990,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   /// 面板自己读内核真实轨道、自己调切换接口；这里只负责打开，不做任何猜测。
   /// 轨道读不到/内核不支持时，面板显示真实原因（不是"点了没反应"）。
   Future<void> _openTracks({bool audio = true}) async {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     _hideTimer?.cancel();
     if (_showControls) {
       setState(() => _showControls = false);
@@ -2067,7 +2067,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   }
 
   Future<void> _openMore() async {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     _hideTimer?.cancel();
     if (_showControls) {
       setState(() => _showControls = false);
@@ -2185,7 +2185,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       return;
     }
     if (haptic) {
-      unawaited(Haptics.tap());
+      unawaited(ExpressiveHaptics.press());
     }
     debugPrint('PLAYER next id.len=${next.url.length} flag=${widget.flag}');
     widget.onSwitchEpisode(widget.flag, next);
@@ -2197,14 +2197,14 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     if (prev == null) {
       return;
     }
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     debugPrint('PLAYER prev id.len=${prev.url.length} flag=${widget.flag}');
     widget.onSwitchEpisode(widget.flag, prev);
   }
 
   /// 剧集网格点选：走页面已有的切集链路（真实 episodeId）。
   void _onGridSelect(String flag, Episode episode) {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     debugPrint(
       'PLAYER grid select flag=$flag id.len=${episode.url.length} '
       'current=${episode.url == widget.episodeId}',
@@ -2221,7 +2221,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       if (group.flag != flag || group.episodes.isEmpty) {
         continue;
       }
-      unawaited(Haptics.select());
+      unawaited(ExpressiveHaptics.selection());
       debugPrint(
         'PLAYER line switch from=${widget.flag} to=$flag '
         'episodes=${group.episodes.length}',
@@ -2266,7 +2266,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     );
     final Duration target = Duration(milliseconds: targetMs);
     setState(() => _seekPreview = target);
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     _facade.seekTo(target);
     debugPrint(
       'PLAYER seek relative delta=$deltaMs from=${s.position.inMilliseconds} '

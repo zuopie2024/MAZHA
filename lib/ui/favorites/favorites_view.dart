@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../common/haptics.dart';
 import '../../diag/diag_log.dart';
 import '../feedback/message_capsule.dart';
 import '../../data/favorites.dart';
@@ -58,7 +58,7 @@ class _FavoritesViewState extends ConsumerState<FavoritesView> {
           : sorted.isEmpty
           ? _EmptyState(
               onOpenDataHub: () {
-                Haptics.tap();
+                ExpressiveHaptics.press();
                 Navigator.of(context).maybePop();
               },
             )
@@ -79,7 +79,7 @@ class _FavoritesViewState extends ConsumerState<FavoritesView> {
   }
 
   Future<void> _open(BuildContext context, Favorite favorite) async {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     await openUnifiedDetail(
       context,
       siteKey: favorite.siteKey,
@@ -89,7 +89,7 @@ class _FavoritesViewState extends ConsumerState<FavoritesView> {
   }
 
   Future<void> _remove(Favorite favorite) async {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     await ref.read(favoritesProvider.notifier).remove(favorite.identity);
     // 与详情页那颗心记同一条日志口径：收藏页里取消也要能在日志里对上，
     // 否则「这条收藏怎么没了」只能靠猜。

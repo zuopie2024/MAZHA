@@ -4,10 +4,10 @@ import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
 import 'package:m3_catvod/ui/detail/detail_accent.dart';
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/feedback/message_capsule.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
@@ -89,7 +89,7 @@ class DetailTrailerCard extends StatelessWidget {
   }
 
   Future<void> _open(BuildContext context) async {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     final ColorScheme scheme = Theme.of(context).colorScheme;
     await showExpressiveSheet<void>(
       context: context,

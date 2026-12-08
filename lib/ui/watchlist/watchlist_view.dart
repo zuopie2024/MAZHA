@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +11,6 @@ import '../../metadata/tmdb_models.dart';
 import '../../providers/tmdb_providers.dart';
 import '../motion.dart';
 import '../typography.dart';
-import '../../common/haptics.dart';
 import '../widgets/tmdb_picture.dart';
 import '../../providers/catvod_providers.dart';
 import '../detail/unified_detail_view.dart';
@@ -127,7 +127,7 @@ class _WatchlistViewState extends ConsumerState<WatchlistView> {
                     show: show,
                     onOpen: () => unawaited(_openShow(show)),
                     onRemove: () async {
-                      unawaited(Haptics.tap());
+                      unawaited(ExpressiveHaptics.press());
                       await ref.read(watchlistStoreProvider.notifier).remove(show.tmdbId);
                     },
                   );
@@ -140,7 +140,7 @@ class _WatchlistViewState extends ConsumerState<WatchlistView> {
   /// P10：点这条追剧 → 用片名在订阅里搜一次，进统一详情页。
   /// 搜不到就进「没有命中」的详情页（页面自己会给空态），不伪造结果。
   Future<void> _openShow(FollowedShow show) async {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     List<AggregateHit> hits;
     try {
       hits = await ref.read(aggregateSearchProvider(show.title).future);

@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/data/favorites.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/favorites/favorites_view.dart';
 
 /// 「我的 → 收藏」入口行（P10 第四片）。
@@ -27,7 +27,7 @@ class FavoritesEntry extends ConsumerWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
-          unawaited(Haptics.tap());
+          unawaited(ExpressiveHaptics.press());
           Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const FavoritesView()),
           );

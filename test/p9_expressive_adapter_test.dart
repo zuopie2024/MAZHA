@@ -1,10 +1,12 @@
 import 'package:expressive_loading_indicator/expressive_loading_indicator.dart'
     show LoadingIndicator;
-import 'package:expressive_snack/expressive_snack.dart' show showExpressiveSnack;
+import 'package:expressive_snack/expressive_snack.dart'
+    show showExpressiveSnack;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
 import 'package:m3_catvod/ui/expressive/expressive_shape.dart';
@@ -33,13 +35,26 @@ void main() {
   });
 
   testWidgets('按压容器：按下收角、松开回弹，并会触发触觉', (tester) async {
+    const MethodChannel hapticsChannel = MethodChannel('m3catvod/haptics');
     final List<MethodCall> haptics = <MethodCall>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
-      MethodCall call,
-    ) async {
-      if (call.method == 'HapticFeedback.vibrate') haptics.add(call);
-      return null;
-    });
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      hapticsChannel,
+      (MethodCall call) async {
+        if (call.method == 'capability') {
+          return <String, Object?>{
+            'hasVibrator': true,
+            'systemHapticsEnabled': true,
+            'apiLevel': 34,
+            'source': 'android',
+          };
+        }
+        if (call.method == 'perform') haptics.add(call);
+        return true;
+      },
+    );
+    // 测试环境没有引擎，默认走 Flutter 兜底；这里显式注入通道实现，
+    // 好让「语义 → 原生通道」这条链路仍然被验证。
+    ExpressiveHaptics.configure(platform: MethodChannelHapticsPlatform());
 
     await tester.pumpWidget(
       _host(
@@ -57,13 +72,20 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 40));
-    expect(haptics, isNotEmpty, reason: '按下应当有触觉反馈');
+    expect(
+      haptics.where((MethodCall c) => c.arguments['level'] == 'press'),
+      isNotEmpty,
+      reason: 'press 语义必须下发到原生触觉通道',
+    );
 
     await gesture.up();
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      hapticsChannel,
+      null,
+    );
   });
 
   testWidgets('载入：用的是 Bunpod 的形变 LoadingIndicator', (tester) async {
@@ -75,11 +97,15 @@ void main() {
 
   testWidgets('波浪进度：grab 让波幅归零、线宽变粗', (tester) async {
     await tester.pumpWidget(_host(const ExpressiveWavyProgress(value: 0.4)));
-    WavyLinearProgressIndicator bar = tester.widget(find.byType(WavyLinearProgressIndicator));
+    WavyLinearProgressIndicator bar = tester.widget(
+      find.byType(WavyLinearProgressIndicator),
+    );
     expect(bar.amplitude, 3);
     expect(bar.strokeWidth, 4);
 
-    await tester.pumpWidget(_host(const ExpressiveWavyProgress(value: 0.4, grab: 1)));
+    await tester.pumpWidget(
+      _host(const ExpressiveWavyProgress(value: 0.4, grab: 1)),
+    );
     await tester.pump();
     bar = tester.widget(find.byType(WavyLinearProgressIndicator));
     expect(bar.amplitude, 0, reason: '拖动时不能有波浪干扰定位');
@@ -134,7 +160,9 @@ void main() {
     expect(ExpressiveTokens.pressedCornerOf(16), 9.6);
   });
 
-  testWidgets('标签与按钮在 Wrap 里不会撑满一行（回归：Center 会吃掉松约束的宽度）', (WidgetTester tester) async {
+  testWidgets('标签与按钮在 Wrap 里不会撑满一行（回归：Center 会吃掉松约束的宽度）', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(
       _host(
         SizedBox(
@@ -184,7 +212,9 @@ void main() {
       ),
     );
     for (final Element e in find.byType(ExpressiveButton).evaluate()) {
-      final Rect rect = tester.getRect(find.byElementPredicate((Element x) => x == e));
+      final Rect rect = tester.getRect(
+        find.byElementPredicate((Element x) => x == e),
+      );
       expect(rect.width, lessThan(300), reason: '按钮不应占满整行: $rect');
       expect(rect.height, greaterThanOrEqualTo(ExpressiveTokens.minTapTarget));
     }

@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:m3_catvod/catvod/watch_progress.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/inherited.dart';
@@ -83,7 +83,7 @@ class _HistoryCardState extends State<HistoryCard> {
     if (_leaving) {
       return;
     }
-    Haptics.tap();
+    ExpressiveHaptics.press();
     setState(() {
       _leaving = true;
       _open = 1;

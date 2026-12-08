@@ -49,6 +49,8 @@ class MainActivity : FlutterActivity() {
         FoldProbeBridge(this).attach(flutterEngine.dartExecutor.binaryMessenger)
         // P9.1-C：进度条拖动预览帧（单线程串行 + 负缓存；节流策略在 Dart 侧）
         FrameThumbBridge().attach(flutterEngine.dartExecutor.binaryMessenger)
+        // P3-4：九级语义触觉的 Android 侧（VibrationEffect 组合 + 系统开关自检）。
+        HapticsBridge(applicationContext).attach(flutterEngine.dartExecutor.binaryMessenger)
         // D P3：备份交付走系统文件选择器（用户自选位置，可再次选取恢复）
         documents.attach(flutterEngine.dartExecutor.binaryMessenger)
         // R0-1：第三方站点（jar/JS）会在本进程里创建**原生窗口**（Token/验证码），盖住 Flutter 视图：

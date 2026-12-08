@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/catvod/aggregate_models.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_card.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/metadata/tmdb_diag.dart';
@@ -122,7 +122,7 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
       return;
     }
     setState(() => _busy = true);
-    Haptics.tap();
+    ExpressiveHaptics.press();
     try {
       final List<AggregateHit> hits = await ref.read(aggregateSearchProvider(card.title).future);
       if (!mounted) {

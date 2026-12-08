@@ -68,7 +68,7 @@ class _PlayerTrackSheetState extends State<PlayerTrackSheet> {
       _switching = true;
       _actionError = '';
     });
-    unawaited(Haptics.select());
+    unawaited(ExpressiveHaptics.selection());
     final PlayerTracks next = widget.audio
         ? await selectAudioTrackById(widget.controller, option.id, format: playerTrackFormatOf(AppStrings.of(context)))
         : await selectVideoTrackById(widget.controller, option.id, format: playerTrackFormatOf(AppStrings.of(context)));

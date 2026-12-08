@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:m3_catvod/catvod/catvod_models.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/detail_actions.dart';
@@ -286,7 +285,7 @@ class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
                 selected: i == _selectedLine,
                 onTap: () {
                   if (i == _selectedLine) return;
-                  Haptics.tap();
+                  ExpressiveHaptics.press();
                   final EpisodeSelection? next = resolveSelectionOnLineChange(
                     previous: _current,
                     lineIndex: i,
@@ -324,7 +323,7 @@ class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
               glyph: _order == EpisodeOrder.ascending ? AppGlyphs.arrowDown : AppGlyphs.arrowUp,
               selected: false,
               onTap: () {
-                Haptics.tap();
+                ExpressiveHaptics.press();
                 setState(() {
                   _order = _order == EpisodeOrder.ascending
                       ? EpisodeOrder.descending
@@ -353,7 +352,7 @@ class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
                   ),
                   selected: p == page,
                   onTap: () {
-                    Haptics.tap();
+                    ExpressiveHaptics.press();
                     setState(() => _page = p);
                   },
                 ),
@@ -417,7 +416,7 @@ class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
     EpisodeGroup group,
     List<Episode> episodes,
   ) async {
-    Haptics.tap();
+    ExpressiveHaptics.press();
     await showExpressiveSheet<void>(
       context: context,
       builder: (BuildContext sheetContext) {

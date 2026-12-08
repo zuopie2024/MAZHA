@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'package:m3_catvod/catvod/baidu_session.dart';
-import 'package:m3_catvod/common/haptics.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
@@ -94,7 +94,7 @@ class _BaiduLoginViewState extends State<BaiduLoginView> {
     switch (result.valid) {
       case true:
         await BaiduCredential().save(result.cookie);
-        Haptics.success();
+        ExpressiveHaptics.success();
         if (!mounted) {
           return;
         }

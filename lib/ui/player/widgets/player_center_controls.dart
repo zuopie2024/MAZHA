@@ -112,7 +112,7 @@ class _CinemaRoundButtonState extends State<_CinemaRoundButton> {
         onTapUp: widget.enabled
             ? (_) {
                 setState(() => _down = false);
-                Haptics.tap();
+                ExpressiveHaptics.press();
                 widget.onPressed();
               }
             : null,

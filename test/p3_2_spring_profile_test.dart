@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
 import 'package:m3_catvod/ui/expressive/expressive_spring.dart';
 import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
@@ -33,6 +34,10 @@ double _ratioOf(SpringDescription s) =>
     s.damping / (2 * math.sqrt(s.mass * s.stiffness));
 
 void main() {
+  // 每个用例从「干净模块状态」开始：上一例注入的通道实现不能漏到下一例，
+  // 否则那一例的触觉会挂在已经拆掉的通道上（测试尾部报 timersPending）。
+  setUp(ExpressiveHaptics.configure);
+
   group('四级 Spring Profile：参数与语义映射', () {
     test('四级参数直接来自 motor 1.1.0 的 MaterialSpringMotion 构造', () {
       // 不允许「随手填一组 duration / stiffness / damping」：这里是 motor 的
@@ -341,17 +346,31 @@ void main() {
     });
 
     testWidgets('快速连续按压 20 次：最终状态一致、触觉次数等于按下次数', (WidgetTester tester) async {
+      // P3-4 起触觉统一走 m3catvod/haptics 语义通道（press 级）。这里统计的是
+      // 「真的下发到原生的次数」，用来验证连点不会变成触觉轰炸。
+      const MethodChannel hapticsChannel = MethodChannel('m3catvod/haptics');
       int haptics = 0;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
+        hapticsChannel,
         (MethodCall call) async {
-          if (call.method == 'HapticFeedback.vibrate') haptics++;
-          return null;
+          if (call.method == 'capability') {
+            return <String, Object?>{
+              'hasVibrator': true,
+              'systemHapticsEnabled': true,
+              'apiLevel': 34,
+              'source': 'android',
+            };
+          }
+          if (call.method == 'perform') haptics++;
+          return true;
         },
       );
+      // 测试环境没有引擎，默认走 Flutter 兜底；这里显式注入通道实现，
+      // 好让「语义 → 原生通道」这条链路仍然被验证。
+      ExpressiveHaptics.configure(platform: MethodChannelHapticsPlatform());
       addTearDown(
         () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
+          hapticsChannel,
           null,
         ),
       );
@@ -381,7 +400,9 @@ void main() {
       }
 
       expect(taps, 20, reason: '20 次都得真的点到');
-      expect(haptics, 20, reason: '每次按下恰好一次触觉，不多不少');
+      // 20 次连点（间隔 16ms）必须被限流：press 级 60ms 一条，全局 24ms 一道闸。
+      expect(haptics, greaterThanOrEqualTo(1), reason: '连点至少有反馈，不能全吞掉');
+      expect(haptics, lessThanOrEqualTo(6), reason: '连点不能变成触觉轰炸');
       expect(
         _radiusOf(tester, MotionPressable),
         closeTo(ExpressiveTokens.cornerMd, 0.01),

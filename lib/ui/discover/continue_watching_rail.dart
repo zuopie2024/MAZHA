@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/watch_progress.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/history_scope.dart';
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/player/player_view.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
@@ -90,7 +90,7 @@ class ContinueWatchingRail extends ConsumerWidget {
   }
 
   void _resume(BuildContext context, WatchRecord record) {
-    Haptics.tap();
+    ExpressiveHaptics.press();
     final void Function(WatchRecord record)? handler = onResume;
     if (handler != null) {
       handler(record);

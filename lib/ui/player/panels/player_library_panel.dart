@@ -134,7 +134,7 @@ class _PlayerLibraryPanelState extends State<PlayerLibraryPanel> {
                             if (selected) {
                               return;
                             }
-                            unawaited(Haptics.select());
+                            unawaited(ExpressiveHaptics.selection());
                             setState(() => _flag = item.flag);
                           },
                         );
@@ -170,7 +170,7 @@ class _PlayerLibraryPanelState extends State<PlayerLibraryPanel> {
                         watch: widget.watches[episode.url],
                         tokens: tokens,
                         onTap: () {
-                          unawaited(Haptics.tap());
+                          unawaited(ExpressiveHaptics.press());
                           Navigator.of(context)
                               .pop<PlayerLibraryPick>((flag: _flag, episode: episode));
                         },

@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/metadata/douban_client.dart';
@@ -124,7 +124,7 @@ class _DoubanBoardPageState extends ConsumerState<DoubanBoardPage> {
   }
 
   void _retry() {
-    Haptics.tap();
+    ExpressiveHaptics.press();
     DoubanClient.instance.resetForTest();
     setState(() {
       _items = const <DoubanHot>[];
@@ -187,7 +187,7 @@ class _DoubanBoardPageState extends ConsumerState<DoubanBoardPage> {
                           return _BoardCard(
                             item: item,
                             onTap: () {
-                              Haptics.tap();
+                              ExpressiveHaptics.press();
                               widget.onOpen(item);
                             },
                           );

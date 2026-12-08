@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
 import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
 import 'package:m3_catvod/ui/detail/unified_open.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/aggregate_search_coordinator.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
@@ -147,7 +147,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
       ExpressiveFeedback.info(context, _s(context).id('search.expired'));
       return;
     }
-    Haptics.select();
+    ExpressiveHaptics.selection();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) =>
@@ -160,7 +160,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
     if (keyword.trim().isEmpty) {
       return;
     }
-    Haptics.tap();
+    ExpressiveHaptics.press();
     _debounce?.cancel();
     _controller.text = keyword;
     _controller.selection = TextSelection.collapsed(offset: keyword.length);
@@ -180,7 +180,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
             controller: _controller,
             onSubmit: _submit,
             onClear: () {
-              Haptics.tap();
+              ExpressiveHaptics.press();
               _controller.clear();
               setState(() => _keyword = '');
             },
@@ -210,7 +210,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
         siteKey: _siteKey ?? fallbackKey,
         onPick: _submit,
         onClearHistory: () async {
-          Haptics.tap();
+          ExpressiveHaptics.press();
           final prefs = await SharedPreferences.getInstance();
           await prefs.remove(_historyKey);
           if (mounted) {
@@ -533,7 +533,7 @@ class _HitPoster extends StatelessWidget {
     final colorScheme = context.colorScheme;
     return GestureDetector(
       onTap: () {
-        Haptics.select();
+        ExpressiveHaptics.selection();
         onTap();
       },
       child: Column(
@@ -612,7 +612,7 @@ class _SourceChip extends StatelessWidget {
         : colorScheme.onSurfaceVariant;
     return GestureDetector(
       onTap: () {
-        Haptics.tap();
+        ExpressiveHaptics.press();
         onTap();
       },
       child: DecoratedBox(
@@ -721,7 +721,7 @@ class _AggregateResultCard extends StatelessWidget {
                       for (final hit in hits)
                         GestureDetector(
                           onTap: () {
-                            Haptics.select();
+                            ExpressiveHaptics.selection();
                             openUnifiedDetail(
                               context,
                               siteKey: hit.site.key,

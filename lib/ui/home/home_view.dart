@@ -11,7 +11,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/common/poster_palette.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/providers/backdrop_provider.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
@@ -463,7 +462,7 @@ class _CategoryStripState extends ConsumerState<CategoryStrip> {
             size: ExpressiveButtonSize.small,
             label: '更多',
             onPressed: () {
-              Haptics.tap();
+              ExpressiveHaptics.press();
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => CategoryListView(
@@ -686,7 +685,7 @@ class CategoryCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
-          Haptics.tap();
+          ExpressiveHaptics.press();
           Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => CategoryListView(
@@ -841,7 +840,7 @@ class _CategoryListViewState extends ConsumerState<CategoryListView> {
   }
 
   void _pick(FilterGroup group, FilterValue value) {
-    Haptics.tap();
+    ExpressiveHaptics.press();
     final bool same = _selected[group.key] == value.value;
     setState(() {
       if (same) {

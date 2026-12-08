@@ -87,7 +87,7 @@ class PlayerHudBar extends StatelessWidget {
                   ? InkWell(
                       borderRadius: AppRadius.all(pillHeight / 2),
                       onTap: () {
-                        Haptics.tap();
+                        ExpressiveHaptics.press();
                         onAction(action.id);
                       },
                       child: pill,

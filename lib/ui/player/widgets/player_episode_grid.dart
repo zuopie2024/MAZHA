@@ -94,7 +94,7 @@ class PlayerEpisodeGrid extends StatelessWidget {
                     if (selected) {
                       return;
                     }
-                    Haptics.select();
+                    ExpressiveHaptics.selection();
                     onFlagSelected(item.flag);
                   },
                   child: Container(
@@ -168,7 +168,7 @@ class PlayerEpisodeGrid extends StatelessWidget {
                 tokens: tokens,
                 scheme: scheme,
                 onTap: () {
-                  Haptics.tap();
+                  ExpressiveHaptics.press();
                   onSelect(group.flag, episode);
                 },
               );

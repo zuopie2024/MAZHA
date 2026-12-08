@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:m3_catvod/ui/color.dart';
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:m3_catvod/ui/icons/icons.dart';
 import 'package:m3_catvod/ui/metrics.dart';
@@ -16,7 +17,6 @@ import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
 import 'goo.dart';
@@ -2175,7 +2175,7 @@ class _CommonPopupMenuState extends State<CommonPopupMenu>
       return;
     }
     if (index != null) {
-      HapticFeedback.selectionClick();
+      ExpressiveHaptics.selection();
     }
     _hold(row);
   }
@@ -2194,7 +2194,7 @@ class _CommonPopupMenuState extends State<CommonPopupMenu>
         return;
       }
       onTap();
-      HapticFeedback.selectionClick();
+      ExpressiveHaptics.selection();
       setState(() {
         _pressed = _headerIndex;
         _landed = true;

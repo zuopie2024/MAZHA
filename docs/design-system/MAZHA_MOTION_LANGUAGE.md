@@ -128,3 +128,105 @@ MAZHA 每页最多两处 Expressive 时刻（清单见 `MAZHA_M3_ADAPTATION.md` 
 - 页面不得直接构造 `SpringMotion(` / `MotionSequence(`；
 - 减少动效判定只允许 profile 一处实现（`lib/ui/pan/` 4 处存量留 P4）；
 - `active: !reduce` 这类「直接跳变」的旧写法零命中。
+
+## 9. 九级语义触觉（P3-4）
+
+### 9.1 为什么需要自己的一层
+
+P3-4 审计实测：全仓曾有**两套并行入口**加 13 处裸调用——
+
+| 位置 | 内容 | 问题 |
+|---|---|---|
+| `lib/common/haptics.dart` | `Haptics.tap/select/success/heavy` → `lightImpact/selectionClick/mediumImpact/heavyImpact` | 语义粗，四档 |
+| `lib/ui/expressive/expressive_motion.dart` | `ExpressiveHaptics.tap/select/confirm/settle` → `selectionClick/lightImpact/mediumImpact/heavyImpact` | **同名不同义**：`tap` 在两套里映射到不同系统 API |
+| 6 个文件 | 直接 `HapticFeedback.selectionClick()` / `heavyImpact()` | 绕过任何入口 |
+
+三条必须自己做的原因：
+
+1. Flutter 只有 6 个原始方法，表达不了「吸附」「展开」；
+2. `HapticFeedback` 与 `Vibrator.vibrate()` **都不读系统「触感反馈」开关**（只有 `View.performHapticFeedback()` 会自动尊重），必须自己读 `Settings.System.HAPTIC_FEEDBACK_ENABLED`；
+3. 「展开」需要「渐强 + 收尾」两段，用 `VibrationEffect` 的组合表达比连发两次 primitive 稳。
+
+**唯一入口**：`lib/ui/expressive/expressive_haptics.dart` 的 `ExpressiveHaptics`（`abstract final class`，九个静态语义方法 + `play(level)`）。
+
+### 9.2 九级语义
+
+| 级 | 中文 | 触发时机 | Android（API 30+） | Flutter 兜底 | 同级间隔 |
+|---|---|---|---|---|---|
+| `selection` | 选择切换 | 选项落点、分段控件换档 | `PRIMITIVE_CLICK` 0.6 | `selectionClick` | 45 ms |
+| `press` | 普通按压 | 点击类控件「已按下」 | `PRIMITIVE_TICK` 0.55 | `lightImpact` | 60 ms |
+| `toggle` | 开关切换 | 开关 / 勾选 / 收藏变化 | `TICK` 0.5 → `CLICK` 0.45 @24 ms | `lightImpact` | 80 ms |
+| `drag` | 拖动反馈 | 拖动开始、跨档位（**禁止逐帧**） | `TICK` 0.35 | `selectionClick` | 120 ms |
+| `snap` | 吸附归位 | 进度条松手归位、卡槽对齐 | `CLICK` 0.8 | `mediumImpact` | 90 ms |
+| `expand` | 展开折叠 | 抽屉弹出、镜片抬起、站源面板 | `SLOW_RISE` 0.6 → `CLICK` 0.55 @60 ms | `mediumImpact` | 110 ms |
+| `success` | 成功完成 | 已加入收藏、已复制、已换线路 | `CLICK` 0.7 → `QUICK_RISE` 0.55 @40 ms | `mediumImpact` | 200 ms |
+| `warning` | 警告受限 | 需要注意但不致命 | `THUD` 0.75 | `heavyImpact` | 300 ms |
+| `error` | 失败错误 | 失败、被拒绝 | `QUICK_FALL` 0.8 → `THUD` 0.6 @70 ms | `heavyImpact` | 300 ms |
+
+全局闸门 **24 ms**：任意两档在同一帧连发时只放行第一档。
+
+### 9.3 平台映射与降级
+
+| Android API | 实现 | 说明 |
+|---|---|---|
+| 31+ | `VibratorManager.defaultVibrator` | 多振动器设备的默认马达 |
+| 30+ | `VibrationEffect.startComposition()` + `PRIMITIVE_*` | 九级用组合表达；`scale` 控制强弱 |
+| 26–29 | `VibrationEffect.createOneShot(ms, amplitude)` | 有振幅控制的设备用振幅区分档位 |
+| 24–25 | `vibrate(ms)`（deprecated） | 只有时长；档位退化为长短 |
+
+四条降级与开关：
+
+1. **用户关闭 MAZHA 触觉**（`ExpressiveHaptics.setEnabled(false)`）→ 一次不下发；
+2. **系统关闭触感**（`Settings.System.HAPTIC_FEEDBACK_ENABLED = 0`，原生侧自检）→ 不震；
+3. **无振动硬件**（`hasVibrator = false`，模拟器/部分平板）→ 不震，业务不受影响；
+4. **通道不可用**（桌面、通道被摘）→ 回落 `FlutterFallbackHapticsPlatform`，用 `HapticFeedback` 近似九级。
+
+`Vibrator.vibrate()` 的异常一律 `try/catch` 后返回 `false`：触觉失败绝不能影响主操作。
+
+### 9.4 与 Reduced Motion 的关系（互不推导）
+
+| 设置 | 视觉 | 触觉 |
+|---|---|---|
+| 系统「减少动态效果」 | 位移/时长收敛到临界阻尼（§7） | **不变**：仍按九级震动 |
+| 系统「触感反馈」关闭 | 不变 | 不震 |
+| MAZHA 触觉开关关闭 | 不变 | 不震 |
+
+理由：减少动态是「少动、快收」，触觉是「确认已响应」。把 Reduced Motion 当成关触觉，会让无障碍用户彻底失去操作确认。`expressive_haptics.dart` 源码里**不出现** `disableAnimations` 与 `reduceMotion`，由 `test/p3_4_haptics_test.dart` 的「模块不读 disableAnimations」守住。
+
+### 9.5 迁移映射（P3-4 实测 189 个调用点 / 63 文件）
+
+| 旧调用 | 新调用 | 处数 |
+|---|---|---|
+| `Haptics.tap()` / `ExpressiveHaptics.tap()` | `ExpressiveHaptics.press()` | 48 + 2 |
+| `Haptics.select()` / `ExpressiveHaptics.select()` | `ExpressiveHaptics.selection()` | 14 + 3 |
+| `Haptics.success()` / `ExpressiveHaptics.confirm()` | `ExpressiveHaptics.success()` | 6 + 2 |
+| `ExpressiveHaptics.settle()` | `ExpressiveHaptics.snap()` | 2 |
+| `Haptics.heavy()`（站源 Dock 长按） | `ExpressiveHaptics.expand()` | 1 |
+| 裸 `HapticFeedback.heavyImpact()`（镜片长按） | `ExpressiveHaptics.expand()` | 2 |
+| 裸 `HapticFeedback.selectionClick()`（popup / 拖动档位） | `ExpressiveHaptics.selection()` | 5 |
+
+### 9.6 白名单（三处，理由写死）
+
+1. `lib/common/haptics.dart` —— `@Deprecated` 转发 shim。P9 那批**尚未提交**的播放器/关于页改动此刻仍在调 `Haptics.*`，改名会在别人工作区炸掉；P5 播放器收口时连同那批改动一起删除。
+2. `FlutterFallbackHapticsPlatform` —— 原生通道缺失时的回落，只能用 `HapticFeedback`。
+3. `MethodChannelHapticsPlatform` —— 全仓唯一 import `package:flutter/services.dart` 的行为（除它之外页面不得出现 `HapticFeedback.`）。
+
+### 9.7 验证
+
+| 项 | 结果 |
+|---|---|
+| `test/p3_4_haptics_test.dart` | **29 passed**（九级唯一/映射/用户开关/系统开关/无硬件/能力异常/执行异常/限流/drag 非逐帧/连点/会话销毁/Reduced Motion 解耦/五条旧调用守卫/通道 mock） |
+| `flutter analyze lib --no-pub` | **0 error / 108 warning / 265 info**（与 P3-3 基线逐项持平） |
+| 真机 | Fold6 `SM-W9025` / Android 15：构建装机后触发九级，`dumpsys vibrator` 与 logcat 取证见交付报告 |
+| 触感本身（强弱是否「好听」） | **NOT TESTED**：只能靠人耳人手感知，日志不能代替 |
+
+### 9.8 实现细节（真机踩出来的四条）
+
+| 事实 | 处理 |
+|---|---|
+| 原生 `Vibrator.vibrate()` 需要 `android.permission.VIBRATE`；Flutter 的 `performHapticFeedback` 走 View 路径不需要，所以旧实现从没暴露这个缺口 | `android/app/src/main/AndroidManifest.xml` 补 `VIBRATE` 权限（缺它会抛 `SecurityException: enforceCallingOrSelfPermission`，日志标签 `Haptics`） |
+| 测试/桌面环境没有 Flutter 引擎，未注册的 MethodChannel **既不回 null 也不抛异常、永远挂着** | `_nativeChannelUsable`：只有 `Android/iOS` 且没有 `FLUTTER_TEST` 环境变量时才用原生通道；其余一律 `FlutterFallbackHapticsPlatform`（本地 `HapticFeedback`） |
+| 原生桥万一不回，触觉不能卡住界面 | `channelTimeout = 600ms`，**只对 `MethodChannelHapticsPlatform` 生效**（给本地兜底套 `.timeout()` 只会在测试里留下待触发 Timer） |
+| `dumpsys vibrator_manager` 记录里 `reason: performHapticFeedback(constant=N)` 就是「走了 Flutter 兜底」的指纹；走本桥的记录没有这个 reason | 真机取证按这条判读写通了哪条路径 |
+
+两条旧用例按新架构重写（不是删测试）：`test/p3_2_spring_profile_test.dart` 的连点用例改为断言 `m3catvod/haptics` 通道的 `perform` 次数被限流到 1–6 次；`test/p9_expressive_adapter_test.dart` 的按压用例改为断言 `press` 语义下发到原生通道。

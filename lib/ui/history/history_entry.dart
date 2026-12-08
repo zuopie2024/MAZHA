@@ -2,9 +2,9 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/history_scope.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/history/history_view.dart';
 
 /// 「我的 → 观看记录」入口行。
@@ -26,7 +26,7 @@ class HistoryEntry extends ConsumerWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
-          unawaited(Haptics.tap());
+          unawaited(ExpressiveHaptics.press());
           Navigator.of(
             context,
           ).push(MaterialPageRoute<void>(builder: (_) => const HistoryView()));

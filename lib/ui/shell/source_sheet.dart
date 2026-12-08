@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/home/home_view.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/expressive/expressive_sheets.dart';
@@ -227,10 +227,10 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
                             onTap: () {
                               if (off) {
                                 // 停用的站点点了不切——不然「停用」形同虚设。
-                                Haptics.select();
+                                ExpressiveHaptics.selection();
                                 return;
                               }
-                              Haptics.select();
+                              ExpressiveHaptics.selection();
                               ref
                                   .read(selectedSiteProvider.notifier)
                                   .select(site.key);
@@ -238,7 +238,7 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
                             },
                             onLongPress: () {
                               // 长按 = 启用/停用这一个站（本地开关，不动订阅内容）。
-                              Haptics.select();
+                              ExpressiveHaptics.selection();
                               ref
                                   .read(subscriptionListProvider.notifier)
                                   .setSiteEnabled(site.key, off);

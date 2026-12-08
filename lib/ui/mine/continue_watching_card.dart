@@ -1,12 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/watch_progress.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/diag/log_safe.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/history_scope.dart';
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/feedback/message_capsule.dart';
 import 'package:m3_catvod/ui/player/player_view.dart';
 import 'package:m3_catvod/ui/shape.dart';
@@ -44,7 +44,7 @@ class ContinueWatchingCard extends ConsumerWidget {
       label: '继续观看 ${record.vodName} ${record.episodeName}',
       child: Pressable(
         onTap: () {
-          Haptics.tap();
+          ExpressiveHaptics.press();
           final void Function(WatchRecord)? handler = onPlay;
           if (handler != null) {
             handler(record);
@@ -145,7 +145,7 @@ class ContinueWatchingCard extends ConsumerWidget {
   /// 先确认再删 —— 这张卡与「记录」页共用同一条 `WatchRecord`，删掉之后
   /// 记录页也看不到它了，误触的代价不该是"再去重新找这部片"。
   Future<void> _dismiss(BuildContext context, WidgetRef ref, WatchRecord record) async {
-    Haptics.tap();
+    ExpressiveHaptics.press();
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(

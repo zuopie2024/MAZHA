@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:m3_catvod/ui/icons/icons.dart';
 import 'package:m3_catvod/ui/shape.dart';
@@ -1487,7 +1488,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
         return;
       }
       _held = true;
-      HapticFeedback.heavyImpact();
+      ExpressiveHaptics.expand();
       // 长按回调会打开弹层（点播源选择）。弹层压上来之后，指针的 up/cancel 可能
       // 被新路由吃掉，镜片就会停在「按下」的样子不回弹。这里在触发的那一刻
       // 主动把按下态收回去，视觉不依赖后续事件是否还能送达。
@@ -1540,7 +1541,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     _lens.springTo(position, _followSpring);
     final index = _indexAt(position);
     if (index != _pressedIndex) {
-      HapticFeedback.selectionClick();
+      ExpressiveHaptics.selection();
       _pressedIndex = index;
     }
   }
@@ -1568,7 +1569,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
         .clamp(pressed - 1, pressed + 1)
         .clamp(0, _lastIndex);
     if (index != pressed) {
-      HapticFeedback.selectionClick();
+      ExpressiveHaptics.selection();
       _pressedIndex = index;
     }
   }

@@ -1,4 +1,4 @@
-import 'package:m3_catvod/common/haptics.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:material_ui/material_ui.dart' hide MaterialShapes;
@@ -120,7 +120,7 @@ class _ExpressivePressSurfaceState extends State<ExpressivePressSurface> {
     if (_down == value) return;
     setState(() => _down = value);
     if (value && widget.haptic) {
-      Haptics.tap();
+      ExpressiveHaptics.press();
     }
   }
 

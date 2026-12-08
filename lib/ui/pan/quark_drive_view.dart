@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/quark_tv_api.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
@@ -47,7 +47,7 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
     if (_authing) {
       return;
     }
-    Haptics.tap();
+    ExpressiveHaptics.press();
     setState(() => _authing = true);
     try {
       final bool? ok = await Navigator.of(context).push<bool>(
@@ -114,7 +114,7 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
     if (!mounted) {
       return;
     }
-    Haptics.select();
+    ExpressiveHaptics.selection();
     ExpressiveFeedback.info(context, msg);
   }
 
@@ -122,7 +122,7 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
     if (f['dir'] == true) {
       return;
     }
-    Haptics.select();
+    ExpressiveHaptics.selection();
     // UI-2C-2：网盘直接播放不预锁方向。
     if (!mounted) {
       return;
@@ -218,7 +218,7 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
   /// 只清 `quark_tv_auth` 里的 TV OAuth 凭据（原生 `logout()`），
   /// **不动网页 Cookie `quark`**。
   Future<void> _logoutConfirm() async {
-    Haptics.tap();
+    ExpressiveHaptics.press();
     final bool? ok = await showDialog<bool>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
@@ -267,7 +267,7 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
             ),
           IconButton(
             onPressed: () {
-              Haptics.tap();
+              ExpressiveHaptics.press();
               _load();
             },
             icon: const GlyphIcon(AppGlyphs.refresh, size: 20),

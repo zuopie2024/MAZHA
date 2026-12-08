@@ -127,7 +127,7 @@ class _PlayerInfoPanelState extends State<PlayerInfoPanel> {
                     if (selected) {
                       return;
                     }
-                    Haptics.select();
+                    ExpressiveHaptics.selection();
                     widget.onFlagSelected(group.flag);
                   },
                 );
@@ -158,7 +158,7 @@ class _PlayerInfoPanelState extends State<PlayerInfoPanel> {
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () {
-                    Haptics.tap();
+                    ExpressiveHaptics.press();
                     setState(() => _expanded = !_expanded);
                   },
                   child: Padding(

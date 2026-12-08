@@ -1,4 +1,5 @@
 import 'package:m3_catvod/diag/entry_timing.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/navigation/soft_fade_route.dart';
 
 import 'dart:async';
@@ -12,7 +13,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/catvod/aggregate_models.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/vod_ref.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/common/poster_palette.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/metadata/tmdb_match.dart';
@@ -387,7 +387,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   }
 
   void _toggleAuxiliary() {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     setState(() => _expandAuxiliary = !_expandAuxiliary);
   }
 
@@ -424,7 +424,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 
   void _selectResource(int index) {
     if (index == _selected) return;
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     // P5b/P5c：换源前记下「当前看的是第几季第几集」，换源后按真实季+集号重新定位，
     // 不按「第几条」硬对，也不生成新源里不存在的集，更不会把第 2 季换成第 1 季。
     final int? watched = _currentEpisodeNumber;
@@ -583,7 +583,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   /// 关注 / 取消关注：写本地 `watchlist.v1`，顺带把当前官方下一集写回去。
   Future<void> _toggleFollow(TmdbInfo? tmdb) async {
     if (!_canFollow(tmdb)) return;
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     final WatchlistStore store = ref.read(watchlistStoreProvider.notifier);
     final bool following = await store.toggle(
       tmdbId: tmdb!.id,
@@ -656,7 +656,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   }
 
   Future<void> _primaryAction(TmdbInfo? tmdb) async {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     final List<EpisodeGroup> groups = _vod.episodeGroups;
     final bool playable = groups.isNotEmpty && groups.first.episodes.isNotEmpty;
     if (playable) {
@@ -715,7 +715,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   /// 图标位（不占主按钮的宽度），身份按 `resolveFavoriteScope` 的订阅作用域算，
   /// 与数据 hub、备份、墓碑用的是同一个 `FavoritesStore.identityOf`。
   Future<void> _toggleFavorite() async {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     final AggregateHit hit = _hit;
     final FavoriteScope scope = resolveFavoriteScope(
       siteKey: hit.site.key,
@@ -912,7 +912,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       groups: groups,
       selectedIndex: _lineIndex,
       onSelected: (int i) {
-        unawaited(Haptics.tap());
+        unawaited(ExpressiveHaptics.press());
         setState(() {
           _lineIndex = i;
           _episodesExpanded = false;
@@ -950,7 +950,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
             if (_hits.length <= 1) {
               return;
             }
-            unawaited(Haptics.tap());
+            unawaited(ExpressiveHaptics.press());
             _openSourcePicker();
           },
         ),
@@ -960,7 +960,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
             label: _s(context).idf('detail.seasonN', <String, String>{'n': '$_seasonForPicker'}),
             tooltip: _s(context).id('detail.switchSeason'),
             onTap: () {
-              unawaited(Haptics.tap());
+              unawaited(ExpressiveHaptics.press());
               _openEpisodePicker(tmdb, firstEpisodes, firstLine);
             },
           ),
@@ -973,7 +973,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
             if (firstEpisodes.isEmpty) {
               return;
             }
-            unawaited(Haptics.tap());
+            unawaited(ExpressiveHaptics.press());
             _openEpisodePicker(tmdb, firstEpisodes, firstLine);
           },
         ),
@@ -1115,7 +1115,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
           tooltip: _s(context)
               .idf('detail.switchSourceCount', <String, String>{'n': '${_hits.length}'}),
           onTap: () {
-            unawaited(Haptics.tap());
+            unawaited(ExpressiveHaptics.press());
             _openSourcePicker();
           },
         ),
@@ -1143,7 +1143,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
             if (tmdb == null) {
               return;
             }
-            unawaited(Haptics.tap());
+            unawaited(ExpressiveHaptics.press());
             unawaited(
               showDetailAirCalendar(
                 context,
@@ -1238,7 +1238,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
                     onTap: () {
-                      Haptics.tap();
+                      ExpressiveHaptics.press();
                       setState(() {
                         _playingIndex = i;
                         _currentFlag = firstLine!.flag;
@@ -1416,7 +1416,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
 
   /// 03) 分享：把当前作品与站源信息复制到剪贴板（不伪造分享渠道）。
   void _shareWork() {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     final String text =
         '${_vod.vodName}'
         '${widget.year.isEmpty ? '' : ' (${widget.year})'}'
@@ -1460,7 +1460,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   }
 
   void _openSourcePicker() {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     final DetailDynamicColors dyn = _semanticColors(context.colorScheme);
     showExpressiveSheet<void>(
       context: context,
@@ -1507,7 +1507,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   }
 
   void _openPerson(TmdbPerson person) {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     showDialog<void>(
       context: context,
       builder: (BuildContext context) {
@@ -1547,7 +1547,7 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   Future<void> _openRecommendation(TmdbCard card) async {
     final String keyword = card.title.trim();
     if (keyword.isEmpty) return;
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     final NavigatorState navigator = Navigator.of(context);
     showDialog<void>(
       context: context,
@@ -1659,7 +1659,7 @@ class _ExpandableTextState extends State<_ExpandableText> {
                   ? _s(context).id('detail.collapse')
                   : _s(context).id('detail.expandAll'),
               onPressed: () {
-                unawaited(Haptics.tap());
+                unawaited(ExpressiveHaptics.press());
                 setState(() => _expanded = !_expanded);
               },
             ),
@@ -2254,7 +2254,7 @@ class _StillsSection extends StatelessWidget {
   }
 
   void _preview(BuildContext context, String url) {
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     showDialog<void>(
       context: context,
       builder: (BuildContext context) => Dialog(

@@ -28,9 +28,9 @@ abstract final class ExpressiveFeedback {
       ExpressiveFeedbackKind.error => ExpressiveSnackIcons.error,
     };
     if (kind == ExpressiveFeedbackKind.success) {
-      ExpressiveHaptics.confirm();
+      ExpressiveHaptics.success();
     } else if (kind == ExpressiveFeedbackKind.error) {
-      ExpressiveHaptics.tap();
+      ExpressiveHaptics.press();
     }
     showMazhaSnack(context, message: message, icon: icon, duration: duration);
   }

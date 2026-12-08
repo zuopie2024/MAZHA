@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/player/player_view.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/catvod/route_context.dart';
@@ -21,7 +21,7 @@ void playSourceEpisode(
   required Episode episode,
   String subtitleQuery = '',
 }) {
-  Haptics.select();
+  ExpressiveHaptics.selection();
   SiteRouteInfo? route;
   try {
     route = ProviderScope.containerOf(

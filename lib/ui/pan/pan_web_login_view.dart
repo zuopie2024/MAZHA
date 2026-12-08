@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'package:m3_catvod/catvod/quark_pan.dart';
-import 'package:m3_catvod/common/haptics.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
@@ -110,7 +110,7 @@ class _PanWebLoginViewState extends State<PanWebLoginView> {
       return;
     }
     await QuarkCredential.save(_cookie);
-    Haptics.success();
+    ExpressiveHaptics.success();
     debugPrint('QUARKWEB saved cookieLen=${_cookie.length}');
     if (!mounted) return;
     if (widget.embedded) {

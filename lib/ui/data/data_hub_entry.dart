@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/ui/data/data_hub_view.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/shape.dart';
@@ -42,7 +42,7 @@ class _DataHubEntryState extends State<DataHubEntry> {
       return;
     }
     _opening = true;
-    unawaited(Haptics.tap());
+    unawaited(ExpressiveHaptics.press());
     try {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => const DataHubView()),

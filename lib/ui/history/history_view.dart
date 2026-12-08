@@ -2,11 +2,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
-import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/data/watchlist.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/providers/history_providers.dart';
 import 'package:m3_catvod/providers/history_scope.dart';
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/history/history_card.dart';
 import 'package:m3_catvod/ui/inherited.dart';
 import 'package:m3_catvod/ui/motion.dart';
@@ -98,7 +98,7 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
                 count: records.length,
                 selected: _tab == 0,
                 onTap: () {
-                  Haptics.tap();
+                  ExpressiveHaptics.press();
                   setState(() => _tab = 0);
                 },
               ),
@@ -108,7 +108,7 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
                 count: following,
                 selected: _tab == 1,
                 onTap: () {
-                  Haptics.tap();
+                  ExpressiveHaptics.press();
                   setState(() => _tab = 1);
                 },
               ),
@@ -140,7 +140,7 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
     List<WatchRecord> records,
     WatchHistoryNotifier notifier,
   ) async {
-    Haptics.tap();
+    ExpressiveHaptics.press();
     final int rawCount = ref.read(visibleWatchHistoryProvider).length;
     final int works = records.length;
     final bool? ok = await showDialog<bool>(
@@ -217,7 +217,7 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
             setState(() => _openKey = open ? record.key : null);
           },
           onTap: () {
-            Haptics.tap();
+            ExpressiveHaptics.press();
             Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => PlayerView(
