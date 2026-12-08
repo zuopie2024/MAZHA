@@ -26,7 +26,8 @@ const Set<String> kBrandWhitelist = <String>{
 };
 
 /// key -> {语言代码: 译文}。`zh` 为源语言。
-const Map<String, Map<String, String>> kSurfaceStrings = <String, Map<String, String>>{
+const Map<String, Map<String, String>>
+kSurfaceStrings = <String, Map<String, String>>{
   // ── 我的 ────────────────────────────────────────────────────────────
   'mine.library': <String, String>{
     'zh': '库',
@@ -355,7 +356,8 @@ const Map<String, Map<String, String>> kSurfaceStrings = <String, Map<String, St
     'es': 'Metadatos proporcionados por TMDB. Esta app usa datos de TMDB pero no está avalada ni certificada por TMDB.',
     'fr': 'Métadonnées fournies par TMDB. Cette application utilise les données TMDB sans être approuvée ni certifiée par TMDB.',
     'ja': 'メタデータは TMDB が提供しています。本アプリは TMDB のデータを使用していますが、TMDB の承認・認定を受けたものではありません。',
-    'ko': '메타데이터는 TMDB에서 제공합니다. 이 앱은 TMDB 데이터를 사용하지만 TMDB의 승인이나 인증을 받은 것은 아닙니다.',
+    'ko':
+        '메타데이터는 TMDB에서 제공합니다. 이 앱은 TMDB 데이터를 사용하지만 TMDB의 승인이나 인증을 받은 것은 아닙니다.',
     'ru': 'Метаданные предоставлены TMDB. Приложение использует данные TMDB, но не одобрено и не сертифицировано TMDB.',
   },
   'about.supportNote': <String, String>{
@@ -504,8 +506,10 @@ const Map<String, Map<String, String>> kSurfaceStrings = <String, Map<String, St
   },
   'appearance.navFloatHint': <String, String>{
     'zh': '悬浮 = 自定义 dock（玻璃/透镜）；停靠 = Material NavigationBar',
-    'en': 'Floating = custom dock (glass/lens); docked = Material NavigationBar',
-    'es': 'Flotante = dock propio (cristal/lente); fija = Material NavigationBar',
+    'en':
+        'Floating = custom dock (glass/lens); docked = Material NavigationBar',
+    'es':
+        'Flotante = dock propio (cristal/lente); fija = Material NavigationBar',
     'fr': 'Flottant = dock personnalisé (verre/lentille) ; ancré = Material NavigationBar',
     'ja': 'フロート = カスタム dock（ガラス/レンズ）、ドック = Material NavigationBar',
     'ko': '플로팅 = 사용자 dock(유리/렌즈), 고정 = Material NavigationBar',
@@ -762,6 +766,87 @@ const Map<String, Map<String, String>> kSurfaceStrings = <String, Map<String, St
     'ja': 'サポート入口は未開放です',
     'ko': '후원 입구는 아직 열리지 않았습니다',
     'ru': 'Раздел поддержки пока недоступен',
+  },
+  'about.build': <String, String>{
+    'zh': '构建',
+    'en': 'Build',
+    'es': 'Compilación',
+    'fr': 'Build',
+    'ja': 'ビルド',
+    'ko': '빌드',
+    'ru': 'Сборка',
+  },
+  'about.components': <String, String>{
+    'zh': '第三方组件',
+    'en': 'Third-party components',
+    'es': 'Componentes de terceros',
+    'fr': 'Composants tiers',
+    'ja': 'サードパーティ製コンポーネント',
+    'ko': '서드파티 구성 요소',
+    'ru': 'Сторонние компоненты',
+  },
+  'about.project': <String, String>{
+    'zh': '项目与反馈',
+    'en': 'Project and feedback',
+    'es': 'Proyecto y comentarios',
+    'fr': 'Projet et retours',
+    'ja': 'プロジェクトとフィードバック',
+    'ko': '프로젝트 및 피드백',
+    'ru': 'Проект и обратная связь',
+  },
+  'about.credits': <String, String>{
+    'zh': '致谢',
+    'en': 'Credits',
+    'es': 'Créditos',
+    'fr': 'Remerciements',
+    'ja': '謝辞',
+    'ko': '크레딧',
+    'ru': 'Благодарности',
+  },
+  'about.licenseBody': <String, String>{
+    'zh': 'MAZHA 以 GNU GPL v3 发布，许可继承自上游 FongMi / TV；本地改动的登记见 NOTICE。',
+    'en': 'MAZHA is released under GNU GPL v3, inherited from the upstream FongMi / TV project; local changes are listed in NOTICE.',
+    'es': 'MAZHA se distribuye bajo GNU GPL v3, heredada del proyecto FongMi / TV; los cambios locales se listan en NOTICE.',
+    'fr': 'MAZHA est publié sous GNU GPL v3, héritée du projet FongMi / TV ; les modifications locales sont listées dans NOTICE.',
+    'ja': 'MAZHA は上流の FongMi / TV から引き継いだ GNU GPL v3 で公開されています。ローカル変更は NOTICE に記載しています。',
+    'ko': 'MAZHA는 상위 FongMi / TV 프로젝트에서 이어받은 GNU GPL v3로 배포됩니다. 로컬 변경 사항은 NOTICE에 정리되어 있습니다.',
+    'ru': 'MAZHA распространяется по лицензии GNU GPL v3, унаследованной от проекта FongMi / TV; локальные изменения перечислены в NOTICE.',
+  },
+  'about.viewLicenses': <String, String>{
+    'zh': '查看全部开源许可',
+    'en': 'View all open-source licenses',
+    'es': 'Ver todas las licencias',
+    'fr': 'Voir toutes les licences',
+    'ja': 'オープンソースライセンスを表示',
+    'ko': '오픈소스 라이선스 전체 보기',
+    'ru': 'Все открытые лицензии',
+  },
+  'about.openRepo': <String, String>{
+    'zh': '在 GitHub 上打开仓库',
+    'en': 'Open the repository on GitHub',
+    'es': 'Abrir el repositorio en GitHub',
+    'fr': 'Ouvrir le dépôt sur GitHub',
+    'ja': 'GitHub でリポジトリを開く',
+    'ko': 'GitHub에서 저장소 열기',
+    'ru': 'Открыть репозиторий на GitHub',
+  },
+  'about.feedback': <String, String>{
+    'zh': '问题与建议请提交到仓库的 Issues。',
+    'en': 'Please file issues and suggestions in the repository.',
+    'es': 'Envía problemas y sugerencias al repositorio.',
+    'fr': 'Merci de signaler les problèmes dans le dépôt.',
+    'ja': '不具合や提案はリポジトリの Issues へお願いします。',
+    'ko': '문제와 제안은 저장소의 Issues에 남겨 주세요.',
+    'ru': 'Замечания и предложения — в Issues репозитория.',
+  },
+  'about.unavailable': <String, String>{
+    'zh': '当前设备无法打开链接',
+    'en': 'This device cannot open the link',
+    'es': 'Este dispositivo no puede abrir el enlace',
+    'fr': 'Cet appareil ne peut pas ouvrir le lien',
+    'ja': 'この端末ではリンクを開けません',
+    'ko': '이 기기에서는 링크를 열 수 없습니다',
+    'ru': 'Устройство не может открыть ссылку',
   },
   'about.metadataLegacy': <String, String>{
     'zh': '影视资料来自 TMDB。本产品使用 TMDB 提供的资料，但未经 TMDB 认可或认证。',

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/ui/motion.dart';
+import 'package:m3_catvod/ui/typography.dart';
 
 /// 一组紧密相连的操作按钮（M3 Expressive Connected Button Group）。
 ///
@@ -239,11 +240,12 @@ class _Segment extends StatelessWidget {
                   action.label!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: on ? FontWeight.w700 : FontWeight.w600,
-                    color: fg,
-                  ),
+                  style: AppTextStyle.footnote
+                      .of(context)
+                      .copyWith(
+                        color: fg,
+                        fontWeight: on ? FontWeight.w700 : FontWeight.w600,
+                      ),
                 ),
               ),
             ],

@@ -42,7 +42,9 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = context.colorScheme;
-    final AsyncValue<TmdbPersonDetail?> async = ref.watch(tmdbPersonProvider(widget.personId));
+    final AsyncValue<TmdbPersonDetail?> async = ref.watch(
+      tmdbPersonProvider(widget.personId),
+    );
     return Scaffold(
       backgroundColor: scheme.surface,
       appBar: AppBar(
@@ -51,7 +53,8 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
         title: const Text('人物'),
       ),
       body: async.when(
-        loading: () => const Center(child: ExpressiveLoadingIndicator(size: 28)),
+        loading: () =>
+            const Center(child: ExpressiveLoadingIndicator(size: 28)),
         error: (Object error, _) => _ErrorBody(
           message: '$error'.trim().isEmpty ? '加载失败，请重试' : '$error',
           onRetry: () => ref.invalidate(tmdbPersonProvider(widget.personId)),
@@ -60,7 +63,8 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
           if (person == null) {
             return _ErrorBody(
               message: 'TMDB 暂时没有返回这位人物的资料',
-              onRetry: () => ref.invalidate(tmdbPersonProvider(widget.personId)),
+              onRetry: () =>
+                  ref.invalidate(tmdbPersonProvider(widget.personId)),
             );
           }
           return _body(context, person);
@@ -94,7 +98,10 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
       }
       byYear[year]!.add(credit);
     }
-    final int shown = _yearsShown.clamp(1, years.length == 0 ? 1 : years.length);
+    final int shown = _yearsShown.clamp(
+      1,
+      years.length == 0 ? 1 : years.length,
+    );
     final bool hasMore = years.length > shown;
 
     return ListView(
@@ -116,13 +123,16 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
                   : Image.network(
                       profile,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => ColoredBox(color: scheme.surfaceContainerHighest),
+                      errorBuilder: (_, _, _) =>
+                          ColoredBox(color: scheme.surfaceContainerHighest),
                     ),
             ),
           ),
           meta: <String>[
             if (person.birthday.isNotEmpty)
-              person.deathday.isEmpty ? person.birthday : '${person.birthday} – ${person.deathday}',
+              person.deathday.isEmpty
+                  ? person.birthday
+                  : '${person.birthday} – ${person.deathday}',
             if (person.placeOfBirth.isNotEmpty) person.placeOfBirth,
             if (person.knownFor.isNotEmpty) person.knownFor,
           ],
@@ -155,7 +165,9 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
           '作品时间轴',
           trailing: Text(
             '${credits.length} 部',
-            style: AppTextStyle.caption1.of(context).copyWith(color: scheme.onSurfaceVariant),
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(color: scheme.onSurfaceVariant),
           ),
         ),
         Padding(
@@ -175,7 +187,9 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
             child: Text(
               '这个筛选下暂无作品',
-              style: AppTextStyle.caption1.of(context).copyWith(color: scheme.onSurfaceVariant),
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(color: scheme.onSurfaceVariant),
             ),
           )
         else
@@ -184,7 +198,10 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
               child: Row(
                 children: <Widget>[
-                  Text(year, style: AppTextStyle.title2.of(context, emphasized: true)),
+                  Text(
+                    year,
+                    style: AppTextStyle.title2.of(context, emphasized: true),
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Container(
@@ -195,9 +212,9 @@ class _PersonDetailViewState extends ConsumerState<PersonDetailView> {
                   const SizedBox(width: 10),
                   Text(
                     '${byYear[year]!.length} 部',
-                    style: AppTextStyle.caption1
+                    style: AppTextStyle.caption2
                         .of(context)
-                        .copyWith(color: scheme.onSurfaceVariant, fontSize: 11),
+                        .copyWith(color: scheme.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -282,9 +299,9 @@ class _CreditCard extends StatelessWidget {
                 credit.role,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.caption1
+                style: AppTextStyle.caption2
                     .of(context)
-                    .copyWith(color: scheme.onSurfaceVariant, fontSize: 11),
+                    .copyWith(color: scheme.onSurfaceVariant),
               ),
           ],
         ),
@@ -311,7 +328,9 @@ class _ErrorBody extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: AppTextStyle.body.of(context).copyWith(color: scheme.onSurfaceVariant),
+              style: AppTextStyle.body
+                  .of(context)
+                  .copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
             ExpressiveButton(

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:m3_catvod/ui/motion.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:m3_catvod/ui/typography.dart';
 
 /// 全局分段选择器：胶囊外观 + 独立高亮块平滑移动。
 ///
@@ -33,7 +34,9 @@ class CapsuleSegmented<T> extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final int index = values.indexOf(selected).clamp(0, values.length - 1);
     final double fraction = values.length == 1 ? 1 : 1 / values.length;
-    final double alignX = values.length == 1 ? 0 : (index / (values.length - 1)) * 2 - 1;
+    final double alignX = values.length == 1
+        ? 0
+        : (index / (values.length - 1)) * 2 - 1;
 
     return Container(
       height: height,
@@ -71,14 +74,16 @@ class CapsuleSegmented<T> extends StatelessWidget {
                     child: Center(
                       child: AnimatedDefaultTextStyle(
                         duration: AppMotion.instant,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight:
-                              i == index ? FontWeight.w700 : FontWeight.w500,
-                          color: i == index
-                              ? scheme.onPrimary
-                              : scheme.onSurfaceVariant,
-                        ),
+                        style: AppTextStyle.footnote
+                            .of(context)
+                            .copyWith(
+                              fontWeight: i == index
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: i == index
+                                  ? scheme.onPrimary
+                                  : scheme.onSurfaceVariant,
+                            ),
                         child: Text(labels[i]),
                       ),
                     ),

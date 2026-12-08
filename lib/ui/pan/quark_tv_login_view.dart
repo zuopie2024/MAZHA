@@ -17,6 +17,7 @@ import 'package:m3_catvod/ui/pan/pan_qr_login_shell.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
+import 'package:m3_catvod/ui/typography.dart';
 
 /// 授权界面的承载形态。[page] 仅用于旧的全屏路由调用点，[sheet] 为竖屏底部面板，
 /// [card] 为展开屏右下角锚定卡片。
@@ -314,19 +315,20 @@ class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
         Text(
           _status,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 14.5,
-            color: _finished ? cs.primary : cs.onSurfaceVariant,
-            fontWeight: _finished ? FontWeight.w600 : FontWeight.w400,
-            height: 1.4,
-          ),
+          style: AppTextStyle.subheadline
+              .of(context)
+              .copyWith(
+                color: _finished ? cs.primary : cs.onSurfaceVariant,
+                height: 1.4,
+                fontWeight: _finished ? FontWeight.w600 : FontWeight.w400,
+              ),
         ),
         if (_error.isNotEmpty) ...<Widget>[
           const SizedBox(height: 8),
           Text(
             _error,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: cs.error),
+            style: AppTextStyle.footnote.of(context).copyWith(color: cs.error),
           ),
         ],
         SizedBox(height: dense ? 12 : 20),
@@ -346,7 +348,9 @@ class _QuarkTvLoginViewState extends State<QuarkTvLoginView> {
           Text(
             '凭据用 Android Keystore 加密保存在设备上，可随时退出。',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: cs.outline),
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(color: cs.outline),
           ),
         ],
       ],

@@ -86,7 +86,8 @@ class _EntityWorksGridState extends ConsumerState<EntityWorksGrid> {
           kind: _kind,
           query: <String, Object?>{
             widget.filterKey: '${widget.filterId}',
-            if (widget.region.trim().isNotEmpty) 'watch_region': widget.region.trim(),
+            if (widget.region.trim().isNotEmpty)
+              'watch_region': widget.region.trim(),
           },
           page: nextPage,
         );
@@ -95,7 +96,8 @@ class _EntityWorksGridState extends ConsumerState<EntityWorksGrid> {
     }
     setState(() {
       _loading = false;
-      if (feed.failure == TmdbFailureKind.ok || feed.failure == TmdbFailureKind.match) {
+      if (feed.failure == TmdbFailureKind.ok ||
+          feed.failure == TmdbFailureKind.match) {
         for (final TmdbCard card in feed.items) {
           if (_seen.add('${card.kind}:${card.id}')) {
             _items.add(card);
@@ -164,7 +166,9 @@ class _EntityWorksGridState extends ConsumerState<EntityWorksGrid> {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
             child: Text(
               widget.emptyHint,
-              style: AppTextStyle.caption1.of(context).copyWith(color: scheme.onSurfaceVariant),
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(color: scheme.onSurfaceVariant),
             ),
           )
         else
@@ -182,7 +186,10 @@ class _EntityWorksGridState extends ConsumerState<EntityWorksGrid> {
               itemCount: _items.length,
               itemBuilder: (BuildContext context, int index) {
                 final TmdbCard card = _items[index];
-                return _EntityWorkCard(card: card, onTap: () => openWorkDetail(context, card));
+                return _EntityWorkCard(
+                  card: card,
+                  onTap: () => openWorkDetail(context, card),
+                );
               },
             ),
           ),
@@ -191,7 +198,9 @@ class _EntityWorksGridState extends ConsumerState<EntityWorksGrid> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: Text(
               _error,
-              style: AppTextStyle.caption1.of(context).copyWith(color: scheme.onSurfaceVariant),
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
         if (_items.isNotEmpty)
@@ -201,7 +210,11 @@ class _EntityWorksGridState extends ConsumerState<EntityWorksGrid> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 if (_loading)
-                  const SizedBox(width: 18, height: 18, child: ExpressiveLoadingIndicator(size: 28))
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: ExpressiveLoadingIndicator(size: 28),
+                  )
                 else if (!_exhausted)
                   ExpressiveButton(
                     variant: ExpressiveButtonVariant.text,
@@ -265,9 +278,9 @@ class _EntityWorkCard extends StatelessWidget {
           if (card.year.isNotEmpty)
             Text(
               card.year,
-              style: AppTextStyle.caption1
+              style: AppTextStyle.caption2
                   .of(context)
-                  .copyWith(color: scheme.onSurfaceVariant, fontSize: 11),
+                  .copyWith(color: scheme.onSurfaceVariant),
             ),
         ],
       ),

@@ -11,6 +11,7 @@ import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
+import 'package:m3_catvod/ui/typography.dart';
 
 /// 百度网盘登录：走官方网页（扫码 / 账号都行），登录后由原生侧读 cookie。
 ///
@@ -117,10 +118,12 @@ class _BaiduLoginViewState extends State<BaiduLoginView> {
             tooltip: '返回',
             onPressed: () => Navigator.of(context).maybePop(),
           ),
-          const Expanded(
+          Expanded(
             child: Text(
               '百度网盘登录',
-              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+              style: AppTextStyle.title3
+                  .of(context, emphasized: true)
+                  .copyWith(fontSize: 19),
             ),
           ),
           ExpressiveButton(
@@ -152,7 +155,9 @@ class _BaiduLoginViewState extends State<BaiduLoginView> {
         children: <Widget>[
           Text(
             _hint,
-            style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(color: cs.onSurfaceVariant),
           ),
           const SizedBox(height: 8),
           SizedBox(

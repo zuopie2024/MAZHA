@@ -10,6 +10,7 @@ import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
+import 'package:m3_catvod/ui/typography.dart';
 
 /// 一次会话校验的结果：`valid == null` 表示没探清（网络/网关错误页）。
 typedef CookieSessionCheck = Future<({String cookie, bool? valid})> Function(
@@ -146,7 +147,9 @@ class _WebCookieLoginViewState extends State<WebCookieLoginView> {
           Expanded(
             child: Text(
               widget.title,
-              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+              style: AppTextStyle.title3
+                  .of(context, emphasized: true)
+                  .copyWith(fontSize: 19),
             ),
           ),
           ExpressiveButton(
@@ -178,7 +181,9 @@ class _WebCookieLoginViewState extends State<WebCookieLoginView> {
         children: <Widget>[
           Text(
             _hint,
-            style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(color: cs.onSurfaceVariant),
           ),
           const SizedBox(height: 8),
           SizedBox(

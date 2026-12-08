@@ -63,10 +63,7 @@ class _ColorEditorDialogState extends State<ColorEditorDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            _Spectrum(
-              hsv: _hsv,
-              onChanged: (HSVColor v) => _apply(v),
-            ),
+            _Spectrum(hsv: _hsv, onChanged: (HSVColor v) => _apply(v)),
             const SizedBox(height: 12),
             _ChannelSlider(
               label: 'H',
@@ -124,9 +121,18 @@ class _ColorEditorDialogState extends State<ColorEditorDialog> {
         ),
       ),
       actions: <Widget>[
-        ExpressiveButton(onPressed: () => Navigator.of(context).pop(), variant: ExpressiveButtonVariant.text, size: ExpressiveButtonSize.small, label: '取消'),
-        ExpressiveButton(onPressed: () =>
-              Navigator.of(context).pop(hexOfColor(color)), variant: ExpressiveButtonVariant.filled, size: ExpressiveButtonSize.small, label: '确定'),
+        ExpressiveButton(
+          onPressed: () => Navigator.of(context).pop(),
+          variant: ExpressiveButtonVariant.text,
+          size: ExpressiveButtonSize.small,
+          label: '取消',
+        ),
+        ExpressiveButton(
+          onPressed: () => Navigator.of(context).pop(hexOfColor(color)),
+          variant: ExpressiveButtonVariant.filled,
+          size: ExpressiveButtonSize.small,
+          label: '确定',
+        ),
       ],
     );
   }
@@ -153,7 +159,8 @@ class _Spectrum extends StatelessWidget {
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapDown: (TapDownDetails d) => pick(d.localPosition),
-          onHorizontalDragUpdate: (DragUpdateDetails d) => pick(d.localPosition),
+          onHorizontalDragUpdate: (DragUpdateDetails d) =>
+              pick(d.localPosition),
           child: SizedBox(
             height: 92,
             child: Stack(
@@ -232,11 +239,9 @@ class _ChannelSlider extends StatelessWidget {
           width: 16,
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: scheme.onSurfaceVariant,
-            ),
+            style: AppTextStyle.caption1
+                .of(context, emphasized: true)
+                .copyWith(color: scheme.onSurfaceVariant),
           ),
         ),
         Expanded(
@@ -260,7 +265,9 @@ class _ChannelSlider extends StatelessWidget {
           child: Text(
             max == 1 ? value.toStringAsFixed(2) : value.round().toString(),
             textAlign: TextAlign.end,
-            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(color: scheme.onSurfaceVariant),
           ),
         ),
       ],
@@ -277,8 +284,10 @@ class _PreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme base = Theme.of(context).colorScheme;
-    final ColorScheme scheme =
-        ColorScheme.fromSeed(seedColor: color, brightness: base.brightness);
+    final ColorScheme scheme = ColorScheme.fromSeed(
+      seedColor: color,
+      brightness: base.brightness,
+    );
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
@@ -305,15 +314,19 @@ class _PreviewCard extends StatelessWidget {
               ),
               const Spacer(),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: scheme.primaryContainer,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   '胶囊',
-                  style: TextStyle(fontSize: 11, color: scheme.onPrimaryContainer),
+                  style: AppTextStyle.caption2
+                      .of(context)
+                      .copyWith(color: scheme.onPrimaryContainer),
                 ),
               ),
             ],
@@ -321,12 +334,16 @@ class _PreviewCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             '正文示例文字',
-            style: TextStyle(fontSize: 13, color: scheme.onSurface),
+            style: AppTextStyle.footnote
+                .of(context)
+                .copyWith(color: scheme.onSurface),
           ),
           const SizedBox(height: 2),
           Text(
             '次要文字',
-            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            style: AppTextStyle.caption2
+                .of(context)
+                .copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 10),
           Row(
@@ -337,11 +354,15 @@ class _PreviewCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(22),
                 ),
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   child: Text(
                     '主按钮',
-                    style: TextStyle(fontSize: 12, color: scheme.onPrimary),
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: scheme.onPrimary),
                   ),
                 ),
               ),
@@ -352,11 +373,15 @@ class _PreviewCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(22),
                 ),
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
                   child: Text(
                     '次按钮',
-                    style: TextStyle(fontSize: 12, color: scheme.onSurface),
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: scheme.onSurface),
                   ),
                 ),
               ),

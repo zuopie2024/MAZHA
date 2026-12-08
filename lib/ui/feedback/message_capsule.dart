@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/ui/detail/detail_accent.dart';
 import 'package:m3_catvod/ui/detail/detail_dynamic_colors.dart';
+import 'package:m3_catvod/ui/typography.dart';
 
 /// 消息的语气，决定胶囊底色的渐变配色。
 ///
@@ -249,16 +250,32 @@ List<Color> _toneColors(MessageTone tone, Color accent) {
   final double strength;
   switch (tone) {
     case MessageTone.success:
-      base = const <Color>[Color(0xFF10231B), Color(0xFF1E3A2C), Color(0xFF16402F)];
+      base = const <Color>[
+        Color(0xFF10231B),
+        Color(0xFF1E3A2C),
+        Color(0xFF16402F),
+      ];
       strength = 0.42;
     case MessageTone.warning:
-      base = const <Color>[Color(0xFF241B10), Color(0xFF3A2A12), Color(0xFF2C2410)];
+      base = const <Color>[
+        Color(0xFF241B10),
+        Color(0xFF3A2A12),
+        Color(0xFF2C2410),
+      ];
       strength = 0.36;
     case MessageTone.error:
-      base = const <Color>[Color(0xFF26141A), Color(0xFF3B1A22), Color(0xFF2A121B)];
+      base = const <Color>[
+        Color(0xFF26141A),
+        Color(0xFF3B1A22),
+        Color(0xFF2A121B),
+      ];
       strength = 0.34;
     case MessageTone.info:
-      base = const <Color>[Color(0xFF1B1A22), Color(0xFF2A2740), Color(0xFF1F2236)];
+      base = const <Color>[
+        Color(0xFF1B1A22),
+        Color(0xFF2A2740),
+        Color(0xFF1F2236),
+      ];
       strength = 0.30;
   }
   final HSLColor hsl = HSLColor.fromColor(accent);
@@ -268,7 +285,10 @@ List<Color> _toneColors(MessageTone tone, Color accent) {
       .toColor();
   return <Color>[
     for (int i = 0; i < base.length; i++)
-      Color.alphaBlend(tint.withValues(alpha: strength * (i == 1 ? 1.0 : 0.72)), base[i]),
+      Color.alphaBlend(
+        tint.withValues(alpha: strength * (i == 1 ? 1.0 : 0.72)),
+        base[i],
+      ),
   ];
 }
 
@@ -308,7 +328,8 @@ class _MessageCapsule extends StatefulWidget {
   State<_MessageCapsule> createState() => _MessageCapsuleState();
 }
 
-class _MessageCapsuleState extends State<_MessageCapsule> with TickerProviderStateMixin {
+class _MessageCapsuleState extends State<_MessageCapsule>
+    with TickerProviderStateMixin {
   late final AnimationController _entrance = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 260),
@@ -368,7 +389,10 @@ class _MessageCapsuleState extends State<_MessageCapsule> with TickerProviderSta
       child: Align(
         alignment: Alignment.topCenter,
         child: SlideTransition(
-          position: Tween<Offset>(begin: const Offset(0, -0.45), end: Offset.zero).animate(curve),
+          position: Tween<Offset>(
+            begin: const Offset(0, -0.45),
+            end: Offset.zero,
+          ).animate(curve),
           child: FadeTransition(
             opacity: curve,
             child: Semantics(
@@ -386,39 +410,42 @@ class _MessageCapsuleState extends State<_MessageCapsule> with TickerProviderSta
                     ),
                     duration: const Duration(milliseconds: 420),
                     curve: Curves.easeOutCubic,
-                    builder: (BuildContext context, Color? accent, Widget? child) {
-                      final List<Color> colors = _toneColors(
-                        widget.tone,
-                        accent ?? theme.colorScheme.primary,
-                      );
-                      return DecoratedBox(
-                        // 渐变固定三段，不再做周期漂移；换作品时靠色值过渡。
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
-                          gradient: LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                            colors: colors,
-                            stops: const <double>[0.0, 0.52, 1.0],
-                          ),
-                          boxShadow: <BoxShadow>[
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.28),
-                              blurRadius: 18,
-                              offset: const Offset(0, 6),
+                    builder:
+                        (BuildContext context, Color? accent, Widget? child) {
+                          final List<Color> colors = _toneColors(
+                            widget.tone,
+                            accent ?? theme.colorScheme.primary,
+                          );
+                          return DecoratedBox(
+                            // 渐变固定三段，不再做周期漂移；换作品时靠色值过渡。
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              gradient: LinearGradient(
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                                colors: colors,
+                                stops: const <double>[0.0, 0.52, 1.0],
+                              ),
+                              boxShadow: <BoxShadow>[
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.28),
+                                  blurRadius: 18,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                        child: child,
-                      );
-                    },
+                            child: child,
+                          );
+                        },
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           Icon(
-                            widget.icon == _toneIcon(widget.tone) ? widget.icon : widget.icon,
+                            widget.icon == _toneIcon(widget.tone)
+                                ? widget.icon
+                                : widget.icon,
                             size: 18,
                             color: Colors.white.withValues(alpha: 0.92),
                           ),
@@ -429,13 +456,14 @@ class _MessageCapsuleState extends State<_MessageCapsule> with TickerProviderSta
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               // 明确关掉下划线：胶囊里任何文字都不画线。
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: Colors.white,
-                                fontSize: 13.5,
-                                height: 1.28,
-                                decoration: TextDecoration.none,
-                                fontWeight: FontWeight.w500,
-                              ),
+                              style: AppTextStyle.footnote
+                                  .of(context)
+                                  .copyWith(
+                                    color: Colors.white,
+                                    height: 1.28,
+                                    decoration: TextDecoration.none,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                             ),
                           ),
                           if (widget.actionLabel != null) ...<Widget>[

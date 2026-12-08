@@ -16,6 +16,7 @@ import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
+import 'package:m3_catvod/ui/typography.dart';
 
 /// 夸克网盘文件浏览：验证「登录态 → 真实文件列表」这一段是否真的通。
 class QuarkDriveView extends ConsumerStatefulWidget {
@@ -90,8 +91,9 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
         _files = raw
             .whereType<Map<dynamic, dynamic>>()
             .map(
-              (Map<dynamic, dynamic> e) =>
-                  e.map((dynamic k, dynamic v) => MapEntry<String, dynamic>('$k', v)),
+              (Map<dynamic, dynamic> e) => e.map(
+                (dynamic k, dynamic v) => MapEntry<String, dynamic>('$k', v),
+              ),
             )
             .toList();
         _loading = false;
@@ -160,7 +162,10 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(color: SurfaceLevel.card.colorOf(cs), borderRadius: AppRadius.lg),
+        decoration: BoxDecoration(
+          color: SurfaceLevel.card.colorOf(cs),
+          borderRadius: AppRadius.lg,
+        ),
         child: Row(
           children: <Widget>[
             GlyphIcon(AppGlyphs.account, size: 20, color: cs.primary),
@@ -174,25 +179,29 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
                     st.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: cs.onSurface,
-                    ),
+                    style: AppTextStyle.subheadline
+                        .of(context, emphasized: true)
+                        .copyWith(fontSize: 14, color: cs.onSurface),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     line,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: cs.onSurfaceVariant),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 10),
             if (_authing)
-              const SizedBox(width: 22, height: 22, child: ExpressiveLoadingIndicator(size: 28))
+              const SizedBox(
+                width: 22,
+                height: 22,
+                child: ExpressiveLoadingIndicator(size: 28),
+              )
             else
               ExpressiveButton(
                 variant: ExpressiveButtonVariant.tonal,
@@ -309,7 +318,9 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
                           child: Row(
                             children: <Widget>[
                               GlyphIcon(
-                                dir ? AppGlyphs.layers : AppGlyphs.cloudDownload,
+                                dir
+                                    ? AppGlyphs.layers
+                                    : AppGlyphs.cloudDownload,
                                 size: 19,
                                 color: cs.onSurfaceVariant,
                               ),
@@ -319,16 +330,19 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
                                   '${f['name'] ?? ''}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: cs.onSurface,
-                                  ),
+                                  style: AppTextStyle.subheadline
+                                      .of(context, emphasized: true)
+                                      .copyWith(
+                                        fontSize: 14,
+                                        color: cs.onSurface,
+                                      ),
                                 ),
                               ),
                               Text(
                                 dir ? '文件夹' : _size(size),
-                                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                                style: AppTextStyle.caption1
+                                    .of(context)
+                                    .copyWith(color: cs.onSurfaceVariant),
                               ),
                             ],
                           ),

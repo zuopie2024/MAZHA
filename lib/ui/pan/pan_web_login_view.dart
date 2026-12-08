@@ -12,6 +12,7 @@ import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
 import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
+import 'package:m3_catvod/ui/typography.dart';
 
 /// 夸克网盘网页登录：走官方登录页（扫码/手机号都行），登录后由原生侧读 cookie。
 ///
@@ -134,13 +135,12 @@ class _PanWebLoginViewState extends State<PanWebLoginView> {
                     tooltip: '返回',
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       '夸克网盘登录',
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: AppTextStyle.title3
+                          .of(context, emphasized: true)
+                          .copyWith(fontSize: 19),
                     ),
                   ),
                   ExpressiveButton(
@@ -155,7 +155,8 @@ class _PanWebLoginViewState extends State<PanWebLoginView> {
               ExpressiveLinearProgress(
                 value: (_progress <= 0 ? 0 : _progress / 100).toDouble(),
                 height: 2,
-              ),            Expanded(child: WebViewWidget(controller: _web)),
+              ),
+            Expanded(child: WebViewWidget(controller: _web)),
             Container(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
               color: cs.surface,
@@ -164,10 +165,9 @@ class _PanWebLoginViewState extends State<PanWebLoginView> {
                 children: <Widget>[
                   Text(
                     _hint,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: cs.onSurfaceVariant,
-                    ),
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: cs.onSurfaceVariant),
                   ),
                   const SizedBox(height: 8),
                   SizedBox(

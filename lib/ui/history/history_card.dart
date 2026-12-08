@@ -324,12 +324,14 @@ class _HistoryCardState extends State<HistoryCard> {
                                     return Text(
                                       '${(progress * 100).round()}%',
                                       maxLines: 1,
-                                      style: TextStyle(
-                                        fontSize: size,
-                                        height: 1,
-                                        fontWeight: FontWeight.w800,
-                                        color: tintStrong,
-                                      ),
+                                      // 百分比数字按卡片高度自适应，走 AppTextStyle.custom
+                                      // 这个唯一出口（字阶仍是唯一来源，不新建 TextStyle）。
+                                      style: AppTextStyle.custom(
+                                        context,
+                                        size: size,
+                                        leading: size,
+                                        weight: FontWeight.w800,
+                                      ).copyWith(color: tintStrong),
                                     );
                                   },
                                 ),

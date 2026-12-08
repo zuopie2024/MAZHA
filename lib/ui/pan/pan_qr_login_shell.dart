@@ -8,6 +8,7 @@ import 'package:m3_catvod/ui/loading.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
+import 'package:m3_catvod/ui/typography.dart';
 
 /// 网盘扫码登录的统一外壳。
 ///
@@ -141,19 +142,20 @@ class PanQrLoginBody extends StatelessWidget {
         Text(
           status,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 14.5,
-            color: finished ? cs.primary : cs.onSurfaceVariant,
-            fontWeight: finished ? FontWeight.w600 : FontWeight.w400,
-            height: 1.4,
-          ),
+          style: AppTextStyle.subheadline
+              .of(context)
+              .copyWith(
+                color: finished ? cs.primary : cs.onSurfaceVariant,
+                height: 1.4,
+                fontWeight: finished ? FontWeight.w600 : FontWeight.w400,
+              ),
         ),
         if (error.isNotEmpty) ...<Widget>[
           const SizedBox(height: 8),
           Text(
             error,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: cs.error),
+            style: AppTextStyle.footnote.of(context).copyWith(color: cs.error),
           ),
         ],
         if (onRefresh != null) ...<Widget>[
@@ -175,7 +177,9 @@ class PanQrLoginBody extends StatelessWidget {
           Text(
             footnote,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: cs.outline),
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(color: cs.outline),
           ),
         ],
       ],

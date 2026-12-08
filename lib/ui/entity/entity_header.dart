@@ -38,8 +38,9 @@ class EntityHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = context.colorScheme;
-    final List<String> lines =
-        meta.where((String text) => text.trim().isNotEmpty).toList();
+    final List<String> lines = meta
+        .where((String text) => text.trim().isNotEmpty)
+        .toList();
     return SizedBox(
       height: height,
       child: Stack(
@@ -60,7 +61,9 @@ class EntityHeader extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: <Color>[
-                  scheme.surface.withValues(alpha: backdropUrl.isEmpty ? 0.0 : 0.35),
+                  scheme.surface.withValues(
+                    alpha: backdropUrl.isEmpty ? 0.0 : 0.35,
+                  ),
                   scheme.surface.withValues(alpha: 0.86),
                   scheme.surface,
                 ],
@@ -88,7 +91,10 @@ class EntityHeader extends StatelessWidget {
                         title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyle.title1.of(context, emphasized: true),
+                        style: AppTextStyle.title1.of(
+                          context,
+                          emphasized: true,
+                        ),
                       ),
                       if (subtitle.trim().isNotEmpty) ...<Widget>[
                         const SizedBox(height: 4),
@@ -96,9 +102,9 @@ class EntityHeader extends StatelessWidget {
                           subtitle.trim(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTextStyle.caption1.of(context).copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
+                          style: AppTextStyle.caption1
+                              .of(context)
+                              .copyWith(color: scheme.onSurfaceVariant),
                         ),
                       ],
                       if (lines.isNotEmpty) ...<Widget>[
@@ -120,8 +126,7 @@ class EntityHeader extends StatelessWidget {
                                 ),
                                 child: Text(
                                   text,
-                                  style: AppTextStyle.caption1.of(context)
-                                      .copyWith(fontSize: 11.5),
+                                  style: AppTextStyle.caption2.of(context),
                                 ),
                               ),
                           ],

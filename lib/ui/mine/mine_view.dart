@@ -425,11 +425,9 @@ class _Hero extends StatelessWidget {
                   ready
                       ? s(AppStrings.of(context).id('mine.running'))
                       : s(AppStrings.of(context).id('mine.pendingReady')),
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: cs.onSurface.withValues(alpha: 0.75),
-                  ),
+                  style: AppTextStyle.footnote
+                      .of(context, emphasized: true)
+                      .copyWith(color: cs.onSurface.withValues(alpha: 0.75)),
                 ),
               ],
             ),
@@ -439,23 +437,27 @@ class _Hero extends StatelessWidget {
               children: <Widget>[
                 Text(
                   '$sites',
-                  style: TextStyle(
-                    fontSize: 46,
-                    height: 1,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -1.6,
-                    color: cs.onSurface,
-                  ),
+                  style: AppTextStyle.display
+                      .of(context)
+                      .copyWith(
+                        fontSize: 46,
+                        height: 1,
+                        letterSpacing: -1.6,
+                        color: cs.onSurface,
+                        fontWeight: FontWeight.w800,
+                      ),
                 ),
                 const SizedBox(width: 6),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 5),
                   child: Text(
                     AppStrings.of(context).id('mine.sites'),
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: cs.onSurface.withValues(alpha: 0.7),
-                    ),
+                    style: AppTextStyle.subheadline
+                        .of(context)
+                        .copyWith(
+                          fontSize: 14,
+                          color: cs.onSurface.withValues(alpha: 0.7),
+                        ),
                   ),
                 ),
               ],
@@ -491,19 +493,16 @@ class _Metric extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: cs.onSurface,
-            ),
+            style: AppTextStyle.subheadline
+                .of(context, emphasized: true)
+                .copyWith(color: cs.onSurface),
           ),
           const SizedBox(height: 2),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 11.5,
-              color: cs.onSurface.withValues(alpha: 0.62),
-            ),
+            style: AppTextStyle.caption2
+                .of(context)
+                .copyWith(color: cs.onSurface.withValues(alpha: 0.62)),
           ),
         ],
       ),

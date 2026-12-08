@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../typography.dart';
 
+import 'package:m3_catvod/ui/typography.dart';
+
 /// 评分来源（YXI-P2）。
 ///
 /// 设计原则来自对标结果：**每个平台只用自己的分数**，不做任何换算，
@@ -139,13 +141,17 @@ class RatingBadge extends StatelessWidget {
     final Widget mark = asset == null
         ? Text(
             value.source.shortName,
-            style: TextStyle(
-              fontSize: fontSize * 0.82,
-              height: 1.1,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.2,
-              color: brand.withValues(alpha: markOpacity),
-            ),
+            // 品牌缩写跟着徽标字号缩放，同样走 AppTextStyle.custom。
+            style:
+                AppTextStyle.custom(
+                  context,
+                  size: fontSize * 0.82,
+                  leading: fontSize * 0.82 * 1.1,
+                  weight: FontWeight.w800,
+                ).copyWith(
+                  letterSpacing: 0.2,
+                  color: brand.withValues(alpha: markOpacity),
+                ),
           )
         : Image.asset(asset, height: fontSize * 0.9, fit: BoxFit.contain);
     return Semantics(

@@ -343,7 +343,6 @@ class _ImmersiveHeroState extends State<ImmersiveHero> {
                           .copyWith(
                             color: Colors.white.withValues(alpha: 0.86),
                             height: 1.45,
-                            fontSize: 13.5,
                           ),
                     ),
                   ],
@@ -436,13 +435,14 @@ class _HeroTitle extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           // 用裸 TextStyle：继承来的字体可能带 CJK 字距，标题会被拉成「奥 德 赛」。
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 30,
-            height: 1.12,
-            letterSpacing: 0,
-            fontWeight: FontWeight.w700,
-          ),
+          style: AppTextStyle.title1
+              .of(context, emphasized: true)
+              .copyWith(
+                fontSize: 30,
+                color: Colors.white,
+                height: 1.12,
+                letterSpacing: 0,
+              ),
         ),
       ),
     );
@@ -515,10 +515,9 @@ class _TrailerChip extends StatelessWidget {
               available
                   ? AppStrings.of(context).id('discover.trailer')
                   : AppStrings.of(context).id('discover.noTrailer'),
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.9),
-                fontSize: 11,
-              ),
+              style: AppTextStyle.caption2
+                  .of(context)
+                  .copyWith(color: Colors.white.withValues(alpha: 0.9)),
             ),
           ],
         ),
