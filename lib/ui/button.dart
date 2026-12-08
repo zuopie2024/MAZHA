@@ -1,5 +1,6 @@
 ﻿import 'dart:math' as math;
 
+import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/icons/icons.dart';
 import 'package:m3_catvod/ui/inherited.dart';
@@ -65,14 +66,9 @@ enum TonalButtonSize {
 // place as the pointer comes and goes; the group does not swell.
 const _markAlpha = 0.08;
 const _markInsets = EdgeInsets.symmetric(horizontal: 2, vertical: 4);
-final _markSlide = SpringDescription.withDampingRatio(
-  mass: 1,
-  stiffness: 2350,
-  ratio: 0.95,
-);
-final _markFade = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 380),
-);
+// P3-2：参数登记在 `ExpressiveWidgetSprings`，数值逐位不变。
+final _markSlide = ExpressiveWidgetSprings.markSlide;
+final _markFade = ExpressiveWidgetSprings.markFade;
 
 /// Buttons sharing one filled pill, which answers a press on any of them as a
 /// single button does and marks the one under a pointer.

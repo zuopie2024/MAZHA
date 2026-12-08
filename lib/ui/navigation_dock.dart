@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:m3_catvod/ui/icons/icons.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
@@ -216,48 +217,21 @@ const double _overdrag = 0.35;
 const double _pullLimit = 7 / 32;
 const double _pullStretch = 0.5;
 const _flingProjection = Duration(milliseconds: 100);
-final _trackSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 120),
-);
-final _pressSpring = SpringDescription.withDampingRatio(
-  mass: 1,
-  stiffness: 311,
-  ratio: 0.593,
-);
-final _followSpring = SpringDescription.withDampingRatio(
-  mass: 1,
-  stiffness: 1024,
-  ratio: 0.9,
-);
-final _liftSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 250),
-);
-final _travelSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 400),
-  bounce: 0.15,
-);
-final _jellySpring = SpringDescription.withDampingRatio(
-  mass: 1,
-  stiffness: 100,
-  ratio: 0.4,
-);
-final _settleSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 500),
-  bounce: 0.32,
-);
-final _hoverSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 260),
-  bounce: 0.18,
-);
-final _fadeSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 200),
-);
-final _glowInSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 100),
-);
-final _glowOutSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 500),
-);
+// P3-2：这 11 条弹簧不再在本文件里手写，统一登记在
+// `ExpressiveDockSprings`（`lib/ui/expressive/expressive_spring_profile.dart`），
+// 数值逐位保持一致，只补充了语义分级与「为什么是特例」的说明。
+// Dock 用逐帧 SpringSimulation，需要 SpringDescription 而非 Motion，故单独登记。
+final _trackSpring = ExpressiveDockSprings.track;
+final _pressSpring = ExpressiveDockSprings.press;
+final _followSpring = ExpressiveDockSprings.follow;
+final _liftSpring = ExpressiveDockSprings.lift;
+final _travelSpring = ExpressiveDockSprings.travel;
+final _jellySpring = ExpressiveDockSprings.jelly;
+final _settleSpring = ExpressiveDockSprings.settle;
+final _hoverSpring = ExpressiveDockSprings.hover;
+final _fadeSpring = ExpressiveDockSprings.fade;
+final _glowInSpring = ExpressiveDockSprings.glowIn;
+final _glowOutSpring = ExpressiveDockSprings.glowOut;
 
 double _rubberBand(double overshoot, double limit) {
   final pull = 1 - 1 / (overshoot.abs() * 0.55 / limit + 1);

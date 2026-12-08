@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:m3_catvod/ui/color.dart';
 import 'package:m3_catvod/ui/context.dart';
+import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:m3_catvod/ui/icons/icons.dart';
 import 'package:m3_catvod/ui/metrics.dart';
 import 'package:m3_catvod/ui/motion.dart';
@@ -92,14 +93,9 @@ const _dropletAbsorbed = Interval(0.6, 0.9, curve: Curves.easeInOut);
 
 // As measured on iOS 27 (.agents/architecture.md, Popup Motion): one spring
 // opens the menu, a later one squares off its capsule corners.
-final _open = SpringSimulation(
-  SpringDescription.withDampingRatio(mass: 1, stiffness: 400, ratio: 0.754),
-  0,
-  1,
-  0,
-);
+final _open = SpringSimulation(ExpressiveWidgetSprings.popupOpen, 0, 1, 0);
 final _corners = SpringSimulation(
-  SpringDescription.withDampingRatio(mass: 1, stiffness: 324, ratio: 0.75),
+  ExpressiveWidgetSprings.popupCorners,
   1,
   0,
   0,
@@ -116,14 +112,9 @@ const _glyphUnderAt = 0.25;
 
 const _dwellDuration = Duration(milliseconds: 400);
 
-final _unfoldSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 420),
-  bounce: 0.15,
-);
+final _unfoldSpring = ExpressiveWidgetSprings.popupUnfold;
 
-final _foldSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 340),
-);
+final _foldSpring = ExpressiveWidgetSprings.popupFold;
 
 class CommonPopupRoute<T> extends PopupRoute<T> {
   CommonPopupRoute({

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/animation.dart';
+import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:flutter/physics.dart';
 
 const fadeTabDuration = Duration(milliseconds: 220);
@@ -22,11 +23,7 @@ class SpringCurve extends Curve {
       _simulation.x(t * seconds) + _residual * t;
 }
 
-final dropletSpring = SpringDescription.withDampingRatio(
-  mass: 1,
-  stiffness: 165,
-  ratio: 0.8,
-);
+final dropletSpring = ExpressiveWidgetSprings.droplet;
 
 /// 全局动效规范：自研动画统一从这里取时长与曲线，避免各处随手写数字。
 ///

@@ -1,5 +1,6 @@
 ﻿import 'dart:math' as math;
 
+import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:m3_catvod/ui/color.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/input.dart';
@@ -31,9 +32,7 @@ const double _pressedDarkDefaultShare = 0.5;
 const _alertDuration = Duration(milliseconds: 404);
 const double _alertEntryScale = 1.2;
 final _alertSpring = SpringCurve(
-  SpringDescription.withDurationAndBounce(
-    duration: const Duration(milliseconds: 275),
-  ),
+  ExpressiveWidgetSprings.alert,
   seconds: _alertDuration.inMicroseconds / Duration.microsecondsPerSecond,
 );
 

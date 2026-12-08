@@ -1,3 +1,4 @@
+import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:m3_catvod/ui/motion.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:material_ui/material_ui.dart';
@@ -164,16 +165,18 @@ abstract final class ExpressiveShape {
 /// * [effectsFast]/[effectsDefault]：颜色、透明度等轻量变化；
 /// * 所有弹簧在"减少动效"下必须跳过（见 [reduceMotionOf]）。
 abstract final class ExpressiveMotion {
-  static const SpringMotion spatialFast = MaterialSpringMotion.expressiveSpatialFast();
-  static const SpringMotion spatialDefault = MaterialSpringMotion.expressiveSpatialDefault();
-  static const SpringMotion spatialSlow = MaterialSpringMotion.expressiveSpatialSlow();
-  static const SpringMotion effectsFast = MaterialSpringMotion.expressiveEffectsFast();
-  static const SpringMotion effectsDefault = MaterialSpringMotion.expressiveEffectsDefault();
+  // P3-2 起这些名字只是兼容别名：真正的物理参数在
+  // `ExpressiveSpringProfile` 里按四级语义登记，这里不再出现任何 motor 构造函数。
+  static const SpringMotion spatialFast = ExpressiveSpringProfile.light;
+  static const SpringMotion spatialDefault = ExpressiveSpringProfile.emphasis;
+  static const SpringMotion spatialSlow = ExpressiveSpringProfile.immersive;
+  static const SpringMotion effectsFast = ExpressiveSpringProfile.effectsFast;
+  static const SpringMotion effectsDefault = ExpressiveSpringProfile.effects;
 
   static const Duration pageTransition = AppMotion.transition;
 
   static bool reduceMotionOf(BuildContext context) =>
-      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+      ExpressiveSpringProfile.reduceMotionOf(context);
 }
 
 /// 颜色语义：组件只从这里取色。

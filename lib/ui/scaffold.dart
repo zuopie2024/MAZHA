@@ -14,6 +14,7 @@ import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/view_scope.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
@@ -937,9 +938,9 @@ class CommonScaffoldState extends State<CommonScaffold> with SingleTickerProvide
 // swells; past one across the bar it re-forms out of a droplet that starts a
 // quarter of the way to the field at a quarter of its size and overshoots,
 // or, while a back button takes the field, pinches off the field's end.
-final _searchSpring = SpringDescription.withDampingRatio(mass: 1, stiffness: 390, ratio: 0.75);
-final _searchCloseSpring = SpringDescription.withDampingRatio(mass: 1, stiffness: 600, ratio: 0.75);
-final _searchMorphSpring = SpringDescription.withDampingRatio(mass: 1, stiffness: 241, ratio: 0.77);
+final _searchSpring = ExpressiveWidgetSprings.search;
+final _searchCloseSpring = ExpressiveWidgetSprings.searchClose;
+final _searchMorphSpring = ExpressiveWidgetSprings.searchMorph;
 final _droplet = SpringSimulation(dropletSpring, 0, 1, 0);
 const double _dropletSize = 0.25;
 const _searchSettleDuration = Duration(milliseconds: 450);

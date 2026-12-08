@@ -72,3 +72,59 @@ MAZHA 每页最多两处 Expressive 时刻（清单见 `MAZHA_M3_ADAPTATION.md` 
 - 声称"动效通过"必须有连续帧证据（`screenrecord` 或逐帧截图序列）；
 - 只有静态截图时，状态写 `PARTIAL`，不得写 PASS；
 - 低刷新率设备需记录：窗口尺寸、刷新率采样值、modeId、采样时间、折叠状态。
+
+## 8. 弹簧语义（P3-2 起）
+
+唯一入口：`lib/ui/expressive/expressive_spring_profile.dart`。
+
+页面、组件、播放器都不再自己写 `SpringDescription.with*()` 或 `MaterialSpringMotion.*()`；
+需要动效时只用四级语义之一，由 profile 给出物理参数与时长：
+
+| 等级 | 枚举 | motor 令牌 | ratio / stiffness | 实测收敛 | 实测过冲 | 用在哪 |
+|---|---|---|---|---|---|---|
+| 轻量反馈 | `ExpressiveMotionTier.light` | `MaterialSpringMotion.expressiveSpatialFast()` | 0.6 / 800 | 0.417 s | 9.47% | 按钮按压、图标形变、轻量状态反馈 |
+| 标准交互 | `ExpressiveMotionTier.standard` | `MaterialSpringMotion.standardSpatialFast()` | 0.9 / 1400 | 0.333 s | 0.15% | 卡片展开、控件切换、常规页面状态变化 |
+| 强调交互 | `ExpressiveMotionTier.emphasis` | `MaterialSpringMotion.expressiveSpatialDefault()` | 0.8 / 380 | 0.529 s | 1.52% | Spring Sheet、弹性面板、封面形变、重要转场 |
+| 沉浸转场 | `ExpressiveMotionTier.immersive` | `MaterialSpringMotion.standardSpatialDefault()` | 0.9 / 700 | 0.458 s | 0.15% | 大型页面转场、共享元素、播放器 ↔ 详情 |
+
+实测口径：`ExpressiveSpringProfile.settleSeconds()`（240 Hz 采样 `SpringSimulation.isDone`）与
+`ExpressiveSpringProfile.overshoot()`（位移峰值减 1，下限 0）。参数来源与 token 一致，新增等级必须同时改本表。
+
+### 8.1 时长档（与 `AppMotion` 对齐）
+
+`ExpressiveSpringProfile.duration(tier)` 在弹簧不适用（纯淡入淡出、无位移的形变）时使用：
+`light`→`AppMotion.instant`(120ms)、`standard`→`AppMotion.fast`(200ms)、
+`emphasis`→`AppMotion.medium`(280ms)、`immersive`→`AppMotion.transition`(300ms)。
+
+### 8.2 Reduced Motion
+
+`ExpressiveSpringProfile.reduceMotionOf(context)` 是**全仓唯一**的减少动效判定
+（内部 `MediaQuery.maybeDisableAnimationsOf`；`ExpressiveMotionReduce.of`、
+`BuildContext.disableAnimations`、`ExpressiveMotion.reduceMotionOf` 都委托它）。
+
+减少动效时不改成 `active: false` 直接跳变，而是换成临界阻尼（ratio 1.0）+ 更高刚度：
+
+| 等级 | 减少动效 stiffness | 实测收敛 | 实测过冲 | 兜底时长 |
+|---|---|---|---|---|
+| light | 2200 | 0.287 s | 0% | 120 ms |
+| standard | 1800 | 0.313 s | 0% | 120 ms |
+| emphasis | 1400 | 0.354 s | 0% | 200 ms |
+| immersive | 1000 | 0.412 s | 0% | 200 ms |
+
+规则：只保留一次单向到位，不弹、不来回、不位移溢出；按压仍收角（反馈不能丢）。
+
+### 8.3 特例白名单
+
+两类物理参数允许绕过四级语义，但必须登记在 profile 里并写明理由；新增条目要同步本表：
+
+| 登记处 | 条目 | 为什么不能套四级 |
+|---|---|---|
+| `ExpressiveDockSprings` | 11 条（track / press / follow / lift / travel / jelly / settle / hover / fade / glowIn / glowOut） | Dock 是逐帧 `SpringSimulation`（需要 `SpringDescription` 而非 `Motion`），且镜片跟随、抖动、回弹是它自己的物理语言；`jelly` 是全应用唯一允许明显回弹的地方（实测过冲 25.4%、收敛 2.0 s） |
+| `ExpressiveWidgetSprings` | 12 条（markSlide / markFade / alert / droplet / popupOpen / popupCorners / popupUnfold / popupFold / search / searchClose / searchMorph / sortableHandle） | 基础组件库（`lib/ui/{button,dialog,motion,popup,scaffold,sortable}.dart`）的既有手感，P3-2 只收敛入口、不重新调参；数值逐位保留 |
+
+守卫（`test/p3_2_spring_usage_guard_test.dart`）保证：
+
+- `MaterialSpringMotion.` 与 `SpringDescription.with*` 只允许出现在 profile；
+- 页面不得直接构造 `SpringMotion(` / `MotionSequence(`；
+- 减少动效判定只允许 profile 一处实现（`lib/ui/pan/` 4 处存量留 P4）；
+- `active: !reduce` 这类「直接跳变」的旧写法零命中。

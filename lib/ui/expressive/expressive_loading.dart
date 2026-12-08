@@ -1,5 +1,6 @@
 import 'package:expressive_loading_indicator/expressive_loading_indicator.dart'
     show LoadingIndicator;
+import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -99,5 +100,7 @@ class _ExpressiveSkeletonState extends State<ExpressiveSkeleton>
 
 /// 供组件内部判断"系统是否要求减少动效"。
 abstract final class ExpressiveMotionReduce {
-  static bool of(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  /// 兼容别名：判定逻辑统一在 [ExpressiveSpringProfile.reduceMotionOf]。
+  static bool of(BuildContext context) =>
+      ExpressiveSpringProfile.reduceMotionOf(context);
 }

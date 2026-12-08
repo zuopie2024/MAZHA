@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:motor/motor.dart';
@@ -28,7 +29,8 @@ class MotionPressable extends StatefulWidget {
     this.semanticLabel,
     this.haptic = true,
     this.cursor = SystemMouseCursors.click,
-    this.motion = ExpressiveMotion.spatialFast,
+    this.tier = ExpressiveMotionTier.light,
+    this.motion,
   });
 
   final Widget child;
@@ -51,7 +53,12 @@ class MotionPressable extends StatefulWidget {
   final String? semanticLabel;
   final bool haptic;
   final MouseCursor cursor;
-  final SpringMotion motion;
+
+  /// 语义等级；默认轻量反馈。
+  final ExpressiveMotionTier tier;
+
+  /// 显式覆盖弹簧（仅特殊物理场景，必须写理由）。
+  final Motion? motion;
 
   @override
   State<MotionPressable> createState() => _MotionPressableState();
@@ -76,11 +83,15 @@ class _MotionPressableState extends State<MotionPressable> {
   @override
   Widget build(BuildContext context) {
     final ColorScheme cs = Theme.of(context).colorScheme;
-    final bool reduce = ExpressiveMotion.reduceMotionOf(context);
+    final bool reduce = ExpressiveSpringProfile.reduceMotionOf(context);
+    final Motion spring =
+        widget.motion ??
+        ExpressiveSpringProfile.motionFor(widget.tier, reduce: reduce);
     final double rest = widget.restRadius;
     final double pressed =
         widget.pressedRadius ?? ExpressiveTokens.pressedCornerOf(rest);
-    final double target = (_down && !reduce) ? pressed : rest;
+    // 减少动效下仍然收角（这是反馈，不是装饰位移），只是弹簧改为临界阻尼。
+    final double target = _down ? pressed : rest;
 
     final Color base = widget.color ?? Colors.transparent;
     final Color overlay = widget.overlayColor ??
@@ -90,7 +101,7 @@ class _MotionPressableState extends State<MotionPressable> {
             : ExpressiveColors.stateLayer(cs));
 
     Widget surface = SingleMotionBuilder(
-      motion: widget.motion,
+      motion: spring,
       value: target,
       builder: (BuildContext context, double radius, Widget? child) {
         return ExpressiveShape.clip(radius: radius, child: child!);
@@ -111,7 +122,7 @@ class _MotionPressableState extends State<MotionPressable> {
 
     if (widget.pressedScale != 1.0) {
       surface = AnimatedScale(
-        scale: (_down && !reduce) ? widget.pressedScale : 1.0,
+        scale: _down ? widget.pressedScale : 1.0,
         duration: ExpressiveTokens.durationInstant,
         curve: AppMotionCurves.press,
         child: surface,

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:m3_catvod/ui/color.dart';
+import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:m3_catvod/ui/inherited.dart';
 import 'package:m3_catvod/ui/metrics.dart';
 import 'package:m3_catvod/ui/scaffold.dart';
@@ -54,7 +55,9 @@ extension BuildContextExtension on BuildContext {
 
   ColorScheme get colorScheme => Theme.of(this).colorScheme;
 
-  bool get disableAnimations => MediaQuery.disableAnimationsOf(this);
+  /// 全仓唯一的「减少动态效果」判定：实现位于
+  /// [ExpressiveSpringProfile.reduceMotionOf]，这里只是 BuildContext 便捷入口。
+  bool get disableAnimations => ExpressiveSpringProfile.reduceMotionOf(this);
 
   Duration motionDuration(Duration duration) =>
       disableAnimations ? Duration.zero : duration;

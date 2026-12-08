@@ -1,26 +1,27 @@
 import 'package:m3_catvod/common/haptics.dart';
-import 'package:m3_catvod/ui/expressive/expressive_loading.dart' show ExpressiveMotionReduce;
+import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:material_ui/material_ui.dart' hide MaterialShapes;
 import 'package:motor/motor.dart';
 
-/// 运动层：Bunpod 用的就是我们依赖里的 `motor` + `MaterialSpringMotion`。
+/// 运动层的兼容别名。
 ///
-/// 这里不复制参数，而是**直接引用同一组弹簧**（Bunpod 全仓 44 处引用分布：
-/// expressiveSpatialFast 16、expressiveSpatialDefault 13、standardSpatialFast 5…），
-/// 保证 MAZHA 的按压、入场、退场与参考实现同一条曲线。
+/// P3-2 之前这里还自己 `import 'package:motor/motor.dart'` 并直接构造
+/// `MaterialSpringMotion.*`，与 `ExpressiveMotion.*` 构成两套并行语义。
+/// 现在四个名字全部指向 [ExpressiveSpringProfile] 的四级档案，组件应当
+/// 直接用 `ExpressiveSpringProfile.light / .standard / .emphasis / .immersive`。
 abstract final class ExpressiveSprings {
-  /// 按下/松开（Bunpod 播放键、seek 键、主按钮都用它）。
-  static const Motion press = MaterialSpringMotion.expressiveSpatialFast();
+  /// 按下/松开 —— [ExpressiveMotionTier.light]。
+  static const Motion press = ExpressiveSpringProfile.light;
 
-  /// 面板、封面、页面入场。
-  static const Motion enter = MaterialSpringMotion.expressiveSpatialDefault();
+  /// 面板、封面、页面入场 —— [ExpressiveMotionTier.emphasis]。
+  static const Motion enter = ExpressiveSpringProfile.emphasis;
 
-  /// 退场（快而稳，避免拖尾）。
-  static const Motion exit = MaterialSpringMotion.standardSpatialFast();
+  /// 退场（快而稳，避免拖尾）—— [ExpressiveMotionTier.standard]。
+  static const Motion exit = ExpressiveSpringProfile.standard;
 
-  /// 颜色/透明度这类"效果"变化。
-  static const Motion effects = MaterialSpringMotion.standardEffectsSlow();
+  /// 颜色/透明度这类"效果"变化 —— 效果轴标准档。
+  static const Motion effects = ExpressiveSpringProfile.effects;
 }
 
 /// 一个把弹簧值交给 builder 的薄封装。
@@ -32,7 +33,8 @@ class ExpressiveSpringValue extends StatelessWidget {
     super.key,
     required this.value,
     required this.builder,
-    this.motion = ExpressiveSprings.press,
+    this.tier = ExpressiveMotionTier.light,
+    this.motion,
     this.animateWhen,
   });
 
@@ -42,17 +44,25 @@ class ExpressiveSpringValue extends StatelessWidget {
   /// 收到当前弹簧值的构建器。
   final Widget Function(BuildContext context, double t) builder;
 
-  final Motion motion;
+  /// 语义等级；默认轻量反馈（按下/松开）。
+  final ExpressiveMotionTier tier;
+
+  /// 显式覆盖弹簧（只有真正需要特殊物理的场景才用，必须写理由）。
+  final Motion? motion;
 
   /// 额外条件：例如"只在可用时动"。
   final bool? animateWhen;
 
   @override
   Widget build(BuildContext context) {
-    final bool reduce = ExpressiveMotionReduce.of(context);
-    final bool active = (animateWhen ?? true) && !reduce;
+    final bool reduce = ExpressiveSpringProfile.reduceMotionOf(context);
+    final bool active = animateWhen ?? true;
+    // 减少动效下不再"跳变"（跳变会让用户怀疑手势没被识别），
+    // 而是换成临界阻尼弹簧：单向、无回弹、约 100-150 ms 收敛。
+    final Motion effective =
+        motion ?? ExpressiveSpringProfile.motionFor(tier, reduce: reduce);
     return SingleMotionBuilder(
-      motion: motion,
+      motion: effective,
       value: value,
       active: active,
       builder: (BuildContext context, double t, Widget? _) => builder(context, t),
@@ -102,7 +112,8 @@ class _ExpressivePressSurfaceState extends State<ExpressivePressSurface> {
   bool _down = false;
 
   double get _pressed =>
-      widget.pressedRadius ?? ExpressiveTokens.pressedCornerOf(widget.restRadius);
+      widget.pressedRadius ??
+      ExpressiveTokens.pressedCornerOf(widget.restRadius);
 
   void _setDown(bool value) {
     if (!widget.enabled) return;
@@ -129,12 +140,16 @@ class _ExpressivePressSurfaceState extends State<ExpressivePressSurface> {
         onTapUp: (_) => _setDown(false),
         onTapCancel: () => _setDown(false),
         child: ExpressiveSpringValue(
+          tier: ExpressiveMotionTier.light,
           value: _down ? 1 : 0,
           builder: (BuildContext context, double t) {
-            final double radius = widget.restRadius + (_pressed - widget.restRadius) * t;
+            final double radius =
+                widget.restRadius + (_pressed - widget.restRadius) * t;
             return ClipPath(
               clipper: ShapeBorderClipper(
-                shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(radius)),
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(radius),
+                ),
               ),
               child: ColoredBox(color: surface, child: widget.child),
             );

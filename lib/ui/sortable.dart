@@ -1,6 +1,7 @@
 ﻿import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
+import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/icons/icons.dart';
 import 'package:m3_catvod/ui/l10n.dart';
@@ -243,10 +244,7 @@ const _exitDuration = Duration(milliseconds: 420);
 const _handleTravel = 1.0;
 
 final _handleSpring = SpringCurve(
-  SpringDescription.withDurationAndBounce(
-    duration: const Duration(milliseconds: 350),
-    bounce: 0.55,
-  ),
+  ExpressiveWidgetSprings.sortableHandle,
   seconds: 0.65,
 );
 
