@@ -61,6 +61,7 @@ import 'package:m3_catvod/ui/player/player_layout_decision.dart';
 import 'package:m3_catvod/ui/player/player_logo_title.dart';
 import 'package:m3_catvod/ui/player/player_attitude.dart';
 import 'package:m3_catvod/ui/player/stage_v2/ref_player_stage.dart';
+import 'package:m3_catvod/ui/player/stage_v2/scrub_preview.dart';
 import 'package:m3_catvod/ui/player/widgets/player_media_info.dart';
 import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
 import 'package:m3_catvod/catvod/aggregate_models.dart';

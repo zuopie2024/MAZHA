@@ -9,6 +9,7 @@ import '../controller/player_snapshot.dart';
 import 'ref_glyph.dart';
 import 'ref_mirror.dart';
 import 'ref_palette.dart';
+import 'scrub_preview.dart';
 import 'ref_progress.dart';
 
 /// 播放器形态：半折叠 / 其他。
@@ -41,6 +42,7 @@ class RefPlayerStage extends StatelessWidget {
     required this.onSeekBy,
     required this.onSeek,
     this.onSeekDragChanged,
+    this.onScrubPreview,
     required this.onToggleLock,
     required this.onSubtitle,
     required this.onAudio,
@@ -50,6 +52,7 @@ class RefPlayerStage extends StatelessWidget {
     this.logo,
     this.subtitleOverlay,
     this.preview,
+    this.scrubFrame,
     this.bufferingLabel,
     this.splitRatio = 0.5,
     this.splitAxis = Axis.horizontal,
@@ -77,6 +80,9 @@ class RefPlayerStage extends StatelessWidget {
 
   /// 进度条拖动状态（拖动期间暂停自动隐藏倒计时）。
   final ValueChanged<bool>? onSeekDragChanged;
+
+  /// 拖动位置变化（P9.1-C）：外层据此去取该时间点的预览帧。
+  final ValueChanged<Duration?>? onScrubPreview;
   final VoidCallback onToggleLock;
   final VoidCallback onSubtitle;
   final VoidCallback onAudio;
@@ -88,6 +94,9 @@ class RefPlayerStage extends StatelessWidget {
   final Widget? logo;
   final Widget? subtitleOverlay;
   final Duration? preview;
+
+  /// P9.1-C：拖动预览帧（null = 不画）。由播放器层用 [ScrubPreviewController] 提供。
+  final ValueListenable<ScrubPreviewFrame?>? scrubFrame;
   final String? bufferingLabel;
 
   /// 上半屏占比（参考帧 ≈ 0.5）。
@@ -139,6 +148,8 @@ class RefPlayerStage extends StatelessWidget {
               episodeLabel: episodeLabel,
               logo: logo,
               preview: preview,
+              scrubFrame: scrubFrame,
+              onScrubPreview: onScrubPreview,
               bufferingLabel: bufferingLabel,
               onBack: onBack,
               onPlayPause: onPlayPause,
@@ -188,6 +199,8 @@ class RefPlayerStage extends StatelessWidget {
           episodeLabel: episodeLabel,
           logo: logo,
           preview: preview,
+          scrubFrame: scrubFrame,
+          onScrubPreview: onScrubPreview,
           bufferingLabel: bufferingLabel,
           overlayScrim: true,
           onBack: onBack,
@@ -217,6 +230,8 @@ class _Controls extends StatelessWidget {
     required this.episodeLabel,
     required this.logo,
     required this.preview,
+    this.scrubFrame,
+    this.onScrubPreview,
     required this.bufferingLabel,
     required this.onBack,
     required this.onPlayPause,
@@ -240,6 +255,8 @@ class _Controls extends StatelessWidget {
   final String episodeLabel;
   final Widget? logo;
   final Duration? preview;
+  final ValueListenable<ScrubPreviewFrame?>? scrubFrame;
+  final ValueChanged<Duration?>? onScrubPreview;
   final String? bufferingLabel;
   final VoidCallback onBack;
   final VoidCallback onPlayPause;
@@ -375,7 +392,18 @@ class _Controls extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            Row(
+                            LayoutBuilder(
+                              builder: (BuildContext context, BoxConstraints rowC) {
+                                final double total = rowC.maxWidth;
+                                final double frac = snap.duration.inMilliseconds <= 0
+                                    ? 0
+                                    : ((preview ?? snap.position).inMilliseconds /
+                                            snap.duration.inMilliseconds)
+                                        .clamp(0.0, 1.0);
+                                return Stack(
+                                  clipBehavior: Clip.none,
+                                  children: <Widget>[
+                                    Row(
                               children: <Widget>[
                                 Text(_fmt((preview ?? snap.position)), style: _timeStyle),
                                 const SizedBox(width: 10),
@@ -388,6 +416,7 @@ class _Controls extends StatelessWidget {
                                     enabled: !locked,
                                     onSeek: onSeek,
                                     onDraggingChanged: onSeekDragChanged,
+                                    onPreviewChanged: onScrubPreview,
                                   ),
                                 ),
                                 const SizedBox(width: 10),
@@ -396,6 +425,30 @@ class _Controls extends StatelessWidget {
                                   style: _timeStyle.copyWith(color: const Color(0xB3FFFFFF)),
                                 ),
                               ],
+                            ),
+                                    if (scrubFrame != null && preview != null)
+                                      ValueListenableBuilder<ScrubPreviewFrame?>(
+                                        valueListenable: scrubFrame!,
+                                        builder: (BuildContext context, ScrubPreviewFrame? f, _) {
+                                          if (f == null) return const SizedBox.shrink();
+                                          const double edge = 160;
+                                          final double ratio = f.aspectRatio <= 0 ? 16 / 9 : f.aspectRatio;
+                                          final double w = ratio >= 1 ? edge : edge * ratio;
+                                          final double h = ratio >= 1 ? edge / ratio : edge;
+                                          final double barLeft = 60;
+                                          final double barWidth = (total - 140).clamp(40.0, total);
+                                          final double center = barLeft + barWidth * frac;
+                                          final double left = (center - w / 2).clamp(0.0, (total - w).clamp(0.0, total));
+                                          return Positioned(
+                                            left: left,
+                                            bottom: 34,
+                                            child: ScrubPreviewBubble(frame: f, edge: edge),
+                                          );
+                                        },
+                                      ),
+                                  ],
+                                );
+                              },
                             ),
                             Row(
                               children: <Widget>[

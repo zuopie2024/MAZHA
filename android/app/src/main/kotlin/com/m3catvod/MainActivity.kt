@@ -47,6 +47,8 @@ class MainActivity : FlutterActivity() {
         GripEngine.attach(flutterEngine.dartExecutor.binaryMessenger, this, applicationContext)
         // UI-2C-4 补充：折叠屏物理观测（只读 WindowInfoTracker，正式包不触发）
         FoldProbeBridge(this).attach(flutterEngine.dartExecutor.binaryMessenger)
+        // P9.1-C：进度条拖动预览帧（单线程串行 + 负缓存；节流策略在 Dart 侧）
+        FrameThumbBridge().attach(flutterEngine.dartExecutor.binaryMessenger)
         // D P3：备份交付走系统文件选择器（用户自选位置，可再次选取恢复）
         documents.attach(flutterEngine.dartExecutor.binaryMessenger)
         // R0-1：第三方站点（jar/JS）会在本进程里创建**原生窗口**（Token/验证码），盖住 Flutter 视图：

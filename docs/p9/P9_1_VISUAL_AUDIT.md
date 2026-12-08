@@ -96,23 +96,92 @@
 
 ---
 
-## C 集数实时缩略图（待做）
+## C 集数与拖动预览帧
 
-依据已查清的 Yingxia（`jo32/tvbox-silicon`，SwiftUI/AVKit，`C:\pt\yingxia` @ `d9d3e2f`）真实链路：
+### 结论先说
 
-- 进度条预览 = **本地抽帧**：网格吸附 `step = min(10, max(2, duration / 240))`、单飞 + 最新目标覆盖、
-  容差 seek、失败一次即对该 item 永久关闭、抬手 4s 回收。
-- 集数格子图 = **TMDB 剧照**（服务端 Worker 返回），缺失按集号轮换 backdrop，再缺画 `%02d` 集号；
-  **存在「拿背景图当格子图」的兜底**——本任务明确禁止用海报冒充视频帧。
+Yingxia（`C:\pt\yingxia` @ `d9d3e2f`）**不是 Flutter**：`Package.swift` + SwiftUI/AVKit，没有 `pubspec.yaml`，
+所以「移植」只能是**机制移植**，实现换成本平台。它没有 storyboard/sprite/VTT 协议，也不读播放接口的缩略图字段：
 
-MAZHA 的落地计划：Android `MediaMetadataRetriever` 平台通道（等价于 `AVAssetImageGenerator`）+ 上述节流/负缓存契约；
-集数格子仍走 TMDB still，缺失退集号，不用海报冒充。
+- 进度条预览 = **本地抽帧**（`AVAssetImageGenerator`，HLS 退化为「第二个 AVPlayer」）；
+- 集数格子图 = **TMDB 剧照**（自家 Worker 返回），缺失按集号轮换 backdrop，再缺画 `%02d`。
 
-状态：**NOT TESTED**。
+**两者互不相交**。所以本任务里「集数实时缩略图」分成两条：
+
+| 位置 | 数据来源 | 说明 |
+| --- | --- | --- |
+| 进度条拖动预览 | 本机 `MediaMetadataRetriever` 实时抽帧 | 本轮实现 |
+| 集数格子图 | TMDB still（已有链路） | 缺失退集号，**不拿海报冒充视频帧** |
+
+### 落地的机制（照抄契约、换实现）
+
+`lib/ui/player/stage_v2/scrub_preview.dart` + `android/.../FrameThumbBridge.kt`：
+
+1. **网格吸附**：`step = min(10, max(2, duration / 240))`，位置先 `round` 到格 —— 40 分钟的片子约 240 格，
+   手指微动落在同一格时**不发请求**（测试：`同一格只请求一次`）；
+2. **单飞 + 最新目标覆盖**：同一格在途时复用同一个 Future，拖动途中后来的目标覆盖前面的，
+   回调只认最新一代（测试：`快速拖动只保留最后一次结果`）；
+3. **负缓存**：某个 URL 取帧失败一次就整段关闭（测试：`失败一次就把该 URL 关掉`）——
+   源站给不出帧时反复重试只会抢播放带宽；
+4. **小缓存**：按 `(url, 秒)` 缓存最近 24 帧，抬手不清空（下一段拖动常回到附近），有上限；
+5. **原生侧**：单线程串行取帧、`OPTION_CLOSEST_SYNC`（就近关键帧，省解码）、长边缩到 160px、
+   结果回主线程；不碰正在播放的解码器、不缓存播放器实例。
+
+### 界面
+
+- 拖动时在进度条上方出现预览气泡（长边 160dp，按帧自身宽高比收窄，圆角 10、1dp 半透明白描边）；
+- 拿不到帧（加载中 / 失败 / 无 URL）**什么都不画**，不放占位图、不推挤布局；
+- 松手即隐藏（`preview == null` 时气泡不渲染），不与「拖动时暂停自动隐藏」冲突。
+
+### 与 Yingxia 的差距表
+
+| 能力 | Yingxia | MAZHA 本轮 | 状态 |
+| --- | --- | --- | --- |
+| 网格吸附 2–10s | `snapped()` | `snapScrubPosition()` | PASS（单测 8 条） |
+| 单飞 + latest wins | `generating` + `nextPreview` | `_inflight` + `_generation` | PASS（单测） |
+| 容差 seek | ±2s / −6s+2s | `OPTION_CLOSEST_SYNC` | PASS（同义） |
+| 失败负缓存 | `previewless` | `_deadUrls` | PASS（单测） |
+| 抬手后回收 | 4s 回收 reader | 不持有 reader，无回收负担 | PASS（不同实现） |
+| 云盘单开 preview 通道 | `CloudStreams.previewAsset` | 走同一 `MediaMetadataRetriever` | PARTIAL（未按云盘签名单独开通道） |
+| HLS 第二播放器 | 200kbps/480×270 第二 AVPlayer | 未做 | NOT TESTED |
+| 预览尺寸 160/112 | `previewSize` | `scrubPreviewEdge()` | PASS |
+| 集数格子真实帧 | 不做（用 TMDB still） | 不做（用 TMDB still） | PASS（口径一致） |
+
+### 真机
+
+真机实测（APK 2411 / 2412，Fold6）暴露了**两条硬约束**，都已写进代码：
+
+1. **必须带取流请求头**：不带头时 `MediaMetadataRetriever.setDataSource(url)` 直接返回
+   `-2147483648`（logcat `MediaMetadataRetriever: setDataSource return(-2147483648)`）。
+   已把 `PlayerStage.headers` 透传给原生（`begin(url, headers:)` → `setDataSource(url, headers)`），
+   单测 `取流请求头会原样交给原生` 锁住这条契约。
+2. **HLS 源取不到帧**：日志 `SCRUB frame none pos=1180s headers=0` —— 该作品走的是 m3u8 直链，
+   而且这个源本身没有请求头；`MediaMetadataRetriever.getFrameAtTime(..., OPTION_CLOSEST_SYNC)`
+   对缺头 HLS 不出帧。Yingxia 对此的解法是「**同一 asset 开第二个 AVPlayer** 抽帧」，
+   本平台等价物是「第二个 ExoPlayer 实例 + `PixelCopy` 取纹理」，**本轮没有实现**。
+   负缓存已生效：该 URL 只打了一次就整段关闭，不会反复抢播放带宽。
+
+结论：**PARTIAL** —— 调度契约（网格吸附 / 单飞 / latest-wins / 负缓存 / 换片清帧）9 条单测全绿，
+原生桥接与请求头透传已就位；**但真机上尚未取到一帧**（现有 5 个源里，能播的两个都是 m3u8）。
+这不是「代码没写完」，是「缺 HLS 第二播放器这条链路」，如实记 PARTIAL 而不是 PASS。
+
 
 ---
 
-## D 抽屉双抓手与长按卡住（待做）
+## D 抽屉双抓手与长按卡住
+
+1. **双抓手**：`MazhaSheetSurface` 自带 32×4 抓手，而 `player_episodes_sheet.dart` 的 body 里又画了一根
+   40×4（真机截图里就是上下两根）。已删除 body 里的那根，并在注释里写明「抓手由表面统一画」。
+   新增 `test/p9_1_sheet_handle_test.dart`（2 passed）：默认恰好一根、`handle: false` 时零根。
+   其余带抓手的文件逐个核对：`pan_qr_login_drawer.dart`（右侧锚定抽屉，自己那张不经过 MazhaSheetSurface）、
+   `expressive_sheets.dart`（`dismissible: false` 的 Material 兜底路径）、`about_view.dart`（自绘
+   `DraggableScrollableSheet`，未走统一表面）—— 这三处是**唯一抓手**，保留。
+2. **长按镜片卡住**：`lib/ui/navigation_dock.dart` 的 `_armHold` 里，长按回调会打开弹层；弹层压上来之后
+   指针的 up/cancel 可能被新路由吃掉，`_pressedIndex`/`_lift` 就停在按下态。已在**触发那一刻**主动收状态
+   （`_pressedIndex = null`、`_dragging = false`、`_dropLift()`、`_lens.springTo(selectedIndex)`），
+   不再依赖后续事件是否能送达。
+   状态：**PARTIAL** —— 代码已改，真机连续截图（长按 → 弹层 → 手指抬起 → 关弹层）尚未取证。
+
 
 ## E 尾部信息与系统栏（待做）
 

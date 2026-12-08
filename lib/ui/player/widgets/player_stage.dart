@@ -183,6 +183,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
 
   /// TMDB 查询状态只落盘一次（loading → data/error），便于真机核对链路。
   String? _lastTmdbLog;
+
+  /// P9.1-C：拖动预览帧调度器（吸附 / 单飞 / 负缓存都在它内部）。
+  final ScrubPreviewController _scrub =
+      ScrubPreviewController(log: (String line) => sourceLog(line));
   /// P8 验收：上一次落盘的窗口判定，避免每帧重复写日志。
   String? _lastWindowLog;
   Size? _videoSize;
@@ -917,6 +921,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     // P8.1：调色板 notifier 与舞台同生命周期，必须一起释放（否则每进一次播放页
     // 泄漏一个 ValueNotifier 及其监听者）。
     _palette.dispose();
+    _scrub.dispose();
     super.dispose();
   }
 
@@ -1267,6 +1272,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   /// 参考播放器的正式 UI（任务书 §5–§7）。
   Widget _refStage(PlayerWindowInfo window) {
     _wireTitleLogo();
+    _scrub.begin(widget.url, headers: widget.headers);
     _ensurePalette();
     // 任务书 §3.3 / §3.4：**只有真·半折叠**才渲染镜像。
     //
@@ -1331,6 +1337,12 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       logo: _logoWidget(),
       splitAxis: decision.mirrorAxis,
       preview: _seekPreview,
+      scrubFrame: _scrub.frames,
+      onScrubPreview: (Duration? at) {
+        if (at == null) return;
+        final Duration total = _facade.snapshot.value.duration;
+        unawaited(_scrub.request(position: at, duration: total));
+      },
       bufferingLabel: (_ready && _facade.snapshot.value.isBuffering)
           ? '缓冲中…'
           : null,
