@@ -150,3 +150,21 @@ page → card → block → inset   （越来越"靠近用户"）
 | `genericExpanded` | — | 1.00 | 36 |
 
 定义位置：`lib/dev/player_studio/viewport_profile.dart`（Studio 先落地），正式播放器迁移时提升到 `lib/ui/`。**判定只允许用窗口尺寸 + 宽高比 + 折叠状态，禁止 displayId / 刷新率 / modeId。**
+
+## 9. 几何律（P3-3 登记）
+
+> 细节见 `MAZHA_GEOMETRY.md`；这里只登记数值，供 Token 审查时逐项对照。
+
+| 名称 | 值 | 单位 | 用途 |
+|---|---|---|---|
+| 形状分组 | 28 / 4 / 2 | 枚 | 基础 / 重点表达 / 品牌（34 枚全覆盖） |
+| 按压档位 full | 0.68 | 无量纲（移除比例） | 主操作按钮、浮动按钮 |
+| 按压档位 medium | 0.36 | 无量纲 | 标准按钮、胶囊按钮、Dock 项 |
+| 按压档位 light | 0.20 | 无量纲 | 图标按钮、卡片、封面、标签 |
+| 按压保留下限 | 0.25 与 2dp | 比例 / dp | 小控件可见性底线 |
+| 参考 CTA | 68 / 36 / 20 | dp（仅锚点） | BunPod CTA 的高 / 静止圆角 / 按压圆角 |
+| 分组列表外圆角 | 28 | dp | `AppCorner.xxl` |
+| 分组列表内圆角 | 4 | dp | `AppCorner.xs` |
+| 分组列表间隙 | 2 | dp | 相邻瓦片 |
+
+代码：`lib/ui/expressive/expressive_geometry_profile.dart`；守卫：`test/p3_3_geometry_guard_test.dart`。
