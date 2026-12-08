@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/pan_line_label.dart';
-import 'package:m3_catvod/ui/detail/detail_dynamic_colors.dart';
 
 /// 详情页的**线路 chip 行**（站源返回多条线路时才出现）。
 ///
@@ -28,11 +27,9 @@ class LineChips extends StatelessWidget {
     if (groups.length < 2) {
       return const SizedBox.shrink();
     }
-    // 详情页外面的调用方（例如组件测试、将来的其它入口）不该被强制套一层
-    // DetailDynamicScope：没有配色就用主题的次级容器色兜住，语义仍是「选中项」。
-    final DetailDynamicColors? dyn = DetailDynamicScope.maybeOf(context);
-    final Color selectedBackground =
-        dyn?.selectedBackground ?? Theme.of(context).colorScheme.secondaryContainer;
+    // 线路 chip 的选中态由 ExpressiveChip 自己按主题语义上色（`selected` 走
+    // `secondaryContainer/onSecondaryContainer`），不再从 DetailDynamicScope 取
+    // 海报主色 —— 线路是「选择」语义，不该被作品封面的取色牵着走。
     final int selected = selectedIndex.clamp(0, groups.length - 1);
     return Padding(
       padding: const EdgeInsets.only(top: 8),

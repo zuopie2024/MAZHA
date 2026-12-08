@@ -7,7 +7,6 @@ import 'package:m3_catvod/ui/detail/detail_accent.dart';
 import 'package:m3_catvod/ui/detail/detail_dynamic_colors.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
-import 'package:m3_catvod/ui/motion.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/widgets/tmdb_picture.dart';

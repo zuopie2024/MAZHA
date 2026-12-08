@@ -14,7 +14,6 @@ import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 
-import 'detail_dynamic_colors.dart';
 
 import 'package:m3_catvod/ui/expressive/expressive_sheets.dart';
 

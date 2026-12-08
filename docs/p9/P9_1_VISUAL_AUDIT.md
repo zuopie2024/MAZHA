@@ -72,20 +72,27 @@
 
 ---
 
-## B 详情页（进行中）
+## B 详情页
 
 已改：
 
 - `unified_detail_view.dart` 的 `_openPerson`：演员对话框不再继承海报主色，改用 `colorScheme.surfaceContainerHigh`
   与 `onSurface/onSurfaceVariant` 文字 —— 演员信息属于系统级语义表面。
+- `line_chips.dart`：删掉从未被使用的 `selectedBackground`（原本想从 `DetailDynamicScope` 取海报色，实际
+  `ExpressiveChip` 自己按主题语义上色）。线路是「选择」语义，不跟随封面取色。
 - `detail_shell.dart` 的 `DetailCapsuleTabs`：裸 `GestureDetector + AnimatedContainer(radius 999)` → `ExpressiveChip`
   （`SizedBox(height: 40)` + `ListView.separated`，间距 8），选中态走 `tone: cs.primary`。
+  **注意：这个组件目前全仓无人引用（死组件）**，本次只是把它换成统一的表达方式，视觉上没有可见变化。
+- 顺手清掉 5 处未用 import / 2 处未用变量（`detail_season_section.dart` 的 `accent`、
+  `episode_selection.dart:424` 的 `colorScheme`、`detail_trailer_card.dart`/`pan_play.dart`/`line_chips.dart`/
+  `detail_shell.dart`/`detail_season_section.dart` 的 import）。
 
-待改（下一步）：
+**有意保留**：选集抽屉、线路抽屉、演员列表内部的 `dyn.*` 配色。它们整体处在「已按海报主色着色的抽屉表面」之上，
+只把其中几个控件换成主题色会导致同一张抽屉里两套色系打架；要改就是整张抽屉一起改，属于下一轮设计决策，
+不在本轮偷偷做一半。
 
-- `detail_episode_media.dart` 里选集格/线路弹层的 `dyn.accentFill`；
-- `line_chips.dart` 的 `selectedBackground` 死代码；
-- 三个未用变量（`detail_episode_media.dart:167 scheme`、`detail_season_section.dart:88 accent`、`episode_selection.dart:424 colorScheme`）。
+状态：演员对话框 **PASS**（代码 + 单元层），线路 chip **PASS**（代码），真机逐页深浅色对照 **NOT TESTED**。
+
 
 ---
 

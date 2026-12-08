@@ -421,7 +421,6 @@ class _EpisodeSelectionPanelState extends ConsumerState<EpisodeSelectionPanel> {
     await showExpressiveSheet<void>(
       context: context,
       builder: (BuildContext sheetContext) {
-        final ColorScheme colorScheme = sheetContext.colorScheme;
         return DraggableScrollableSheet(
           expand: false,
           initialChildSize: 0.72,

@@ -164,7 +164,6 @@ class DetailAirEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     final TmdbEpisodeAir? episode = next;
     final String title;
     final String subtitle;

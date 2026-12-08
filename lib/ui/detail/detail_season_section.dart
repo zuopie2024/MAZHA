@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:m3_catvod/common/haptics.dart';
 import 'package:m3_catvod/metadata/tmdb_models.dart';
-import 'package:m3_catvod/ui/detail/detail_accent.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/shape.dart';
@@ -85,7 +84,6 @@ class _DetailSeasonSectionState extends ConsumerState<DetailSeasonSection> {
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (BuildContext context, int index) {
                 final int number = index + 1;
-                final Color accent = DetailAccentScope.colorOf(context);
                 return ExpressiveChip(
                   label: '第 $number 季',
                   selected: number == selected,
