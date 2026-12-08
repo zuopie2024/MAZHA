@@ -25,6 +25,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
+import 'package:m3_catvod/ui/shell/shell_inset.dart';
+import 'package:m3_catvod/ui/expressive/expressive_badge.dart';
 
 AppStrings _s(BuildContext context) => AppStrings.of(context);
 
@@ -374,7 +376,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
               16,
               4,
               16,
-              24 + context.bottomInset,
+              shellTailGap(context, contentGap: 24),
             ),
             // 列数由可用宽度决定：折叠态约 3 列，展开态自动多列。
             // 固定 crossAxisCount: 3 在展开态会把海报拉得过大，一屏只
@@ -557,14 +559,16 @@ class _HitPoster extends StatelessWidget {
               if (sourceCount > 1)
                 Padding(
                   padding: const EdgeInsets.only(left: 4),
-                  child: Text(
-                    _s(context).idf('search.sourceCount', <String, String>{
-                      'count': '$sourceCount',
-                    }),
+                  child: KeyedSubtree(
                     key: ValueKey('search-multi-${hit.identity}'),
-                    style: AppTextStyle.caption2
-                        .of(context)
-                        .copyWith(color: colorScheme.primary),
+                    child: ExpressiveCountBadge(
+                      count: sourceCount,
+                      tone: ExpressiveBadgeTone.accent,
+                      semanticsLabel: _s(context).idf(
+                        'search.sourceCount',
+                        <String, String>{'count': '$sourceCount'},
+                      ),
+                    ),
                   ),
                 ),
             ],
@@ -639,27 +643,16 @@ class _SourceChip extends StatelessWidget {
                       ),
                 ),
               ),
-              if (badge > 0) ...<Widget>[
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? colorScheme.onPrimary.withValues(alpha: 0.22)
-                        : colorScheme.surface.withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    '$badge',
-                    style: AppTextStyle.caption2
-                        .of(context)
-                        .copyWith(color: fg, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
+              // F2：数量是角标而不是普通数字；0 / 一位 / 多位同高，
+              // 数字变化只按位变宽，站源名不会被挤（tabluar figures + 最小盒）。
+              const SizedBox(width: 6),
+              ExpressiveCountBadge(
+                count: badge,
+                tone: selected
+                    ? ExpressiveBadgeTone.inverse
+                    : ExpressiveBadgeTone.neutral,
+                semanticsLabel: '$label，$badge 条结果',
+              ),
             ],
           ),
         ),
@@ -840,7 +833,7 @@ class _HotWords extends ConsumerWidget {
         16,
         0,
         16,
-        24 + context.bottomInset,
+        shellTailGap(context, contentGap: 24),
       ),
       children: [
         Row(

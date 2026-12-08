@@ -26,6 +26,7 @@ import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/ui/inherited.dart';
 import 'package:m3_catvod/ui/loading.dart';
 import 'package:m3_catvod/ui/navigation_dock.dart';
+import 'package:m3_catvod/ui/shell/shell_inset.dart';
 import 'package:m3_catvod/ui/null_status.dart';
 import 'package:m3_catvod/ui/home/prefetch_window.dart';
 import 'package:m3_catvod/ui/shape.dart';
@@ -40,6 +41,7 @@ import 'package:m3_catvod/ui/widgets/vod_image.dart';
 import 'package:m3_catvod/ui/text_scale.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:m3_catvod/ui/expressive/expressive_badge.dart';
 
 /// 当前选中的站点（首页/搜索共用；换源入口在「长按底部首页」）。
 final selectedSiteProvider = NotifierProvider<SelectedSiteNotifier, String?>(
@@ -311,10 +313,10 @@ class _HomeBodyState extends State<_HomeBody> {
               ),
             ),
           ),
-        // P11：滚动到末尾时让出底部导航（横栏占满是必须让的，竖挂浮条按它自己的
-        // 高度让），否则最后一条推荐带会被导航压住看不见。
+        // E1：末尾只留「12 的内容间隙 + 系统手势区」，不再给 Dock 预留高度。
+        // Dock 是浮层且随滚动收缩，多留的那一段只会把最后一条推荐带顶到空处。
         SliverToBoxAdapter(
-          child: SizedBox(height: 12 + context.bottomInset),
+          child: SizedBox(height: shellTailGap(context, contentGap: 12)),
         ),
       ],
     );
@@ -746,71 +748,49 @@ class VodPosterCard extends StatelessWidget {
       child: MotionPressable(
         restRadius: ExpressiveTokens.cornerMd,
         onTap: () {
-            _openDetail(
-              context,
-              siteKey: siteKey,
-              vodId: vod.vodId,
-              vodName: vod.vodName,
-            );
-          },
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AspectRatio(
-                aspectRatio: 2 / 3,
-                child: ClipRRect(
-                  borderRadius: AppRadius.all(14),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      ColoredBox(
-                        color: SurfaceLevel.block.colorOf(colorScheme),
-                      ),
-                      VodImage(url: vod.vodPic),
-                      if (_remarkLabel(vod.vodRemarks).isNotEmpty)
-                        PositionedDirectional(
-                          start: 6,
-                          bottom: 6,
-                          // 大字模式下这行角标会宽过海报本身，给个上限并省略（P11 第六片）。
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 104),
-                            child: DecoratedBox(
-                              decoration: ShapeDecoration(
-                                color: colorScheme.scrim.opacity60,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: AppRadius.all(6),
-                                ),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                child: Text(
-                                  _remarkLabel(vod.vodRemarks),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyle.caption2
-                                      .of(context)
-                                      .copyWith(color: colorScheme.onPrimary),
-                                ),
-                              ),
-                            ),
-                          ),
+          _openDetail(
+            context,
+            siteKey: siteKey,
+            vodId: vod.vodId,
+            vodName: vod.vodName,
+          );
+        },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 2 / 3,
+              child: ClipRRect(
+                borderRadius: AppRadius.all(14),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ColoredBox(color: SurfaceLevel.block.colorOf(colorScheme)),
+                    VodImage(url: vod.vodPic),
+                    // F1：更新标注走语义角标 —— 底色是 `onSurface` 半透明、
+                    // 字色是 `surface`，随主题翻转；不再拿 scrim 黑遮罩一刀切。
+                    if (_remarkLabel(vod.vodRemarks).isNotEmpty)
+                      PositionedDirectional(
+                        start: 6,
+                        bottom: 6,
+                        child: ExpressiveBadge(
+                          label: _remarkLabel(vod.vodRemarks),
+                          tone: ExpressiveBadgeTone.inverse,
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                vod.vodName,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.footnote.of(context, emphasized: true),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              vod.vodName,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyle.footnote.of(context, emphasized: true),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -956,10 +936,28 @@ class _CategoryListViewState extends ConsumerState<CategoryListView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      // F3：分类页顶部不再用 Material `AppBar` —— 它的 surfaceTint 与
+      // `scrolledUnderElevation` 会在滚动时压出一条色带／阴影，看起来就是
+      // 用户说的「黑色大边 + 分隔线」。把标题做成沉浸式 sliver：
+      // 透明底、零高度、随内容滚走，滚动时页面底色连续，没有断层。
       body: CustomScrollView(
         controller: _scroll,
         slivers: [
+          SliverAppBar(
+            floating: true,
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            shadowColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            titleSpacing: 0,
+            title: Text(
+              widget.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyle.title3.of(context, emphasized: true),
+            ),
+          ),
           if (widget.filters.isNotEmpty)
             SliverToBoxAdapter(
               child: _FilterBar(
@@ -970,7 +968,12 @@ class _CategoryListViewState extends ConsumerState<CategoryListView> {
             ),
           SliverPadding(
             // P2：分类「更多」页的末尾交给全局占位，别让最后一行海报压在导航下。
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + context.bottomInset),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              shellTailGap(context, contentGap: 16),
+            ),
             sliver: SliverGrid(
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 124,
@@ -1026,13 +1029,12 @@ class CategoryHomeView extends ConsumerWidget {
                 error: (error, _) =>
                     NullStatus(label: '分类加载失败', description: '$error'),
                 data: (home) => GridView.builder(
-                  // P2 级别网格是「点播源」的一级页面，末尾同样要让出导航，
-                  // 否则最后一行的卡片被浮条/横栏压住。
+                  // E1：末尾 = 16 的内容间隙 + 系统手势区，与其它列表同一个出口。
                   padding: EdgeInsets.fromLTRB(
                     16,
                     16,
                     16,
-                    16 + context.bottomInset,
+                    shellTailGap(context, contentGap: 16),
                   ),
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 168,
