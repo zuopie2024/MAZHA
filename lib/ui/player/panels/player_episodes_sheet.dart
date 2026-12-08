@@ -73,15 +73,9 @@ class _PlayerEpisodesSheetState extends State<_PlayerEpisodesSheet> {
           ),
           child: Column(
             children: <Widget>[
+              // 抓手由 MazhaSheetSurface 统一画（32x4）。这里再画一根会变成
+              // 「双抓手」，而且两根宽度/位置还不一致 —— P9.1-D 修的就是这个。
               const SizedBox(height: 10),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: scheme.onSurfaceVariant.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
                 child: Row(

@@ -1514,6 +1514,13 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
       }
       _held = true;
       HapticFeedback.heavyImpact();
+      // 长按回调会打开弹层（点播源选择）。弹层压上来之后，指针的 up/cancel 可能
+      // 被新路由吃掉，镜片就会停在「按下」的样子不回弹。这里在触发的那一刻
+      // 主动把按下态收回去，视觉不依赖后续事件是否还能送达。
+      _pressedIndex = null;
+      _dragging = false;
+      _dropLift();
+      _lens.springTo(widget.selectedIndex.toDouble(), _travelSpring);
       callback();
     });
   }
