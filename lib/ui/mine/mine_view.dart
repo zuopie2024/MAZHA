@@ -1,4 +1,3 @@
-
 import 'package:m3_catvod/diag/entry_timing.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +20,7 @@ import 'package:m3_catvod/ui/data/data_hub_entry.dart';
 import 'package:m3_catvod/ui/inherited.dart';
 import 'package:m3_catvod/ui/live/live_entry.dart';
 import 'package:m3_catvod/ui/mine/mine_row.dart';
+import 'package:m3_catvod/ui/shell/shell_inset.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/settings/site_runtime_view.dart';
 import 'package:m3_catvod/ui/settings/tmdb_source_view.dart';
@@ -94,13 +94,19 @@ class MineView extends ConsumerWidget {
     // P2：末尾让出底部导航。全局占位只取一次（[context.bottomInset] 已含系统
     // 手势区与导航条），页面自己只留 24 的内容间隙 —— 原先写死的 120 是
     // 在「inset 还没算系统安全区」时代的补丁，叠在一起就是一大条空白。
-    final double footGap = context.bottomInset;
+    final double footGap = shellBottomInset(context);
     // P2C-B：末尾留白只有两块钱 —— 页面自己的 24 与系统手势区；
     // 落一条诊断，方便用设备日志核对它没有被 Dock 偷偷加回来。
     _logFootOnce(context, footGap);
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 24 + footGap),
+      // E1：末尾 = 24 内容间隙 + 系统手势区；Dock 是浮层，不在这里预留。
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        shellTailGap(context, contentGap: 24),
+      ),
       children: <Widget>[
         _Hero(
           sites: sites,
@@ -252,11 +258,14 @@ class MineView extends ConsumerWidget {
               final TmdbProbeEntry? last = TmdbNetProbe.entries.isEmpty
                   ? null
                   : TmdbNetProbe.entries.last;
-              ExpressiveFeedback.info(context, last == null
-                        ? 'probe: no record'
-                        : 'probe: ${last.layer.name} '
-                              'status=${last.status ?? '-'} '
-                              '${last.elapsedMs}ms',);
+              ExpressiveFeedback.info(
+                context,
+                last == null
+                    ? 'probe: no record'
+                    : 'probe: ${last.layer.name} '
+                          'status=${last.status ?? '-'} '
+                          '${last.elapsedMs}ms',
+              );
             },
           ),
           const SizedBox(height: 10),
@@ -268,7 +277,6 @@ class MineView extends ConsumerWidget {
               .idf('mine.parseCost', <String, String>{'cost': '${cost}'}),
           onTap: () => _openAbout(context),
         ),
-        const SizedBox(height: 18),
       ],
     );
   }
@@ -296,7 +304,10 @@ class MineView extends ConsumerWidget {
       await ref.read(quarkTvStatusProvider.notifier).reload();
       if (ok == true && context.mounted) {
         Haptics.success();
-        ExpressiveFeedback.info(context, AppStrings.of(context).id('mine.reauthorized'));
+        ExpressiveFeedback.info(
+          context,
+          AppStrings.of(context).id('mine.reauthorized'),
+        );
       }
     } finally {
       _authing = false;
@@ -322,7 +333,6 @@ class MineView extends ConsumerWidget {
   }
 }
 
-
 /// 「我的」页末尾留白的真实来源，一次挂载只记一行。
 void _logFootOnce(BuildContext context, double footGap) {
   if (_footLogged) {
@@ -331,11 +341,12 @@ void _logFootOnce(BuildContext context, double footGap) {
   _footLogged = true;
   final MediaQueryData mq = MediaQuery.of(context);
   markDetailEntry(
-      'mine.foot own=24 inset=${footGap.toStringAsFixed(1)} '
-      'paddingBottom=${mq.padding.bottom.toStringAsFixed(1)} '
-      'viewPaddingBottom=${mq.viewPadding.bottom.toStringAsFixed(1)} '
-      'dpr=${mq.devicePixelRatio.toStringAsFixed(2)} '
-      'height=${mq.size.height.toStringAsFixed(1)}');
+    'mine.foot own=24 inset=${footGap.toStringAsFixed(1)} '
+    'paddingBottom=${mq.padding.bottom.toStringAsFixed(1)} '
+    'viewPaddingBottom=${mq.viewPadding.bottom.toStringAsFixed(1)} '
+    'dpr=${mq.devicePixelRatio.toStringAsFixed(2)} '
+    'height=${mq.size.height.toStringAsFixed(1)}',
+  );
 }
 
 bool _footLogged = false;

@@ -6,6 +6,7 @@ import 'package:m3_catvod/ui/settings/tmdb_section.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
+import 'package:m3_catvod/ui/shell/shell_inset.dart';
 
 /// P6：影视资料来源（TMDB）页。
 ///
@@ -23,7 +24,12 @@ class TmdbSourceView extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('影视资料来源')),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + context.bottomInset),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          shellTailGap(context, contentGap: 24),
+        ),
         children: <Widget>[
           const TmdbSection(),
           const SizedBox(height: 16),

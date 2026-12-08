@@ -1,4 +1,3 @@
-
 import 'package:m3_catvod/diag/entry_timing.dart';
 import 'package:m3_catvod/ui/navigation/soft_fade_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +24,8 @@ import 'package:m3_catvod/ui/discover/collection_providers.dart';
 import 'package:m3_catvod/ui/discover/tmdb_fallback_note.dart';
 import 'package:m3_catvod/ui/discover/discover_modules.dart';
 import 'package:m3_catvod/ui/discover/continue_watching_rail.dart';
+import 'package:m3_catvod/ui/shell/shell_inset.dart';
+import 'package:m3_catvod/ui/system_overlay.dart';
 import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
@@ -106,17 +107,10 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
     final bool configured = (key.value ?? '').trim().isNotEmpty;
     final HeroPalette palette = _palette ?? HeroPalette.neutral;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      // 状态栏透明 + 图标亮暗跟随当前海报：暗海报用白字，亮海报用深字。
-      value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: palette.primary.computeLuminance() > 0.55
-            ? Brightness.dark
-            : Brightness.light,
-        statusBarBrightness: palette.primary.computeLuminance() > 0.55
-            ? Brightness.light
-            : Brightness.dark,
-      ),
+    return MazhaSystemOverlayRegion(
+      // 状态栏图标亮暗跟随当前海报（暗海报用白图标），但仍走全局那一套样式定义，
+      // 不再在这里另写一份 SystemUiOverlayStyle。
+      surface: palette.primary,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 600),
         curve: Curves.easeOutCubic,
@@ -287,7 +281,7 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
       SliverToBoxAdapter(child: _PeopleRail(ref: ref)),
       // P11：末尾让出底部导航（横栏占满必须让，竖挂浮条按自身高度让）。
       SliverToBoxAdapter(
-        child: SizedBox(height: 24 + context.bottomInset),
+        child: SizedBox(height: shellTailGap(context, contentGap: 24)),
       ),
     ];
   }

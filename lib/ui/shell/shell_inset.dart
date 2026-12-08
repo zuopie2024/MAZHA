@@ -15,3 +15,13 @@ double shellBottomInset(BuildContext context) {
   final double bottom = MediaQuery.paddingOf(context).bottom;
   return bottom.isFinite && bottom > 0 ? bottom : 0;
 }
+
+/// 列表/滚动容器**末尾**要留的全部空白 —— E1 的唯一出口。
+///
+/// 一次只加两块钱：页面自己的内容间隙（`contentGap`）+ 系统手势区。
+/// Dock 是浮层，**不参与**这个计算：它随滚动收缩，靠"多留一百多 dp"去躲它
+/// 只会让最后一项被推到一个空气区上方（P2 之前的老毛病）。
+double shellTailGap(BuildContext context, {double contentGap = 0}) {
+  final double gap = contentGap.isFinite && contentGap > 0 ? contentGap : 0;
+  return gap + shellBottomInset(context);
+}

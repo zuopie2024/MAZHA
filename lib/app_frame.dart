@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/ui_state_providers.dart';
 import 'package:m3_catvod/ui/liquid_glass.dart';
+import 'package:m3_catvod/ui/system_overlay.dart';
 import 'package:m3_catvod/ui/measure.dart';
 import 'package:m3_catvod/ui/text_scale.dart';
 import 'package:m3_catvod/ui/view_scope.dart';
@@ -46,15 +47,11 @@ class AppFrame extends ConsumerWidget {
                   : mediaQuery.padding.top,
             ),
           ),
-          child: AnnotatedRegion<SystemUiOverlayStyle>(
-            // 全局沉浸：状态栏与手势条都透明，内容画到边到角
-            value: const SystemUiOverlayStyle(
-              statusBarColor: Color(0x00000000),
-              systemNavigationBarColor: Color(0x00000000),
-              systemNavigationBarDividerColor: Color(0x00000000),
-              systemNavigationBarContrastEnforced: false,
-              statusBarIconBrightness: Brightness.dark,
-              statusBarBrightness: Brightness.light,
+          child: MazhaSystemOverlayRegion(
+            // 全局沉浸 + 深浅自适应：图标亮暗只由主题亮度决定（E2 唯一出口），
+            // 各页面不再各写一套 AnnotatedRegion（播放器等暗底页面单独声明 forceDark）。
+            style: MazhaSystemOverlay.forBrightness(
+              Theme.of(context).brightness,
             ),
             child: MeasureScope(
               measure: Measure.of(context, textScale),

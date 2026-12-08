@@ -17,6 +17,7 @@ import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:m3_catvod/ui/shell/shell_inset.dart';
 
 /// 单个站源的内容页（对应 TVBoxOS-Mobile 里「点站点 → 看这个站的内容」）。
 ///
@@ -133,7 +134,7 @@ class _SiteBody extends StatelessWidget {
           ),
         // P11：末尾让出底部导航（横栏占满必须让，竖挂浮条按自身高度让）。
         SliverToBoxAdapter(
-          child: SizedBox(height: 16 + context.bottomInset),
+          child: SizedBox(height: shellTailGap(context, contentGap: 16)),
         ),
       ],
     );
@@ -165,7 +166,7 @@ class SiteGridView extends ConsumerWidget {
             16,
             8,
             16,
-            24 + context.bottomInset,
+            shellTailGap(context, contentGap: 24),
           ),
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: 180,
