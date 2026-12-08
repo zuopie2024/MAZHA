@@ -187,6 +187,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   /// P9.1-C：拖动预览帧调度器（吸附 / 单飞 / 负缓存都在它内部）。
   final ScrubPreviewController _scrub =
       ScrubPreviewController(log: (String line) => sourceLog(line));
+
+  /// P9.1-A4：进度条实际可用宽度（由舞台内的 LayoutBuilder 回报）。
+  /// Logo 宽度 = 这个值 / 3，而不是屏幕宽度，也不是固定 220dp。
+  final ValueNotifier<double> _barWidth = ValueNotifier<double>(0);
   /// P8 验收：上一次落盘的窗口判定，避免每帧重复写日志。
   String? _lastWindowLog;
   Size? _videoSize;
@@ -922,6 +926,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     // 泄漏一个 ValueNotifier 及其监听者）。
     _palette.dispose();
     _scrub.dispose();
+    _barWidth.dispose();
     super.dispose();
   }
 
@@ -1103,9 +1108,18 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     if (url == null) {
       return null;
     }
-    // 透明留白在 PlayerLogoImage 里被裁掉，所以 34dp 画布能拿到真正的
-    // 34dp 字标高度（`Image.network + BoxFit.contain` 只会有三分之一）。
-    return PlayerLogoImage(url: url);
+    // A4：可见宽度 = 进度条实际可用宽度 / 3；高度由内容长宽比推出。
+    // 进度条宽度要等舞台布局完成才有值，所以这里跟一个 ValueListenableBuilder。
+    return ValueListenableBuilder<double>(
+      valueListenable: _barWidth,
+      builder: (BuildContext context, double barWidth, Widget? _) {
+        final double width = playerLogoVisibleWidth(barWidth);
+        if (width <= 0) {
+          return const SizedBox.shrink();
+        }
+        return PlayerLogoImage(url: url, width: width);
+      },
+    );
   }
 
   /// 影视字标变化时重算色板；已有缓存则同步命中，不阻塞首帧。
@@ -1338,6 +1352,12 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       splitAxis: decision.mirrorAxis,
       preview: _seekPreview,
       scrubFrame: _scrub.frames,
+      barWidth: _barWidth,
+      onBarWidth: (double w) {
+        if ((_barWidth.value - w).abs() > 0.5) {
+          _barWidth.value = w;
+        }
+      },
       onScrubPreview: (Duration? at) {
         if (at == null) return;
         final Duration total = _facade.snapshot.value.duration;

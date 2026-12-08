@@ -53,6 +53,8 @@ class RefPlayerStage extends StatelessWidget {
     this.subtitleOverlay,
     this.preview,
     this.scrubFrame,
+    this.barWidth,
+    this.onBarWidth,
     this.bufferingLabel,
     this.splitRatio = 0.5,
     this.splitAxis = Axis.horizontal,
@@ -97,6 +99,13 @@ class RefPlayerStage extends StatelessWidget {
 
   /// P9.1-C：拖动预览帧（null = 不画）。由播放器层用 [ScrubPreviewController] 提供。
   final ValueListenable<ScrubPreviewFrame?>? scrubFrame;
+
+  /// P9.1-A4：进度条**实际可用宽度**（Expanded 之后的真实约束），
+  /// Logo 宽度按它 / 3 计算 —— 不能用屏幕宽度代替。
+  final ValueListenable<double>? barWidth;
+
+  /// 布局完成后回报进度条可用宽度（同一帧内只在变化时回报）。
+  final ValueChanged<double>? onBarWidth;
   final String? bufferingLabel;
 
   /// 上半屏占比（参考帧 ≈ 0.5）。
@@ -150,6 +159,8 @@ class RefPlayerStage extends StatelessWidget {
               preview: preview,
               scrubFrame: scrubFrame,
               onScrubPreview: onScrubPreview,
+              barWidth: barWidth,
+              onBarWidth: onBarWidth,
               bufferingLabel: bufferingLabel,
               onBack: onBack,
               onPlayPause: onPlayPause,
@@ -201,6 +212,8 @@ class RefPlayerStage extends StatelessWidget {
           preview: preview,
           scrubFrame: scrubFrame,
           onScrubPreview: onScrubPreview,
+          barWidth: barWidth,
+          onBarWidth: onBarWidth,
           bufferingLabel: bufferingLabel,
           overlayScrim: true,
           onBack: onBack,
@@ -232,6 +245,8 @@ class _Controls extends StatelessWidget {
     required this.preview,
     this.scrubFrame,
     this.onScrubPreview,
+    this.barWidth,
+    this.onBarWidth,
     required this.bufferingLabel,
     required this.onBack,
     required this.onPlayPause,
@@ -257,6 +272,8 @@ class _Controls extends StatelessWidget {
   final Duration? preview;
   final ValueListenable<ScrubPreviewFrame?>? scrubFrame;
   final ValueChanged<Duration?>? onScrubPreview;
+  final ValueListenable<double>? barWidth;
+  final ValueChanged<double>? onBarWidth;
   final String? bufferingLabel;
   final VoidCallback onBack;
   final VoidCallback onPlayPause;
@@ -375,21 +392,11 @@ class _Controls extends StatelessWidget {
                             if (logo != null)
                               Padding(
                                 padding: const EdgeInsets.only(left: 2, bottom: 6),
-                                child: SizedBox(
-                                  // 22554.mp4 抽帧：Logo 左缘与时间文字对齐、紧贴时间行上方。
-                                  // 首版按「时间文字 2 倍」取 22dp，真机上整块字标只剩一条，
-                                  // 因为 TMDB 的字标 PNG 上下有大量透明留白（视觉高度远小于
-                                  // 画布高度）。这里把画布放到 34dp、宽度上限 220dp，配合
-                                  // 图片自身的透明边界，视觉高度约等于参考帧里的 2.4 倍时间文字。
-                                  height: 34,
-                                  child: ConstrainedBox(
-                                    constraints: const BoxConstraints(maxWidth: 220),
-                                    child: FittedBox(
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.centerLeft,
-                                      child: logo,
-                                    ),
-                                  ),
+                                // A4：宽度不再由这里给（固定 220dp 已删），
+                                // logo 自己按「进度条可用宽度 / 3」定宽、按内容长宽比定高。
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: logo,
                                 ),
                               ),
                             LayoutBuilder(
@@ -408,15 +415,27 @@ class _Controls extends StatelessWidget {
                                 Text(_fmt((preview ?? snap.position)), style: _timeStyle),
                                 const SizedBox(width: 10),
                                 Expanded(
-                                  child: RefProgressBar(
+                                  child: LayoutBuilder(
+                                    builder: (BuildContext context, BoxConstraints barC) {
+                                      final double w = barC.maxWidth;
+                                      if (w > 0) {
+                                        // 布局阶段不能直接 setState/notify；
+                                        // 帧末回报，下一帧 Logo 就按新宽度排。
+                                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                                          onBarWidth?.call(w);
+                                        });
+                                      }
+                                      return RefProgressBar(
                                     position: snap.position,
                                     duration: snap.duration,
                                     palette: pal,
                                     preview: preview,
                                     enabled: !locked,
                                     onSeek: onSeek,
-                                    onDraggingChanged: onSeekDragChanged,
-                                    onPreviewChanged: onScrubPreview,
+                                        onDraggingChanged: onSeekDragChanged,
+                                        onPreviewChanged: onScrubPreview,
+                                      );
+                                    },
                                   ),
                                 ),
                                 const SizedBox(width: 10),

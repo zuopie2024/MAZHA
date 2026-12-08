@@ -72,6 +72,47 @@
 
 ---
 
+## A4 Logo 三分之一比例（P9.1 续作，第一个执行项）
+
+**唯一尺寸目标**：`LogoVisibleWidth = ProgressBarUsableWidth / 3`。
+
+### 根因（为什么上一轮还是不对）
+上一轮用 `SizedBox(height: 34) + ConstrainedBox(maxWidth: 220) + FittedBox`，
+宽高都由常量给出：进度条变宽（内屏 1543px）时 Logo 只到 220dp 的上限，
+比例完全不可控；而且 `height + AspectRatio` 在窄窗口上会把宽度反向压小。
+更根本的是——**当时没有任何地方知道"进度条实际能用多宽"**。
+
+### 修复
+1. `lib/ui/player/stage_v2/ref_player_stage.dart`：进度条 `Expanded` 内套
+   `LayoutBuilder`，帧末 `onBarWidth(maxWidth)` 回报**真实可用宽度**（不是屏幕宽度）。
+2. `lib/ui/player/widgets/player_stage.dart`：持有 `ValueNotifier<double> _barWidth`，
+   `_logoWidget()` 变成 `ValueListenableBuilder` → `PlayerLogoImage(width: playerLogoVisibleWidth(barWidth))`。
+3. `lib/ui/player/stage_v2/ref_logo.dart`：删掉 `height`/`maxWidth` 常量，改 `required double width`；
+   高度由 `AspectRatio(logoContentAspect(content))` 从宽度推出，**高度约束不再压宽度**。
+   新增纯函数 `playerLogoVisibleWidth` / `playerLogoVisibleHeight` / `logoContentAspect`
+   与 `PlayerLogoSlot`（宽度 = barWidth/3，≤0 时零像素）。
+4. 透明边界裁切保留：仍按 alpha 包围盒 `drawImageRect`，所以量的是**可见内容宽**。
+
+### 自动化测试
+`test/p9_1_logo_ratio_test.dart`（5 组用例）：
+- 三种进度条宽度 → 300 / 220 / 395.166666（精确 1/3）；0 与负数 → 0；
+- 三种内容长宽比的高度推导（3:1 → 100、1:1 → 300、1:2 → 600）+ 非法比例兜底；
+- 透明包围盒决定比例（1000×300 画布里 600×90 内容 → 6.666666）；
+- `PlayerLogoSlot` 在 760 宽父约束下，aspect 3 / 1 / 1.5 三种布局的实测尺寸；
+- 进度条宽度未知时**一个像素都不画**（不留空白、不推挤进度条）。
+
+### Fold6 真机测量（APK 2414）
+`docs/evidence/p91/p91_a5_logo_third_2414.png` + `p91_a5_logo_third_measure.txt`（PIL 逐像素）：
+
+| 量 | 值 |
+|---|---|
+| 进度条可用宽度（track x 范围） | 1543 px |
+| Logo 可见内容宽度（alpha 包围盒） | 515 px |
+| 比值 | **0.3338**（目标 0.3333，相对误差 **0.13%**，允许 2%） |
+| Logo 内容高 | 189 px（515 / 2.725 = 189，证明高度由比例推出、未被压扁） |
+
+结论：**PASS**。
+
 ## B 详情页
 
 已改：

@@ -22,14 +22,18 @@ class PlayerLogoImage extends StatefulWidget {
   const PlayerLogoImage({
     super.key,
     required this.url,
-    this.height = 34,
-    this.maxWidth = 220,
+    required this.width,
     this.alignment = Alignment.centerLeft,
   });
 
   final String url;
-  final double height;
-  final double maxWidth;
+
+  /// **可见内容**的目标宽度（已经裁掉透明留白之后的那块内容）。
+  ///
+  /// P9.1-A4：这个值由进度条实际可用宽度除以 3 得到，不再吃固定 dp。
+  /// 高度不传：由 `AspectRatio(contentAspect)` 从宽度推出来，避免"高度约束
+  /// 把宽度压小"（`SizedBox(height) + AspectRatio` 在窄屏上就会那样）。
+  final double width;
   final Alignment alignment;
 
   @override
@@ -147,19 +151,15 @@ class _PlayerLogoImageState extends State<PlayerLogoImage> {
       return const SizedBox.shrink();
     }
     final Rect content = bitmap.content;
-    final double ratio = content.width / content.height;
     return Align(
       alignment: widget.alignment,
       child: SizedBox(
-        height: widget.height,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: widget.maxWidth),
-          child: AspectRatio(
-            aspectRatio: ratio,
-            child: CustomPaint(
-              painter: _LogoCropPainter(bitmap.image, content),
-              isComplex: true,
-            ),
+        width: widget.width,
+        child: AspectRatio(
+          aspectRatio: logoContentAspect(content),
+          child: CustomPaint(
+            painter: _LogoCropPainter(bitmap.image, content),
+            isComplex: true,
           ),
         ),
       ),
@@ -227,4 +227,47 @@ Rect alphaContentRectOfRgba(Uint8List rgba, int width, int height) {
   final double r = (right + 2).clamp(0, width).toDouble();
   final double b = (bottom + 2).clamp(0, height).toDouble();
   return Rect.fromLTRB(l, t, r, b);
+}
+/// A4 唯一尺寸目标：Logo 可见宽度 = 进度条实际可用宽度 / 3。
+const double kPlayerLogoBarFraction = 1 / 3;
+
+/// 由进度条实际可用宽度算 Logo 的可见宽度（0 或负数一律不出图）。
+double playerLogoVisibleWidth(double barWidth) {
+  if (barWidth <= 0) return 0;
+  return barWidth * kPlayerLogoBarFraction;
+}
+
+/// 由可见宽度与内容长宽比算可见高度；非法比例按 1:1 兜底。
+double playerLogoVisibleHeight(double visibleWidth, double contentAspect) {
+  if (visibleWidth <= 0) return 0;
+  if (contentAspect <= 0 || !contentAspect.isFinite) return visibleWidth;
+  return visibleWidth / contentAspect;
+}
+
+/// 裁掉透明边之后内容区的长宽比。
+double logoContentAspect(Rect content) {
+  if (content.height <= 0 || !content.width.isFinite || !content.height.isFinite) {
+    return 1;
+  }
+  final double ratio = content.width / content.height;
+  return ratio > 0 ? ratio : 1;
+}
+
+/// Logo 槽：把「进度条宽度 / 3」变成精确的可见宽度约束。
+///
+/// 单独抽出来是为了能在 widget 测试里直接量尺寸（不需要真的解码一张网络图）。
+class PlayerLogoSlot extends StatelessWidget {
+  const PlayerLogoSlot({super.key, required this.barWidth, required this.child});
+
+  final double barWidth;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final double width = playerLogoVisibleWidth(barWidth);
+    if (width <= 0) {
+      return const SizedBox.shrink();
+    }
+    return SizedBox(width: width, child: child);
+  }
 }
