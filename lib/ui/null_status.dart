@@ -10,8 +10,9 @@ import 'package:m3_catvod/ui/l10n.dart';
 import 'package:m3_catvod/ui/metrics.dart';
 import 'package:m3_catvod/ui/navigator.dart';
 import 'package:m3_catvod/ui/typography.dart';
-import 'package:material_new_shapes/material_new_shapes.dart';
-import 'package:material_ui/material_ui.dart' hide MaterialShapes, RoundedPolygon;
+import 'package:material_ui/material_ui.dart'
+    hide MaterialShapes, RoundedPolygon;
+import 'package:m3_catvod/ui/expressive/expressive_shape.dart';
 
 enum NullStatusIllustration {
   data,
@@ -229,9 +230,8 @@ class _NullStatusState extends State<NullStatus> {
                 _EnterItem(
                   delay: _staggerStep * (description != null ? 3 : 2),
                   child: Theme(
-                    data: Theme.of(
-                      context,
-                    ).copyWith(visualDensity: VisualDensity.standard),
+                    data: Theme.of(context)
+                        .copyWith(visualDensity: VisualDensity.standard),
                     child: action,
                   ),
                 ),
@@ -379,65 +379,77 @@ class _EmptyIllustrationState extends State<EmptyIllustration>
     );
   }
 
-  static (RoundedPolygon, Glyph) _artOf(
+  static (ExpressivePolygon, Glyph) _artOf(
     NullStatusIllustration type,
   ) => switch (type) {
     NullStatusIllustration.data => (
-      MaterialShapes.cookie12Sided,
+      ExpressiveShapes.cookie12Sided,
       AppGlyphs.resources,
     ),
     NullStatusIllustration.logs => (
-      MaterialShapes.cookie9Sided,
+      ExpressiveShapes.cookie9Sided,
       AppGlyphs.logs,
     ),
-    NullStatusIllustration.proxies => (MaterialShapes.sunny, AppGlyphs.proxies),
+    NullStatusIllustration.proxies => (
+      ExpressiveShapes.sunny,
+      AppGlyphs.proxies,
+    ),
     NullStatusIllustration.profile => (
-      MaterialShapes.cookie7Sided,
+      ExpressiveShapes.cookie7Sided,
       AppGlyphs.profiles,
     ),
     NullStatusIllustration.scripts => (
-      MaterialShapes.cookie6Sided,
+      ExpressiveShapes.cookie6Sided,
       AppGlyphs.code,
     ),
     NullStatusIllustration.rules => (
-      MaterialShapes.clover8Leaf,
+      ExpressiveShapes.clover8Leaf,
       AppGlyphs.rules,
     ),
     NullStatusIllustration.connections => (
-      MaterialShapes.cookie4Sided,
+      ExpressiveShapes.cookie4Sided,
       AppGlyphs.connections,
     ),
     NullStatusIllustration.requests => (
-      MaterialShapes.softBurst,
+      ExpressiveShapes.softBurst,
       AppGlyphs.requests,
     ),
-    NullStatusIllustration.dns => (MaterialShapes.puffy, AppGlyphs.dns),
-    NullStatusIllustration.ntp => (MaterialShapes.pentagon, AppGlyphs.clock),
-    NullStatusIllustration.sniffer => (MaterialShapes.gem, AppGlyphs.eye),
-    NullStatusIllustration.tun => (MaterialShapes.clamShell, AppGlyphs.vpn),
+    NullStatusIllustration.dns => (ExpressiveShapes.puffy, AppGlyphs.dns),
+    NullStatusIllustration.ntp => (ExpressiveShapes.pentagon, AppGlyphs.clock),
+    NullStatusIllustration.sniffer => (ExpressiveShapes.gem, AppGlyphs.eye),
+    NullStatusIllustration.tun => (ExpressiveShapes.clamShell, AppGlyphs.vpn),
     NullStatusIllustration.wifi => (
-      MaterialShapes.cookie7Sided,
+      ExpressiveShapes.cookie7Sided,
       AppGlyphs.wifi,
     ),
     NullStatusIllustration.apps => (
-      MaterialShapes.clover4Leaf,
+      ExpressiveShapes.clover4Leaf,
       AppGlyphs.appsList,
     ),
     NullStatusIllustration.icons => (
-      MaterialShapes.verySunny,
+      ExpressiveShapes.verySunny,
       AppGlyphs.iconTile,
     ),
     NullStatusIllustration.fonts => (
-      MaterialShapes.puffyDiamond,
+      ExpressiveShapes.puffyDiamond,
       AppGlyphs.font,
     ),
-    NullStatusIllustration.permission => (MaterialShapes.sunny, AppGlyphs.lock),
+    NullStatusIllustration.permission => (
+      ExpressiveShapes.sunny,
+      AppGlyphs.lock,
+    ),
     NullStatusIllustration.camera => (
-      MaterialShapes.cookie6Sided,
+      ExpressiveShapes.cookie6Sided,
       AppGlyphs.camera,
     ),
-    NullStatusIllustration.error => (MaterialShapes.softBurst, AppGlyphs.error),
-    NullStatusIllustration.search => (MaterialShapes.flower, AppGlyphs.search),
+    NullStatusIllustration.error => (
+      ExpressiveShapes.softBurst,
+      AppGlyphs.error,
+    ),
+    NullStatusIllustration.search => (
+      ExpressiveShapes.flower,
+      AppGlyphs.search,
+    ),
   };
 }
 
@@ -495,10 +507,8 @@ class _IllustrationPainter extends CustomPainter {
     (_Accent.dot, Offset(-0.4, -0.18), 0.05),
     (_Accent.ring, Offset(0.42, 0.15), 0.075),
   ];
-  static final _paths = Expando<Path>();
-  static final _morphs = Expando<Morph>();
 
-  final RoundedPolygon shape;
+  final ExpressivePolygon shape;
   final Glyph glyph;
   final _IllustrationPalette palette;
   final _Entrance entrance;
@@ -555,8 +565,7 @@ class _IllustrationPainter extends CustomPainter {
         case _Accent.blob:
           _paintPath(
             canvas,
-            _paths[MaterialShapes.cookie4Sided] ??= MaterialShapes.cookie4Sided
-                .toPath(),
+            ExpressiveShapes.unitPathOf(ExpressiveShapes.cookie4Sided),
             at,
             diameter,
             math.pi / 12 + pose.turn,
@@ -700,11 +709,12 @@ class _IllustrationPainter extends CustomPainter {
     Color color,
   ) {
     final path = pose.morph >= 1
-        ? _paths[shape] ??= shape.toPath()
-        : (_morphs[shape] ??= Morph(
-            MaterialShapes.circle,
+        ? ExpressiveShapes.unitPathOf(shape)
+        : ExpressiveShapes.morphPath(
+            ExpressiveShapes.circle,
             shape,
-          )).toPath(progress: pose.morph);
+            pose.morph,
+          );
     _paintPath(canvas, path, center, extent * pose.scale, pose.turn, color);
   }
 

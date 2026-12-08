@@ -18,6 +18,7 @@ import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/widgets/expressive_shapes.dart';
+import 'package:m3_catvod/ui/expressive/expressive_shape.dart';
 import 'package:m3_catvod/ui/inherited.dart';
 import 'package:m3_catvod/ui/mine/mine_view.dart';
 import 'package:m3_catvod/ui/navigation_dock.dart';
@@ -231,9 +232,7 @@ class _AppShellState extends ConsumerState<AppShell>
             // 切页淡入时，下面必须先有一层页面底色：FadeTransition 从 0 开始时
             // 这一层没画，露出的就是窗口黑底，用户看到的就是「切页闪黑」。
             Positioned.fill(
-              child: ColoredBox(
-                color: SurfaceLevel.page.colorOf(colorScheme),
-              ),
+              child: ColoredBox(color: SurfaceLevel.page.colorOf(colorScheme)),
             ),
             Positioned.fill(
               // The turned dock floats over the page, so the content keeps the
@@ -453,7 +452,7 @@ class _LivingBadgeState extends State<_LivingBadge> {
   ];
 
   final math.Random _random = math.Random();
-  late int _shapeIndex = _random.nextInt(ExpressiveShapes.count);
+  late int _shapeIndex = _random.nextInt(ExpressiveShapes.all.length);
   Timer? _timer;
 
   @override
@@ -474,8 +473,8 @@ class _LivingBadgeState extends State<_LivingBadge> {
     }
     setState(
       () => _shapeIndex =
-          (_shapeIndex + 1 + _random.nextInt(ExpressiveShapes.count - 1)) %
-          ExpressiveShapes.count,
+          (_shapeIndex + 1 + _random.nextInt(ExpressiveShapes.all.length - 1)) %
+          ExpressiveShapes.all.length,
     );
   }
 

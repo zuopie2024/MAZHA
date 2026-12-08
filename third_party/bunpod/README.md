@@ -28,12 +28,25 @@
 Dart 源码**未做任何修改**：除 `pubspec.yaml` 的依赖约束外，`lib/**` 与上游逐字一致。
 如需核对，用 `git -C C:\pt\bunpod\repo show 09b5fd6:packages/<包>/lib/...` 比对。
 
-## 未收录 `expressive_shapes` 的原因
+## `expressive_shapes`（P3-1 起收录，MIT）
 
-Bunpod 的 `packages/expressive_shapes` 本身就是对 `ksokolovskyi/material_shapes` 的 vendored 副本；
-MAZHA 已经通过 `material_ui` 依赖拿到**同一套** `MaterialShapes` / `MaterialShapeBorder`
-（含 `lerpTo`），再复制一份会造成两套形状常量同时存在。因此形状统一走 `material_ui`，
-Bunpod 的 `ShapeValues.cover / coverFocused` 语义在 `lib/ui/expressive/expressive_shape.dart` 里重建。
+Bunpod 的 `packages/expressive_shapes` 本身就是对
+[`ksokolovskyi/material_shapes`](https://github.com/ksokolovskyi/material_shapes) 的 vendored 副本。
+
+- **许可证是 MIT，不是 Bunpod 自己的 Apache-2.0**：`expressive_shapes/LICENSE`
+  原文为 `MIT License / Copyright (c) 2025 Kostia Sokolovskyi`，随包保留未改。
+- 收录版本：Bunpod `09b5fd6f2123fedf7bca8d131aef079d855e350f` 的 `packages/expressive_shapes`，
+  共 18 个文件（含 `LICENSE`、`pubspec.lock`、`README.md`、11 个 `lib/src/shapes/*`）。
+- 相对上游的改动**只有三处**，全部在 `pubspec.yaml`：
+  1. `material_ui: ^1.9.0` → `">=1.8.0 <2.0.0"`（MAZHA 基线是 1.8.0）；
+  2. 删掉 `cupertino_ui` 依赖（MAZHA 不用 Cupertino 适配层）；
+  3. `description` 归一为纯 UTF-8 文本（上游文件带 BOM，且描述里混入过替换字符）。
+  `lib/**` 与上游逐字一致，可用
+  `git -C C:\pt\bunpod\repo show 09b5fd6:packages/expressive_shapes/lib/src/shapes/rounded_polygon.dart` 比对。
+- MAZHA 侧唯一入口是 `lib/ui/expressive/expressive_shape.dart`：34 枚形状值、路径/边框/裁剪、
+  Morph 与 Reduced Motion 降级都在那里；页面不得直接 import 本包（`test/p3_1_shape_api_guard_test.dart` 会拦）。
+- 迁移前做过等价性实测：`material_new_shapes 1.0.0` 与本包的 34 个同名形状包围盒与曲线数完全一致
+  （`sameBounds=34 diffBounds=0`），因此旧依赖已从 `pubspec.yaml` 移除。
 
 ## 版本兼容
 

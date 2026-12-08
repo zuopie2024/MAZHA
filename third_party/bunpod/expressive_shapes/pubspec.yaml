@@ -1,5 +1,7 @@
-﻿name: expressive_shapes
-description: "Expressive Shapes 鈥?vendored from github.com/ksokolovskyi/material_shapes"
+name: expressive_shapes
+description: >-
+  Expressive Shapes — vendored from github.com/ksokolovskyi/material_shapes
+  (the exact version BunPod depends on), with MAZHA's pubspec range only.
 version: 1.0.0
 publish_to: "none"
 

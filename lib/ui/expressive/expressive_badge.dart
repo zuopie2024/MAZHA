@@ -78,7 +78,9 @@ class ExpressiveBadge extends StatelessWidget {
       child: DecoratedBox(
         decoration: ShapeDecoration(
           color: background,
-          shape: ExpressiveShapes.pill(dense ? ExpressiveTokens.cornerXs : 14),
+          shape: ExpressiveShapes.pillBorder(
+            dense ? ExpressiveTokens.cornerXs : 14,
+          ),
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(
@@ -146,7 +148,7 @@ class ExpressiveCountBadge extends StatelessWidget {
         child: DecoratedBox(
           decoration: ShapeDecoration(
             color: background,
-            shape: ExpressiveShapes.pill(ExpressiveTokens.cornerXs),
+            shape: ExpressiveShapes.pillBorder(ExpressiveTokens.cornerXs),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
