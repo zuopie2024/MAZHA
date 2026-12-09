@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_state.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/data/backup_package.dart';
 import 'package:m3_catvod/data/backup_files.dart';
@@ -99,7 +100,12 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
     directory: _dir.text.trim(),
   );
 
-  Future<void> _run(_HubSection section, String label, Future<String> Function() body) async {
+  Future<void> _run(
+    _HubSection section,
+    String label,
+    Future<String> Function() body, {
+    void Function(Object error)? onError,
+  }) async {
     if (_running.contains(section)) {
       return;
     }
@@ -119,6 +125,7 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
       }
       // 保留真实错误原因：不把 401、校验和、版本不兼容统一成「失败」。
       setState(() => _statusOf[section] = '$label失败：$error');
+      onError?.call(error);
     } finally {
       if (mounted) {
         setState(() => _running.remove(section));
@@ -464,11 +471,50 @@ class _DataHubViewState extends ConsumerState<DataHubView> {
   }
 
   Future<void> _testWebdav() async {
-    await _run(_HubSection.webdav, '连接测试', () async {
-      final WebdavClient client = WebdavClient(config: _config, password: _password.text);
-      final WebdavProbe probe = await client.probe();
-      return probe.directoryExists ? '${probe.detail}：${_config.resolve('')}' : probe.detail;
-    });
+    await _run(
+      _HubSection.webdav,
+      '连接测试',
+      _probeWebdav,
+      // P4-6：连接失败是需要看详情 + 恢复的场景（状态码、地址、认证原因），
+      // 用 Spring Error Sheet 承接；Retry 直接重跑同一个探测，不做假重试。
+      onError: (Object error) => unawaited(_showWebdavError(error)),
+    );
+  }
+
+  /// 真实的 WebDAV 探测：失败就抛出，交给 Sheet 判定成功/失败。
+  Future<String> _probeWebdav() async {
+    final WebdavClient client = WebdavClient(config: _config, password: _password.text);
+    final WebdavProbe probe = await client.probe();
+    if (probe.directoryExists) {
+      return '${probe.detail}：${_config.resolve('')}';
+    }
+    throw StateError(probe.detail);
+  }
+
+  bool _errorSheetOpen = false;
+
+  Future<void> _showWebdavError(Object error) async {
+    if (!mounted || _errorSheetOpen) {
+      return;
+    }
+    _errorSheetOpen = true;
+    try {
+      await showExpressiveErrorSheet(
+        context,
+        title: 'WebDAV 连接测试未通过',
+        message: sanitizeErrorText(error),
+        kind: ExpressiveErrorKind.network,
+        details: '$error',
+        onRetry: () async {
+          final String message = await _probeWebdav();
+          if (mounted) {
+            setState(() => _statusOf[_HubSection.webdav] = message);
+          }
+        },
+      );
+    } finally {
+      _errorSheetOpen = false;
+    }
   }
 
   Future<void> _syncNow() async {

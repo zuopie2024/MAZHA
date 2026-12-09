@@ -589,6 +589,9 @@ Future<bool?> showExpressiveErrorSheet(
   return showMazhaSheet<bool>(
     context: context,
     dismissible: dismissible,
+    // ExpressiveErrorSheet 自带 MazhaSheetSurface（含唯一抓手）；
+    // 这里再让路由包一层就会出现两条抓手（P4-6 真机发现）。
+    wrapSurface: false,
     builder: (BuildContext _) => ExpressiveErrorSheet(
       title: title,
       message: message,

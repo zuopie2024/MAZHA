@@ -66,6 +66,12 @@ class ExpressiveButton extends StatelessWidget {
 
   bool get _enabled => onPressed != null && !loading;
 
+  /// 配色是否按「可用」渲染。
+  ///
+  /// loading 不是 disabled：按钮正在执行，容器色必须保持品牌色，
+  /// 否则用户看到的是一个「灰掉却还在转」的按钮（P4-6 集成修复）。
+  bool get _paintedEnabled => loading || onPressed != null;
+
   /// 几何种类：大按钮是主操作，其余是胶囊按钮。
   ///
   /// 圆角不在这里算，一律由 P3-3 的 [ExpressiveControlGeometry] 给值 ——
@@ -81,8 +87,9 @@ class ExpressiveButton extends StatelessWidget {
     final ColorScheme cs = Theme.of(context).colorScheme;
     final (Color bg, Color fg, Color? border) = _colors(cs);
     final Color bgColor =
-        containerColor ?? (_enabled ? bg : ExpressiveColors.disabledContainer(cs));
-    final Color fgColor = contentColor ?? (_enabled ? fg : ExpressiveColors.disabledContent(cs));
+        containerColor ?? (_paintedEnabled ? bg : ExpressiveColors.disabledContainer(cs));
+    final Color fgColor =
+        contentColor ?? (_paintedEnabled ? fg : ExpressiveColors.disabledContent(cs));
     final double height = switch (size) {
       ExpressiveButtonSize.small => ExpressiveTokens.controlHeightSm,
       ExpressiveButtonSize.medium => ExpressiveTokens.controlHeightMd,
@@ -108,31 +115,21 @@ class ExpressiveButton extends StatelessWidget {
                 const TextStyle())
             .copyWith(color: fgColor, fontWeight: FontWeight.w600);
 
-    final Widget content = Row(
+    final Widget labelRow = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        if (loading)
-          SizedBox(
-            width: iconSize,
-            height: iconSize,
-            child: ExpressiveLoadingIndicator(
-              size: iconSize,
-              color: fgColor,
-              semanticsLabel: null,
-            ),
-          )
-        else if (icon != null)
+        if (icon != null)
           IconTheme.merge(
             data: IconThemeData(size: iconSize, color: fgColor),
             child: icon!,
           ),
-        if (loading || icon != null) SizedBox(width: ExpressiveTokens.space2),
+        if (icon != null) const SizedBox(width: ExpressiveTokens.space2),
         Flexible(
           child: Text(label, style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
         if (trailingIcon != null) ...<Widget>[
-          SizedBox(width: ExpressiveTokens.space2),
+          const SizedBox(width: ExpressiveTokens.space2),
           IconTheme.merge(
             data: IconThemeData(size: iconSize, color: fgColor),
             child: trailingIcon!,
@@ -141,8 +138,24 @@ class ExpressiveButton extends StatelessWidget {
       ],
     );
 
+    // loading 用「隐藏的同一份内容 + 居中指示器」叠出稳定尺寸：
+    // 标签仍在布局里占位，因此按钮宽度不跳（P4-6 集成修复，A 节）。
+    final Widget content = loading
+        ? Stack(
+            alignment: Alignment.center,
+            children: <Widget>[
+              Opacity(opacity: 0, child: labelRow),
+              ExpressiveLoadingIndicator(
+                size: iconSize,
+                color: fgColor,
+                semanticsLabel: null,
+              ),
+            ],
+          )
+        : labelRow;
+
     Widget button = ConstrainedBox(
-      constraints: BoxConstraints(minHeight: ExpressiveTokens.minTapTarget),
+      constraints: const BoxConstraints(minHeight: ExpressiveTokens.minTapTarget),
       child: Align(
         alignment: Alignment.center,
         widthFactor: 1,
@@ -179,7 +192,14 @@ class ExpressiveButton extends StatelessWidget {
     if (tooltip != null) {
       button = Tooltip(message: tooltip!, child: button);
     }
-    return Semantics(button: true, enabled: _enabled, child: button);
+    // 读屏语义：loading 不等于不可用，因此 enabled 只看 onPressed；
+    // 同时把「进行中」并入标签，避免读屏只念一个动作名而不知道正在执行。
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      label: loading ? '$label，进行中' : null,
+      child: button,
+    );
   }
 
   (Color, Color, Color?) _colors(ColorScheme cs) => switch (variant) {

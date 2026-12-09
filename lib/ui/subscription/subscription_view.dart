@@ -1,4 +1,5 @@
-import 'package:flutter/widgets.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
@@ -15,7 +16,6 @@ import 'package:m3_catvod/ui/subscription/subscription_success_sheet.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
-import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 打开「订阅源」页（首页空态、首页右上角、我的页入口都走这里）。
@@ -92,7 +92,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
   }
 
   Future<void> _useUrl(String url) async {
-    ExpressiveHaptics.selection();
+    unawaited(ExpressiveHaptics.selection());
     await ref.read(activeSourceProvider.notifier).switchTo(url);
     if (mounted) {
       setState(() => _message = '已切换到 $url');
@@ -100,7 +100,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
   }
 
   Future<void> _removeUrl(String url) async {
-    ExpressiveHaptics.press();
+    unawaited(ExpressiveHaptics.press());
     // 删除与「删的正好是当前源」的处理都收在 notifier 里（A0-1）：
     // 改绑剩余第一条 / 全部删光回 idle / generation 自增让迟到结果作废。
     await ref.read(activeSourceProvider.notifier).forgetSource(url);
@@ -132,8 +132,9 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
   }
 
   /// 单文件站源导入（A5）：地址 + 正文二选一，校验交给纯函数。
+  ///
+  /// 触觉由触发它的 `ExpressiveButton` 统一发，这里不再补一次（P4-6 去重）。
   Future<void> _importSingleFile() async {
-    ExpressiveHaptics.press();
     final SingleFileImportResult? result =
         await showDialog<SingleFileImportResult>(
           context: context,
@@ -157,7 +158,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
   }
 
   Future<void> _removeSingleFile(String url) async {
-    ExpressiveHaptics.press();
+    unawaited(ExpressiveHaptics.press());
     await ref.read(singleFileSourcesProvider.notifier).remove(url);
     await ref.read(activeSourceProvider.notifier).reapplyKernel();
     if (mounted) {
@@ -238,17 +239,10 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
                         Row(
                           children: [
                             ExpressiveButton(
-                              onPressed: _busy
-                                  ? null
-                                  : () {
-                                      ExpressiveHaptics.press();
-                                      _submit();
-                                    },
+                              onPressed: _busy ? null : _submit,
                               loading: _busy,
                               label: '添加并解析',
                             ),
-                            const SizedBox(width: 10),
-                            if (_busy) const ExpressiveInlineLoading(size: 18),
                           ],
                         ),
                         if (_message != null) ...[
