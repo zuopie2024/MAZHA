@@ -1,7 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:m3_catvod/ui/expressive/expressive_geometry_profile.dart';
+
+import 'support/dart_source.dart';import 'package:m3_catvod/ui/expressive/expressive_geometry_profile.dart';
 import 'package:m3_catvod/ui/expressive/expressive_shape.dart';
 
 /// P3-3 的守卫：几何只有一个入口，页面不得再自造形状表或按压系数。
@@ -25,7 +26,10 @@ void main() {
   test('形状分组注册表全仓只有一份', () {
     final List<String> hits = <String>[
       for (final File f in sources)
-        if (read(f).contains('class ExpressiveShapeCatalog')) relative(f),
+        if (DartCodeView.parse(relative(f), read(f))
+            .definitions('ExpressiveShapeCatalog')
+            .isNotEmpty)
+          relative(f),
     ];
     expect(hits, <String>['ui/expressive/expressive_geometry_profile.dart']);
     // 页面不得自己维护「28 枚 / 4 枚 / 2 枚」这类清单。
@@ -35,8 +39,10 @@ void main() {
         continue;
       }
       expect(
-        src.contains('ExpressiveShapes.heart') &&
-            src.contains('ExpressiveShapes.bun'),
+        DartCodeView.parse(relative(f), src)
+                .regexp(RegExp(r'ExpressiveShapes\s*\.\s*(heart|bun)\b'))
+                .length >
+            1,
         isFalse,
         reason: '${relative(f)} 又在手抄形状清单',
       );
@@ -88,9 +94,19 @@ void main() {
     final String profile = read(
       File('lib/ui/expressive/expressive_geometry_profile.dart'),
     );
-    expect(profile.contains('enum ExpressivePressLevel'), isTrue);
+    expect(
+      DartCodeView.parse('profile.dart', profile)
+          .definitions('ExpressivePressLevel')
+          .isNotEmpty,
+      isTrue,
+    );
     for (final String level in <String>['full', 'medium', 'light']) {
-      expect(profile.contains('ExpressivePressLevel.$level'), isTrue);
+      expect(
+        DartCodeView.parse('profile.dart', profile)
+            .regexp(RegExp('ExpressivePressLevel\\s*\\.\\s*$level'))
+            .isNotEmpty,
+        isTrue,
+      );
     }
     // 几何层里出现「页面临时乘一个 0.6」的写法即失败（0.6 只允许在兼容说明里）。
     final List<String> numericMultipliers = <String>[

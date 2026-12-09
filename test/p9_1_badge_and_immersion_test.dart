@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:m3_catvod/ui/expressive/expressive_badge.dart';
+
+import 'support/dart_source.dart';import 'package:m3_catvod/ui/expressive/expressive_badge.dart';
 
 /// P9.1-F：海报标注 / 数量角标 / 点播源顶部沉浸。
 void main() {
@@ -143,7 +144,9 @@ void main() {
     test('搜索页的站源数字已经是角标而不是裸 Text', () {
       final String search = File('lib/ui/search/search_view.dart')
           .readAsStringSync();
-      expect(search.contains('ExpressiveCountBadge('), isTrue);
+      final DartCodeView searchView =
+          DartCodeView.parse('search_view.dart', search);
+      expect(searchView.calls('ExpressiveCountBadge'), isNotEmpty);
       expect(
         search.contains(
           "Container(\n                  padding: const EdgeInsets.symmetric(\n                    horizontal: 5,",

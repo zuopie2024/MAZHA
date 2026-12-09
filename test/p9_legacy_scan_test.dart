@@ -1,88 +1,102 @@
+// P9 时代的「旧通道扫描」，在 P3-5 里重写：
+//
+// 旧实现用 `src.contains('RefreshIndicator(')` 判断，`ExpressiveRefreshIndicator(`
+// 里含有同样的子串 → 假阳性。现在所有扫描都走 `test/support/dart_source.dart`
+// 的「代码视图 + 完整标识符」机制，注释与字符串不参与匹配。
+//
+// 检查意图**没有变**：迁移后业务代码里不应再出现「绕过 Adapter 的旧通道」。
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// 全仓扫描：迁移完成后，业务代码里不应该再出现「绕过 Adapter 的旧通道」。
-///
-/// 允许的例外必须在这里逐条列名并说明理由——不允许用"整目录白名单"糊过去。
+import 'support/design_guard.dart';
+import 'support/source_guard.dart';
+
 void main() {
-  final List<File> sources = Directory('lib')
-      .listSync(recursive: true)
-      .whereType<File>()
-      .where((File f) => f.path.endsWith('.dart'))
-      .toList();
+  // 装载要在测试体内发生：GuardSources.load 用 expect/fail 报错，
+  // 在 main() 里直接调用会抛 OutsideTestException。
+  late final GuardSources lib;
+  setUpAll(() {
+    lib = DesignGuards.loadRepository();
+  });
+
+  group('修复前后的机制差异（证据留档）', () {
+    const String wrapper = '''
+Widget build() => ExpressiveRefreshIndicator(onRefresh: f);
+''';
+
+    test('旧口径（子串 contains）会把包装组件误判成旧 Widget', () {
+      // 这就是 P3-5 任务书点名的假阳性：修复前这条断言为 true。
+      expect(wrapper.contains('RefreshIndicator('), isTrue);
+    });
+
+    test('新口径（完整标识符）不会误判', () {
+      final DartCodeView v = DartCodeView.parse('lib/demo.dart', wrapper);
+      expect(v.calls('RefreshIndicator'), isEmpty);
+      expect(v.calls('ExpressiveRefreshIndicator'), hasLength(1));
+    });
+
+    test('仓库里真实的裸 RefreshIndicator( 数量为 0（旧白名单是一处假阳性）', () {
+      final List<SourceMatch> bare = <SourceMatch>[
+        for (final DartCodeView f in lib.dart) ...f.calls('RefreshIndicator'),
+      ];
+      expect(bare, isEmpty);
+    });
+  });
 
   test('lib 下没有残留的 ScaffoldMessenger / SnackBar', () {
-    expect(_scan(sources, <String>['showSnackBar(', 'SnackBar(']), isEmpty);
+    expectRulesClean(<GuardRule>[DesignGuards.noSnackBar], lib);
   });
 
-  test('RefreshIndicator 只允许出现在 Adapter 内部', () {
-    expect(_scan(sources, <String>['RefreshIndicator(']), <String>[
-      'lib/ui/expressive/expressive_refresh.dart: RefreshIndicator(',
-    ]);
+  test('裸 RefreshIndicator 一处都没有，包装组件也不再被当成它', () {
+    final GuardOutcome outcome = DesignGuards.noRawRefreshIndicator.run(lib);
+    expect(outcome.violations, isEmpty, reason: '${outcome.violations}');
+    expect(outcome.all, isEmpty, reason: '真实仓库里不应存在裸的 RefreshIndicator( 调用');
+    // Adapter 确实在用 ExpressiveRefreshIndicator —— 证明上一条「空」不是因为扫描失效。
+    final DartCodeView? adapter = lib.viewOf(DesignPaths.refreshAdapter);
+    expect(adapter, isNotNull);
+    expect(adapter!.calls('ExpressiveRefreshIndicator'), isNotEmpty);
   });
 
-  test('showModalBottomSheet 只允许出现在四个已记录的理由处', () {
-    expect(_scan(sources, <String>['showModalBottomSheet<']), <String>[
-      'lib/ui/expressive/expressive_sheets.dart: showModalBottomSheet<',
-      'lib/ui/pan/pan_qr_login_drawer.dart: showModalBottomSheet<',
-      'lib/ui/player/widgets/player_stage.dart: showModalBottomSheet<',
-      'lib/ui/subscription/subscription_success_sheet.dart: showModalBottomSheet<',
-    ]);
+  test('showModalBottomSheet 只允许四个已记录的理由处', () {
+    final GuardOutcome outcome = DesignGuards.sheetsOnlyRegistered.run(lib);
+    expect(outcome.violations, isEmpty, reason: '${outcome.violations}');
+    expect(outcome.all.map((SourceMatch m) => m.path).toSet(), <String>{
+      'lib/ui/expressive/expressive_sheets.dart',
+      'lib/ui/pan/pan_qr_login_drawer.dart',
+      'lib/ui/player/widgets/player_stage.dart',
+      'lib/ui/subscription/subscription_success_sheet.dart',
+    });
   });
 
   test('lib 下没有残留的 CircularProgressIndicator', () {
-    final List<String> hits = _scan(sources, <String>['CircularProgressIndicator('])
-        .where((String h) => !h.startsWith('lib/dev/'))
-        .toList();
-    expect(hits, isEmpty, reason: hits.join('\n'));
+    expectRulesClean(<GuardRule>[DesignGuards.noCircularSpinner], lib);
   });
 
   test('页面里不再手搓 Material 按钮（基础件除外）', () {
-    // lib/ui/<这些文件> 是 vendored 组件库的实现本体，不是页面。
-    const List<String> primitives = <String>[
-      'lib/ui/button.dart',
-      'lib/ui/card.dart',
-      'lib/ui/dialog.dart',
-      'lib/ui/input.dart',
-      'lib/ui/list.dart',
-      'lib/ui/scaffold.dart',
-      'lib/ui/expressive/',
-      'lib/dev/',
-    ];
-    final List<String> hits = _scan(sources, <String>[
-      'FilledButton(',
-      'ElevatedButton(',
-      'OutlinedButton(',
-      'TextButton(',
-      'ChoiceChip(',
-    ]).where((String h) => !primitives.any(h.startsWith)).toList();
-    expect(hits, isEmpty, reason: hits.join('\n'));
+    expectRulesClean(<GuardRule>[DesignGuards.noRawMaterialButtons], lib);
   });
 
   test('vendored 的 bunpod 包没有反向依赖 MAZHA', () {
-    final List<File> pkg = Directory('third_party/bunpod')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((File f) => f.path.endsWith('.dart'))
-        .toList();
-    expect(pkg, isNotEmpty);
-    for (final File f in pkg) {
-      expect(f.readAsStringSync().contains('m3_catvod'), isFalse, reason: f.path);
-    }
+    final GuardSources vendored = GuardSources.load(
+      dartRoots: const <String>['third_party/bunpod'],
+      skipPathFragments: const <String>[],
+    );
+    expect(vendored.dart, isNotEmpty);
+    expectRulesClean(<GuardRule>[DesignGuards.vendoredNoReverseDep], vendored);
   });
-}
 
-List<String> _scan(List<File> files, List<String> needles) {
-  final List<String> hits = <String>[];
-  for (final File f in files) {
-    final String src = f.readAsStringSync();
-    for (final String needle in needles) {
-      if (src.contains(needle)) {
-        hits.add('${f.path.split(Platform.pathSeparator).join('/')}: $needle');
-      }
-    }
-  }
-  hits.sort();
-  return hits;
+  test('白名单都精确到文件且理由齐全', () {
+    GuardAllowlist(<GuardAllow>[...DesignGuards.sheetsOnlyRegistered.allow])
+        .validate();
+  });
+
+  test('扫描不是空集（防止路径写错导致的静默 PASS）', () {
+    expect(lib.dart.length, greaterThan(400));
+    expect(
+      File('lib/ui/expressive/expressive_refresh.dart').existsSync(),
+      isTrue,
+    );
+  });
 }

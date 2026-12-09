@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/dart_source.dart';
 /// P3-1 守卫：形状层只能有一个入口，且不得再出现第二套并行 Shape API。
 void main() {
   final String root = Directory.current.path.replaceAll('\\', '/');
@@ -21,7 +22,9 @@ void main() {
     final List<String> offenders = <String>[];
     for (final File f in dartFiles(libRoot)) {
       final String src = f.readAsStringSync();
-      if (src.contains("package:expressive_shapes/expressive_shapes.dart")) {
+      if (DartCodeView.parse(rel(f), src)
+          .importLines('package:expressive_shapes/')
+          .isNotEmpty) {
         if (rel(f) != adapter) {
           offenders.add(rel(f));
         }
@@ -91,7 +94,9 @@ void main() {
     final File f = File('$libRoot/ui/widgets/expressive_shapes.dart');
     final String src = f.readAsStringSync();
     expect(
-      src.contains('class ExpressiveShape extends StatelessWidget'),
+      DartCodeView.parse('expressive_shapes.dart', src)
+          .definitions('ExpressiveShape')
+          .isNotEmpty,
       isTrue,
     );
     for (final String banned in <String>[
@@ -105,9 +110,9 @@ void main() {
       expect(src.contains(banned), isFalse, reason: '不应残留本地形状发生器：$banned');
     }
     expect(
-      src.contains(
-        "import 'package:m3_catvod/ui/expressive/expressive_shape.dart'",
-      ),
+      DartCodeView.parse('expressive_shapes.dart', src)
+          .importLines('ui/expressive/expressive_shape.dart')
+          .isNotEmpty,
       isTrue,
       reason: '绘制组件必须经适配层取形',
     );

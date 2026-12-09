@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/dart_source.dart';
 /// Bunpod 收敛守卫（P9 第 4–8 阶段）。
 ///
 /// 只禁"没用 Adapter"的写法会漏掉真正的问题：页面自己拼一套弹层、自己弹
@@ -124,21 +125,34 @@ void main() {
     };
     mustImport.forEach((String rel, String symbol) {
       final String src = File(rel).readAsStringSync();
-      expect(src.contains(symbol), isTrue, reason: '$rel 没有复用 $symbol');
+      expect(
+        DartCodeView.parse(rel, src).importLines(symbol).isNotEmpty,
+        isTrue, reason: '$rel 没有复用 $symbol');
     });
   });
 
   test('播放器的弹簧与触觉来自 Adapter，而不是就地写死', () {
     final String progress = File('lib/ui/player/stage_v2/ref_progress.dart').readAsStringSync();
-    expect(progress.contains('ExpressiveSpringValue('), isTrue);
-    expect(progress.contains('ExpressiveHaptics.'), isTrue);
+    final DartCodeView progressView =
+        DartCodeView.parse('ref_progress.dart', progress);
+    expect(progressView.calls('ExpressiveSpringValue'), isNotEmpty);
+    expect(
+      progressView.regexp(RegExp(r'ExpressiveHaptics\s*\.')),
+      isNotEmpty,
+    );
 
     final String stage = File('lib/ui/player/stage_v2/ref_player_stage.dart').readAsStringSync();
-    expect(stage.contains('pressedRadius: 16'), isTrue, reason: '播放键收角取 Bunpod 的 16');
-    expect(stage.contains('pressedRadius: 12'), isTrue, reason: '±15 键收角取 Bunpod 的 12');
+    final DartCodeView stageView =
+        DartCodeView.parse('ref_player_stage.dart', stage);
     expect(
-      stage.contains('ExpressiveTokens.durationFast'),
-      isTrue,
+      stageView.regexp(RegExp(r'pressedRadius\s*:\s*16')),
+      isNotEmpty, reason: '播放键收角取 Bunpod 的 16');
+    expect(
+      stageView.regexp(RegExp(r'pressedRadius\s*:\s*12')),
+      isNotEmpty, reason: '±15 键收角取 Bunpod 的 12');
+    expect(
+      stageView.regexp(RegExp(r'ExpressiveTokens\s*\.\s*durationFast')),
+      isNotEmpty,
       reason: '图标切换用令牌时长，不再写裸 Duration',
     );
   });

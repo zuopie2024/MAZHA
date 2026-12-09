@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/dart_source.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 
@@ -137,8 +139,8 @@ void main() {
     });
 
     test('原生桥的九级表与 Dart 侧逐字一致', () {
-      final kotlin = _read(
-        'android/app/src/main/kotlin/com/m3catvod/HapticsBridge.kt',
+      final String kotlin = _stripKotlinComments(
+        _read('android/app/src/main/kotlin/com/m3catvod/HapticsBridge.kt'),
       );
       expect(kotlin, contains('"m3catvod/haptics"'));
       expect(kotlin, contains('PRIMITIVE_CLICK'));
@@ -420,9 +422,9 @@ void main() {
 
     testWidgets('系统开启减少动效时触觉照常触发', (tester) async {
       await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(disableAnimations: true),
-          child: const SizedBox.shrink(),
+        const MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: SizedBox.shrink(),
         ),
       );
       await ExpressiveHaptics.selection();
@@ -441,8 +443,13 @@ void main() {
         final path = entity.path.replaceAll(r'\', '/');
         if (path.startsWith('lib/dev/')) continue;
         if (path == 'lib/ui/expressive/expressive_haptics.dart') continue;
-        if (entity.readAsStringSync().contains('HapticFeedback.'))
+        final DartCodeView view =
+            DartCodeView.parse(path, entity.readAsStringSync());
+        if (view
+            .regexp(RegExp(r'(?<![A-Za-z0-9_$])HapticFeedback\s*\.'))
+            .isNotEmpty) {
           offenders.add(path);
+        }
       }
       expect(offenders, isEmpty, reason: '触觉只能从 ExpressiveHaptics 走');
     });
@@ -456,18 +463,29 @@ void main() {
         if (path.startsWith('lib/dev/')) continue;
         // 模块本身是定义处（`static Future<void> press()`），不是调用处。
         if (path == 'lib/ui/expressive/expressive_haptics.dart') continue;
-        if (pattern.hasMatch(entity.readAsStringSync())) offenders.add(path);
+        if (pattern.hasMatch(entity.readAsStringSync())) {
+          offenders.add(path);
+        }
       }
       expect(offenders, <String>['lib/common/haptics.dart']);
     });
 
     test('兼容 shim 已标记弃用且语义映射到九级', () {
-      final shim = _read('lib/common/haptics.dart');
-      expect(shim.contains("@Deprecated("), isTrue);
-      expect(shim.contains('ExpressiveHaptics.press()'), isTrue);
-      expect(shim.contains('ExpressiveHaptics.selection()'), isTrue);
-      expect(shim.contains('ExpressiveHaptics.success()'), isTrue);
-      expect(shim.contains('ExpressiveHaptics.expand()'), isTrue);
+      final DartCodeView shim =
+          DartCodeView.parse('lib/common/haptics.dart', _read('lib/common/haptics.dart'));
+      expect(shim.regexp(RegExp(r'@Deprecated\s*\(')), isNotEmpty);
+      for (final String target in <String>[
+        'press',
+        'selection',
+        'success',
+        'expand',
+      ]) {
+        expect(
+          shim.regexp(RegExp('ExpressiveHaptics\\s*\\.\\s*$target\\s*\\(')),
+          isNotEmpty,
+          reason: '兼容层缺少 $target 的转发',
+        );
+      }
     });
 
     test('页面只引用语义方法，不自己拼振动时长', () {
@@ -477,10 +495,11 @@ void main() {
         final path = entity.path.replaceAll(r'\', '/');
         if (path.startsWith('lib/dev/')) continue;
         if (path == 'lib/ui/expressive/expressive_haptics.dart') continue;
-        final source = entity.readAsStringSync();
-        if (source.contains('VibrationEffect') ||
-            source.contains('Vibrator') ||
-            source.contains('vibrate(')) {
+        final DartCodeView view =
+            DartCodeView.parse(path, entity.readAsStringSync());
+        if (view
+            .regexp(RegExp(r'\b(?:Vibrator|VibratorManager|VibrationEffect)\b'))
+            .isNotEmpty) {
           offenders.add(path);
         }
       }
@@ -488,15 +507,15 @@ void main() {
     });
 
     test('MainActivity 两处都挂了触觉桥', () {
-      final activity = _read(
-        'android/app/src/main/kotlin/com/m3catvod/MainActivity.kt',
+      final String activity = _stripKotlinComments(
+        _read('android/app/src/main/kotlin/com/m3catvod/MainActivity.kt'),
       );
       expect(
         activity.contains('HapticsBridge(applicationContext).attach('),
         isTrue,
       );
-      final bridge = _read(
-        'android/app/src/main/kotlin/com/m3catvod/HapticsBridge.kt',
+      final String bridge = _stripKotlinComments(
+        _read('android/app/src/main/kotlin/com/m3catvod/HapticsBridge.kt'),
       );
       expect(bridge.contains('class HapticsBridge('), isTrue);
     });
@@ -507,8 +526,39 @@ void main() {
         motion.contains('abstract final class ExpressiveHaptics'),
         isFalse,
       );
-      expect(motion.contains("export 'expressive_haptics.dart'"), isTrue);
-      expect(motion.contains("import 'expressive_haptics.dart';"), isTrue);
+      final DartCodeView motionView =
+          DartCodeView.parse('expressive_motion.dart', motion);
+      expect(
+        motionView.importLines('expressive_haptics.dart').length,
+        greaterThanOrEqualTo(2),
+        reason: 'expressive_motion 必须同时 import + export 触觉模块',
+      );
     });
   });
+}
+
+/// 去掉 Kotlin 的行注释与块注释，避免「注释里写了 PRIMITIVE_CLICK」把守卫骗绿。
+String _stripKotlinComments(String src) {
+  final StringBuffer out = StringBuffer();
+  int i = 0;
+  while (i < src.length) {
+    if (src.startsWith('//', i)) {
+      while (i < src.length && src[i] != '\n') {
+        out.write(' ');
+        i++;
+      }
+      continue;
+    }
+    if (src.startsWith('/*', i)) {
+      while (i < src.length && !src.startsWith('*/', i)) {
+        out.write(src[i] == '\n' ? '\n' : ' ');
+        i++;
+      }
+      i += 2;
+      continue;
+    }
+    out.write(src[i]);
+    i++;
+  }
+  return out.toString();
 }

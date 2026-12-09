@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/dart_source.dart';
 /// P9 逐页迁移守卫：页面不得再直接拼 Material 按钮或自制胶囊，
 /// 必须用 lib/ui/expressive/ 里的组件与 token。
 ///
@@ -120,17 +121,27 @@ void main() {
   for (final MapEntry<String, List<String>> page in _migratedPages.entries) {
     group(page.key, () {
       final String source = File(page.key).readAsStringSync();
+      // 一律在「代码视图」上匹配：注释与字符串不参与，避免被注释骗绿。
+      final DartCodeView view = DartCodeView.parse(page.key, source);
+      // marker 分两类：代码符号 / 模块路径。路径出现在 import URI 里，
+      // 属于字符串字面量、会被代码视图抹掉，故单独走 importLines。
+      bool present(String marker) {
+        if (marker.endsWith('.dart')) {
+          return view.importLines(marker).isNotEmpty;
+        }
+        return view.regexp(RegExp(RegExp.escape(marker))).isNotEmpty;
+      }
 
       test('uses the expressive components', () {
         for (final String marker in page.value) {
-          expect(source.contains(marker), isTrue, reason: '${page.key} 应使用 $marker');
+          expect(present(marker), isTrue, reason: '${page.key} 应使用 $marker');
         }
       });
 
       test('does not build Material buttons by hand', () {
         for (final String banned in _bannedButtons) {
           expect(
-            source.contains(banned),
+            present(banned),
             isFalse,
             reason: '${page.key} 不应再使用 $banned，应改用 ExpressiveButton',
           );
@@ -139,7 +150,7 @@ void main() {
 
       test('does not rebuild a bespoke control that expressive already owns', () {
         for (final String banned in _bannedByPage[page.key] ?? <String>[]) {
-          expect(source.contains(banned), isFalse, reason: '${page.key} 不应再出现 $banned');
+          expect(present(banned), isFalse, reason: '${page.key} 不应再出现 $banned');
         }
       });
     });

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/dart_source.dart';
 /// P3-2 守卫：弹簧参数只能有一个出处，旧的无管理调用不得回流。
 void main() {
   final String root = Directory.current.path.replaceAll('\\', '/');
@@ -54,9 +55,16 @@ void main() {
     expect(offenders, isEmpty, reason: '手写弹簧只能出现在白名单文件里：$offenders');
     // Dock 自己一条都不许留。
     final String dock = File('$lib/ui/navigation_dock.dart').readAsStringSync();
-    expect(dock.contains('SpringDescription.with'), isFalse);
     expect(
-      dock.contains('ExpressiveDockSprings.'),
+      DartCodeView.parse('navigation_dock.dart', dock)
+          .regexp(RegExp(r'SpringDescription\s*\.\s*with')),
+      isEmpty,
+      reason: 'Dock 里不应再有手写弹簧物理',
+    );
+    expect(
+      DartCodeView.parse('navigation_dock.dart', dock)
+          .regexp(RegExp(r'ExpressiveDockSprings\s*\.'))
+          .isNotEmpty,
       isTrue,
       reason: 'Dock 必须改为引用登记表',
     );
@@ -80,10 +88,22 @@ void main() {
         .readAsStringSync();
     final String spring = File('$lib/ui/expressive/expressive_spring.dart')
         .readAsStringSync();
-    expect(motion.contains('ExpressiveMotionTier'), isTrue);
-    expect(motion.contains('ExpressiveSpringProfile.motionFor'), isTrue);
-    expect(spring.contains('ExpressiveMotionTier'), isTrue);
-    expect(spring.contains('ExpressiveSpringProfile.motionFor'), isTrue);
+    final DartCodeView motionView =
+        DartCodeView.parse('expressive_motion.dart', motion);
+    final DartCodeView springView =
+        DartCodeView.parse('expressive_spring.dart', spring);
+    for (final DartCodeView view in <DartCodeView>[motionView, springView]) {
+      expect(
+        view.identifiers('ExpressiveMotionTier'),
+        isNotEmpty,
+        reason: '${view.path} 没有真正消费等级枚举',
+      );
+      expect(
+        view.regexp(RegExp(r'ExpressiveSpringProfile\s*\.\s*motionFor')),
+        isNotEmpty,
+        reason: '${view.path} 没有真正调用 motionFor',
+      );
+    }
     // profile 必须真的提供四个等级，而不是三个 + 一个别名。
     final String src = File('$root/$profile').readAsStringSync();
     for (final String tier in <String>[
@@ -93,7 +113,9 @@ void main() {
       'immersive',
     ]) {
       expect(
-        src.contains('ExpressiveMotionTier.$tier'),
+        DartCodeView.parse('profile.dart', src)
+            .regexp(RegExp('ExpressiveMotionTier\\s*\\.\\s*$tier'))
+            .isNotEmpty,
         isTrue,
         reason: 'profile 缺少等级 $tier',
       );
@@ -154,7 +176,9 @@ void main() {
     // 11 条 Dock + 12 条基础组件
     expect(widgetCount, 23, reason: '登记表应含 23 条弹簧（当前 $widgetCount）');
     expect(
-      src.contains('abstract final class ExpressiveWidgetSprings'),
+      DartCodeView.parse('profile.dart', src)
+          .definitions('ExpressiveWidgetSprings')
+          .isNotEmpty,
       isTrue,
     );
     for (final String file in <String>[
@@ -167,7 +191,9 @@ void main() {
     ]) {
       final String body = File('$root/$file').readAsStringSync();
       expect(
-        body.contains('ExpressiveWidgetSprings.'),
+        DartCodeView.parse(file, body)
+            .regexp(RegExp(r'ExpressiveWidgetSprings\s*\.'))
+            .isNotEmpty,
         isTrue,
         reason: '$file 必须引用登记表',
       );
@@ -188,7 +214,11 @@ void main() {
         .allMatches(src.substring(dockStart, widgetStart))
         .length;
     expect(count, 11, reason: 'Dock 特例必须恰好 11 条（当前 $count）');
-    expect(src.contains('static final List<SpringDescription> all'), isTrue);
+    expect(
+      DartCodeView.parse('profile.dart', src)
+          .regexp(RegExp(r'static\s+final\s+List<SpringDescription>\s+all')),
+      isNotEmpty,
+    );
     // 每条都要有等级标注（注释里出现 ExpressiveMotionTier.）。
     final int tierNotes = RegExp(r'\[ExpressiveMotionTier\.\w+\]')
         .allMatches(src)
