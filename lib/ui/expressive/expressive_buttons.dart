@@ -1,3 +1,4 @@
+import 'package:m3_catvod/ui/expressive/expressive_geometry_profile.dart';
 import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
 import 'package:expressive_loading_indicator/expressive_loading_indicator.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
@@ -65,6 +66,16 @@ class ExpressiveButton extends StatelessWidget {
 
   bool get _enabled => onPressed != null && !loading;
 
+  /// 几何种类：大按钮是主操作，其余是胶囊按钮。
+  ///
+  /// 圆角不在这里算，一律由 P3-3 的 [ExpressiveControlGeometry] 给值 ——
+  /// 页面与组件都不再自己写 `height / 2` 或固定 dp。
+  ExpressiveSurfaceKind get _surfaceKind => switch (size) {
+    ExpressiveButtonSize.large => ExpressiveSurfaceKind.heroButton,
+    ExpressiveButtonSize.small || ExpressiveButtonSize.medium =>
+      ExpressiveSurfaceKind.capsuleButton,
+  };
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme cs = Theme.of(context).colorScheme;
@@ -77,7 +88,12 @@ class ExpressiveButton extends StatelessWidget {
       ExpressiveButtonSize.medium => ExpressiveTokens.controlHeightMd,
       ExpressiveButtonSize.large => ExpressiveTokens.controlHeightLg,
     };
-    final double radius = height / 2;
+    final ExpressiveSurfaceKind kind = _surfaceKind;
+    final double radius = ExpressiveControlGeometry.restCornerOf(kind, height);
+    final double pressedRadius = ExpressivePressGeometry.pressedFrom(
+      radius,
+      level: ExpressiveControlGeometry.pressLevelOf(kind),
+    );
     final double iconSize = switch (size) {
       ExpressiveButtonSize.small => ExpressiveTokens.iconSm,
       ExpressiveButtonSize.medium => ExpressiveTokens.iconSm + 2,
@@ -134,9 +150,7 @@ class ExpressiveButton extends StatelessWidget {
           onTap: _enabled ? onPressed : null,
           enabled: _enabled,
           restRadius: radius,
-          pressedRadius: height >= ExpressiveTokens.controlHeightLg
-              ? ExpressiveTokens.cornerMd
-              : ExpressiveTokens.cornerSm,
+          pressedRadius: pressedRadius,
           semanticLabel: label,
           child: AnimatedContainer(
             duration: ExpressiveTokens.durationFast,
@@ -225,6 +239,13 @@ class ExpressiveIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme cs = Theme.of(context).colorScheme;
     final bool enabled = onPressed != null;
+    // 圆角与按压形变都来自 P3-3 几何系统，不在控件里写死。
+    const ExpressiveSurfaceKind kind = ExpressiveSurfaceKind.iconButton;
+    final double radius = ExpressiveControlGeometry.restCornerOf(kind, size);
+    final double pressedRadius = ExpressivePressGeometry.pressedFrom(
+      radius,
+      level: ExpressiveControlGeometry.pressLevelOf(kind),
+    );
     final (Color bg, Color fg, Color? border) = switch (variant) {
       ExpressiveButtonVariant.filled => (
         ExpressiveColors.filledContainer(cs),
@@ -266,8 +287,10 @@ class ExpressiveIconButton extends StatelessWidget {
           onTap: onPressed,
           enabled: enabled,
           haptic: haptic,
-          restRadius: size / 2,
-          pressedRadius: size >= 48 ? ExpressiveTokens.cornerMd : ExpressiveTokens.cornerSm,
+          // 可切换的图标按钮是 toggle 语义；其余仍是普通按压。
+          hapticLevel: selected ? ExpressiveHapticLevel.toggle : ExpressiveHapticLevel.press,
+          restRadius: radius,
+          pressedRadius: pressedRadius,
           semanticLabel: tooltip,
           child: AnimatedContainer(
             duration: ExpressiveTokens.durationFast,

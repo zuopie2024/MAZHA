@@ -33,6 +33,7 @@ class MotionPressable extends StatefulWidget {
     this.overlayColor,
     this.semanticLabel,
     this.haptic = true,
+    this.hapticLevel = ExpressiveHapticLevel.press,
     this.cursor = SystemMouseCursors.click,
     this.tier = ExpressiveMotionTier.light,
     this.motion,
@@ -57,6 +58,13 @@ class MotionPressable extends StatefulWidget {
   final Color? overlayColor;
   final String? semanticLabel;
   final bool haptic;
+
+  /// 触觉语义；默认 [ExpressiveHapticLevel.press]。
+  ///
+  /// 同一个形变表面可能承载不同语义（例如可切换的图标按钮要用 toggle），
+  /// 由控件声明，避免各页面绕过统一入口直接调 `HapticFeedback`。
+  final ExpressiveHapticLevel hapticLevel;
+
   final MouseCursor cursor;
 
   /// 语义等级；默认轻量反馈。
@@ -81,7 +89,7 @@ class _MotionPressableState extends State<MotionPressable> {
     if (_down == value) return;
     setState(() => _down = value);
     if (value && widget.haptic) {
-      unawaited(ExpressiveHaptics.press());
+      unawaited(ExpressiveHaptics.play(widget.hapticLevel));
     }
   }
 
