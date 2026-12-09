@@ -307,8 +307,9 @@ class _LiveViewState extends ConsumerState<LiveView> {
               final LiveGroup g = playlist.groups[i];
               final bool on = i == index;
               return ExpressiveChip(
-                label:
-                    '${g.name.isEmpty ? '未分组' : g.name} ${g.channels.length}',
+                label: g.name.isEmpty ? '未分组' : g.name,
+                count: g.channels.length,
+                role: ExpressiveChipRole.choice,
                 selected: on,
                 onTap: () {
                   setState(() {

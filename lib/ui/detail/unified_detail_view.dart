@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -2207,7 +2208,7 @@ class _ChipsSection extends StatelessWidget {
         child: Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: <Widget>[for (final String item in items) Chip(label: Text(item))],
+          children: <Widget>[for (final String item in items) ExpressiveStatusPill(label: item)],
         ),
       ),
     );

@@ -48,6 +48,7 @@ class LineChips extends StatelessWidget {
                   child: ExpressiveChip(
                     // 带上网盘名：`轉存原畫 · 夸克网盘`；识别不出 provider 时只有线路名。
                     label: panLineTitle(groups[i]),
+                    role: ExpressiveChipRole.choice,
                     selected: i == selected,
                     onTap: () => onSelected(i),
                   ),

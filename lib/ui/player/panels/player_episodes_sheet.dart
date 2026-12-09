@@ -124,6 +124,7 @@ class _PlayerEpisodesSheetState extends State<_PlayerEpisodesSheet> {
                           : item.label.trim();
                       return ExpressiveChip(
                         label: label,
+                        role: ExpressiveChipRole.choice,
                         selected: selected,
                         onTap: () {
                           if (item.flag == _flag) return;

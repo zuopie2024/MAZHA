@@ -1,4 +1,3 @@
-import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:material_ui/material_ui.dart';
@@ -86,11 +85,9 @@ class _DetailSeasonSectionState extends ConsumerState<DetailSeasonSection> {
                 final int number = index + 1;
                 return ExpressiveChip(
                   label: '第 $number 季',
+                  role: ExpressiveChipRole.choice,
                   selected: number == selected,
-                  onTap: () => ((_) {
-                    ExpressiveHaptics.press();
-                    setState(() => _season = number);
-                  })(true),
+                  onTap: () => setState(() => _season = number),
                 );
               },
             ),

@@ -205,11 +205,9 @@ Widget subtitleSection(
                       in SubtitleLanguagePreference.values)
                     ExpressiveChip(
                       label: option.label,
+                      role: ExpressiveChipRole.choice,
                       selected: settings.language == option,
-                      onTap: () {
-                        ExpressiveHaptics.press();
-                        notifier.setLanguage(option);
-                      },
+                      onTap: () => notifier.setLanguage(option),
                     ),
                 ],
               ),

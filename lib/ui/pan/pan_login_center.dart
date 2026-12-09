@@ -291,7 +291,7 @@ class _PanLoginCenterBodyState extends ConsumerState<_PanLoginCenterBody> {
                   ExpressiveChip(
                     label: entry.label,
                     icon: GlyphIcon(entry.glyph, size: 16),
-                    kind: ExpressiveChipKind.selectable,
+                    role: ExpressiveChipRole.choice,
                     selected: entry.id == active.id,
                     onTap: () => setState(() => _selected = entry.id),
                   ),

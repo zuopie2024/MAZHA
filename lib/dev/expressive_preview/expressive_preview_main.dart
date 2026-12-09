@@ -144,12 +144,12 @@ class _ExpressivePreviewPageState extends State<ExpressivePreviewPage> {
                 ),
               const ExpressiveChip(
                 label: '已就绪',
-                kind: ExpressiveChipKind.status,
-                tone: Color(0xFF3E9E5A),
+                role: ExpressiveChipRole.status,
+                tone: ExpressiveStatusTone.success,
               ),
               const ExpressiveChip(
                 label: '4K HDR',
-                kind: ExpressiveChipKind.meta,
+                role: ExpressiveChipRole.status,
               ),
             ],
           ),

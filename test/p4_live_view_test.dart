@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/catvod/live/live_parser.dart';
 import 'package:m3_catvod/catvod/live/live_probe.dart';
+import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:m3_catvod/ui/live/live_view.dart';
 
 LiveLoad _load() {
@@ -46,12 +47,20 @@ void main() {
   testWidgets('分组与频道都渲染出来，切组换内容', (WidgetTester tester) async {
     await _pump(tester, loader: () async => _load());
 
-    expect(find.text('央视 2'), findsOneWidget);
-    expect(find.text('卫视 2'), findsOneWidget);
+    // P4-3：分组名与频道数从「拼在 label 里」拆成 label + count，两段都必须在
+    expect(find.text('央视'), findsOneWidget);
+    expect(find.text('卫视'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(ExpressiveChip),
+        matching: find.text('2'),
+      ),
+      findsNWidgets(2),
+    );
     expect(find.text('CCTV-1'), findsOneWidget);
     expect(find.text('湖南卫视'), findsNothing);
 
-    await tester.tap(find.text('卫视 2'));
+    await tester.tap(find.text('卫视'));
     await tester.pumpAndSettle();
     expect(find.text('湖南卫视'), findsOneWidget);
     expect(find.text('CCTV-1'), findsNothing);

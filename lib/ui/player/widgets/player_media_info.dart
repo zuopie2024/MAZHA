@@ -1,3 +1,4 @@
+import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -146,7 +147,7 @@ class PlayerMediaInfo extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: <Widget>[
-              for (final String genre in genres) Chip(label: Text(genre)),
+              for (final String genre in genres) ExpressiveStatusPill(label: genre),
             ],
           ),
           const SizedBox(height: 18),

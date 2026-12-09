@@ -333,11 +333,11 @@ class _SourceTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // P9: the source tag is a status chip, not a bespoke pill.
+    // P9: 源标签是可点的动作 chip，不是装饰药丸（P4-3 归入 action 角色）。
     return ExpressiveChip(
       label: text,
       onTap: onTap,
-      kind: ExpressiveChipKind.status,
+      role: ExpressiveChipRole.action,
       dense: true,
     );
   }
@@ -858,9 +858,8 @@ class _FacetWrap extends StatelessWidget {
         runSpacing: 8,
         children: <Widget>[
           for (final TmdbFacet facet in facets)
-            ExpressiveChip(
+            ExpressiveStatusPill(
               label: facet.name,
-              kind: ExpressiveChipKind.meta,
               dense: true,
             ),
         ],

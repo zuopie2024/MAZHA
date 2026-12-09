@@ -501,7 +501,6 @@ class DetailCapsuleTabs extends StatelessWidget {
     // 旧实现用 `dyn.accent` 实底 + 手搓 GestureDetector/AnimatedContainer(999)，
     // 结果换一部作品整排标签就换一套颜色，文字对比度也随海报漂移。
     // 现在改成全局 `ExpressiveChip`：选中态由主题令牌决定，按压走弹簧形变。
-    final ColorScheme cs = context.colorScheme;
     return SizedBox(
       height: 40,
       child: ListView.separated(
@@ -512,12 +511,9 @@ class DetailCapsuleTabs extends StatelessWidget {
           final bool selected = i == index;
           return ExpressiveChip(
             label: tabs[i],
+            role: ExpressiveChipRole.choice,
             selected: selected,
-            onTap: () {
-              ExpressiveHaptics.press();
-              onSelect(i);
-            },
-            tone: selected ? cs.primary : null,
+            onTap: () => onSelect(i),
           );
         },
       ),

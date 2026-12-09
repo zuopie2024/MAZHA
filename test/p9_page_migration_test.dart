@@ -24,8 +24,8 @@ void main() {
     // 发现
     'lib/ui/discover/discover_view.dart': <String>[
       'ExpressiveChip(',
-      'ExpressiveChipKind.status',
-      'ExpressiveChipKind.meta',
+      'ExpressiveChipRole.action',
+      'ExpressiveStatusPill(',
       'MotionPressable(',
       'ExpressiveSkeleton(',
       'ExpressiveLoadingIndicator(',

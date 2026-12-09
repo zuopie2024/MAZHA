@@ -658,6 +658,7 @@ class _FilterChip extends StatelessWidget {
     return Center(
       child: ExpressiveChip(
         label: label,
+        role: ExpressiveChipRole.choice,
         selected: selected,
         onTap: onTap,
         dense: true,

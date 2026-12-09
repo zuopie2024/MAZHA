@@ -241,6 +241,7 @@ class ThemeCenterView extends ConsumerWidget {
                         for (final family in kFontFamilies)
                           ExpressiveChip(
                             label: fontFamilyLabel(family),
+                            role: ExpressiveChipRole.choice,
                             selected: settings.fontFamily == family,
                             onTap: () => notifier.setFontFamily(family),
                           ),
@@ -375,6 +376,7 @@ class _ColorSection extends ConsumerWidget {
               for (final style in ColorStyle.values)
                 ExpressiveChip(
                   label: style.label,
+                  role: ExpressiveChipRole.choice,
                   selected: settings.colorStyle == style,
                   onTap: () => notifier.setColorStyle(style),
                 ),

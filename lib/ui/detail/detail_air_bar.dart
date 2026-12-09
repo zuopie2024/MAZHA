@@ -1,7 +1,7 @@
 ﻿import 'package:material_ui/material_ui.dart';
 
+import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import '../../metadata/tmdb_models.dart';
-import '../motion.dart';
 import '../typography.dart';
 import '../widgets/tmdb_picture.dart';
 
@@ -48,7 +48,6 @@ class DetailAirBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final TextTheme text = Theme.of(context).textTheme;
     final TmdbEpisodeAir? episode = next;
 
     final String headline;
@@ -128,48 +127,15 @@ class DetailAirBar extends StatelessWidget {
           ),
           if (showFollowAction) ...<Widget>[
             const SizedBox(width: 8),
-            Semantics(
-              button: true,
+            ExpressiveChip(
               label: following ? '取消追剧' : '追剧',
-              child: InkWell(
-                borderRadius: BorderRadius.circular(999),
-                onTap: onToggleFollow,
-                child: AnimatedContainer(
-                  duration: AppMotion.instant,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: following
-                        ? scheme.primary.withValues(alpha: 0.16)
-                        : scheme.onSurface.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Icon(
-                        following
-                            ? Icons.notifications_active_rounded
-                            : Icons.add_alert_rounded,
-                        size: 16,
-                        color: following
-                            ? scheme.primary
-                            : scheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        following ? '已追剧' : '追剧',
-                        style: text.labelMedium?.copyWith(
-                          color: following
-                              ? scheme.primary
-                              : scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              role: ExpressiveChipRole.action,
+              selected: following,
+              dense: true,
+              icon: Icon(
+                following
+                    ? Icons.notifications_active_rounded
+                    : Icons.add_alert_rounded,
               ),
             ),
           ],
