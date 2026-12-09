@@ -18,6 +18,7 @@ import 'package:m3_catvod/ui/widgets/vod_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/ui/shell/shell_inset.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
+import 'package:m3_catvod/ui/expressive/expressive_state.dart';
 
 /// 单个站源的内容页（对应 TVBoxOS-Mobile 里「点站点 → 看这个站的内容」）。
 ///
@@ -81,8 +82,14 @@ class SiteContentView extends ConsumerWidget {
                   .when(
                     loading: () =>
                         const ExpressivePageLoading(),
-                    error: (error, _) =>
-                        NullStatus(label: '这个站源没响应', description: '$error'),
+                    error: (error, _) => ExpressiveErrorState(
+                      kind: ExpressiveErrorKind.network,
+                      title: '这个站源没响应',
+                      message: sanitizeErrorText(error),
+                      details: '$error',
+                      onRetry: () async =>
+                          ref.invalidate(homeContentProvider(siteKey)),
+                    ),
                     data: (home) => _SiteBody(siteKey: siteKey, home: home),
                   ),
             ),
@@ -130,7 +137,11 @@ class _SiteBody extends StatelessWidget {
         if (home.list.isEmpty && home.categories.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,
-            child: NullStatus(label: '这个源没有内容', description: '换一个站源试试'),
+            child: ExpressiveEmptyState(
+              kind: ExpressiveEmptyKind.inline,
+              title: '这个源没有内容',
+              description: '换一个站源试试',
+            ),
           ),
         // P11：末尾让出底部导航（横栏占满必须让，竖挂浮条按自身高度让）。
         SliverToBoxAdapter(
@@ -151,7 +162,13 @@ class SiteGridView extends ConsumerWidget {
     final colorScheme = context.colorScheme;
     return config.when(
       loading: () => const ExpressivePageLoading(),
-      error: (error, _) => NullStatus(label: '订阅解析失败', description: '$error'),
+      error: (error, _) => ExpressiveErrorState(
+        kind: ExpressiveErrorKind.recoverable,
+        title: '订阅解析失败',
+        message: sanitizeErrorText(error),
+        details: '$error',
+        onRetry: () async => ref.invalidate(subscriptionProvider),
+      ),
       data: (config) {
         final sites = config?.sites ?? const [];
         if (sites.isEmpty) {

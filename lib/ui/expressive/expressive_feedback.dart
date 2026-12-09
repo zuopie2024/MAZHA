@@ -1,7 +1,10 @@
 import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
 import 'package:m3_catvod/ui/expressive/expressive_snack.dart';
-import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:material_ui/material_ui.dart';
+
+// 空状态组件已迁到 expressive_state.dart（P4-5 起 Empty / Error 是两套类型）。
+// 这里保留 re-export，让既有调用点与测试不用改 import。
+export 'expressive_state.dart' show ExpressiveEmptyKind, ExpressiveEmptyState;
 
 enum ExpressiveFeedbackKind { info, success, warning, error }
 
@@ -45,81 +48,4 @@ abstract final class ExpressiveFeedback {
       show(context, message: message, kind: ExpressiveFeedbackKind.error);
 
   static void info(BuildContext context, String message) => show(context, message: message);
-}
-
-/// 统一空状态 / 错误状态。
-///
-/// 之前各页面各写一套图标 + 文案 + 按钮，这里收敛成一个组件：
-/// 图标、标题、说明、可选动作，间距与字号全部走令牌。
-class ExpressiveEmptyState extends StatelessWidget {
-  const ExpressiveEmptyState({
-    super.key,
-    this.icon,
-    this.leading,
-    required this.title,
-    this.description,
-    this.action,
-    this.compact = false,
-  }) : assert(icon != null || leading != null, 'icon or leading required');
-
-  /// Material icon. MAZHA pages pass a [GlyphIcon] through [leading] instead so
-  /// the empty state keeps the product's own icon language.
-  final IconData? icon;
-
-  /// Custom glyph rendered inside the same container as [icon].
-  final Widget? leading;
-  final String title;
-  final String? description;
-  final Widget? action;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(compact ? ExpressiveTokens.space4 : ExpressiveTokens.space6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Container(
-              width: compact ? 56 : 72,
-              height: compact ? 56 : 72,
-              decoration: BoxDecoration(
-                color: cs.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(ExpressiveTokens.cornerXl),
-              ),
-              child:
-                  leading ??
-                  Icon(
-                    icon,
-                    size: compact ? ExpressiveTokens.iconXl : ExpressiveTokens.iconDisplay,
-                    color: cs.onSurfaceVariant,
-                  ),
-            ),
-            SizedBox(height: compact ? ExpressiveTokens.space3 : ExpressiveTokens.space4),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600, color: cs.onSurface),
-            ),
-            if (description != null) ...<Widget>[
-              const SizedBox(height: ExpressiveTokens.space2),
-              Text(
-                description!,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: cs.onSurfaceVariant, height: 1.35),
-              ),
-            ],
-            if (action != null) ...<Widget>[
-              const SizedBox(height: ExpressiveTokens.space5),
-              action!,
-            ],
-          ],
-        ),
-      ),
-    );
-  }
 }

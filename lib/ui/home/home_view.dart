@@ -15,7 +15,6 @@ import 'package:m3_catvod/config/tvbox_config.dart';
 import 'package:m3_catvod/providers/backdrop_provider.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/providers/subscription_providers.dart';
-import 'package:m3_catvod/ui/color.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/detail/unified_open.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
@@ -33,6 +32,7 @@ import 'package:m3_catvod/ui/subscription/subscription_view.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
+import 'package:m3_catvod/ui/expressive/expressive_state.dart';
 import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
@@ -185,19 +185,19 @@ class _HomeViewState extends ConsumerState<HomeView> {
         Expanded(
           child: config.when(
             loading: () => const ExpressivePageLoading(),
-            error: (error, _) => Column(
-              children: [
-                Expanded(
-                  child: NullStatus(label: '订阅解析失败', description: '$error'),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: ExpressiveButton(
-                    label: '去换一个订阅源',
-                    onPressed: () => openSubscriptionPage(context),
-                  ),
-                ),
-              ],
+            error: (error, _) => ExpressiveErrorState(
+              kind: ExpressiveErrorKind.recoverable,
+              title: '订阅解析失败',
+              message: sanitizeErrorText(error),
+              details: '$error',
+              // Retry 绑的是原操作：重新拉订阅，不是关掉提示。
+              onRetry: () async => ref.invalidate(subscriptionProvider),
+              secondaryAction: ExpressiveButton(
+                variant: ExpressiveButtonVariant.text,
+                size: ExpressiveButtonSize.small,
+                label: '去换一个订阅源',
+                onPressed: () => openSubscriptionPage(context),
+              ),
             ),
             data: (config) {
               // 壳模式：没填订阅源时直接引导，不去连任何内置地址。
@@ -218,11 +218,16 @@ class _HomeViewState extends ConsumerState<HomeView> {
                       Future<void>.microtask(
                         () => _tryFallback(siteKey, config.sites),
                       );
-                      return NullStatus(
-                        label: _fallbackTrying == null
+                      return ExpressiveErrorState(
+                        kind: ExpressiveErrorKind.network,
+                        title: _fallbackTrying == null
                             ? '该源无响应'
                             : '该源无响应，正在试「$_fallbackTrying」',
-                        description: '$error',
+                        message: sanitizeErrorText(error),
+                        details: '$error',
+                        onRetry: () async => ref.invalidate(
+                          homeContentProvider(siteKey),
+                        ),
                       );
                     },
                     data: (home) {
@@ -350,6 +355,8 @@ class _CategoryStripState extends ConsumerState<CategoryStrip> {
   List<Vod> _items = const [];
   bool _loading = true;
   bool _loadingMore = false;
+  bool _loadMoreFailed = false;
+  String? _error;
   int _page = 1;
   int _pageCount = 1;
 
@@ -399,13 +406,20 @@ class _CategoryStripState extends ConsumerState<CategoryStrip> {
         _pageCount = content.pageCount <= 0 ? 1 : content.pageCount;
         _page = 2;
         _loading = false;
+        _error = null;
+        _loadMoreFailed = false;
       });
       debugPrint('STRIP ok tid= items=');
       widget.onLoaded?.call(_items.isNotEmpty);
     } on Object catch (error) {
       debugPrint('STRIP fail tid=${widget.category.typeId} err=$error');
       if (mounted) {
-        setState(() => _loading = false);
+        // P4-5：失败不再静默 —— 记下错误让分类条显示可重试的错误态，
+        // 而不是让整块内容凭空消失（那会把错误伪装成"这个分类没有内容"）。
+        setState(() {
+          _loading = false;
+          _error = sanitizeErrorText(error);
+        });
         widget.onLoaded?.call(false);
       }
     }
@@ -438,10 +452,17 @@ class _CategoryStripState extends ConsumerState<CategoryStrip> {
         _pageCount = content.pageCount <= 0 ? _pageCount : content.pageCount;
         _page++;
         _loadingMore = false;
+        _loadMoreFailed = false;
+        _error = null;
       });
-    } on Object {
+    } on Object catch (error) {
       if (mounted) {
-        setState(() => _loadingMore = false);
+        // P4-5：分页失败不再静默吞掉，暴露成"点此重试"。
+        setState(() {
+          _loadingMore = false;
+          _loadMoreFailed = true;
+          _error = sanitizeErrorText(error);
+        });
       }
     }
   }
@@ -449,7 +470,58 @@ class _CategoryStripState extends ConsumerState<CategoryStrip> {
   @override
   Widget build(BuildContext context) {
     if (!_loading && _items.isEmpty) {
-      return const SizedBox.shrink();
+      // P4-5：空分类不再"整块消失"（那会让用户以为首页少了东西），
+      // 也不能把"加载失败"显示成"这个分类没有内容" —— 两者分开渲染。
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SectionHeader(
+              title: widget.category.typeName,
+              trailing: ExpressiveButton(
+                variant: ExpressiveButtonVariant.text,
+                size: ExpressiveButtonSize.small,
+                label: '更多',
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CategoryListView(
+                        siteKey: widget.siteKey,
+                        typeId: widget.category.typeId,
+                        title: widget.category.typeName,
+                        filters: widget.filters,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            SizedBox(
+              height: 214 + textBlockGrowth(context, fontSize: 13, lines: 2) - 48,
+              child: _error == null
+                  ? const ExpressiveEmptyState(
+                      kind: ExpressiveEmptyKind.inline,
+                      title: '这个分类暂时没有内容',
+                      description: '换个分类，或稍后再看看',
+                    )
+                  : ExpressiveErrorState(
+                      kind: ExpressiveErrorKind.inline,
+                      title: '这个分类没加载出来',
+                      message: _error,
+                      compact: true,
+                      onRetry: () async {
+                        setState(() {
+                          _error = null;
+                          _loading = true;
+                        });
+                        await _load();
+                      },
+                    ),
+            ),
+          ],
+        ),
+      );
     }
     final colorScheme = context.colorScheme;
     return Column(
@@ -509,11 +581,25 @@ class _CategoryStripState extends ConsumerState<CategoryStrip> {
                         child: Center(
                           child: _loadingMore
                               ? const ExpressiveInlineLoading(size: 22)
-                              : Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 20,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
+                              : _loadMoreFailed
+                                  ? IconButton(
+                                      tooltip: '加载失败，点此重试',
+                                      icon: Icon(
+                                        Icons.refresh_rounded,
+                                        size: 20,
+                                        color: colorScheme.error,
+                                      ),
+                                      // Retry 绑原操作：真的再拉一页。
+                                      onPressed: () {
+                                        setState(() => _loadMoreFailed = false);
+                                        unawaited(_loadMore());
+                                      },
+                                    )
+                                  : Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 20,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
                         ),
                       );
                     }
@@ -1030,8 +1116,13 @@ class CategoryHomeView extends ConsumerWidget {
               .watch(homeContentProvider(siteKey))
               .when(
                 loading: () => const ExpressivePageLoading(),
-                error: (error, _) =>
-                    NullStatus(label: '分类加载失败', description: '$error'),
+                error: (error, _) => ExpressiveErrorState(
+                  kind: ExpressiveErrorKind.recoverable,
+                  title: '分类加载失败',
+                  message: sanitizeErrorText(error),
+                  details: '$error',
+                  onRetry: () async => ref.invalidate(homeContentProvider(siteKey)),
+                ),
                 data: (home) => GridView.builder(
                   // E1：末尾 = 16 的内容间隙 + 系统手势区，与其它列表同一个出口。
                   padding: EdgeInsets.fromLTRB(
