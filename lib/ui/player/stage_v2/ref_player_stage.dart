@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
+import 'package:m3_catvod/ui/expressive/expressive_icon_button.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 
 import '../controller/player_facade.dart';
@@ -343,11 +343,10 @@ class _Controls extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
                   _IconButton(
-                    glyph: RefGlyph.replay15,
+                    glyph: RefGlyph.replay10,
                     size: 32,
-                    pressedRadius: 12,
-                    label: '后退 15 秒',
-                    onTap: () => onSeekBy(-15),
+                    label: '后退 10 秒',
+                    onTap: () => onSeekBy(-10),
                   ),
                   const SizedBox(width: 34),
                   ValueListenableBuilder<PlayerSnapshot>(
@@ -356,18 +355,16 @@ class _Controls extends StatelessWidget {
                       glyph: snap.isPlaying ? RefGlyph.pause : RefGlyph.play,
                       size: 36,
                       filled: !snap.isPlaying,
-                      pressedRadius: 16,
                       label: snap.isPlaying ? '暂停' : '播放',
                       onTap: onPlayPause,
                     ),
                   ),
                   const SizedBox(width: 34),
                   _IconButton(
-                    glyph: RefGlyph.forward15,
+                    glyph: RefGlyph.forward10,
                     size: 32,
-                    pressedRadius: 12,
-                    label: '前进 15 秒',
-                    onTap: () => onSeekBy(15),
+                    label: '前进 10 秒',
+                    onTap: () => onSeekBy(10),
                   ),
                 ],
               ),
@@ -475,6 +472,7 @@ class _Controls extends StatelessWidget {
                                   glyph: locked ? RefGlyph.unlock : RefGlyph.lock,
                                   size: 22,
                                   compact: true,
+                                  selected: locked,
                                   label: locked ? '解锁' : '锁定',
                                   onTap: onToggleLock,
                                 ),
@@ -563,6 +561,10 @@ class _Controls extends StatelessWidget {
 }
 
 /// 播放器按钮：视觉尺寸与触控尺寸分离（任务书 §4.10）。
+///
+/// P5-1：不再自己写圆角、触觉与语义 —— 统一交给 [ExpressiveIconButton]
+/// （几何来自 `ExpressiveControlGeometry`，触觉走 `ExpressiveHaptics`，
+/// 命中区不小于 48dp）。这里只保留播放器自己的字形切换动画与配色。
 class _IconButton extends StatelessWidget {
   const _IconButton({
     required this.glyph,
@@ -571,7 +573,7 @@ class _IconButton extends StatelessWidget {
     this.size = 24,
     this.filled = false,
     this.compact = false,
-    this.pressedRadius = 14,
+    this.selected = false,
   });
 
   final RefGlyph glyph;
@@ -580,46 +582,34 @@ class _IconButton extends StatelessWidget {
   final double size;
   final bool filled;
   final bool compact;
-
-  /// 按下时收拢到的圆角。取 Bunpod 的实测值：普通键 14、播放键 16、±15 键 12。
-  final double pressedRadius;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
-    final double touch = compact ? 40 : 48;
-    return Semantics(
-      button: true,
+    return ExpressiveIconButton(
       label: label,
-      child: MotionPressable(
-        onTap: onTap,
-        restRadius: touch / 2,
-        pressedRadius: pressedRadius,
-        haptic: true,
-        semanticLabel: label,
-        child: SizedBox(
-          width: touch,
-          height: touch,
-          child: Center(
-            child: AnimatedSwitcher(
-              duration: ExpressiveTokens.durationFast,
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (Widget child, Animation<double> a) => FadeTransition(
-                opacity: a,
-                child: ScaleTransition(
-                  scale: Tween<double>(begin: 0.86, end: 1).animate(a),
-                  child: child,
-                ),
-              ),
-              child: RefGlyphIcon(
-                glyph,
-                key: ValueKey<RefGlyph>(glyph),
-                size: size,
-                filled: filled,
-                color: const Color(0xF2FFFFFF),
-              ),
-            ),
+      onPressed: onTap,
+      selected: selected,
+      // 视觉尺寸沿用原设计：普通键 48、紧凑键 40；命中区恒 ≥ 48dp。
+      visualSize: compact ? 40 : 48,
+      iconSize: size,
+      foreground: const Color(0xF2FFFFFF),
+      icon: AnimatedSwitcher(
+        duration: ExpressiveTokens.durationFast,
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (Widget child, Animation<double> a) => FadeTransition(
+          opacity: a,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.86, end: 1).animate(a),
+            child: child,
           ),
+        ),
+        child: RefGlyphIcon(
+          glyph,
+          key: ValueKey<RefGlyph>(glyph),
+          size: size,
+          filled: filled,
         ),
       ),
     );

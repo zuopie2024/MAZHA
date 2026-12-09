@@ -170,12 +170,18 @@ void main() {
     final String stage = File('lib/ui/player/stage_v2/ref_player_stage.dart').readAsStringSync();
     final DartCodeView stageView =
         DartCodeView.parse('ref_player_stage.dart', stage);
+    // P5-1：按压几何收进 ExpressiveIconButton（来自 ExpressiveControlGeometry），
+    // 播放器不再自己写 16 / 12 / 14 的收角字面量。
     expect(
-      stageView.regexp(RegExp(r'pressedRadius\s*:\s*16')),
-      isNotEmpty, reason: '播放键收角取 Bunpod 的 16');
+      stageView.importLines('ui/expressive/expressive_icon_button.dart'),
+      isNotEmpty,
+    );
+    expect(stageView.calls('ExpressiveIconButton'), isNotEmpty);
     expect(
-      stageView.regexp(RegExp(r'pressedRadius\s*:\s*12')),
-      isNotEmpty, reason: '±15 键收角取 Bunpod 的 12');
+      stageView.regexp(RegExp(r'pressedRadius\s*:')),
+      isEmpty,
+      reason: '按压收角只能来自 ExpressiveControlGeometry',
+    );
     expect(
       stageView.regexp(RegExp(r'ExpressiveTokens\s*\.\s*durationFast')),
       isNotEmpty,

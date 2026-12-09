@@ -43,10 +43,10 @@ void main() {
         RefGlyph.close,
         RefGlyph.displayMode,
         RefGlyph.settings,
-        RefGlyph.replay15,
+        RefGlyph.replay10,
         RefGlyph.play,
         RefGlyph.pause,
-        RefGlyph.forward15,
+        RefGlyph.forward10,
         RefGlyph.lock,
         RefGlyph.unlock,
         RefGlyph.subtitle,
@@ -212,7 +212,7 @@ void main() {
       expect((fwd.dy - play.dy).abs(), lessThan(2));
     });
 
-    testWidgets('点三键分别触发 15 秒与播放暂停', (WidgetTester tester) async {
+    testWidgets('点三键分别触发 10 秒与播放暂停', (WidgetTester tester) async {
       final List<String> taps = <String>[];
       await tester.pumpWidget(
         host(snapshot: ValueNotifier<PlayerSnapshot>(snap()), taps: taps),
@@ -222,7 +222,7 @@ void main() {
       await tester.tap(icons.at(4));
       await tester.tap(icons.at(5));
       await tester.pump();
-      expect(taps, <String>['seek-15', 'play', 'seek15']);
+      expect(taps, <String>['seek-10', 'play', 'seek10']);
     });
 
     testWidgets('暂停态显示播放图标，播放态显示暂停图标', (WidgetTester tester) async {

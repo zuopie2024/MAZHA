@@ -88,7 +88,7 @@ class RefMoreSheet extends StatelessWidget {
               ),
               _row(
                 context,
-                glyph: RefGlyph.forward15,
+                glyph: RefGlyph.forward10,
                 label: '播放速度',
                 trailing: speedLabel,
                 onTap: () => onAction(RefMoreAction.speed),

@@ -21,10 +21,10 @@ enum RefGlyph {
   settings,
 
   /// 后退 15 秒：逆时针圆弧 + 箭头 + 圈内「15」。
-  replay15,
+  replay10,
 
   /// 前进 15 秒：顺时针圆弧 + 箭头 + 圈内「15」。
-  forward15,
+  forward10,
 
   /// 播放：圆角三角形。
   play,
@@ -133,9 +133,9 @@ class _RefGlyphPainter extends CustomPainter {
       case RefGlyph.settings:
         _gear(canvas, stroke, box);
 
-      case RefGlyph.replay15:
-      case RefGlyph.forward15:
-        _seek15(canvas, stroke, box, forward: glyph == RefGlyph.forward15);
+      case RefGlyph.replay10:
+      case RefGlyph.forward10:
+        _seek10(canvas, stroke, box, forward: glyph == RefGlyph.forward10);
 
       case RefGlyph.play:
         final Path p = Path()
@@ -253,7 +253,7 @@ class _RefGlyphPainter extends CustomPainter {
     canvas.drawCircle(c, inner * 0.52, paint);
   }
 
-  void _seek15(Canvas canvas, Paint paint, Rect box, {required bool forward}) {
+  void _seek10(Canvas canvas, Paint paint, Rect box, {required bool forward}) {
     final double r = box.width * 0.4;
     final Offset c = box.center + Offset(0, box.height * 0.02);
     final Rect arcRect = Rect.fromCircle(center: c, radius: r);
@@ -280,7 +280,7 @@ class _RefGlyphPainter extends CustomPainter {
 
     final TextPainter tp = TextPainter(
       text: TextSpan(
-        text: '15',
+        text: '10',
         style: TextStyle(
           color: paint.color,
           fontSize: r * 0.86,
