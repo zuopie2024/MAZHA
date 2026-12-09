@@ -4,11 +4,11 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
-import 'package:m3_catvod/ui/loading.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
 import 'package:m3_catvod/ui/typography.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 
 /// 网盘扫码登录的统一外壳。
 ///
@@ -312,7 +312,7 @@ class _PanQrStageState extends State<PanQrStage> with TickerProviderStateMixin {
                     fit: StackFit.expand,
                     children: <Widget>[
                       if (!ready)
-                        const Center(child: CommonCircleLoading.page())
+                        const ExpressivePageLoading()
                       else if (widget.child != null)
                         widget.child!
                       else

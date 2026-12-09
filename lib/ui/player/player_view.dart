@@ -69,7 +69,6 @@ import 'package:m3_catvod/metadata/tmdb_card.dart';
 import 'package:m3_catvod/metadata/tmdb_match.dart';
 import 'package:m3_catvod/providers/tmdb_providers.dart';
 import 'package:m3_catvod/ui/liquid_glass.dart';
-import 'package:m3_catvod/ui/loading.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:material_ui/material_ui.dart';
@@ -893,7 +892,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     final Widget stage = ref
         .watch(playerProvider(query))
         .when(
-          loading: () => const Center(child: CommonCircleLoading.page()),
+          loading: () => const ExpressivePageLoading(),
           error: (error, _) {
             _restoreOrientation();
             // 夸克线路缺授权：不给一句「文件找不到」就完事，直接把扫码入口摆在

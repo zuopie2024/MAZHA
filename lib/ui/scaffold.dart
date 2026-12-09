@@ -15,6 +15,8 @@ import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/view_scope.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
+import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
@@ -28,7 +30,6 @@ import 'dialog.dart';
 import 'goo.dart';
 import 'inherited.dart';
 import 'liquid_glass.dart';
-import 'loading.dart';
 import 'motion.dart';
 import 'navigation_dock.dart';
 import 'popup.dart';
@@ -670,7 +671,7 @@ class CommonScaffoldState extends State<CommonScaffold> with SingleTickerProvide
           TextButton(
             onPressed: confirmation.isLoading ? null : confirmation.onPressed,
             child: confirmation.isLoading
-                ? CommonCircleLoading(size: TonalButtonSize.bar.icon)
+                ? ExpressiveInlineLoading(size: TonalButtonSize.bar.icon)
                 : Text(confirmation.tooltip!),
           ),
         ],
@@ -793,7 +794,9 @@ class CommonScaffoldState extends State<CommonScaffold> with SingleTickerProvide
           ValueListenableBuilder(
             valueListenable: _loadingNotifier,
             builder: (_, value, _) {
-              return value == true ? const LinearProgressIndicator() : Container();
+              return value == true
+                  ? const ExpressiveLinearProgress(value: null, height: 3)
+                  : Container();
             },
           ),
         ],
@@ -1898,7 +1901,7 @@ class AppBarActionButton extends StatelessWidget {
           : null,
       onPressed: data.isLoading ? null : data.onPressed,
       icon: data.isLoading
-          ? CommonCircleLoading(size: TonalButtonSize.bar.icon)
+          ? ExpressiveInlineLoading(size: TonalButtonSize.bar.icon)
           : icon ?? GlyphIcon(data.glyph),
     );
   }

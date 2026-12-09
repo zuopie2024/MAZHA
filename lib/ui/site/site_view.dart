@@ -9,7 +9,6 @@ import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/home/home_view.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
-import 'package:m3_catvod/ui/loading.dart';
 import 'package:m3_catvod/ui/null_status.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
@@ -18,6 +17,7 @@ import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/ui/shell/shell_inset.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 
 /// 单个站源的内容页（对应 TVBoxOS-Mobile 里「点站点 → 看这个站的内容」）。
 ///
@@ -80,7 +80,7 @@ class SiteContentView extends ConsumerWidget {
                   .watch(homeContentProvider(siteKey))
                   .when(
                     loading: () =>
-                        const Center(child: CommonCircleLoading.page()),
+                        const ExpressivePageLoading(),
                     error: (error, _) =>
                         NullStatus(label: '这个站源没响应', description: '$error'),
                     data: (home) => _SiteBody(siteKey: siteKey, home: home),
@@ -150,7 +150,7 @@ class SiteGridView extends ConsumerWidget {
     final config = ref.watch(subscriptionProvider);
     final colorScheme = context.colorScheme;
     return config.when(
-      loading: () => const Center(child: CommonCircleLoading.page()),
+      loading: () => const ExpressivePageLoading(),
       error: (error, _) => NullStatus(label: '订阅解析失败', description: '$error'),
       data: (config) {
         final sites = config?.sites ?? const [];

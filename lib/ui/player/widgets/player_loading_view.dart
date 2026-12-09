@@ -5,5 +5,5 @@ class PlayerLoadingView extends StatelessWidget {
   const PlayerLoadingView({super.key});
 
   @override
-  Widget build(BuildContext context) => const CommonCircleLoading.page();
+  Widget build(BuildContext context) => const ExpressivePageLoading();
 }

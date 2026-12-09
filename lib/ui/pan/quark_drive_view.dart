@@ -6,7 +6,6 @@ import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
-import 'package:m3_catvod/ui/loading.dart';
 import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
 import 'package:m3_catvod/ui/player/player_view.dart';
 import 'package:m3_catvod/ui/shape.dart';
@@ -284,7 +283,7 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
           _accountHeader(cs),
           Expanded(
             child: _loading
-                ? const Center(child: CommonCircleLoading())
+                ? const ExpressivePageLoading()
                 : _error != null
                 ? Center(
                     child: Padding(

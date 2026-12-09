@@ -53,10 +53,14 @@ Widget build() => ExpressiveRefreshIndicator(onRefresh: f);
     final GuardOutcome outcome = DesignGuards.noRawRefreshIndicator.run(lib);
     expect(outcome.violations, isEmpty, reason: '${outcome.violations}');
     expect(outcome.all, isEmpty, reason: '真实仓库里不应存在裸的 RefreshIndicator( 调用');
-    // Adapter 确实在用 ExpressiveRefreshIndicator —— 证明上一条「空」不是因为扫描失效。
+    // Adapter 确实是刷新入口 —— 证明上一条「空」不是因为扫描失效。
+    // P4-4 起刷新状态机由 MAZHA 自研（`ExpressiveRefresh`），不再包 vendored
+    // `ExpressiveRefreshIndicator`，所以这里改成断言「状态机类定义 + 统一加载
+    // 指示器调用」两件事都真实存在。
     final DartCodeView? adapter = lib.viewOf(DesignPaths.refreshAdapter);
     expect(adapter, isNotNull);
-    expect(adapter!.calls('ExpressiveRefreshIndicator'), isNotEmpty);
+    expect(adapter!.definitions('ExpressiveRefresh'), isNotEmpty);
+    expect(adapter.calls('ExpressiveLoadingIndicator'), isNotEmpty);
   });
 
   test('showModalBottomSheet 只允许三个已记录的理由处', () {

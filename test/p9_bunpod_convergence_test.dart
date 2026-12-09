@@ -119,7 +119,6 @@ void main() {
       'lib/ui/expressive/expressive_snack.dart': 'package:expressive_snack/',
       'lib/ui/expressive/expressive_loading.dart': 'package:expressive_loading_indicator/',
       'lib/ui/expressive/expressive_progress.dart': 'package:material_wavy_progress_indicator/',
-      'lib/ui/expressive/expressive_refresh.dart': 'package:expressive_refresh_indicator/',
       'lib/ui/expressive/expressive_shape.dart': 'package:expressive_shapes/',
     };
     mustImport.forEach((String rel, String symbol) {
@@ -129,6 +128,22 @@ void main() {
         isTrue, reason: '$rel 没有复用 $symbol');
     });
 
+    // P4-4：下拉刷新也改为 MAZHA 自研状态机（手势/阈值/阻尼沿用原机制），
+    // 不再 import vendored 的 expressive_refresh_indicator，弹簧与触觉分别走
+    // ExpressiveSpringProfile / ExpressiveHaptics。
+    final DartCodeView refresh = DartCodeView.parse(
+      'lib/ui/expressive/expressive_refresh.dart',
+      File('lib/ui/expressive/expressive_refresh.dart').readAsStringSync(),
+    );
+    expect(refresh.importLines('package:expressive_refresh_indicator/'), isEmpty);
+    expect(
+      refresh.importLines('ui/expressive/expressive_spring_profile.dart'),
+      isNotEmpty,
+    );
+    expect(
+      refresh.importLines('ui/expressive/expressive_haptics.dart'),
+      isNotEmpty,
+    );
     // P4-2：弹层不再复用 vendored 的 route（它自带一套 Spring 参数），
     // 改用 MAZHA 自己的 MazhaSheetRoute，弹簧一律来自 ExpressiveSpringProfile。
     final DartCodeView sheet = DartCodeView.parse(

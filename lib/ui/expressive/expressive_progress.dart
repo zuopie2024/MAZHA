@@ -57,6 +57,9 @@ class ExpressiveWavyProgress extends StatelessWidget {
 }
 
 /// 平直细进度条：与播放器参考图一致的形态，供非播放器页面复用。
+///
+/// `value == null` 表示**不确定时长**（顶部细进度条那种滚动条纹）；
+/// 有真实进度时必须传真实值，不允许拿常量假装百分比。
 class ExpressiveLinearProgress extends StatelessWidget {
   const ExpressiveLinearProgress({
     super.key,
@@ -66,7 +69,9 @@ class ExpressiveLinearProgress extends StatelessWidget {
     this.trackColor,
   });
 
-  final double value;
+  /// 0..1 的确定进度；null = 不确定进度。
+  final double? value;
+
   final double height;
   final Color? color;
   final Color? trackColor;
@@ -79,10 +84,12 @@ class ExpressiveLinearProgress extends StatelessWidget {
       child: SizedBox(
         height: height,
         child: LinearProgressIndicator(
-          value: value.clamp(0.0, 1.0),
+          value: value?.clamp(0.0, 1.0),
           backgroundColor: trackColor ?? cs.surfaceContainerHighest,
           color: color ?? cs.primary,
           minHeight: height,
+          // 不确定进度是"状态反馈"本身，Reduced Motion 下保留（不是装饰动效）。
+          semanticsLabel: value == null ? '处理中' : null,
         ),
       ),
     );

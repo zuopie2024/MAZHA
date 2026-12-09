@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 /// 统一的加载指示器（FlClash 那种「三颗绕行光点 + 呼吸环」的质感）。
 ///
 /// 相比原来的单弧线：更慢的呼吸、双色渐隐、中心微光，静止截图也好看。
+@Deprecated('P4-4 起统一走 expressive_loading.dart 的 ExpressivePageLoading / ExpressiveInlineLoading，此组件仅为存量兼容保留')
 class CommonCircleLoading extends StatefulWidget {
   const CommonCircleLoading({
     super.key,
@@ -160,6 +161,7 @@ class _OrbitPainter extends CustomPainter {
 }
 
 /// 刷新图标：点一下转两圈（用于「重新解析」这类动作的进度反馈）。
+@Deprecated('P4-4 起下拉刷新统一走 ExpressiveRefresh，此组件已无生产调用，仅为存量兼容保留')
 class SpinningRefreshIcon extends StatefulWidget {
   const SpinningRefreshIcon({
     super.key,

@@ -23,7 +23,6 @@ import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/home/vod_page_merge.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/ui/inherited.dart';
-import 'package:m3_catvod/ui/loading.dart';
 import 'package:m3_catvod/ui/navigation_dock.dart';
 import 'package:m3_catvod/ui/shell/shell_inset.dart';
 import 'package:m3_catvod/ui/null_status.dart';
@@ -41,6 +40,7 @@ import 'package:m3_catvod/ui/text_scale.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/ui/expressive/expressive_badge.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 
 /// 当前选中的站点（首页/搜索共用；换源入口在「长按底部首页」）。
 final selectedSiteProvider = NotifierProvider<SelectedSiteNotifier, String?>(
@@ -184,7 +184,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
         ),
         Expanded(
           child: config.when(
-            loading: () => const Center(child: CommonCircleLoading()),
+            loading: () => const ExpressivePageLoading(),
             error: (error, _) => Column(
               children: [
                 Expanded(
@@ -213,7 +213,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
               return ref
                   .watch(homeContentProvider(siteKey))
                   .when(
-                    loading: () => const Center(child: CommonCircleLoading()),
+                    loading: () => const ExpressivePageLoading(),
                     error: (error, _) {
                       Future<void>.microtask(
                         () => _tryFallback(siteKey, config.sites),
@@ -508,7 +508,7 @@ class _CategoryStripState extends ConsumerState<CategoryStrip> {
                         width: 96,
                         child: Center(
                           child: _loadingMore
-                              ? const CommonCircleLoading(size: 22)
+                              ? const ExpressiveInlineLoading(size: 22)
                               : Icon(
                                   Icons.arrow_forward_rounded,
                                   size: 20,
@@ -988,13 +988,17 @@ class _CategoryListViewState extends ConsumerState<CategoryListView> {
               ),
             ),
           ),
-          if (_loading)
-            const SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CommonCircleLoading()),
-              ),
+          SliverToBoxAdapter(
+            // 分页尾部：只在真的发请求时转圈，翻完给「没有更多了」，
+            // 空闲时高度归零（不占位、不影响滚动）。
+            child: ExpressiveLoadMoreFooter(
+              state: _loading
+                  ? ExpressiveLoadMoreState.loading
+                  : _page > _pageCount
+                  ? ExpressiveLoadMoreState.exhausted
+                  : ExpressiveLoadMoreState.idle,
             ),
+          ),
         ],
       ),
     );
@@ -1025,7 +1029,7 @@ class CategoryHomeView extends ConsumerWidget {
           child: ref
               .watch(homeContentProvider(siteKey))
               .when(
-                loading: () => const Center(child: CommonCircleLoading()),
+                loading: () => const ExpressivePageLoading(),
                 error: (error, _) =>
                     NullStatus(label: '分类加载失败', description: '$error'),
                 data: (home) => GridView.builder(

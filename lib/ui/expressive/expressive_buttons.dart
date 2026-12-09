@@ -1,6 +1,6 @@
 import 'package:m3_catvod/ui/expressive/expressive_geometry_profile.dart';
 import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
-import 'package:expressive_loading_indicator/expressive_loading_indicator.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -116,9 +116,10 @@ class ExpressiveButton extends StatelessWidget {
           SizedBox(
             width: iconSize,
             height: iconSize,
-            child: LoadingIndicator(
-              activeIndicatorColor: fgColor,
-              containerColor: const Color(0x00000000),
+            child: ExpressiveLoadingIndicator(
+              size: iconSize,
+              color: fgColor,
+              semanticsLabel: null,
             ),
           )
         else if (icon != null)

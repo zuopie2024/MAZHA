@@ -9,13 +9,13 @@ import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
-import 'package:m3_catvod/ui/loading.dart';
 import 'package:m3_catvod/ui/null_status.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/subscription/subscription_success_sheet.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/typography.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 打开「订阅源」页（首页空态、首页右上角、我的页入口都走这里）。
@@ -248,7 +248,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
                               label: '添加并解析',
                             ),
                             const SizedBox(width: 10),
-                            if (_busy) const CommonCircleLoading(size: 18),
+                            if (_busy) const ExpressiveInlineLoading(size: 18),
                           ],
                         ),
                         if (_message != null) ...[

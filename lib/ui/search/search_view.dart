@@ -14,7 +14,6 @@ import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/home/home_view.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
-import 'package:m3_catvod/ui/loading.dart';
 import 'package:m3_catvod/ui/null_status.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/shell/app_shell.dart';
@@ -27,6 +26,7 @@ import 'package:m3_catvod/ui/widgets/glass.dart';
 import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
 import 'package:m3_catvod/ui/shell/shell_inset.dart';
 import 'package:m3_catvod/ui/expressive/expressive_badge.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 
 AppStrings _s(BuildContext context) => AppStrings.of(context);
 
@@ -234,7 +234,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
     }
     final session = asyncSession.asData?.value;
     if (session == null) {
-      return const Center(child: CommonCircleLoading());
+      return const ExpressivePageLoading();
     }
     if (session.hits.isEmpty) {
       if (!session.done) {
@@ -478,7 +478,7 @@ class _SearchProgress extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CommonCircleLoading(),
+          const ExpressivePageLoading(size: 32),
           const SizedBox(height: 12),
           Text(
             _s(context).idf('search.progress', <String, String>{

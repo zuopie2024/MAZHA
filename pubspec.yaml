@@ -48,8 +48,6 @@ dependencies:
     path: third_party/bunpod/expressive_shapes
   expressive_loading_indicator:
     path: third_party/bunpod/expressive_loading_indicator
-  expressive_refresh_indicator:
-    path: third_party/bunpod/expressive_refresh_indicator
   expressive_snack:
     path: third_party/bunpod/expressive_snack
   material_wavy_progress_indicator:
