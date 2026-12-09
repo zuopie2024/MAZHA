@@ -102,3 +102,31 @@ APK：
 - 半折叠、外屏：adb 无法程序化控制姿态 → NOT TESTED。
 - Flutter FrameTiming 钩子：APK 未开 `--profile`，无 engine 帧回调 → NOT TESTED（SurfaceFlinger 时序见 §7）。
 - WebDAV Error Sheet 真机端到端：需要真实 WebDAV 服务与凭据 → PARTIAL（代码 + 单测覆盖，真机仅验证到入口）。
+
+## 11. P4-6-R1 补验：Loading 按钮的三态语义
+
+P4-6 把 loading 按钮从「灰掉 + 不可点」改成「品牌色 + 不可点」，但 `Semantics.enabled`
+当时仍写作 `onPressed != null`：`loading: true` 且有回调时读屏会报「可操作」，与真实行为
+（点击已被 `actionEnabled` 拦住）不一致。P4-6-R1 把三个概念彻底拆开、禁止重新耦合：
+
+| getter | 表达式 | 用途 |
+|---|---|---|
+| `visualEnabled` | `loading \|\| onPressed != null` | 取色（loading 保留品牌色，不落 disabled 灰） |
+| `actionEnabled` | `onPressed != null && !loading` | 手势（`MotionPressable.onTap` / `enabled`） |
+| `semanticsEnabled` | `actionEnabled` | 读屏（`Semantics.enabled`），loading 时附「进行中」标签 |
+
+四象限实测（`test/p4_6_global_integration_test.dart` A5）：
+
+| loading | onPressed | semantics.enabled | 用例 |
+|---|---|---|---|
+| false | 非 null | true | A5-1 |
+| true | 非 null | false | A5-2（本轮核心修复） |
+| true | null | false | A5-3 |
+| false | null | false | A5-4 |
+
+A6 反向证明：语义 disabled 时按钮仍是品牌色（不是 `ExpressiveColors.disabledContainer`）、
+点击不触发业务回调、不发触觉；对照组「非 loading 点一次」= 1 次回调 + 1 次触觉，
+证明语义收紧没有连累正常交互。
+
+验证：`test/p4_6_global_integration_test.dart` **24 passed**；受影响 6 个文件 **122 passed**；
+`flutter analyze lib test --no-pub` **507 issues / 0 error**（与 P4-6 持平）。

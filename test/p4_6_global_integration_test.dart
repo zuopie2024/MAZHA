@@ -208,7 +208,102 @@ void main() {
     handle.dispose();
   });
 
-  // ---------------------------------------------- B. Sheet × Button × Chip
+  testWidgets('A5 语义四象限：只有「有回调且不在 loading」才报可操作', (WidgetTester tester) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+
+    Future<void> pumpButton({required bool loading, required bool callback}) async {
+      await tester.pumpWidget(
+        _app(
+          Center(
+            child: ExpressiveButton(
+              label: '提交',
+              loading: loading,
+              onPressed: callback ? () {} : null,
+            ),
+          ),
+        ),
+      );
+      await _settle(tester, frames: 10);
+    }
+
+    Tristate enabled() => tester
+        .getSemantics(find.byType(ExpressiveButton))
+        .getSemanticsData()
+        .flagsCollection
+        .isEnabled;
+
+    // 1) loading=false + 有回调 → 可操作
+    await pumpButton(loading: false, callback: true);
+    expect(enabled(), Tristate.isTrue);
+
+    // 2) loading=true + 有回调 → 此刻点不动，语义必须 disabled
+    await pumpButton(loading: true, callback: true);
+    expect(
+      enabled(),
+      Tristate.isFalse,
+      reason: 'loading 期间读屏不能报可操作（这是 P4-6-R1 的核心问题）',
+    );
+    expect(find.bySemanticsLabel(RegExp('进行中')), findsOneWidget);
+
+    // 3) loading=true + 无回调 → disabled
+    await pumpButton(loading: true, callback: false);
+    expect(enabled(), Tristate.isFalse);
+
+    // 4) loading=false + 无回调 → disabled
+    await pumpButton(loading: false, callback: false);
+    expect(enabled(), Tristate.isFalse);
+
+    handle.dispose();
+  });
+
+  testWidgets('A6 反向证明：语义 disabled 不等于视觉灰掉，也不重复触发', (WidgetTester tester) async {
+    int taps = 0;
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: ExpressiveButton(
+            label: '添加并解析',
+            loading: true,
+            onPressed: () => taps++,
+          ),
+        ),
+      ),
+    );
+    await _settle(tester, frames: 20);
+
+    // 视觉：仍在用品牌色，不是 disabled 容器色
+    final ColorScheme scheme = Theme.of(
+      tester.element(find.byType(ExpressiveButton)),
+    ).colorScheme;
+    final AnimatedContainer box = tester.widget<AnimatedContainer>(
+      find.descendant(
+        of: find.byType(ExpressiveButton),
+        matching: find.byType(AnimatedContainer),
+      ).first,
+    );
+    final BoxDecoration decoration = box.decoration! as BoxDecoration;
+    expect(decoration.color, isNot(ExpressiveColors.disabledContainer(scheme)));
+
+    // 行为：点不动，也不发触觉
+    await tester.tap(find.byType(ExpressiveButton), warnIfMissed: false);
+    await _settle(tester, frames: 10);
+    expect(taps, 0, reason: 'loading 期间不得触发业务回调');
+    expect(haptics, isEmpty, reason: 'loading 期间不得发触觉');
+
+    // 对照：非 loading 时点一次 = 一次回调 + 一次触觉
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: ExpressiveButton(label: '添加并解析', onPressed: () => taps++),
+        ),
+      ),
+    );
+    await _settle(tester, frames: 10);
+    await tester.tap(find.byType(ExpressiveButton));
+    await _settle(tester, frames: 10);
+    expect(taps, 1);
+    expect(haptics, hasLength(1));
+  });
 
   Future<void> openSheet(WidgetTester tester, Widget child) async {
     await tester.pumpWidget(

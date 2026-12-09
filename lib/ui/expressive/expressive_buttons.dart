@@ -64,13 +64,24 @@ class ExpressiveButton extends StatelessWidget {
   /// 覆盖内容色（文字与图标）。
   final Color? contentColor;
 
-  bool get _enabled => onPressed != null && !loading;
-
-  /// 配色是否按「可用」渲染。
+  /// 视觉取色是否按「可用」渲染。
   ///
   /// loading 不是 disabled：按钮正在执行，容器色必须保持品牌色，
   /// 否则用户看到的是一个「灰掉却还在转」的按钮（P4-6 集成修复）。
-  bool get _paintedEnabled => loading || onPressed != null;
+  bool get visualEnabled => loading || onPressed != null;
+
+  /// 是否可以真正触发动作。
+  ///
+  /// loading 期间按钮正在跑上一次动作，此时不能再接收新的点击
+  /// （否则一次等待会叠出两次提交）。
+  bool get actionEnabled => onPressed != null && !loading;
+
+  /// 无障碍语义里的「可操作」状态。
+  ///
+  /// 读屏和视觉是两件事：loading 时按钮**仍然是品牌色**（[visualEnabled]），
+  /// 但对读屏用户来说此刻点不动（[semanticsEnabled] == false），
+  /// 并通过标签说明「进行中」。三者刻意分开，禁止重新耦合。
+  bool get semanticsEnabled => actionEnabled;
 
   /// 几何种类：大按钮是主操作，其余是胶囊按钮。
   ///
@@ -87,9 +98,9 @@ class ExpressiveButton extends StatelessWidget {
     final ColorScheme cs = Theme.of(context).colorScheme;
     final (Color bg, Color fg, Color? border) = _colors(cs);
     final Color bgColor =
-        containerColor ?? (_paintedEnabled ? bg : ExpressiveColors.disabledContainer(cs));
+        containerColor ?? (visualEnabled ? bg : ExpressiveColors.disabledContainer(cs));
     final Color fgColor =
-        contentColor ?? (_paintedEnabled ? fg : ExpressiveColors.disabledContent(cs));
+        contentColor ?? (visualEnabled ? fg : ExpressiveColors.disabledContent(cs));
     final double height = switch (size) {
       ExpressiveButtonSize.small => ExpressiveTokens.controlHeightSm,
       ExpressiveButtonSize.medium => ExpressiveTokens.controlHeightMd,
@@ -161,8 +172,8 @@ class ExpressiveButton extends StatelessWidget {
         widthFactor: 1,
         heightFactor: 1,
         child: MotionPressable(
-          onTap: _enabled ? onPressed : null,
-          enabled: _enabled,
+          onTap: actionEnabled ? onPressed : null,
+          enabled: actionEnabled,
           restRadius: radius,
           pressedRadius: pressedRadius,
           semanticLabel: label,
@@ -192,11 +203,12 @@ class ExpressiveButton extends StatelessWidget {
     if (tooltip != null) {
       button = Tooltip(message: tooltip!, child: button);
     }
-    // 读屏语义：loading 不等于不可用，因此 enabled 只看 onPressed；
-    // 同时把「进行中」并入标签，避免读屏只念一个动作名而不知道正在执行。
+    // 读屏语义：painted 品牌色 ≠ 可操作，因此 enabled 用 [semanticsEnabled]
+    // （= onPressed 存在且不在 loading）；同时把「进行中」并入标签，
+    // 避免读屏只念一个动作名而不知道正在执行。
     return Semantics(
       button: true,
-      enabled: onPressed != null,
+      enabled: semanticsEnabled,
       label: loading ? '$label，进行中' : null,
       child: button,
     );
