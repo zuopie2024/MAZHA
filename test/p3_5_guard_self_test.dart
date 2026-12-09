@@ -74,7 +74,8 @@ final List<RuleCase> _cases = <RuleCase>[
     commented:
         '// showModalBottomSheet<void>(context: c)\n'
         "const String s = 'showModalBottomSheet<void>(context: c)';\n",
-    allowedPath: 'lib/ui/expressive/expressive_sheets.dart',
+    // P4-2 起 Adapter 不再调 Material 弹层，改用仍在白名单里的历史理由。
+    allowedPath: 'lib/ui/pan/pan_qr_login_drawer.dart',
     allowed: 'Future<void> f() => showModalBottomSheet<void>(context: c, builder: b);',
   ),
   RuleCase(

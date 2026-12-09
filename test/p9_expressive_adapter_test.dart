@@ -112,7 +112,7 @@ void main() {
     expect(bar.strokeWidth, 6);
   });
 
-  testWidgets('弹出层：Bunpod 的弹簧 route 能打开，并带 MAZHA 表面', (tester) async {
+  testWidgets('弹出层：MAZHA 的弹簧 route 能打开，并带 MAZHA 表面', (tester) async {
     await tester.pumpWidget(
       _host(
         Builder(

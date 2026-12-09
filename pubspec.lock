@@ -262,13 +262,6 @@ packages:
       relative: true
     source: path
     version: "1.0.0"
-  expressive_sheet:
-    dependency: "direct main"
-    description:
-      path: "third_party/bunpod/expressive_sheet"
-      relative: true
-    source: path
-    version: "1.0.0"
   expressive_snack:
     dependency: "direct main"
     description:

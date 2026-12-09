@@ -117,7 +117,6 @@ void main() {
   test('Adapters 真的引用了 vendored 的 Bunpod 包', () {
     const Map<String, String> mustImport = <String, String>{
       'lib/ui/expressive/expressive_snack.dart': 'package:expressive_snack/',
-      'lib/ui/expressive/expressive_sheet.dart': 'package:expressive_sheet/',
       'lib/ui/expressive/expressive_loading.dart': 'package:expressive_loading_indicator/',
       'lib/ui/expressive/expressive_progress.dart': 'package:material_wavy_progress_indicator/',
       'lib/ui/expressive/expressive_refresh.dart': 'package:expressive_refresh_indicator/',
@@ -129,6 +128,18 @@ void main() {
         DartCodeView.parse(rel, src).importLines(symbol).isNotEmpty,
         isTrue, reason: '$rel 没有复用 $symbol');
     });
+
+    // P4-2：弹层不再复用 vendored 的 route（它自带一套 Spring 参数），
+    // 改用 MAZHA 自己的 MazhaSheetRoute，弹簧一律来自 ExpressiveSpringProfile。
+    final DartCodeView sheet = DartCodeView.parse(
+      'lib/ui/expressive/expressive_sheet.dart',
+      File('lib/ui/expressive/expressive_sheet.dart').readAsStringSync(),
+    );
+    expect(sheet.importLines('package:expressive_sheet/'), isEmpty);
+    expect(
+      sheet.importLines('ui/expressive/expressive_spring_profile.dart'),
+      isNotEmpty,
+    );
   });
 
   test('播放器的弹簧与触觉来自 Adapter，而不是就地写死', () {

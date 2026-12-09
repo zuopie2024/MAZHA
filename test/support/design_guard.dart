@@ -55,13 +55,11 @@ const List<GuardAllow> _reduceAllow = <GuardAllow>[
   ),
 ];
 
-/// 允许自己调 `showModalBottomSheet` 的四处历史理由（P9 已登记，未变）。
+/// 允许自己调 `showModalBottomSheet` 的三处历史理由。
+///
+/// P4-2 起 Adapter 不再使用 Material 的弹层 API（改为 MAZHA 自己的
+/// `MazhaSheetRoute`），原条目已删除——白名单只登记**当前真实存在**的例外。
 const List<GuardAllow> _sheetAllow = <GuardAllow>[
-  GuardAllow(
-    'lib/ui/expressive/expressive_sheets.dart',
-    reason: 'Adapter 本体：所有底部弹层的唯一出口',
-    scope: 'whole-file',
-  ),
   GuardAllow(
     'lib/ui/pan/pan_qr_login_drawer.dart',
     reason: '扫码抽屉需要 anchored sheet 的定位参数，Adapter 尚未覆盖',
@@ -107,10 +105,10 @@ abstract final class DesignGuards {
     ],
   );
 
-  /// `showModalBottomSheet` 只允许四处已登记的理由。
+  /// `showModalBottomSheet` 只允许三处已登记的理由。
   static final GuardRule sheetsOnlyRegistered = GuardRule(
     id: 'legacy.sheet',
-    title: 'showModalBottomSheet 只允许四个已记录的理由处',
+    title: 'showModalBottomSheet 只允许三个已记录的理由处',
     allow: _sheetAllow,
     check: (GuardSources s) => <SourceMatch>[
       for (final DartCodeView f in s.dart)
