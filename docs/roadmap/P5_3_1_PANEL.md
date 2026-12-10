@@ -102,7 +102,33 @@ Future<T?> showPlayerPanel<T>({
 
 `flutter analyze lib --no-pub`：**error 0 / warning 107 / info 257 = 364**（P5-2 基线 lib 369；减少源于 `ref_more_sheet.dart` 删掉整套自绘表面与六个色常量）。
 
-## 8. 未做（下一阶段）
+## 8. 全量与真机
+
+| 项 | 结果 |
+|---|---|
+| 新增测试 | `test/p5_3_panel_test.dart` 13 passed |
+| 相邻/守卫回归（6 文件合跑） | 77 passed |
+| 全量 | **2399 passed / 9 skipped / 0 failed** |
+| 静态分析 | `flutter analyze lib --no-test` error 0 / warning 107 / info 257 = **364** |
+| APK | **2438** = 40,450,008 B / SHA-256 `12500049B82AB105B5CFEFBDAC6296B49154DF1C71B2465A68C471B9B4523B94`（SM-W9025 内屏 1856×2160 已装机 `versionCode=2438`） |
+
+真机证据（`docs/evidence/p5/`，全部为真实播放页，非离线 Gallery）：
+
+- `p5_3_player_controls_2438.png`：进播放器后的控制条（迁移前基线状态）
+- `p5_3_more_panel_2438.png`：**新「更多」面板**——顶部单条抓手、标题「更多」+ 摘要、三个分组（播放 / 声音与字幕 / 线路与连接）、行内图标与右侧当前值（自适应 / 1.00x / 已加载字幕 / 音频·字幕可切换）、右上关闭键
+- `p5_3_more_reopen_2438.png`：再次打开（连开合）
+- `p5_3_more_row_tap_2438.png`：点「画面比例」后**面板关闭且画面比例确实切换**（与迁移前一致：选择即执行并返回）
+- `p5_3_more_drag_closed_2438.png`：**拖抓手下滑关闭**，回到播放画面且控制条自动隐藏
+- `p5_3_vibrator_2438.txt`：`dumpsys vibrator_manager` 原文，行点击记录 `Primitive=TICK(scale=0.55)`、`usage: TOUCH`、`reason: null`（走 `VibrationEffect.startComposition()` 原生通道，非 `performHapticFeedback`）
+
+真机未测（不猜）：
+
+- 面板内**滚到底**（本轮只见首屏三组，长内容滚动只在单测 720×900 视口覆盖）
+- **触觉逐次核对**（只采到行点击的 TICK，未逐个抓 toggle/none）
+- **外屏 / 半折叠**下的面板（物理折叠需要人手，adb 无法驱动）
+- **系统字体放大**与面板行高
+
+## 9. 未做（下一阶段）
 
 - 选集面板的视觉债（G11 双圆角）与选中语义（G8）→ P5-3-2
 - 音轨侧滑 → 统一壳（G1 剩余）与行语义（G9）→ P5-3-3
