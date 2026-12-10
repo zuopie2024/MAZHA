@@ -21,6 +21,9 @@ class SubtitleCarry {
 
   void remember(SubtitleOffer offer) => _manual = offer;
 
+  /// 用户主动关掉字幕：手选记忆一起清，下一集不再自动套用同一条。
+  void forget() => _manual = null;
+
   /// 这一跳是不是真的换了集：只有换了才清 cue、才允许重新加载。
   ///
   /// 同一集内换线路（flag 变、url 不变）不清字幕 —— 同一集的 cue 仍然对得上。

@@ -74,11 +74,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../l10n/app_strings.dart';
+import 'panels/player_audio_panel.dart';
 import 'panels/player_episodes_panel.dart';
 import 'panels/player_panel.dart';
+import 'panels/player_subtitle_panel.dart';
 import 'panels/track_text.dart';
 import 'widgets/player_time_label.dart';
-import 'widgets/subtitle_picker.dart';
 
 import 'package:m3_catvod/ui/feedback/message_capsule.dart';
 
@@ -505,6 +506,21 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   ///
   /// 与自动取字幕的区别只有来源：这里用的是用户明确点选的那一条，
   /// 不再按语言偏好重排；失败照样只记日志 + 提示，不静默装作成功。
+  /// 关闭当前字幕（P5-3-3）：清 cue 与手选记忆，但**不改**用户的自动取字幕偏好。
+  ///
+  /// 面板关的是「这一条字幕」，不是「以后都不要字幕」——后者在播放设置里。
+  Future<void> _disableSubtitle() async {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _subtitle = null;
+      _subtitleTried = false;
+    });
+    _subtitleCarry.forget();
+    sourceLog('SUBTITLE clear reason=user_disable');
+  }
+
   Future<void> _applySubtitleOffer(
     SubtitleOffer offer, {
     bool silent = false,
@@ -1028,6 +1044,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
               subtitleDelayMs: ref.watch(subtitleSettingsProvider).delayMs,
               subtitleQuery: widget.subtitleQuery,
               onPickSubtitle: _applySubtitleOffer,
+              subtitleLanguage: _subtitle?.language,
+              onDisableSubtitle: _disableSubtitle,
               initialPosition: initialPosition,
               initialSpeed: _preferredSpeed,
               initialAspectIndex: _preferredAspectIndex,

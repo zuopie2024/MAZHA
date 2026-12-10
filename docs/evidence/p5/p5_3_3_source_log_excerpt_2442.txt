@@ -1,0 +1,24 @@
+﻿2026-12-10T10:43:21.619019 SUBTITLE ok kw=Diary of a Wimpy Kid Christmas: The Getaway lang=英文 cues=1299 fallback=false truncated=false
+2026-12-10T11:23:09.687506 SUBTITLE ok kw=Ghost Soldier lang=简中 cues=740 fallback=false truncated=false
+2026-12-10T12:43:09.148693 SUBTITLE fail code=subtitle-no-result detail=kw=偏爱之恋2
+2026-12-10T12:43:51.242003 SUBTITLE reset reason=episode_change ep=url(scheme=https,host=svip.dyttplay1.com,ext=m3u8,len=61) manual=auto
+2026-12-10T12:43:54.828404 SUBTITLE fail code=subtitle-no-result detail=kw=偏爱之恋2
+2026-12-10T12:51:01.581608 SUBTITLE reset reason=episode_change ep=url(scheme=https,host=svip.dyttplay1.com,ext=m3u8,len=61) manual=auto
+2026-12-10T12:51:05.366129 SUBTITLE fail code=subtitle-no-result detail=kw=大逃脱：都市怪谈
+2026-12-10T12:51:05.713616 SUBTITLE fail code=subtitle-network detail=search status=0
+2026-12-10T13:57:22.652640 SUBTITLE fail code=subtitle-no-result detail=kw=多喜一家人
+2026-12-10T14:12:45.515949 SUBTITLE fail code=subtitle-network detail=search status=0
+2026-12-10T18:35:49.505322 SUBTITLE fail code=subtitle-no-result detail=kw=山东卫视
+2026-12-10T18:35:55.165224 SOURCE_03_B player.subtitle picker kw=山东卫视
+2026-12-10T18:36:14.896467 SOURCE_03_B player.subtitle picker kw=山东卫视
+2026-12-10T18:36:52.380556 SUBTITLE fail code=subtitle-no-result detail=kw=山东卫视
+2026-12-10T18:37:17.972071 SUBTITLE fail code=subtitle-no-result detail=kw=CCTV1
+2026-12-10T18:40:19.836990 SUBTITLE fail code=subtitle-no-result detail=kw=多喜一家人
+2026-12-10T18:47:03.521143 SUBTITLE fail code=subtitle-no-result detail=kw=多喜一家人
+2026-12-10T18:47:18.736823 SOURCE_03_B player.subtitle picker kw=多喜一家人
+2026-12-10T23:04:37.662237 SUBTITLE fail code=subtitle-no-result detail=kw=鬼影战士
+2026-12-10T23:05:10.165210 SOURCE_03_B player.audio_panel load supported=true count=1 error=
+2026-12-10T23:12:34.957157 SOURCE_03_B player.audio_panel load supported=true count=1 error=
+2026-12-10T23:12:38.845280 SUBTITLE fail code=subtitle-network detail=search status=0
+2026-12-10T23:13:29.100194 SOURCE_03_B player.subtitle panel open kw=鬼影战士 pickable=true
+2026-12-10T23:13:56.398843 SOURCE_03_B player.subtitle_panel search fail code=subtitle-network detail=search status=0

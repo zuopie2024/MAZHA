@@ -16,6 +16,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/ui/expressive/expressive_geometry_profile.dart';
 import 'package:m3_catvod/ui/expressive/expressive_icon_button.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
 import 'package:m3_catvod/ui/expressive/expressive_sheet.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
@@ -298,8 +299,12 @@ class PlayerPanelRow extends StatelessWidget {
               ],
             ),
           ),
-          if (trailing != null && trailing!.isNotEmpty)
-            Text(
+          if (busy)
+            const Padding(
+              padding: EdgeInsets.only(right: 8),
+              child: ExpressiveLoadingIndicator(size: 16),
+            ),
+          if (trailing != null && trailing!.isNotEmpty)            Text(
               trailing!,
               style: TextStyle(
                 color: selected ? PlayerPanelPalette.accent : PlayerPanelPalette.detail,

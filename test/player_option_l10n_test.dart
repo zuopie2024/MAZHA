@@ -30,6 +30,7 @@ void main() {
       'player.p62/es', 'player.p62/fr', // Audio {index}
       'player.p29/ja', // 音量
       'player.p34/ja', // 字幕
+      'player.p96/ja', // 字幕（P5-3-3 面板标题，日语同形）
     };
     for (final String key in kPlayerOptionStrings.keys) {
       final Map<String, String> row = kPlayerOptionStrings[key]!;

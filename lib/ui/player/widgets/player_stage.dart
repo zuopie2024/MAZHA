@@ -42,6 +42,9 @@ class PlayerStage extends ConsumerStatefulWidget {
     this.route,
     this.onFacadeReady,
     this.onPickSubtitle,
+    // P5-3-3：字幕语言标签与「关闭字幕」回调（都由 PlayerView 维护真值）。
+    this.subtitleLanguage,
+    this.onDisableSubtitle,
     this.initialSpeed = 1.0,
     this.initialAspectIndex = 0,
     this.onSpeedChanged,
@@ -148,6 +151,12 @@ class PlayerStage extends ConsumerStatefulWidget {
 
   /// 字幕来源（P8n）：用户在检索页选中一条候选后回调播放页，由页面下载并生效。
   final Future<void> Function(SubtitleOffer offer)? onPickSubtitle;
+
+  /// P5-3-3：已加载字幕的语言标签（没有字幕时为 null）；面板只显示事实。
+  final String? subtitleLanguage;
+
+  /// P5-3-3：面板里的「关闭字幕」——清 cue 与手选记忆都在播放页做。
+  final Future<void> Function()? onDisableSubtitle;
 
   @override
   ConsumerState<PlayerStage> createState() => PlayerStageState();
@@ -2020,14 +2029,23 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       'SOURCE_03_B player.tracks open hasController=${controller != null} '
       'kind=${audio ? 'audio' : 'video'}',
     );
+    if (audio) {
+      // P5-3-3：音轨只有一个面板，走 showPlayerPanel 的统一外壳。
+      await showPlayerAudioPanel(
+        context: context,
+        controller: controller,
+        sourceLabel: widget.flag,
+      );
+      return;
+    }
+    // 视频轨（清晰度）仍是老面板：能力边界属 P5-3-4，本轮不动。
     await Navigator.of(context).push<void>(
       _sidePanelRoute(
         fromLeft: false,
         builder: (_) => PlayerTrackSheet(
           controller: controller,
-          audio: audio,
+          audio: false,
           sourceLabel: widget.flag,
-          subtitleSection: audio ? _subtitleStatusSection(context) : null,
         ),
       ),
     );
@@ -2038,11 +2056,10 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   /// 检索词优先级与自动取字幕一致：用户填的检索词 > TMDB 原始片名 > 片名；
   /// 页面自己再搜一次，这里只负责把「当前最可能搜到的词」带过去。
   Future<void> _openSubtitlePicker() async {
+    // P5-3-3：整页检索并入统一面板；面板自己检索、自己显示加载/失败，
+    // 选中后回调播放页下载并生效；播放页没给 onPickSubtitle 时面板不装作可用。
     final Future<void> Function(SubtitleOffer offer)? onPick =
         widget.onPickSubtitle;
-    if (onPick == null) {
-      return;
-    }
     final SubtitleSettings prefs = ref.read(subtitleSettingsProvider);
     final List<String> candidates = subtitleSearchCandidates(
       widget.vodName,
@@ -2052,37 +2069,22 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     final String initial = candidates.isEmpty
         ? widget.vodName
         : candidates.first;
-    sourceLog('SOURCE_03_B player.subtitle picker kw=$initial');
-    final SubtitleOffer? offer = await Navigator.of(context)
-        .push<SubtitleOffer>(
-          MaterialPageRoute<SubtitleOffer>(
-            builder: (_) => SubtitlePicker(
-              service: ref.read(subtitleServiceProvider),
-              initialQuery: initial,
-            ),
-          ),
-        );
-    if (!mounted || offer == null) {
-      return;
+    sourceLog(
+      'SOURCE_03_B player.subtitle panel open kw=$initial '
+      'pickable=${onPick != null}',
+    );
+    _hideTimer?.cancel();
+    if (_showControls) {
+      setState(() => _showControls = false);
     }
-    await onPick(offer);
-  }
-
-  /// 音轨面板底部的字幕状态行（P8i 预留的挂载点，终于在 P8j 接上）。
-  ///
-  /// 只说事实：有轨道就报条数与来源，没有就告诉用户去哪里开，不做假开关。
-  Widget _subtitleStatusSection(BuildContext context) {
-    final List<SubtitleCue>? cues = widget.subtitleCues;
-    final bool loaded = cues != null && cues.isNotEmpty;
-    final TextTheme text = Theme.of(context).textTheme;
-    return Text(
-      loaded
-          ? '字幕：已加载 ${cues.length} 条（按片名从字幕站取一次）'
-          : '字幕：未加载（设置 → 播放设置 → 自动取字幕，可填外文检索词）',
-      key: const ValueKey<String>('player-subtitle-status'),
-      style: text.bodySmall?.copyWith(
-        color: text.bodySmall?.color?.withValues(alpha: 0.72),
-      ),
+    await showPlayerSubtitlePanel(
+      context: context,
+      service: ref.read(subtitleServiceProvider),
+      initialQuery: initial,
+      currentLanguage: widget.subtitleLanguage,
+      currentCueCount: widget.subtitleCues?.length ?? 0,
+      onPick: onPick,
+      onDisable: widget.onDisableSubtitle,
     );
   }
 
