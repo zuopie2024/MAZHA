@@ -88,7 +88,7 @@ void main() {
     const List<String> files = <String>[
       'lib/ui/player/panels/player_option_sheets.dart',
       'lib/ui/player/panels/player_track_panel.dart',
-      'lib/ui/player/panels/player_episodes_sheet.dart',
+      'lib/ui/player/panels/player_episodes_panel.dart',
       'lib/ui/player/panels/player_library_panel.dart',
       'lib/ui/player/controller/player_tracks.dart',
       'lib/ui/player/controller/player_orientation.dart',

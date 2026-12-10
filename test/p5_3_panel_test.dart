@@ -394,7 +394,7 @@ void main() {
       expect(lib.length, greaterThan(200), reason: '扫描面太小说明路径写错了');
     });
 
-    test('容器入口只有一处定义，调用方只有播放器舞台', () {
+    test('容器入口只有一处定义，调用方只有播放器自己的面板', () {
       final List<String> references = <String>[];
       for (final DartCodeView view in lib) {
         if (view.identifiers('showPlayerPanel').isNotEmpty) {
@@ -402,7 +402,10 @@ void main() {
         }
       }
       references.sort();
+      // P5-3-2：`player_episodes_panel.dart` 是播放器自己的第二个面板入口，
+      // 它和舞台一样属"播放器内部"，不是页面级调用方。
       expect(references, <String>[
+        'lib/ui/player/panels/player_episodes_panel.dart',
         'lib/ui/player/panels/player_panel.dart',
         'lib/ui/player/widgets/player_stage.dart',
       ]);

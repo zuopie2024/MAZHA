@@ -46,6 +46,11 @@ class PlayerStage extends ConsumerStatefulWidget {
     this.initialAspectIndex = 0,
     this.onSpeedChanged,
     this.onAspectChanged,
+    // P5-3-2：选集面板的三态快照（全部由 PlayerView 维护，舞台只负责透传）。
+    this.confirmedEpisodeId,
+    this.pendingEpisodeId,
+    this.failedEpisodeId,
+    this.episodeSwitchError,
   });
 
   final String siteKey;
@@ -79,6 +84,18 @@ class PlayerStage extends ConsumerStatefulWidget {
   /// 用户在本舞台里改了倍速/画面比例时回报给外层，供下一集沿用。
   final ValueChanged<double>? onSpeedChanged;
   final ValueChanged<int>? onAspectChanged;
+
+  /// 已确认在播的集（`episode.url`）；null 表示播放器还没就绪过。
+  final String? confirmedEpisodeId;
+
+  /// 正在加载的目标集。
+  final String? pendingEpisodeId;
+
+  /// 上一次切集失败落在哪一集。
+  final String? failedEpisodeId;
+
+  /// 上一次切集失败的原因（已脱敏）。
+  final String? episodeSwitchError;
   final Vod? vod;
 
   /// 竖屏播放页视频下方的影视信息区（TMDB 与站源真实字段）。
@@ -806,11 +823,15 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       'PLAYER library open current=${widget.episodeId} '
       'flag=${widget.flag} groups=${vod.episodeGroups.length}',
     );
-    await showPlayerEpisodesSheet(
+    await showPlayerEpisodesPanel(
       context: context,
       groups: vod.episodeGroups,
       currentFlag: widget.flag,
-      currentEpisodeId: widget.episodeId,
+      // 已确认在播优先；还没确认过（首帧/刚换集）才退回请求的这一集。
+      currentEpisodeId: widget.confirmedEpisodeId ?? widget.episodeId,
+      pendingEpisodeId: widget.pendingEpisodeId,
+      failedEpisodeId: widget.failedEpisodeId,
+      switchError: widget.episodeSwitchError,
       watches: _episodeWatches,
       onSelect: widget.onSwitchEpisode,
     );
@@ -1188,7 +1209,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
         subtitleSummary: (widget.subtitleCues?.isEmpty ?? true)
             ? '无外挂字幕'
             : '已加载字幕',
-        onAction: (RefMoreAction a) => Navigator.of(ctx).pop(a),
+        onAction: (RefMoreAction a) => Navigator.of(context).pop(a),
       ),
     );
     if (!mounted || action == null) {

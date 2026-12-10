@@ -48,7 +48,6 @@ import 'package:m3_catvod/ui/player/controller/player_state_mapper.dart';
 import 'package:m3_catvod/ui/player/controller/player_tracks.dart';
 import 'package:m3_catvod/ui/player/controller/playback_error_text.dart';
 import 'package:m3_catvod/ui/player/controller/playback_sequencer.dart';
-import 'package:m3_catvod/ui/player/player_episode_logic.dart';
 import 'package:m3_catvod/ui/player/player_fold_memory.dart';
 import 'package:m3_catvod/ui/player/player_palette.dart';
 import 'package:m3_catvod/ui/player/player_theme.dart';
@@ -75,6 +74,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../l10n/app_strings.dart';
+import 'panels/player_episodes_panel.dart';
 import 'panels/player_panel.dart';
 import 'panels/track_text.dart';
 import 'widgets/player_time_label.dart';
@@ -87,12 +87,10 @@ import 'controller/player_hud_actions.dart';
 import '../../l10n/player_option_strings.dart';
 
 import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
-import 'package:m3_catvod/ui/expressive/expressive_sheets.dart';
-import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
-import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
+import 'package:m3_catvod/ui/expressive/expressive_state.dart' show sanitizeErrorText;
 import 'package:m3_catvod/ui/player/stage_v2/ref_logo.dart';
 import 'package:m3_catvod/ui/player/player_logo_url.dart';
 
@@ -100,7 +98,6 @@ part 'layouts/player_landscape_layout.dart';
 part 'layouts/player_portrait_layout.dart';
 part 'panels/player_library_panel.dart';
 part 'panels/player_option_sheets.dart';
-part 'panels/player_episodes_sheet.dart';
 part 'panels/player_track_panel.dart';
 part 'widgets/player_bottom_controls.dart';
 part 'widgets/player_buffering_pill.dart';
@@ -192,6 +189,20 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   late String _episodeId = widget.episodeId;
   late String _episodeUrl = widget.episodeUrl ?? widget.episodeId;
   late String _episodeName = widget.episodeName;
+
+  /// P5-3-2：**已确认在播**的那一集（`episode.url`）。
+  ///
+  /// 只有播放器 facade 就绪（地址取到、播放器建起来）才置位；切集失败或还在
+  /// 加载时它停留在旧的一集 —— 面板据此区分「正在播放 / 正在加载 / 切换失败」，
+  /// 不用 `_episodeId`（那是**请求**的集）冒充「已经在播」。
+  String? _confirmedEpisodeUrl;
+
+  /// 正在加载的目标集；为空表示没有在途切集。
+  String? _pendingEpisodeUrl;
+
+  /// 最近一次切集失败落在哪一集、原因（已脱敏），供面板如实展示。
+  String? _failedEpisodeUrl;
+  String? _switchError;
 
   bool _loggedContext = false;
 
@@ -369,6 +380,11 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       _episodeName = episode.name;
       _attempts = 0;
       _attemptKey = '';
+      // P5-3-2：新的目标集进入「加载中」；上一集的失败原因作废。
+      // `_confirmedEpisodeUrl` 在这里**不动** —— 只有真的播起来才更新。
+      _pendingEpisodeUrl = episode.url;
+      _failedEpisodeUrl = null;
+      _switchError = null;
       if (episodeChanged) {
         _subtitle = null;
         _subtitleTried = false;
@@ -528,6 +544,10 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   }
 
   void _bindPlaybackGuard(PlayerFacade facade) {
+    // P5-3-2：facade 就绪 = 这一集的地址取到了、播放器建起来了。
+    // 这是「切集成功」的唯一判定点：只有这里才把 `_episodeUrl` 认成「正在播放」，
+    // 面板的 selected 语义与「正在播放」播报都读它。
+    _confirmEpisodePlaying();
     _guardClock?.stop();
     _guardClock = Stopwatch()..start();
     _guard = PlaybackGuard();
@@ -541,6 +561,39 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     _guardListener = () => facade.snapshot.removeListener(onTick);
     // P8h：播放器就绪后才去取字幕，取不到不影响播放。
     unawaited(_loadSubtitle());
+  }
+
+  /// 记录「这一集已经在播」并清掉在途标记。
+  ///
+  /// 只改字段、不 `setState`：它只影响下一次打开选集面板时读到的快照，
+  /// 不参与本帧构建；在 `onFacadeReady` 回调里触发重建反而可能踩到 build 中 setState。
+  void _confirmEpisodePlaying() {
+    final bool changed = _confirmedEpisodeUrl != _episodeUrl ||
+        _pendingEpisodeUrl != null ||
+        _switchError != null;
+    if (!changed) {
+      return;
+    }
+    _confirmedEpisodeUrl = _episodeUrl;
+    _pendingEpisodeUrl = null;
+    _failedEpisodeUrl = null;
+    _switchError = null;
+    sourceLog('PLAYER episode.confirm ep=${logDescribeRef(_episodeUrl)}');
+  }
+
+  /// 切集失败：清掉在途标记、记下失败的是哪一集与脱敏原因。
+  ///
+  /// 只改字段（理由同 [_confirmEpisodePlaying]）：面板下一次打开时读到真实状态。
+  void _markEpisodeSwitchFailed(String message) {
+    final String reason = sanitizeErrorText(message, maxLength: 120);
+    _pendingEpisodeUrl = null;
+    _failedEpisodeUrl = _episodeUrl;
+    _switchError = reason;
+    sourceLog(
+      'PLAYER episode.fail ep=${logDescribeRef(_episodeUrl)} '
+      'confirmed=${_confirmedEpisodeUrl == null ? '-' : 'kept'} '
+      'reason=${logDescribeRef(reason)}',
+    );
   }
 
   /// 每 ≥500ms 采一次：缓冲前沿涨了多少、播放器是否在缓冲。
@@ -713,6 +766,10 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   /// 硬约束：解码器/格式错误不刷地址；用户取消后不自动复活；手动选定的
   /// 线路不被自动覆盖；只有「换线路」允许自动执行。
   void _onPlaybackError(String message) {
+    // P5-3-2：这一集的播放失败了 —— 它不再是「加载中」，也没资格被标成「正在播放」。
+    // `_confirmedEpisodeUrl` 保持不变：面板继续显示上一集（或空），失败的那一集
+    // 用错误色 + 「切换失败」播报，绝不冒充成功。
+    _markEpisodeSwitchFailed(message);
     final PlaybackFailure failure = classifyPlaybackFailure(raw: message);
     final int count = (_lineFailures[_flag] ?? 0) + 1;
     _lineFailures[_flag] = count;
@@ -801,11 +858,15 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       return;
     }
     unawaited(
-      showPlayerEpisodesSheet(
+      showPlayerEpisodesPanel(
         context: context,
         groups: groups,
         currentFlag: flag,
-        currentEpisodeId: _episodeId,
+        // 已确认在播优先；还没确认过（首帧）才退回「请求的这一集」。
+        currentEpisodeId: _confirmedEpisodeUrl ?? _episodeId,
+        pendingEpisodeId: _pendingEpisodeUrl,
+        failedEpisodeId: _failedEpisodeUrl,
+        switchError: _switchError,
         onSelect: (String flag, Episode ep) =>
             _switchTo(flag, ep, manual: flag != _flag),
       ),
@@ -973,6 +1034,11 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
               onSpeedChanged: (double speed) => _preferredSpeed = speed,
               onAspectChanged: (int index) => _preferredAspectIndex = index,
               vod: widget.vod,
+              // P5-3-2：选集面板要如实区分「在播 / 加载中 / 切换失败」。
+              confirmedEpisodeId: _confirmedEpisodeUrl,
+              pendingEpisodeId: _pendingEpisodeUrl,
+              failedEpisodeId: _failedEpisodeUrl,
+              episodeSwitchError: _switchError,
               mediaInfo: PlayerMediaInfo(
                 vod: widget.vod,
                 tmdb: ref
@@ -993,6 +1059,12 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                 episodeUrl: saveEpisodeId,
               ),
               onPositionChanged: (position, duration) {
+                // P5-3-2：播放位置真的往前走了 = 这一集确实在播。
+                // 换集时 facade 不一定重建，`onFacadeReady` 不会再来一次，
+                // 所以这里必须补一个「已经在播」的确认点，否则面板会永远停在「正在加载」。
+                if (position > 0) {
+                  _confirmEpisodePlaying();
+                }
                 // 观看记录：同一集更新进度，不同集插到最前面。
                 // 直播两样都不做：既没有续播语义，也会把频道塞进「继续观看」。
                 if (!widget.isLive) {

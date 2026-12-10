@@ -80,7 +80,7 @@ void main() {
       'ExpressiveButton(',
       'ExpressiveTokens.cornerSm',
     ],
-    'lib/ui/player/panels/player_episodes_sheet.dart': <String>[
+    'lib/ui/player/panels/player_episodes_panel.dart': <String>[
       'ExpressiveChip(',
       'MotionPressable(',
       'ExpressiveTokens.cornerSm',
