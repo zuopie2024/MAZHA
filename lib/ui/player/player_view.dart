@@ -75,6 +75,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../l10n/app_strings.dart';
+import 'panels/player_panel.dart';
 import 'panels/track_text.dart';
 import 'widgets/player_time_label.dart';
 import 'widgets/subtitle_picker.dart';

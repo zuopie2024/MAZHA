@@ -1173,13 +1173,12 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       return;
     }
     final PlayerSnapshot s = _facade.snapshot.value;
-    final RefMoreAction? action = await showModalBottomSheet<RefMoreAction>(
+    final RefMoreAction? action = await showPlayerPanel<RefMoreAction>(
       context: context,
-      backgroundColor: const Color(0xF2101012),
-      isScrollControlled: true,
-      useSafeArea: true,
-      barrierColor: const Color(0x33000000),
-      builder: (BuildContext ctx) => RefMoreSheet(
+      title: '更多',
+      summary: '低频功能都收在这里',
+      semanticsLabel: '关闭更多设置',
+      child: RefMoreSheet(
         aspectLabel: _aspectLabels[_indexOfAspect(_facade.aspectMode.value)],
         speedLabel: '${s.playbackSpeed.toStringAsFixed(2)}x',
         locked: _locked,

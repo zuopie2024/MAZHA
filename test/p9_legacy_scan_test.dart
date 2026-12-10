@@ -63,14 +63,13 @@ Widget build() => ExpressiveRefreshIndicator(onRefresh: f);
     expect(adapter.calls('ExpressiveLoadingIndicator'), isNotEmpty);
   });
 
-  test('showModalBottomSheet 只允许三个已记录的理由处', () {
+  test('showModalBottomSheet 只允许两个已记录的理由处', () {
     final GuardOutcome outcome = DesignGuards.sheetsOnlyRegistered.run(lib);
     expect(outcome.violations, isEmpty, reason: '${outcome.violations}');
     // P4-2 起 Adapter 自带 route，不再借 Material 的弹层——原来的第 4 条
-    // 白名单已随迁移删除，这里锁死剩下的三处历史理由。
+    // 白名单已随迁移删除，这里锁死剩下的两处历史理由。
     expect(outcome.all.map((SourceMatch m) => m.path).toSet(), <String>{
       'lib/ui/pan/pan_qr_login_drawer.dart',
-      'lib/ui/player/widgets/player_stage.dart',
       'lib/ui/subscription/subscription_success_sheet.dart',
     });
   });
