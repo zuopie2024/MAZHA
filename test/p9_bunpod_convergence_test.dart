@@ -182,10 +182,22 @@ void main() {
       isEmpty,
       reason: '按压收角只能来自 ExpressiveControlGeometry',
     );
+    // P5-2：时长不再直接取 durationFast 这类「某一档」的令牌，而是走
+    // durationFor(context)——它内部按档位取令牌，并在减少动效下自动降档。
+    expect(
+      stageView.regexp(RegExp(r'ExpressiveSpringProfile\s*\.\s*durationFor\(')),
+      isNotEmpty,
+      reason: '控件层时长统一从 ExpressiveSpringProfile.durationFor 取',
+    );
     expect(
       stageView.regexp(RegExp(r'ExpressiveTokens\s*\.\s*durationFast')),
-      isNotEmpty,
-      reason: '图标切换用令牌时长，不再写裸 Duration',
+      isEmpty,
+      reason: '不再直接用某一档令牌绕过减少动效降档',
+    );
+    expect(
+      stageView.regexp(RegExp(r'Duration\s*\(\s*milliseconds\s*:\s*180')),
+      isEmpty,
+      reason: '不再写裸 180ms',
     );
   });
 }

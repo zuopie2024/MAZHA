@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
 import 'package:m3_catvod/ui/expressive/expressive_spring.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,17 +78,25 @@ class _RefProgressBarState extends State<RefProgressBar> {
     return Duration(milliseconds: (f * _totalMs).round());
   }
 
+  /// 触觉唯一出口：跨 10% 刻度 —— 两端收束用 `snap`，刻度内用 `selection`。
+  ///
+  /// P5-2 收口：原来两处分别直接调 snaps / selections 两个捷径（返回的 Future 被丢弃、
+  /// 且禁用态照样发）。现在只在这里发一次、显式 unawaited，禁用时不发。
   void _hapticFor(double fraction) {
+    if (!widget.enabled) {
+      return;
+    }
     final int tick = (fraction * 10).floor();
     if (tick == _lastTick) {
       return;
     }
     _lastTick = tick;
-    if (tick <= 0 || tick >= 10) {
-      ExpressiveHaptics.snap();
-    } else {
-      ExpressiveHaptics.selection();
-    }
+    final bool edge = tick <= 0 || tick >= 10;
+    unawaited(
+      ExpressiveHaptics.play(
+        edge ? ExpressiveHapticLevel.snap : ExpressiveHapticLevel.selection,
+      ),
+    );
   }
 
   @override

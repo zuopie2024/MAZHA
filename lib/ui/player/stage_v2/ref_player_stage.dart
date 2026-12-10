@@ -2,7 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:m3_catvod/ui/expressive/expressive_icon_button.dart';
-import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
+import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
+import 'package:m3_catvod/ui/motion.dart';
 
 import '../controller/player_facade.dart';
 import '../controller/player_snapshot.dart';
@@ -297,7 +298,11 @@ class _Controls extends StatelessWidget {
       ignoring: !visible,
       child: AnimatedOpacity(
         opacity: visible ? 1 : 0,
-        duration: const Duration(milliseconds: 180),
+        // 时长统一从 ExpressiveSpringProfile 取（减少动效下自动降档）。
+        duration: ExpressiveSpringProfile.durationFor(
+          context,
+          tier: ExpressiveMotionTier.standard,
+        ),
         curve: Curves.easeOut,
         child: Stack(
           fit: StackFit.expand,
@@ -595,16 +600,24 @@ class _IconButton extends StatelessWidget {
       iconSize: size,
       foreground: const Color(0xF2FFFFFF),
       icon: AnimatedSwitcher(
-        duration: ExpressiveTokens.durationFast,
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        transitionBuilder: (Widget child, Animation<double> a) => FadeTransition(
-          opacity: a,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.86, end: 1).animate(a),
-            child: child,
-          ),
-        ),
+        // 图标形变：时长来自 profile，曲线用登记过的进/出场曲线。
+        duration: ExpressiveSpringProfile.durationFor(context),
+        switchInCurve: AppMotion.enter,
+        switchOutCurve: AppMotion.exit,
+        transitionBuilder: (Widget child, Animation<double> a) {
+          final Widget faded = FadeTransition(opacity: a, child: child);
+          // 减少动效：只淡入淡出，不再缩放（缩放属于装饰性位移）。
+          if (ExpressiveSpringProfile.reduceMotionOf(context)) {
+            return faded;
+          }
+          return FadeTransition(
+            opacity: a,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.86, end: 1).animate(a),
+              child: child,
+            ),
+          );
+        },
         child: RefGlyphIcon(
           glyph,
           key: ValueKey<RefGlyph>(glyph),

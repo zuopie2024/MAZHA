@@ -77,6 +77,16 @@ abstract final class ExpressiveSpringProfile {
     ExpressiveMotionTier.immersive => AppMotion.transition,
   };
 
+  /// 当前上下文的时长入口：不支持弹簧的组件（`AnimatedSwitcher`、`AnimatedOpacity`、
+  /// `AnimatedContainer`）一律从这里取，页面里不再出现写死的毫秒数。
+  ///
+  /// 减少动效下走 [reducedDuration]（更快、单向、仍可感知），不是跳变——跳变会让用户
+  /// 怀疑操作没被识别，与 [motionFor] 的理由一致。
+  static Duration durationFor(
+    BuildContext context, {
+    ExpressiveMotionTier tier = ExpressiveMotionTier.light,
+  }) => reduceMotionOf(context) ? reducedDuration(tier) : duration(tier);
+
   /// 减少动效下的时长：更快结束，但仍保留一次可感知的状态变化。
   static Duration reducedDuration(ExpressiveMotionTier tier) => switch (tier) {
     ExpressiveMotionTier.light => AppMotion.instant,
