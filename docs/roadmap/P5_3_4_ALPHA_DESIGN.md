@@ -18,7 +18,7 @@
 | 换档会不会被内核破坏 | 会走特殊分支：尺寸变化时禁用/重启用渲染器 + `seekTo` + 恢复播放，固定 `150ms` 延迟 | PARTIAL（需 UI 兜住这 150ms） |
 | 现有 MAZHA 有无清晰度入口 | 无。`ref_more_sheet` 九行里没有清晰度，HUD 的 quality 恒 disabled 且在死代码里 | PASS（缺口确认） |
 | 能否标注 HDR / 位深 | 不能。media3 `Format.colorInfo` 存在，但 **Flutter 插件完全不透出**（插件源码 `hdr`/`color` 命中 0） | NOT TESTED（能力缺失） |
-| DASH | 依赖是**传递引入**（`project ':video_player_android'` → `media3-exoplayer-dash:1.9.2`），app 未直接声明、MAZHA 无构造链 | NOT TESTED（详见 §9） |
+| DASH | 原生链路**已审计**（R2）：插件走 `DefaultMediaSourceFactory` + 反射加载 `DashMediaSource$Factory`；命中条件是 `.mpd` 扩展名或 `application/dash+xml`；MAZHA 只对 HLS 传 `formatHint`，`.mpd` 靠扩展名推断；APK 内含该 Factory。轨道层与 HLS 同构；播放/切档/ABR 真机未验 | 源码 PASS / 真机 NOT TESTED（详见 §9.1） |
 | MP4 / MPV | MP4 单档；仓库**无 mpv/media_kit** | 矩阵见 §9 |
 
 ## §1 基线、范围与只读边界
@@ -308,13 +308,53 @@ ready ──tapAuto──▶ restoringAuto ──回读──▶ ready(mode=unkn
 |---|---|---|---|---|---|
 | HLS（`.m3u8`，master 含多 variant） | 1 组 × N 档（自适应） | 是（`TrackSelectionOverride`） | 是（`TrackGroup` 内自适应） | `HlsChunkSource.playlistFormats` + `TrackGroup(Format...)` | PASS（源码/字节码）；真机 NOT TESTED |
 | HLS（media playlist，单码率） | 1 组 × 1 档 | 否（`length == 1`） | 无意义 | 同上 + `canSwitchVideo` 判据 | PASS |
-| DASH（`.mpd`） | **传递依赖**：`project ':video_player_android'` → `androidx.media3:media3-exoplayer-dash:1.9.2`（同层还有 `-rtsp`、`-smoothstreaming`）；app 侧 `implementation` **只有** exoplayer / hls / datasource / common（`android/app/build.gradle.kts:89-92`） | 未验证 | 未验证 | `gradlew :app:dependencies --configuration releaseRuntimeClasspath`（862 行）确认来源；`lib/**` 搜 `DashMediaSource` / `application/dash` / `.mpd` = **0 命中** | NOT TESTED（依赖在、构造链无） |
+| DASH（`.mpd`） | 1 组 × N 档（每个 AdaptationSet 一个 `TrackGroup`，Representation 为档）——**结构推断，真机未验** | 理论可切（`TrackSelectionOverride`，与 HLS 同一 API） | 理论可恢复（`clearOverridesOfType(VIDEO)`） | 原生链路：`HttpVideoAsset.java:40-81` → `TextureVideoPlayer.java:60-82` → `VideoPlayer.java:84-85` → `DefaultMediaSourceFactory`（反射 `DashMediaSource$Factory`）；APK dex 含该类（§9.1） | **B1/B2 PASS（源码）；B3 PARTIAL；B4 真机 NOT TESTED** |
 | 普通 MP4 | 1 组 × 1 档 | 否 | 否 | `VideoTrack` 单档 | PASS |
 | MPV / 其它内核 | 仓库无该内核 | — | — | `pubspec` 无 mpv/media_kit | 不存在 |
 
 > R1 修订：原表述「DASH 依赖在但应用未走」已精确化为——**dash 是插件带来的传递依赖，不是 app 的直接依赖**；
 > media3 框架支持 DASH **不等于** MAZHA 具备 DASH 播放能力：本仓库没有任何 `.mpd` 构造、没有 DashMediaSource 调用、
 > 也没有 DASH 相关测试或真机证据。故 DASH 一律 `NOT TESTED`，面板不得为 `.mpd` 源承诺任何清晰度行为。
+>
+> **R2 修订**：R1 只查到「依赖在、构造链无」，**没有**沿原生代码审计。R2 已把链路查穿（§9.1）：链路是
+> **「插件默认工厂 + 反射模块发现 + 扩展名/MIME 推断」**，不是「MAZHA 显式构造」。因此「0 处构造」并不等于不可用，
+> 也不等于可用——真机 B4 仍 `NOT TESTED`。上面的 `NOT TESTED` 只用于**播放行为**，B1/B2 已可判 PASS。
+
+### §9.1 DASH 原生链路审计（R2 补充）
+
+审计对象：`video_player_android-2.12.2`（pub 缓存实际版本）+ `media3 1.9.2`（Gradle 缓存 AAR 的 `classes.jar` 字节码）。
+
+| # | 审计问题 | 结论 | 证据（文件:行） |
+|---|---|---|---|
+| 1 | 插件创建 ExoPlayer 的入口 | `VideoPlayerPlugin.create` → `TextureVideoPlayer.create(context, events, surfaceProducer, asset, options)` | `...\videoplayer\VideoPlayerPlugin.java:105-124`；`texture\TextureVideoPlayer.java:48-84` |
+| 2 | ExoPlayer 实例创建与配置 | `new ExoPlayer.Builder(context)`（可选 `DefaultLoadControl`）→ `.setTrackSelector(new DefaultTrackSelector(context))` → `.setMediaSourceFactory(asset.getMediaSourceFactory(context))` | `TextureVideoPlayer.java:60-82`（平台视图同构：`platformview\PlatformViewVideoPlayer.java:60-81`） |
+| 3 | MediaSource.Factory 的实际创建 | 由 asset 子类给：HTTP 为 `new DefaultMediaSourceFactory(context).setDataSourceFactory(new DefaultDataSource.Factory(context, DefaultHttpDataSource.Factory))` | `HttpVideoAsset.java:76-81` |
+| 4 | 是否使用 DefaultMediaSourceFactory | **是**（HTTP/本地/RTSP 各自返回；HTTP 即默认工厂） | `HttpVideoAsset.java:18/80`、`LocalVideoAsset.java:26`、`RtspVideoAsset.java:30` |
+| 5 | MediaItem 构造与 MIME 传递 | `new MediaItem.Builder().setUri(assetUrl)`；**只有 `formatHint` 非空才 setMimeType**：SMOOTH→`application/vnd.ms-sstr+xml`、DYNAMIC_ADAPTIVE→`application/dash+xml`、HTTP_LIVE→`application/x-mpegURL` | `HttpVideoAsset.java:40-58`；hint 来源 `VideoPlayerPlugin.java:134-148`；Dart 映射 `android_video_player.dart:301-306` |
+| 6 | URI 能否进默认工厂 | 能：构造里 `exoPlayer.setMediaItem(mediaItem); exoPlayer.prepare();` | `VideoPlayer.java:84-85` |
+| 7 | DASH 模块是否在运行时 classpath | 在（`:video_player_android` 传递依赖 `media3-exoplayer-dash:1.9.2`）；**release APK 的 `classes.dex` 含 `Landroidx/media3/exoplayer/dash/DashMediaSource$Factory;` 与反射字符串 `media3.exoplayer.dash`** | R1 依赖树；R2 dex 字节串扫描 |
+| 8 | 默认工厂如何识别 DASH | `createMediaSource` → `Util.inferContentTypeForUriAndMimeType(uri, mimeType)` → `DelegateFactoryLoader.getMediaSourceFactory(int)`；该 loader 以**反射按名加载** `androidx.media3.exoplayer.dash.DashMediaSource$Factory`（同法加载 SS/HLS/RTSP）；未识别抛 `IllegalArgumentException("Unrecognized contentType:")` | `javap -p -c`：`ldc "androidx.media3.exoplayer.dash.DashMediaSource$Factory"`、`maybeLoadSupplier`、常量 `Unrecognized contentType:` |
+| 9 | `.mpd` 与 `application/dash+xml` 各怎么处理 | 两者都映射到 `C.CONTENT_TYPE_DASH = 0`：`inferContentTypeForExtension` 对 `"mpd"`（先 `Ascii.toLowerCase`）`iconst_0`；`inferContentTypeForUriAndMimeType` 对 `application/dash+xml` 也 `iconst_0`；MIME 为 null 时**先看扩展名** | `javap -p -c androidx.media3.common.util.Util`；`C.CONTENT_TYPE_DASH = 0 / SS=1 / HLS=2 / RTSP=3 / OTHER=4` |
+| 10 | 有无显式 DASH 分支 / 专用工厂 / 自定义 MediaSource | 插件内**没有**：Java 侧仅 `getMediaSourceFactory` 抽象 + 各 asset 实现，无 `DashMediaSource` 直引、无 `.mpd` 判定、无自定义 MediaSource；MAZHA 侧 `lib/**` 搜 `DashMediaSource|application/dash|\.mpd` = **0 命中** | 全插件 Java 与 `lib/**` grep |
+
+**B1–B4 能力边界（四层不混用）**
+
+| 层次 | 判定 | 依据 |
+|---|---|---|
+| B1 DASH 模块是否被打进 APK | **PASS** | `classes.dex` 含 `DashMediaSource$Factory` 描述符 + 反射字符串（R8 未剥离） |
+| B2 默认工厂是否具备构造 DASH 的能力 | **PASS（源码/字节码级）** | 反射常量、`DelegateFactoryLoader`、`CONTENT_TYPE_DASH=0` 三分对齐 |
+| B3 MAZHA 调用链能否把 DASH 源交给工厂并加载 | **PARTIAL** | 仅当 URI 以 `.mpd` 结尾（扩展名推断）时才成立；MAZHA 只对 HLS 传 `formatHint`（`player_facade.dart:132`），**不存在 `isDashSourceUrl`** → 无扩展名/被 CDN 改写的 DASH URL 落到 `CONTENT_TYPE_OTHER` → `ProgressiveMediaSource`。**未用真实 `.mpd` 源验证** |
+| B4 DASH 实际播放 / 轨道读取 / 手动切换 / ABR | **NOT TESTED** | 无 DASH 样本、无真机证据；不得因 B1/B2 声称「DASH 可用」 |
+
+**HLS 与 DASH 的共性与差异**
+
+- **共性（同构，不需要第二套逻辑）**：轨道模型都是「一个 `TrackGroup` 含 N 个 Representation」，`Tracks.Group.isTrackSelected(i)` 逐档判选中；`selectVideoTrack(VideoTrack)` 统一走 `TrackSelectionOverride(TrackGroup, trackIndex)`；`selectVideoTrack(null)` → `clearOverridesOfType(TRACK_TYPE_VIDEO)` 恢复 ABR；`getVideoTracks()` 与 `VideoTrackChangedEvent` 两条通路的实现与协议无关。→ §4–§7 的读取/切换/回读/四层判定结论**对 DASH 同样成立**。
+- **差异**：① 识别方式（HLS 有显式 hint，DASH 靠扩展名/MIME）；② 无真实验证；③ DASH 常见多 Period/多 AdaptationSet（同一 `Period` 内多视频 AdaptationSet 会产生**多个** `TrackGroup`，此时「一档」语义需要按 `TrackGroup` 分组，不是全局唯一组——β 必须先测再定文案）。
+
+**β 之前必须补的两件事（本阶段不实现）**
+
+1. 真实 `.mpd`（多码率 AdaptationSet）验证：记录 `getVideoTracks()` 输出、切档回读、`clearOverrides` 后 ABR 是否恢复；
+2. 若源 URL 无 `.mpd` 扩展名：需要在 `player_facade.dart` 的媒体类型判定里补 `isDashSourceUrl`（与 `isHlsSourceUrl:27` 同源）——**当前没有**，这类源会静默落到渐进式并被当作普通 MP4。
 
 面板文案必须按 `kind` 分支：`single` 显示「这个片源只有一档画质」而不是列出唯一档；`unsupported` 显示「当前内核不支持清晰度切换」。
 
@@ -378,7 +418,7 @@ ready ──tapAuto──▶ restoringAuto ──回读──▶ ready(mode=unkn
 2. **`trackSupport` 不透出**：插件不复刻 `getTrackSupport(i)`，MAZHA 无法在 UI 上标「这档设备播不了」。设计里先用「可播 = true」并在切换失败时兜底提示。
 3. **自动模式识别（R1 改判）**：插件不提供任何策略读取接口（§5.1.1），应用侧**只能**表达 `automatic / manual / unknown` 三态，默认 `unknown`；`manual` 仅在本会话内「手动切换 + 回读确认」后成立（evidence=`requestEcho`），换源/组重建/dispose 立即失效。**不存在**「由 `isSelected` 推出自动」的合法路径。要得到真正的 `kernelApi` 证据，需要最小桥接（见第 7 条）。
 4. **Tracks 变化无事件源**：事件（`VideoTrackChangedEvent`）只在插件内部流转，不发 `VideoEvent`（§6.2）；MAZHA 只能采样。若 β 阶段观察到「内核自行换档但 UI 未刷新」，再评估是否要求上游暴露事件（不在本仓库范围）。
-5. **DASH 现状（R1 精化）**：`media3-exoplayer-dash:1.9.2` 是 `video_player_android` 的传递依赖（见 §9），app 未直接声明，仓库内 0 处 DASH 构造/测试/真机证据 → 保持 **NOT TESTED**，面板不对 `.mpd` 作任何承诺。
+5. **DASH（R2 审计更新）**：原生链路已查穿（§9.1）——插件用 `DefaultMediaSourceFactory`，DASH 由**反射**加载 `androidx.media3.exoplayer.dash.DashMediaSource$Factory` 构造；命中条件是 `.mpd` 扩展名或 `application/dash+xml`；release APK 内确实含该类。**但播放行为仍 `NOT TESTED`**：无真实 `.mpd` 源、无真机证据；且 `player_facade.dart:132` 只对 HLS 传 `formatHint`，仓库无 `isDashSourceUrl` → 无扩展名的 DASH URL 会静默落渐进式。面板**不得**为 `.mpd` 承诺清晰度行为，也不得显示「支持 DASH」；DASH 覆盖留到 β 用真源验证。
 6. **150ms 分支的 seek 副作用**：Java 侧换档后会 `seekTo(savedPosition)`；对直播/低延迟源可能造成可感知跳变，真机未验 NOT TESTED。
 7. **需要的最小桥接 API（R1 新增，不实现）**：在 `VideoPlayer.java` 增一个只读方法，例如
    `getVideoSelectionState()` 返回 `{ hasVideoOverride, overrideCount, videoDisabled, selectedTrackId }`，
@@ -426,4 +466,44 @@ $cb="...\android\src\main\java\io\flutter\plugins\videoplayer\VideoPlayerEventCa
 Select-String -Path $cb -Pattern "onVideoTrackChanged" -Context 1,3
 $ev="...\android\src\main\java\io\flutter\plugins\videoplayer\ExoPlayerEventListener.java"
 Select-String -Path $ev -Pattern "onTracksChanged|findSelectedVideoTrackId"
+
+# R2：原生创建链（入口 / 工厂 / MIME / prepare）
+$ph="C:\Users\Administrator\AppData\Local\Pub\Cache\hosted\pub.dev\video_player_android-2.12.2\android\src\main\java\io\flutter\plugins\videoplayer"
+Select-String -Path "$ph\VideoPlayerPlugin.java" -Pattern "StreamingFormat|formatHint|fromRemoteUrl"
+Select-String -Path "$ph\HttpVideoAsset.java" -Pattern "APPLICATION_MPD|DefaultMediaSourceFactory|setMimeType"
+Get-Content "$ph\texture\TextureVideoPlayer.java" | Select-Object -Skip 58 -First 26
+Select-String -Path "$ph\VideoPlayer.java" -Pattern "setMediaItem|prepare\(\)"
+
+# R2：默认工厂的模块发现（反射类名 + 未识别异常）
+# 先把 media3-exoplayer-1.9.2.aar 解出 classes.jar
+javap -p -c -classpath <media3-exoplayer-1.9.2/classes.jar> `
+  'androidx.media3.exoplayer.source.DefaultMediaSourceFactory$DelegateFactoryLoader' |
+  Select-String -Pattern "DashMediaSource|SsMediaSource|HlsMediaSource|Unrecognized contentType"
+
+# R2：contentType 推断（.mpd / application/dash+xml → 0）
+javap -p -c -classpath <media3-common-1.9.2/classes.jar> androidx.media3.common.util.Util |
+  Select-String -Pattern "inferContentTypeForExtension|inferContentTypeForUriAndMimeType|mpd|dash\+xml" -Context 0,12
+javap -p -constants -classpath <media3-common-1.9.2/classes.jar> androidx.media3.common.C |
+  Select-String -Pattern "CONTENT_TYPE_"
+
+# R2：APK 内 DASH 类是否保留（解包 app-release.apk 后扫 dex 字节串）
+python -c "import sys;b=open(r'<apk解包目录>\classes.dex','rb').read();print(b.count(b'Landroidx/media3/exoplayer/dash/DashMediaSource$Factory;'),b.count(b'media3.exoplayer.dash'))"
+
+# R2：文档行数（git 原生口径，勿用 Measure-Object -Line）
+git show 8069e63:docs/roadmap/P5_3_4_ALPHA_DESIGN.md | Measure-Object -Line   # 会得到 209（非空行，非总行数）
+git cat-file -s 8069e63:docs/roadmap/P5_3_4_ALPHA_DESIGN.md
+git diff --numstat 8069e63 6d57deb -- docs/roadmap/P5_3_4_ALPHA_DESIGN.md
 ```
+
+## §15 文档行数口径（R2 核对，替代 R1 报告里混用的数字）
+
+| 对象 | 总行数 | 非空行数 | 字节 |
+|---|---|---|---|
+| `git show 8069e63:docs/roadmap/P5_3_4_ALPHA_DESIGN.md` | **272** | 209 | 20125 |
+| `git show 6d57deb:docs/roadmap/P5_3_4_ALPHA_DESIGN.md` | **429** | 333 | 34047 |
+| 当前工作区同名文件（R2 修改前） | **429** | 333 | 34047 |
+
+- `git diff --numstat 8069e63..6d57deb -- <doc>` = `169 12`；`272 − 12 + 169 = 429` ✓ 自洽。
+- R1 报告里的 `209` / `333` 是 **PowerShell `Measure-Object -Line` 对管道输出只统计非空行**的产物（复现命令见 §14 末尾），**不是文件行数**；`272` 是 8069e63 版文件的总行数（也是该提交的 `+272`，因为此文件由该提交首次创建）。
+- `209 + 169 − 12 = 366 ≠ 333` 的矛盾根源：把「非空行数」当成了「总行数」。用 git 原生口径：`272 + 169 − 12 = 429`。
+- 路径自始至终为 `docs/roadmap/P5_3_4_ALPHA_DESIGN.md`；两次提交与工作区路径一致；R2 修改前工作区与 `HEAD` 字节完全相同（34047），无本地未提交改动。
