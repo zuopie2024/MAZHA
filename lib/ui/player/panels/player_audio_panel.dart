@@ -156,6 +156,23 @@ class _PlayerAudioPanelBodyState extends State<PlayerAudioPanelBody> {
             : sanitizeErrorText(result.audioError);
         return;
       }
+      // P5-3-4-α-UI §5.10：**回读确认**才算成功。
+      // 内核换了列表、却没有任何一档既是我们点的、又标记为选中 → 不宣布成功。
+      PlayerTrackOption? target;
+      for (final PlayerTrackOption t in result.audio) {
+        if (t.id == option.id) {
+          target = t;
+          break;
+        }
+      }
+      if (target == null || !target.selected) {
+        // 内核自己给了原因就用内核的（更具体）；只在内核没报错时
+        // 才说「没能确认」——两种都不能伪装成功。
+        _switchError = result.audioError.isNotEmpty
+            ? sanitizeErrorText(result.audioError)
+            : playerString(_s, 'player.p129');
+        return;
+      }
       _tracks = result;
       _switchError = result.audioError.isEmpty
           ? ''

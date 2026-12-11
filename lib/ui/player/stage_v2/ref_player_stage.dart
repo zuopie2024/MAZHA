@@ -1,11 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+
+import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_icon_button.dart';
+import 'package:m3_catvod/ui/expressive/expressive_spring.dart';
 import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
+import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:m3_catvod/ui/motion.dart';
 
-import '../controller/player_facade.dart';
 import '../controller/player_snapshot.dart';
 import 'ref_glyph.dart';
 import 'ref_mirror.dart';
@@ -48,7 +51,8 @@ class RefPlayerStage extends StatelessWidget {
     required this.onSubtitle,
     required this.onAudio,
     required this.onSettings,
-    required this.onDisplayMode,
+    required this.onAspect,
+    required this.aspectLabel,
     required this.onTapSurface,
     this.logo,
     this.subtitleOverlay,
@@ -90,7 +94,12 @@ class RefPlayerStage extends StatelessWidget {
   final VoidCallback onSubtitle;
   final VoidCallback onAudio;
   final VoidCallback onSettings;
-  final VoidCallback onDisplayMode;
+
+  /// 右上角画面比例入口：打开比例面板（不再是「循环切一个」）。
+  final VoidCallback onAspect;
+
+  /// 当前**真实生效**的比例文案（来自 `VideoPlayerFacade.aspectMode`）。
+  final String aspectLabel;
   final VoidCallback onTapSurface;
 
   /// 来源 Logo（真实图片）；为空时按任务书 §6.1 不画任何品牌图形。
@@ -172,7 +181,8 @@ class RefPlayerStage extends StatelessWidget {
               onSubtitle: onSubtitle,
               onAudio: onAudio,
               onSettings: onSettings,
-              onDisplayMode: onDisplayMode,
+              onAspect: onAspect,
+              aspectLabel: aspectLabel,
               onTapSurface: onTapSurface,
             ),
           ],
@@ -226,7 +236,8 @@ class RefPlayerStage extends StatelessWidget {
           onSubtitle: onSubtitle,
           onAudio: onAudio,
           onSettings: onSettings,
-          onDisplayMode: onDisplayMode,
+          onAspect: onAspect,
+              aspectLabel: aspectLabel,
           onTapSurface: onTapSurface,
         ),
       ],
@@ -258,7 +269,8 @@ class _Controls extends StatelessWidget {
     required this.onSubtitle,
     required this.onAudio,
     required this.onSettings,
-    required this.onDisplayMode,
+    required this.onAspect,
+    required this.aspectLabel,
     required this.onTapSurface,
     this.overlayScrim = false,
   });
@@ -287,12 +299,15 @@ class _Controls extends StatelessWidget {
   final VoidCallback onSubtitle;
   final VoidCallback onAudio;
   final VoidCallback onSettings;
-  final VoidCallback onDisplayMode;
+  final VoidCallback onAspect;
+  final String aspectLabel;
   final VoidCallback onTapSurface;
   final bool overlayScrim;
 
+
   @override
   Widget build(BuildContext context) {
+
     return IgnorePointer(
       // 控件隐藏时必须同时「看不见」和「点不到」；锁定态另有锁屏层负责拦截。
       ignoring: !visible,
@@ -306,6 +321,8 @@ class _Controls extends StatelessWidget {
         curve: Curves.easeOut,
         child: Stack(
           fit: StackFit.expand,
+          // 拖动预览气泡画在控件区上方，不能被裁掉。
+          clipBehavior: Clip.none,
           children: <Widget>[
             if (overlayScrim)
               const IgnorePointer(
@@ -325,7 +342,7 @@ class _Controls extends StatelessWidget {
                   ),
                 ),
               ),
-            // 顶部：退出 + 显示模式 + 更多设置。
+            // 顶部：退出 + 画面比例（真实当前值）+ 更多设置。
             Positioned(
               top: 0,
               left: 0,
@@ -336,7 +353,15 @@ class _Controls extends StatelessWidget {
                   children: <Widget>[
                     _IconButton(glyph: RefGlyph.close, label: '退出', onTap: onBack),
                     const Spacer(),
-                    _IconButton(glyph: RefGlyph.displayMode, label: '显示模式', onTap: onDisplayMode),
+                    // P5-3-4-α-UI §5.2：右上角不再是「切一下」的屏幕按钮，
+                    // 而是画面比例入口 —— 先把**当前真实比例**写出来，
+                    // 点开才是完整的比例面板（面板里勾选同样来自真实状态）。
+                    _AspectPill(label: aspectLabel),
+                    _IconButton(
+                      glyph: RefGlyph.aspect,
+                      label: '画面比例 · $aspectLabel',
+                      onTap: onAspect,
+                    ),
                     _IconButton(glyph: RefGlyph.settings, label: '更多设置', onTap: onSettings),
                   ],
                 ),
@@ -356,13 +381,8 @@ class _Controls extends StatelessWidget {
                   const SizedBox(width: 34),
                   ValueListenableBuilder<PlayerSnapshot>(
                     valueListenable: snapshot,
-                    builder: (BuildContext context, PlayerSnapshot snap, Widget? _) => _IconButton(
-                      glyph: snap.isPlaying ? RefGlyph.pause : RefGlyph.play,
-                      size: 36,
-                      filled: !snap.isPlaying,
-                      label: snap.isPlaying ? '暂停' : '播放',
-                      onTap: onPlayPause,
-                    ),
+                    builder: (BuildContext context, PlayerSnapshot snap, Widget? _) =>
+                        _PlayPauseMorph(playing: snap.isPlaying, onTap: onPlayPause),
                   ),
                   const SizedBox(width: 34),
                   _IconButton(
@@ -430,6 +450,7 @@ class _Controls extends StatelessWidget {
                                       return RefProgressBar(
                                     position: snap.position,
                                     duration: snap.duration,
+                                    buffered: snap.bufferedPosition,
                                     palette: pal,
                                     preview: preview,
                                     enabled: !locked,
@@ -576,7 +597,6 @@ class _IconButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.size = 24,
-    this.filled = false,
     this.compact = false,
     this.selected = false,
   });
@@ -585,7 +605,6 @@ class _IconButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final double size;
-  final bool filled;
   final bool compact;
   final bool selected;
 
@@ -622,9 +641,135 @@ class _IconButton extends StatelessWidget {
           glyph,
           key: ValueKey<RefGlyph>(glyph),
           size: size,
-          filled: filled,
         ),
       ),
     );
   }
+}
+
+/// 画面比例的**当前值**胶囊（P5-3-4-α-UI §5.2）。
+///
+/// 只显示真实状态：文字由舞台按 `PlayerAspectMode` 给出，空串就不画。
+/// 语义合并进右侧按钮的 label（`画面比例 · 16:9`），这里 `ExcludeSemantics`
+/// 避免读屏把同一个状态念两遍。
+class _AspectPill extends StatelessWidget {
+  const _AspectPill({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    if (label.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return ExcludeSemantics(
+      child: Container(
+        margin: const EdgeInsets.only(right: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: const Color(0x33FFFFFF),
+          borderRadius: BorderRadius.circular(ExpressiveTokens.cornerSm),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xF2FFFFFF),
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.2,
+            height: 1.1,
+            decoration: TextDecoration.none,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 中央主操作键：**形状随状态变化**（P5-3-4-α-UI §5.5）。
+///
+/// 机制取自 BunPod `lib/features/player/widgets/play_button.dart`：
+/// 同一根弹簧驱动半径，播放中 = 正圆（`side / 2`），暂停 = 圆角方形（`_pausedRadius = 16`，与 BunPod 同值，
+/// 即 BunPod 的 `roundRadius * 0.42`），按下另有 `ExpressiveIconButton` 自己的
+/// 收角几何。减少动效时直接落终态，不做半径动画。
+class _PlayPauseMorph extends StatelessWidget {
+  const _PlayPauseMorph({required this.playing, required this.onTap});
+
+  final bool playing;
+  final VoidCallback onTap;
+
+  static const double _side = 52;
+  static const double _iconSize = 36;
+
+  /// 暂停态收角：BunPod play_button.dart 的 _pressedRadius = 16。
+  static const double _pausedRadius = 16;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool reduce = ExpressiveSpringProfile.reduceMotionOf(context);
+    final Widget glyph = AnimatedSwitcher(
+      duration: ExpressiveSpringProfile.durationFor(context),
+      switchInCurve: AppMotion.enter,
+      switchOutCurve: AppMotion.exit,
+      transitionBuilder: (Widget child, Animation<double> a) {
+        final Widget faded = FadeTransition(opacity: a, child: child);
+        if (reduce) {
+          return faded;
+        }
+        return FadeTransition(
+          opacity: a,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.86, end: 1).animate(a),
+            child: child,
+          ),
+        );
+      },
+      child: RefGlyphIcon(
+        playing ? RefGlyph.pause : RefGlyph.play,
+        key: ValueKey<bool>(playing),
+        size: _iconSize,
+        filled: !playing,
+      ),
+    );
+    return SizedBox.square(
+      dimension: _side,
+      child: ExpressiveSpringValue(
+        value: playing ? 0 : 1,
+        animateWhen: !reduce,
+        tier: ExpressiveMotionTier.standard,
+        builder: (BuildContext context, double t) {
+          final double k = t.clamp(0.0, 1.0);
+          final double radius = _side / 2 + (_pausedRadius - _side / 2) * k;
+          return ClipPath(
+            clipper: _RoundedClipper(radius),
+            child: ExpressiveIconButton(
+              label: playing ? '暂停' : '播放',
+              onPressed: onTap,
+              visualSize: _side,
+              iconSize: _iconSize,
+              foreground: const Color(0xF2FFFFFF),
+              containerColor: const Color(0x33FFFFFF),
+              hapticLevel: ExpressiveHapticLevel.press,
+              icon: glyph,
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _RoundedClipper extends CustomClipper<Path> {
+  const _RoundedClipper(this.radius);
+
+  final double radius;
+
+  @override
+  Path getClip(Size size) => Path()
+    ..addRRect(
+      RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
+    );
+
+  @override
+  bool shouldReclip(_RoundedClipper oldClipper) => oldClipper.radius != radius;
 }

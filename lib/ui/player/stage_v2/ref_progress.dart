@@ -32,6 +32,7 @@ class RefProgressBar extends StatefulWidget {
     this.onPreviewChanged,
     this.enabled = true,
     this.preview,
+    this.buffered = Duration.zero,
   });
 
   final Duration position;
@@ -50,6 +51,12 @@ class RefProgressBar extends StatefulWidget {
 
   /// 拖动中的位置（由外层维护，可为 null）。
   final Duration? preview;
+
+  /// 已缓冲到的位置（`PlayerSnapshot.bufferedPosition`，真实数据）。
+  ///
+  /// P5-3-4-α-UI §5.7：缓冲段必须与已播放段可区分 —— 这里画成
+  /// 比空闲轨道更亮、比已播放渐变更暗的一段，三者层次固定。
+  final Duration buffered;
 
   @override
   State<RefProgressBar> createState() => _RefProgressBarState();
@@ -103,6 +110,7 @@ class _RefProgressBarState extends State<RefProgressBar> {
   Widget build(BuildContext context) {
     final Duration shown = _localPreview ?? widget.preview ?? widget.position;
     final double fraction = _fractionOf(shown);
+    final double bufferedFraction = _fractionOf(widget.buffered);
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double width = constraints.maxWidth;
@@ -166,6 +174,7 @@ class _RefProgressBarState extends State<RefProgressBar> {
                       size: Size(width, 14),
                       painter: _BarPainter(
                         fraction: fraction,
+                        bufferedFraction: bufferedFraction,
                         palette: widget.palette,
                         grab: grab.clamp(0.0, 1.0),
                       ),
@@ -182,9 +191,17 @@ class _RefProgressBarState extends State<RefProgressBar> {
 }
 
 class _BarPainter extends CustomPainter {
-  _BarPainter({required this.fraction, required this.palette, required this.grab});
+  _BarPainter({
+    required this.fraction,
+    required this.bufferedFraction,
+    required this.palette,
+    required this.grab,
+  });
 
   final double fraction;
+
+  /// 已缓冲比例：画在空闲轨道之上、已播放渐变之下。
+  final double bufferedFraction;
   final PlayerPalette palette;
 
   /// 0 = 静止细条，1 = 抓紧加粗（弹簧驱动）。
@@ -207,6 +224,15 @@ class _BarPainter extends CustomPainter {
     );
 
     final double fw = (w * fraction).clamp(0.0, w);
+    // 缓冲段：只在「缓冲比已播放更远」时画，且永远不超过命中宽度。
+    final double bw = (w * bufferedFraction).clamp(0.0, w);
+    if (bw > fw + 0.5) {
+      final Rect buffered = Rect.fromLTWH(fw, cy - r, bw - fw, h);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(buffered, Radius.circular(r)),
+        Paint()..color = const Color(0x5CFFFFFF),
+      );
+    }
     if (fw > 0.5) {
       final Rect active = Rect.fromLTWH(0, cy - r, fw, h);
       final Paint paint = Paint()
@@ -228,6 +254,7 @@ class _BarPainter extends CustomPainter {
   @override
   bool shouldRepaint(_BarPainter old) =>
       old.fraction != fraction ||
+      old.bufferedFraction != bufferedFraction ||
       old.grab != grab ||
       old.palette.primary != palette.primary ||
       old.palette.tertiary != palette.tertiary;

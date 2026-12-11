@@ -1,54 +1,44 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:m3_catvod/ui/expressive/expressive_motion.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:m3_catvod/ui/player/panels/player_panel.dart';
 
 /// 「更多设置」面板的内容（P5-3-1 起只提供内容，不再自画表面）。
 ///
 /// 表面、抓手、圆角、关闭键、弹簧与触觉由 [PlayerPanelScaffold] /
-/// `showPlayerPanel` 统一提供——这一层之前自己画了一整套（`_SheetBody` 的
-/// 单边圆角 + 44×44 关闭键 + `showModalBottomSheet` 的 Material 转场），
-/// 与选集面板是两套弹层几何，已在 P5-3-0 审计里记为 G1。
+/// `showPlayerPanel` 统一提供。
 ///
-/// 面板本身**不做业务**：每一项都只是把点击原样交给调用方，
-/// 真正的能力由播放器既有链路执行（不复制、不模拟）。
+/// **P5-3-4-α-UI §6 去重后的唯一职责**：只放「播放器表面没有独立入口」的功能。
+/// 已有独立入口的一律从这里删掉，避免同一能力两个入口、两份状态：
+/// - 画面比例 → 右上角按钮（`RefGlyph.aspect`，面板 `showPlayerAspectPanel`）；
+/// - 音轨 → 右下角按钮（`RefGlyph.audio`，面板 `showPlayerAudioPanel`）；
+/// - 字幕 → 底栏字幕按钮（面板 `showPlayerSubtitlePanel`）；
+/// - 锁定 → 左下角锁按钮（状态与舞台 `_locked` 同一来源）；
+/// - 播放/暂停、±10 秒 → 中央三键。
 enum RefMoreAction {
   episodes,
   quality,
-  aspect,
   speed,
   switchLine,
   refreshSession,
   reparse,
-  subtitle,
-  audio,
-  lock,
 }
 
 class RefMoreSheet extends StatelessWidget {
   const RefMoreSheet({
     super.key,
-    required this.aspectLabel,
     required this.speedLabel,
     required this.qualitySummary,
-    required this.locked,
     required this.hasEpisodes,
     required this.hasLines,
-    required this.tracksSummary,
-    required this.subtitleSummary,
     required this.onAction,
   });
 
-  final String aspectLabel;
   final String speedLabel;
 
   /// 当前清晰度摘要（真实档位或模式，由舞台按回读结果给出；未知就写未知）。
   final String qualitySummary;
-  final bool locked;
   final bool hasEpisodes;
   final bool hasLines;
-  final String tracksSummary;
-  final String subtitleSummary;
   final ValueChanged<RefMoreAction> onAction;
 
   @override
@@ -71,29 +61,10 @@ class RefMoreSheet extends StatelessWidget {
           onTap: () => onAction(RefMoreAction.quality),
         ),
         PlayerPanelRow(
-          label: '画面比例',
-          icon: const Icon(Icons.aspect_ratio_rounded),
-          trailing: aspectLabel,
-          onTap: () => onAction(RefMoreAction.aspect),
-        ),
-        PlayerPanelRow(
           label: '播放速度',
           icon: const Icon(Icons.speed_rounded),
           trailing: speedLabel,
           onTap: () => onAction(RefMoreAction.speed),
-        ),
-        const PlayerPanelSection('声音与字幕'),
-        PlayerPanelRow(
-          label: '字幕',
-          icon: const Icon(Icons.subtitles_outlined),
-          trailing: subtitleSummary,
-          onTap: () => onAction(RefMoreAction.subtitle),
-        ),
-        PlayerPanelRow(
-          label: '音轨',
-          icon: const Icon(Icons.graphic_eq_rounded),
-          trailing: tracksSummary,
-          onTap: () => onAction(RefMoreAction.audio),
         ),
         const PlayerPanelSection('线路与连接'),
         if (hasLines)
@@ -116,14 +87,6 @@ class RefMoreSheet extends StatelessWidget {
           onTap: () => onAction(RefMoreAction.reparse),
         ),
         const SizedBox(height: ExpressiveTokens.space2),
-        PlayerPanelRow(
-          label: locked ? '解锁' : '锁定屏幕',
-          icon: Icon(locked ? Icons.lock_open_rounded : Icons.lock_outline_rounded),
-          detail: locked ? '现在已锁定' : '锁定后隐藏其余控制',
-          selected: locked,
-          hapticLevel: ExpressiveHapticLevel.toggle,
-          onTap: () => onAction(RefMoreAction.lock),
-        ),
       ],
     );
   }

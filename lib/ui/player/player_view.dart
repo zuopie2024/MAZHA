@@ -75,6 +75,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../l10n/app_strings.dart';
+import 'panels/player_aspect_panel.dart';
 import 'panels/player_audio_panel.dart';
 import 'panels/player_episodes_panel.dart';
 import 'panels/player_panel.dart';

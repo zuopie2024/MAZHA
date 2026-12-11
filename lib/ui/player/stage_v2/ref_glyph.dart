@@ -43,6 +43,12 @@ enum RefGlyph {
 
   /// 音轨：扬声器 + 两道声波。
   audio,
+
+  /// 画面比例（P5-3-4-α-UI §5.2）：画面框 + 四角裁切标记。
+  ///
+  /// 与 [displayMode] 刻意区分：那个是「18:9 框 + 两条斜箭头」，表示切屏幕形态；
+  /// 这个只画框与四角标记，表示「画面按什么比例装进窗口」。
+  aspect,
 }
 
 /// 按参考图重绘的播放器图标。
@@ -215,6 +221,31 @@ class _RefGlyphPainter extends CustomPainter {
             false,
             stroke,
           );
+        }
+
+      case RefGlyph.aspect:
+        final RRect frame = RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            box.left + box.width * 0.08,
+            box.top + box.height * 0.22,
+            box.width * 0.84,
+            box.height * 0.56,
+          ),
+          Radius.circular(s * 0.08),
+        );
+        canvas.drawRRect(frame, stroke);
+        final Rect r = frame.outerRect;
+        final double tick = s * 0.1;
+        for (final Offset c in <Offset>[
+          r.topLeft,
+          r.topRight,
+          r.bottomLeft,
+          r.bottomRight,
+        ]) {
+          final double sx = c.dx <= r.center.dx ? 1 : -1;
+          final double sy = c.dy <= r.center.dy ? 1 : -1;
+          canvas.drawLine(c, c + Offset(tick * sx, 0), stroke);
+          canvas.drawLine(c, c + Offset(0, tick * sy), stroke);
         }
     }
   }

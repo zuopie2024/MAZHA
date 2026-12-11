@@ -406,7 +406,9 @@ void main() {
       // 它和舞台一样属"播放器内部"，不是页面级调用方。
       // P5-3-3：音轨 / 字幕两个面板同理，也是播放器内部入口。
       // P5-3-4：清晰度面板同理。
+      // P5-3-4-α-UI：画面比例面板同理（右上角入口的唯一表面）。
       expect(references, <String>[
+        'lib/ui/player/panels/player_aspect_panel.dart',
         'lib/ui/player/panels/player_audio_panel.dart',
         'lib/ui/player/panels/player_episodes_panel.dart',
         'lib/ui/player/panels/player_panel.dart',
