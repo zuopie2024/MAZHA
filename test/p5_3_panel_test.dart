@@ -405,10 +405,12 @@ void main() {
       // P5-3-2：`player_episodes_panel.dart` 是播放器自己的第二个面板入口，
       // 它和舞台一样属"播放器内部"，不是页面级调用方。
       // P5-3-3：音轨 / 字幕两个面板同理，也是播放器内部入口。
+      // P5-3-4：清晰度面板同理。
       expect(references, <String>[
         'lib/ui/player/panels/player_audio_panel.dart',
         'lib/ui/player/panels/player_episodes_panel.dart',
         'lib/ui/player/panels/player_panel.dart',
+        'lib/ui/player/panels/player_quality_panel.dart',
         'lib/ui/player/panels/player_subtitle_panel.dart',
         'lib/ui/player/widgets/player_stage.dart',
       ]);

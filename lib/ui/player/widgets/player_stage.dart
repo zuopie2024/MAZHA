@@ -166,6 +166,12 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     with WidgetsBindingObserver {
   late final PlayerFacade _facade;
 
+  /// P5-3-4-α：清晰度「模式 + 档位」的唯一状态源。
+  ///
+  /// 面板与舞台共用同一个控制器：档位每次都用内核回读确认，
+  /// 模式（自动/手动/未知）来自原生策略读取，读不到就停在 unknown。
+  PlayerQualityController? _quality;
+
   bool _ready = false;
   bool _showControls = true;
   bool _locked = false;
@@ -925,6 +931,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     _wait?.cancel();
     _seekPreviewTimer?.cancel();
     _foldSub?.cancel();
+    _quality?.dispose();
+    _quality = null;
     _attitude.removeListener(_onAttitudeChanged);
     _attitude.dispose();
     // P2-08B2-1：舞台销毁 = 播放控制器真正释放。只在「离开页面」时记一次
@@ -1211,6 +1219,7 @@ class PlayerStageState extends ConsumerState<PlayerStage>
       child: RefMoreSheet(
         aspectLabel: _aspectLabels[_indexOfAspect(_facade.aspectMode.value)],
         speedLabel: '${s.playbackSpeed.toStringAsFixed(2)}x',
+        qualitySummary: _qualitySummary(),
         locked: _locked,
         hasEpisodes: true,
         hasLines: widget.onSwitchLine != null,
@@ -1227,6 +1236,8 @@ class PlayerStageState extends ConsumerState<PlayerStage>
     switch (action) {
       case RefMoreAction.episodes:
         await _openLibrary();
+      case RefMoreAction.quality:
+        await _openQuality();
       case RefMoreAction.aspect:
         await _setAspect((_indexOfAspect(_facade.aspectMode.value) + 1) % _aspectLabels.length);
       case RefMoreAction.speed:
@@ -2018,6 +2029,66 @@ class PlayerStageState extends ConsumerState<PlayerStage>
   ///
   /// 面板自己读内核真实轨道、自己调切换接口；这里只负责打开，不做任何猜测。
   /// 轨道读不到/内核不支持时，面板显示真实原因（不是"点了没反应"）。
+  /// 清晰度面板（P5-3-4-α）：视频质量模式的唯一入口。
+  ///
+  /// 状态全部交给 [PlayerQualityController]：它读内核真实轨道、按需读原生策略、
+  /// 每次选择都做有界回读确认。这里只做「绑定当前播放器 + 打开面板」。
+  Future<void> _openQuality() async {
+    unawaited(ExpressiveHaptics.press());
+    _hideTimer?.cancel();
+    if (_showControls) {
+      setState(() => _showControls = false);
+    }
+    final PlayerQualityController qc = _qualityController();
+    sourceLog(
+      'SOURCE_03_B player.quality open hasController=${_facade.controller != null} '
+      'levels=${qc.state.levels.length} mode=${qc.state.mode.name}',
+    );
+    await showPlayerQualityPanel(
+      context: context,
+      controller: qc,
+      sourceLabel: widget.vodName.isEmpty ? null : widget.vodName,
+    );
+  }
+
+  /// 取得（或重建）与当前播放器实例绑定的质量控制器。
+  ///
+  /// 换集/切源会重建 facade，内核身份变化时控制器自己会作废状态，
+  /// 但控制器实例本身复用（面板打开即刷新，不继承旧档位）。
+  PlayerQualityController _qualityController() {
+    final PlayerQualityController? existing = _quality;
+    final VideoPlayerQualityKernel kernel =
+        VideoPlayerQualityKernel(_facade.controller);
+    if (existing == null) {
+      final PlayerQualityController created = PlayerQualityController(kernel);
+      _quality = created;
+      return created;
+    }
+    existing.bind(kernel);
+    return existing;
+  }
+
+  /// 「更多」面板里的清晰度摘要：只说已经确认过的事实。
+  String _qualitySummary() {
+    final PlayerQualityState? st = _quality?.state;
+    if (st == null || st.loading) {
+      return '读取中';
+    }
+    if (st.kind == PlayerQualityKind.unsupported) {
+      return '不可用';
+    }
+    if (st.kind == PlayerQualityKind.single) {
+      return '单一档位';
+    }
+    final PlayerQualityLevel? level = st.selectedLevel;
+    final String title = level?.resolutionLabel ?? '未知分辨率';
+    return switch (st.mode) {
+      PlayerQualitySelectionMode.automatic => '$title · 自动',
+      PlayerQualitySelectionMode.manual => '$title · 手动',
+      PlayerQualitySelectionMode.unknown => title,
+    };
+  }
+
   Future<void> _openTracks({bool audio = true}) async {
     unawaited(ExpressiveHaptics.press());
     _hideTimer?.cancel();

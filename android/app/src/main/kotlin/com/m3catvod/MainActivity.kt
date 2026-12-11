@@ -51,6 +51,9 @@ class MainActivity : FlutterActivity() {
         FrameThumbBridge().attach(flutterEngine.dartExecutor.binaryMessenger)
         // P3-4：九级语义触觉的 Android 侧（VibrationEffect 组合 + 系统开关自检）。
         HapticsBridge(applicationContext).attach(flutterEngine.dartExecutor.binaryMessenger)
+        // P5-3-4-alpha: quality mode probe (read overrides + clear video override, fail-closed).
+        // See docs/roadmap/P5_3_4_ALPHA_DESIGN.md section 5 and QualityProbeBridge comments.
+        QualityProbeBridge(flutterEngine).attach(flutterEngine.dartExecutor.binaryMessenger)
         // D P3：备份交付走系统文件选择器（用户自选位置，可再次选取恢复）
         documents.attach(flutterEngine.dartExecutor.binaryMessenger)
         // R0-1：第三方站点（jar/JS）会在本进程里创建**原生窗口**（Token/验证码），盖住 Flutter 视图：

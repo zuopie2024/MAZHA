@@ -44,3 +44,16 @@
 # 运行期由 App ClassLoader 作为 parent 提供给 spider 的 DexClassLoader，保留即可见。
 -keep class com.google.zxing.** { *; }
 -dontwarn com.google.zxing.**
+
+# P5-3-4-alpha: QualityProbeBridge reflection
+# The bridge reflects into video_player_android internals by NAME (no compile-time ref),
+# so R8 must keep those members visible in release builds.
+-keepclassmembers class io.flutter.plugins.videoplayer.VideoPlayerPlugin { private android.util.LongSparseArray videoPlayers; }
+-keepclassmembers class io.flutter.plugins.videoplayer.VideoPlayer { public *; }
+-keep class io.flutter.plugins.videoplayer.VideoPlayerPlugin { *; }
+
+# P5-3-4-alpha: Flutter plugin registry must stay reflectable
+# engine.plugins is a FlutterEngineConnectionRegistry; the bridge calls its get(Class)
+# by name (no compile-time reference), so R8 must not rename the class or the method.
+-keep class io.flutter.embedding.engine.FlutterEngineConnectionRegistry { *; }
+-keep interface io.flutter.plugin.common.PluginRegistry { *; }

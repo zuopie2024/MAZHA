@@ -1,0 +1,6 @@
+12-11 11:00:50.227 13509 13509 I M3C     : call probe playerId=2
+12-11 11:00:50.227 13509 13509 I M3C     : probe ok override=false videoDisabled=false
+12-11 11:00:52.960 13509 13509 I M3C     : call clearVideoOverrides playerId=2
+12-11 11:00:52.961 13509 13509 I M3C     : probe ok override=false videoDisabled=false
+12-11 11:00:52.961 13509 13509 I M3C     : call probe playerId=2
+12-11 11:00:52.961 13509 13509 I M3C     : probe ok override=false videoDisabled=false

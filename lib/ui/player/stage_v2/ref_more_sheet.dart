@@ -14,6 +14,7 @@ import 'package:m3_catvod/ui/player/panels/player_panel.dart';
 /// 真正的能力由播放器既有链路执行（不复制、不模拟）。
 enum RefMoreAction {
   episodes,
+  quality,
   aspect,
   speed,
   switchLine,
@@ -29,6 +30,7 @@ class RefMoreSheet extends StatelessWidget {
     super.key,
     required this.aspectLabel,
     required this.speedLabel,
+    required this.qualitySummary,
     required this.locked,
     required this.hasEpisodes,
     required this.hasLines,
@@ -39,6 +41,9 @@ class RefMoreSheet extends StatelessWidget {
 
   final String aspectLabel;
   final String speedLabel;
+
+  /// 当前清晰度摘要（真实档位或模式，由舞台按回读结果给出；未知就写未知）。
+  final String qualitySummary;
   final bool locked;
   final bool hasEpisodes;
   final bool hasLines;
@@ -59,6 +64,12 @@ class RefMoreSheet extends StatelessWidget {
             detail: '打开选集列表',
             onTap: () => onAction(RefMoreAction.episodes),
           ),
+        PlayerPanelRow(
+          label: '清晰度',
+          icon: const Icon(Icons.high_quality_rounded),
+          trailing: qualitySummary,
+          onTap: () => onAction(RefMoreAction.quality),
+        ),
         PlayerPanelRow(
           label: '画面比例',
           icon: const Icon(Icons.aspect_ratio_rounded),
