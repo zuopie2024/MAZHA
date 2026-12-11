@@ -1,7 +1,9 @@
 # P5-3-4-α：清晰度 / 多码率面板设计（只读取证，不含实现）
 
-> 基线 `5306d95fe578d1cb9f31b0997ba64e70d02f0e6f`。本文件是**设计阶段**产物：
-> 不含任何生产代码、测试、依赖、锁文件改动；未在真机上验证的结论一律标 **NOT TESTED**。
+> 基线 `5306d95fe578d1cb9f31b0997ba64e70d02f0e6f`（初版）；**R1 补充**基线 `8069e63dfccd4c9aaae51348a1755cf2463c245f`。
+> 本文件是**设计阶段**产物：不含任何生产代码、测试、依赖、锁文件改动；未在真机上验证的结论一律标 **NOT TESTED**。
+>
+> R1 只补三个问题（§5.1 三态、§6.1/§6.2 事件分层、§9 DASH 依赖树），并据此修订 §8 模型、§11 用例、§13 遗留；**原能力判定未被上调**。
 
 ## §0 结论速览
 
@@ -11,10 +13,13 @@
 | 能否读到「当前选中档」 | 能。`Tracks.Group.isTrackSelected(int)`；插件 `getVideoTracks()` 逐档写入 `isSelected` | PASS |
 | 能否手动切到指定档 | API 存在（`selectVideoTrack(VideoTrack)`），但**返回 ≠ 成功**：内部等待事件，**5 秒超时只打日志不抛异常** | PARTIAL（需回读复核） |
 | 能否恢复 ABR | 能。`selectVideoTrack(null)` → Java `enableAutoVideoQuality()` → `clearOverridesOfType(TRACK_TYPE_VIDEO)`，**只清视频项** | PASS（语义），真机未验 NOT TESTED |
+| 能否分清「自动 / 手动 / 未知」 | **不能**从插件读；框架侧数据存在（`TrackSelectionParameters.overrides` 是 `public final`），但插件不透出 → 应用侧默认 `unknown` | PARTIAL（详见 §5.1） |
+| 换档「成功」如何判定 | 必须分四层：请求接受 → 事件接收 → **回读确认** → 失败；插件的事件不外露给应用 | PASS（语义），见 §6.1/§6.2 |
 | 换档会不会被内核破坏 | 会走特殊分支：尺寸变化时禁用/重启用渲染器 + `seekTo` + 恢复播放，固定 `150ms` 延迟 | PARTIAL（需 UI 兜住这 150ms） |
 | 现有 MAZHA 有无清晰度入口 | 无。`ref_more_sheet` 九行里没有清晰度，HUD 的 quality 恒 disabled 且在死代码里 | PASS（缺口确认） |
 | 能否标注 HDR / 位深 | 不能。media3 `Format.colorInfo` 存在，但 **Flutter 插件完全不透出**（插件源码 `hdr`/`color` 命中 0） | NOT TESTED（能力缺失） |
-| DASH / MP4 / MPV | DASH 依赖在但应用未走；MP4 单档；仓库**无 mpv/media_kit** | 矩阵见 §9 |
+| DASH | 依赖是**传递引入**（`project ':video_player_android'` → `media3-exoplayer-dash:1.9.2`），app 未直接声明、MAZHA 无构造链 | NOT TESTED（详见 §9） |
+| MP4 / MPV | MP4 单档；仓库**无 mpv/media_kit** | 矩阵见 §9 |
 
 ## §1 基线、范围与只读边界
 
@@ -102,6 +107,77 @@ public boolean isAdaptiveSupported();
 - 自动（ABR）模式下，内核仍会选中**一个具体档**，所以 `isSelected` 必然恰有一项为 true —— 面板不能用「无选中」来表达自动模式，必须用「显示当前实际档 + 标记为自动」。
 - 回读时机：面板打开时、切换返回后、`Tracks` 变化后（MAZHA 目前无事件源，见 §10.4）。
 
+## §5.1 自动 / 手动 / 未知三态：证据来源与可信度（R1 补充）
+
+### 5.1.1 插件到底透出什么（Dart 公开 API 全集）
+
+`video_player-2.14.1/lib/video_player.dart` 的全部轨道接口：
+
+| 行 | 签名 |
+|---|---|
+| `:1033` | `Future<void> selectAudioTrack(String trackId)` |
+| `:1060` | `bool isAudioTrackSupportAvailable()` |
+| `:1082` | `Future<List<VideoTrack>> getVideoTracks()` |
+| `:1104` | `Future<void> selectVideoTrack(VideoTrack? track)` |
+| `:1128` | `bool isVideoTrackSupportAvailable()` |
+
+`messages.g.dart` 的 pigeon 通道也只有 `getVideoTracks / selectVideoTrack(groupIndex,trackIndex) / enableAutoVideoQuality`（外加音频同名三件）——**没有** `getTrackSelectionParameters`、`getSelectionOverrides`、`hasVideoOverride` 一类读取接口。插件源码里 `override` 仅出现在注释（`android_video_player.dart:419/424`）与 `@override` 注解，**没有**任何策略状态读取。
+
+结论：**「当前视频选择策略是自动还是手动」在应用层不可读**。`VideoTrack.isSelected` 只回答「此刻哪个档被选中」，与「这份选择来自 ABR 还是来自 override」正交——ABR 选中档同样会 `isSelected=true`。
+
+### 5.1.2 框架侧数据其实存在（只是没桥接）
+
+media3 1.9.2（`media3-common` 字节码，`javap -p`）：
+
+```
+androidx.media3.common.TrackSelectionParameters
+  public final ImmutableMap<TrackGroup, TrackSelectionOverride> overrides;   // ← public
+  public final ImmutableSet<Integer> disabledTrackTypes;                     // ← public
+androidx.media3.common.Player
+  public abstract TrackSelectionParameters getTrackSelectionParameters();
+  public abstract void setTrackSelectionParameters(TrackSelectionParameters);
+androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+  public DefaultTrackSelector$Parameters getParameters();
+  public boolean hasSelectionOverride(int, TrackGroupArray);
+  public SelectionOverride getSelectionOverride(int, TrackGroupArray);
+```
+
+即：`player.getTrackSelectionParameters().overrides` 理论上足以判定「是否存在视频 override」；`DefaultTrackSelector` 还有 `hasSelectionOverride(rendererIndex, TrackGroupArray)`。**但这条链路在 MAZHA 侧完全没有出口**（插件不转发），本阶段不实现，仅登记为最小桥接需求（§13.7）。
+
+### 5.1.3 三态模型（应用侧唯一诚实的表达）
+
+```dart
+enum PlayerQualitySelectionMode {
+  automatic,  // 有证据表明视频轨道处于自动选择策略
+  manual,     // 有证据表明存在有效的视频手动 override
+  unknown,    // 无法从内核/插件可靠读取
+}
+
+enum PlayerQualityModeEvidence {
+  kernelApi,   // 由内核 API 直接读出（overrides/disabledTrackTypes）——当前不可用
+  requestEcho, // 只证明「我们发过这个请求」，不证明当前策略
+  operationHistory, // 只由本会话操作序列推导（最弱）
+  none,
+}
+```
+
+可信度规则（**禁止**的推导全部列出）：
+
+| 输入 | 允许的结论 | 理由 |
+|---|---|---|
+| `TrackSelectionParameters.overrides` 中无 video 组 | `automatic`（evidence=`kernelApi`） | 需桥接；当前不可用 |
+| `overrides` 中有 video 组 | `manual`（evidence=`kernelApi`） | 同上 |
+| 我们刚 `await selectVideoTrack(track)` 且回读确认 | `manual`（evidence=`requestEcho`） | 只到「我们设过」，若之后换源/组重建可能失效 |
+| 我们刚调用 `selectVideoTrack(null)` | 只能写 `lastModeRequest=auto`；**不得直接写 `automatic`** | 清空成功与否不可读，且 `overrides` 可能本来就为空 |
+| 「某一档 `isSelected == true`」 | **不得**据此判断 manual 或 automatic | ABR 也选中具体档 |
+| 「上次点了哪一项」 | **不得**单独作为模式依据 | 换源/组重建/销毁都会失效 |
+| 首次打开面板 | `unknown` | 没有证据就不猜 |
+
+因此：`selectedLevel`（当前实际档，来自 `isSelected`）**必须独立保存**，绝不与 mode 混用；mode 单独带 `evidence`；UI 在 `unknown` 时**不显示**「自动/手动」标签，只显示当前档与码率。
+
+失效条件（任一发生即把 mode 降回 `unknown`，除非能拿到 `kernelApi` 证据）：换源 / 换集（`_sessionEpoch++`）/ player 重建 / 组重建（`id` 前缀变化）/ 控制器 dispose。
+
+
 ## §6 手动选择的完整链路（请求 vs 实际成功）
 
 ```
@@ -126,6 +202,47 @@ public boolean isAdaptiveSupported();
 - `PlayerTracks` 层要把「请求的目标 id」与「内核实际选中 id」分开表达，UI 才可能区分 pending / done / failed。
 - 切换期间内核可能短暂处于「视频类型被禁用」状态（150ms 分支），回读**不能**把空表当失败：需要在 `await` 返回后再做一次有界重试（建议 3 次 × 60ms，且总时长 < 1s，仍失败才报 `qualitySwitchTimeout`）。
 - 若 `seekTo` 后播放状态被中断，恢复播放属于内核职责（Java 侧已 `play()`）；MAZHA 只做断言式回读，不额外 `play()`，避免双写播放状态。
+
+## §6.1 四层判定：请求接受 / 事件接收 / 回读确认 / 失败（R1 补充）
+
+| 层 | 在哪里发生 | MAZHA 可见性 | 能证明什么 |
+|---|---|---|---|
+| `requestAccepted` | `await controller.selectVideoTrack(track)` 正常返回 | **可见** | 仅证明「请求被内核接受并已下发」，也涵盖 5s 超时后的静默返回 |
+| `trackEventReceived` | 插件内 `VideoTrackChangedEvent` 完成 completer | **不可见**（不外露） | 插件内部用来提前结束等待；对应用无信息 |
+| `trackReadbackConfirmed` | `getVideoTracks()` 中目标 id 的 `isSelected == true`（有界重试后） | **可见** | 内核此刻确实选中该档 → **唯一允许 UI 显示成功**的依据 |
+| `switchFailed` | 超时/目标不存在/组变化/回读始终不匹配 | 可见 | 需要给出可重试的错误，并保留旧档显示 |
+
+补充规则（R1 新增）：
+
+- `requestAccepted` 与 `trackEventReceived` **都不得**映射成 UI 成功态；它们是「进行中」的唯一合理解释。
+- 事件缺失（例如 HLS 组未变、内核认为无需重新选择）**不等于失败**：必须走进有界回读（3×60ms，总 < 1s），仍不匹配才判 `switchFailed`。
+- 目标 id 在回读时不存在（组重建）→ `qualitySwitchRejected` + 重新加载阶梯，而不是 `timeout`。
+- 回读结果必须带 `epoch`；跨 epoch 的结果一律丢弃（换源/换集/销毁）。
+
+## §6.2 `VideoTrackChangedEvent` 的真实来源与语义（R1 补充）
+
+追踪链（每条带文件与行号）：
+
+1. **定义**：`video_player_android-2.12.2/lib/src/messages.g.dart:309` → `class VideoTrackChangedEvent extends PlatformVideoEvent`，字段 `String? selectedTrackId`（可空）。
+2. **Java 发出点**：`android/.../VideoPlayerEventCallbacks.java:73-75`
+   ```java
+   public void onVideoTrackChanged(@Nullable String selectedTrackId) {
+     eventSink.success(new VideoTrackChangedEvent(selectedTrackId));
+   }
+   ```
+3. **上游触发**：`ExoPlayerEventListener.java:147-155`（`onTracksChanged`）→ 调用 `findSelectedVideoTrackId(tracks)`（`:188-203`）算出 `groupIndex_i` 后再发。**因此事件携带的 id 是「那一刻内核 `Tracks` 里实际被选中的档」**，不是请求参数、不是目标档。
+4. **Dart 消费**：`android_video_player.dart:583-596` 只在「有等待者 && 未完成 && `event.selectedTrackId == _expectedVideoTrackId`」时 `complete()`；其余事件被丢弃。**该事件不会转成 `VideoEvent` 交给应用**（核心 `VideoEventType` 无 track 类型）。
+5. **时序**：发生在 ExoPlayer 的 `onTracksChanged` 之后（override 生效 → 轨道重建 → 回调）。所以「事件到了」≈「内核已按新参数重建轨道」，但**仍不等于**「目标档被选中」——ABR 可能在同一次重建里选了别的档；必须回读。
+6. **超时行为**：`android_video_player.dart:446-454`，`Future.timeout(5s, onTimeout: debugPrint(...))` —— **只打日志，不抛异常**，`finally` 清掉等待状态。
+7. **自动模式恢复**：`selectVideoTrack(null)` 走 `:417-427`，**不注册 completer**（源码注释 `:589-590` 明示 auto 事件不会被匹配），因此自动恢复**不会**产生可等待的事件；恢复后的档位变化只能靠回读/采样发现。
+8. **覆盖面**：`onTracksChanged` 也会因初次 prepare、ABR 内部换档、组重建而触发 → 同一次用户点击理论上可能收到 0..N 次事件，**不能把事件次数当成功计数**。
+
+结论（写进实现约束）：
+
+- 事件层属于**插件内部**，MAZHA 既看不到也数不到；文档与代码里**不得**把它称作「切换成功事件」。
+- UI 成功的唯一判据是 `trackReadbackConfirmed`（§6.1）。
+- 「等 5 秒没报错」既不证明成功也不证明失败——这正是原设计强调回读的原因，R1 把它固化为四层模型。
+
 
 ## §7 ABR 自动模式恢复
 
@@ -161,11 +278,15 @@ class PlayerQualityLevel {
 class PlayerQualityModel {
   final PlayerQualityKind kind;
   final List<PlayerQualityLevel> levels;   // 按 height 降序、同高按 bitrate 降序
-  final bool autoSelected;                 // 无手动覆盖时 true（由「是否有 override」推导：当前近似 = 打开面板时未发生过手动切换）
-  final String? currentId;                 // isSelected 那一项
+  final PlayerQualitySelectionMode mode;   // automatic / manual / unknown（R1：不再用 autoSelected）
+  final PlayerQualityModeEvidence modeEvidence; // kernelApi / requestEcho / operationHistory / none
+  final String? selectedLevelId;           // 当前实际档（isSelected 那一项），与 mode 完全解耦
   final String? error;                     // player_not_ready / unsupported / …
 }
 ```
+
+> R1 修订：原 `bool autoSelected` 删除。理由——`isSelected` 与「是否自动」正交（§5.1.1），
+> 布尔字段会把两件事压成一个，必然产生「自动却是手动」的错误显示。`selectedLevelId` 必须独立保存。
 
 状态机（单一字段 `PlayerQualityPhase`）：
 
@@ -173,12 +294,13 @@ class PlayerQualityModel {
 idle ──open──▶ loading ──ok──▶ ready(kind=ladder|single) ──tap──▶ switching(targetId)
                   └─err─▶ failed(error)                          ├─readback==target─▶ ready(确认)
                                                                  └─超时/不匹配─▶ switchFailed(error, 仍显示旧档)
-ready ──tapAuto──▶ restoringAuto ──readback──▶ ready(autoSelected=true)
-任意态 ──sourceEpoch++（换源/换集）──▶ stale ──open──▶ loading（丢弃旧结果）
+ready ──tapAuto──▶ restoringAuto ──回读──▶ ready(mode=unknown 或 automatic[仅 requestEcho], selectedLevelId=回读档)
+任意态 ──sourceEpoch++（换源/换集）/ 组重建 / 玩家重建 ──▶ stale（mode→unknown）──open──▶ loading（丢弃旧结果）
 任意态 ──dispose──▶ disposed（所有 in-flight 结果丢地上）
 ```
 
 约束：`switching` 期间其余档的 tap 忽略（不做队列，避免连点把内核打进 150ms 重置分支叠加）；`switchFailed` 必须保留旧档显示并提供重试。
+`unknown` 模式下 UI 不渲染「自动/手动」标签，也不高亮任何「自动」行；只显示当前档与码率（§5.1.3）。
 
 ## §9 协议能力矩阵
 
@@ -186,9 +308,13 @@ ready ──tapAuto──▶ restoringAuto ──readback──▶ ready(autoSel
 |---|---|---|---|---|---|
 | HLS（`.m3u8`，master 含多 variant） | 1 组 × N 档（自适应） | 是（`TrackSelectionOverride`） | 是（`TrackGroup` 内自适应） | `HlsChunkSource.playlistFormats` + `TrackGroup(Format...)` | PASS（源码/字节码）；真机 NOT TESTED |
 | HLS（media playlist，单码率） | 1 组 × 1 档 | 否（`length == 1`） | 无意义 | 同上 + `canSwitchVideo` 判据 | PASS |
-| DASH | 依赖存在（插件带 `media3-exoplayer-dash`），应用侧未构造 DASH 源 | 理论可 | 理论可 | 依赖证据；无 MAZHA 调用点 | NOT TESTED |
+| DASH（`.mpd`） | **传递依赖**：`project ':video_player_android'` → `androidx.media3:media3-exoplayer-dash:1.9.2`（同层还有 `-rtsp`、`-smoothstreaming`）；app 侧 `implementation` **只有** exoplayer / hls / datasource / common（`android/app/build.gradle.kts:89-92`） | 未验证 | 未验证 | `gradlew :app:dependencies --configuration releaseRuntimeClasspath`（862 行）确认来源；`lib/**` 搜 `DashMediaSource` / `application/dash` / `.mpd` = **0 命中** | NOT TESTED（依赖在、构造链无） |
 | 普通 MP4 | 1 组 × 1 档 | 否 | 否 | `VideoTrack` 单档 | PASS |
 | MPV / 其它内核 | 仓库无该内核 | — | — | `pubspec` 无 mpv/media_kit | 不存在 |
+
+> R1 修订：原表述「DASH 依赖在但应用未走」已精确化为——**dash 是插件带来的传递依赖，不是 app 的直接依赖**；
+> media3 框架支持 DASH **不等于** MAZHA 具备 DASH 播放能力：本仓库没有任何 `.mpd` 构造、没有 DashMediaSource 调用、
+> 也没有 DASH 相关测试或真机证据。故 DASH 一律 `NOT TESTED`，面板不得为 `.mpd` 源承诺任何清晰度行为。
 
 面板文案必须按 `kind` 分支：`single` 显示「这个片源只有一档画质」而不是列出唯一档；`unsupported` 显示「当前内核不支持清晰度切换」。
 
@@ -213,10 +339,13 @@ ready ──tapAuto──▶ restoringAuto ──readback──▶ ready(autoSel
 4. 连点：两次 tap 只产生一次 switcher 调用（第二次被忽略）。
 5. 150ms 分支模拟：switcher 第一次返回旧档、第二次返回目标档 → 整体判成功（有界重试生效）。
 6. 5s 超时语义：switcher 永远返回旧档 → switchFailed(timeout)，UI 不显示成功。
-7. ABR 恢复：tapAuto 调用 `selectVideoTrack(null)` 等价缝 + 回读 → autoSelected true。
+7. ABR 恢复：tapAuto 调用 `selectVideoTrack(null)` 等价缝 + 回读 → 显示当前档，且**模式只允许 unknown 或 `requestEcho` 支持的值**（R1）。
 8. epoch：切换中触发 sourceEpoch++ → 结果丢弃，面板转 stale。
 9. dispose：回读期间面板被销毁 → 不抛、不 setState。
 10. 空/不支持：`getVideoTracks` 抛错 → failed 带原因；`video.length == 1` → single 文案。
+11. **三态（R1）**：默认 `unknown`；只有回读确认的手动切换才置 `manual`（evidence=`requestEcho`）；换源/组重建/dispose 后回到 `unknown`；**任何**用例不得因「某档 isSelected」而推出 `automatic`/`manual`。
+12. **四层判定（R1）**：`await` 返回但回读不匹配 → `switchFailed`（不是成功）；回读 3 次内匹配 → 成功；事件缺失但有回读 → 成功（事件层不可见，用例用注入缝模拟「await 立即返回」）。
+13. **selectedLevel 与 mode 解耦（R1）**：mode=unknown 时仍必须正确显示 selectedLevel；model 中不得存在把两者合成的字段（守卫用源码断言 `autoSelected` 不再出现）。
 
 守卫（源码级）：
 
@@ -239,6 +368,7 @@ ready ──tapAuto──▶ restoringAuto ──readback──▶ ready(autoSel
 7. 换集后重开面板：档位来自新源，无上一源残留。
 8. 深色/浅色、字体放大 1.3×、Reduce Motion 下布局不破、动效降级。
 9. 截图 + `adb shell dumpsys media.metrics`（如可得） + 时间戳。
+10. **R1 新增**：首次打开面板不得出现「自动」标签（应为 `unknown`，只显示当前档与码率）；做一次手动切换并回读确认后，才允许出现「手动」；换集重开面板必须回到 `unknown`。
 
 未覆盖即标 NOT TESTED：外屏、半折叠、横屏 PiP、DASH 源。
 
@@ -246,10 +376,15 @@ ready ──tapAuto──▶ restoringAuto ──readback──▶ ready(autoSel
 
 1. **HDR/位深不可标**：media3 `Format.colorInfo` 存在，但插件不透出（`hdr`/`color` 命中 0）→ 面板不得显示 HDR 标签；HDR 能力另立阶段（P5-3-4-γ）。
 2. **`trackSupport` 不透出**：插件不复刻 `getTrackSupport(i)`，MAZHA 无法在 UI 上标「这档设备播不了」。设计里先用「可播 = true」并在切换失败时兜底提示。
-3. **自动模式识别**：插件不透出「当前是否有视频 override」，`autoSelected` 目前只能由 MAZHA 自己的操作历史推导（点了自动 → true；点了具体档 → false）。首次打开面板时按「无历史 = 自动」处理。**这是近似，需要 β 阶段用回读 + 位置采样间接验证。**
-4. **Tracks 变化无事件源**：见 §10.4，只能采样；若 β 阶段发现档位被内核自行改动而 UI 未刷新，需评估是否要求上游插件暴露事件（不在本仓库范围）。
-5. **DASH 路径未验证**：应用当前不构造 DASH 源，矩阵里只能标 NOT TESTED。
+3. **自动模式识别（R1 改判）**：插件不提供任何策略读取接口（§5.1.1），应用侧**只能**表达 `automatic / manual / unknown` 三态，默认 `unknown`；`manual` 仅在本会话内「手动切换 + 回读确认」后成立（evidence=`requestEcho`），换源/组重建/dispose 立即失效。**不存在**「由 `isSelected` 推出自动」的合法路径。要得到真正的 `kernelApi` 证据，需要最小桥接（见第 7 条）。
+4. **Tracks 变化无事件源**：事件（`VideoTrackChangedEvent`）只在插件内部流转，不发 `VideoEvent`（§6.2）；MAZHA 只能采样。若 β 阶段观察到「内核自行换档但 UI 未刷新」，再评估是否要求上游暴露事件（不在本仓库范围）。
+5. **DASH 现状（R1 精化）**：`media3-exoplayer-dash:1.9.2` 是 `video_player_android` 的传递依赖（见 §9），app 未直接声明，仓库内 0 处 DASH 构造/测试/真机证据 → 保持 **NOT TESTED**，面板不对 `.mpd` 作任何承诺。
 6. **150ms 分支的 seek 副作用**：Java 侧换档后会 `seekTo(savedPosition)`；对直播/低延迟源可能造成可感知跳变，真机未验 NOT TESTED。
+7. **需要的最小桥接 API（R1 新增，不实现）**：在 `VideoPlayer.java` 增一个只读方法，例如
+   `getVideoSelectionState()` 返回 `{ hasVideoOverride, overrideCount, videoDisabled, selectedTrackId }`，
+   数据源为 `player.getTrackSelectionParameters().overrides`（`public final ImmutableMap`）+
+   `disabledTrackTypes`（`public final ImmutableSet`），视频项用 `TrackGroup.getFormat(0).sampleMimeType` 前缀 `video/` 过滤。
+   可行性：字段可见性已由 `javap -p` 证实；**运行期取值未验证 → NOT TESTED**。在桥接落地前，§5.1.3 的 `unknown` 就是正确行为。
 
 ## §14 证据复现命令
 
@@ -269,4 +404,26 @@ Select-String -Path $j -Pattern "enableAutoVideoQuality|TrackSelectionOverride|p
 # media3 结构（自适应组 / 选中语义）
 javap -p -classpath <media3-common-1.9.2/classes.jar> 'androidx.media3.common.Tracks$Group'
 javap -p -classpath <media3-exoplayer-hls-1.9.2/classes.jar> androidx.media3.exoplayer.hls.HlsChunkSource
+
+# R1：DASH 最终依赖树（862 行，节选看 media3）
+cd android
+$env:JAVA_HOME = "D:\dev\jdk21"
+.\gradlew.bat :app:dependencies --configuration releaseRuntimeClasspath --console=plain |
+  Select-String -Pattern "media3"
+
+# R1：策略状态可读性（overrides / disabledTrackTypes / getTrackSelectionParameters）
+javap -p -classpath <media3-common-1.9.2/classes.jar> androidx.media3.common.TrackSelectionParameters |
+  Select-String -Pattern "overrides|disabledTrackTypes"
+javap -p -classpath <media3-common-1.9.2/classes.jar> androidx.media3.common.Player |
+  Select-String -Pattern "TrackSelectionParameters"
+javap -p -classpath <media3-exoplayer-1.9.2/classes.jar> androidx.media3.exoplayer.trackselection.DefaultTrackSelector |
+  Select-String -Pattern "hasSelectionOverride|getSelectionOverride|getParameters"
+
+# R1：事件来源（定义 / 发出 / 消费 / 超时）
+$m="C:\Users\Administrator\AppData\Local\Pub\Cache\hosted\pub.dev\video_player_android-2.12.2\lib\src\messages.g.dart"
+Select-String -Path $m -Pattern "^class VideoTrackChangedEvent|selectedTrackId"
+$cb="...\android\src\main\java\io\flutter\plugins\videoplayer\VideoPlayerEventCallbacks.java"
+Select-String -Path $cb -Pattern "onVideoTrackChanged" -Context 1,3
+$ev="...\android\src\main\java\io\flutter\plugins\videoplayer\ExoPlayerEventListener.java"
+Select-String -Path $ev -Pattern "onTracksChanged|findSelectedVideoTrackId"
 ```
