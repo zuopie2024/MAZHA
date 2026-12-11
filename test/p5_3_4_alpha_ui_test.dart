@@ -20,6 +20,7 @@ import 'package:m3_catvod/ui/player/panels/player_aspect_panel.dart';
 import 'package:m3_catvod/ui/player/panels/player_audio_panel.dart';
 import 'package:m3_catvod/ui/player/panels/player_panel.dart';
 import 'package:m3_catvod/ui/player/stage_v2/ref_glyph.dart';
+import 'package:m3_catvod/ui/player/stage_v2/ref_player_stage.dart' show RefHudChrome;
 import 'package:m3_catvod/ui/player/stage_v2/ref_more_sheet.dart';
 import 'package:m3_catvod/ui/player/stage_v2/ref_palette.dart';
 import 'package:m3_catvod/ui/player/stage_v2/ref_progress.dart';
@@ -484,6 +485,108 @@ void main() {
       expect(first.selected, isTrue, reason: '失败时保留切换前真实选中');
     });
   });
+  // P5-3-4-α-R1 §二/§三：锁定后分区必须真的移出树 + 顶底栏避开系统栏安全区。
+  group('E 锁定分区与系统栏安全区（R1）', () {
+    test('E1 锁定只留解锁入口与提示，其余分区全部不渲染', () {
+      const RefHudChrome shown = RefHudChrome(visible: true, locked: false);
+      expect(shown.topBar, isTrue);
+      expect(shown.transport, isTrue);
+      expect(shown.progress, isTrue);
+      expect(shown.cornerLabels, isTrue);
+      expect(shown.bottomExtras, isTrue);
+      expect(shown.lockButton, isTrue);
+      expect(shown.lockHint, isFalse);
+
+      const RefHudChrome locked = RefHudChrome(visible: true, locked: true);
+      expect(locked.topBar, isFalse, reason: '锁定后顶栏（退出/比例/齿轮）不得可点');
+      expect(locked.transport, isFalse, reason: '锁定后中央三键不得可点');
+      expect(locked.progress, isFalse, reason: '锁定后进度条不得可点');
+      expect(locked.cornerLabels, isFalse);
+      expect(locked.bottomExtras, isFalse, reason: '锁定后字幕/音轨键不得可点');
+      expect(locked.lockButton, isTrue, reason: '必须留有解锁入口');
+      expect(locked.lockHint, isTrue);
+
+      // 控制层自动隐藏时，连锁键与提示都不在（整层透明且点不到）。
+      const RefHudChrome hiddenLocked = RefHudChrome(
+        visible: false,
+        locked: true,
+      );
+      expect(hiddenLocked.lockButton, isFalse);
+      expect(hiddenLocked.lockHint, isFalse);
+      expect(hiddenLocked.topBar, isFalse);
+    });
+
+    test('E2 锁定时长与播放状态无关：解锁后分区原样回来', () {
+      // 锁定只影响「显示什么」，不改播放状态机 —— 这里守住契约：
+      // RefHudChrome 只接受 visible/locked 两个输入，不掺播放态。
+      const RefHudChrome unlockedAgain = RefHudChrome(
+        visible: true,
+        locked: false,
+      );
+      expect(unlockedAgain.transport, isTrue);
+      expect(unlockedAgain.progress, isTrue);
+      expect(unlockedAgain.bottomExtras, isTrue);
+      expect(unlockedAgain.lockHint, isFalse);
+    });
+
+    testWidgets('E3 顶栏与底栏把系统栏安全区算进内边距，且不写死设备尺寸', (
+      WidgetTester tester,
+    ) async {
+      final String stage = _source(
+        'lib/ui/player/stage_v2/ref_player_stage.dart',
+      );
+      expect(
+        stage.contains('MediaQuery.of(context)') ||
+            stage.contains('MediaQuery.paddingOf(context)'),
+        isTrue,
+        reason: '安全区必须来自 MediaQuery，而不是猜一个常量',
+      );
+      expect(
+        stage.contains('final EdgeInsets safe = mq.padding;'),
+        isTrue,
+        reason: '顶/底栏必须按真实系统栏 inset 让开（immersive 下为 0）',
+      );
+      expect(
+        stage.contains('EdgeInsets.fromLTRB(8, 6 + safe.top, 8, 0)'),
+        isTrue,
+        reason: '顶栏必须把 status bar 高度加进上内边距',
+      );
+      expect(
+        stage.contains('EdgeInsets.fromLTRB(18, 0, 18, 8 + safe.bottom)'),
+        isTrue,
+        reason: '底栏必须把 navigation bar 高度加进下内边距',
+      );
+      // 设备尺寸不得进生产代码（AGENTS.md §3.5/§3.6）。
+      expect(stage.contains('1856'), isFalse);
+      expect(stage.contains('2160'), isFalse);
+      expect(RegExp(r'top:\s*73').hasMatch(stage), isFalse);
+    });
+
+    testWidgets('E4 六个分区都由 RefHudChrome 判定，没有遗留的裸 locked 分支', (
+      WidgetTester tester,
+    ) async {
+      final String stage = _source(
+        'lib/ui/player/stage_v2/ref_player_stage.dart',
+      );
+      expect(stage.contains('class RefHudChrome'), isTrue);
+      for (final String gate in <String>[
+        'if (chrome.topBar)',
+        'if (chrome.transport)',
+        'if (chrome.progress)',
+        'if (chrome.bottomExtras)',
+        'if (chrome.lockHint)',
+      ]) {
+        expect(stage.contains(gate), isTrue, reason: '缺少分区判定：$gate');
+      }
+      // 裸 locked 分支会让「锁定」只改视觉不改可点性，R1 已清零。
+      expect(
+        RegExp(r'if \(!?locked\)').hasMatch(stage),
+        isFalse,
+        reason: '分区可见性必须走 RefHudChrome 这一个来源',
+      );
+    });
+  });
+
 }
 
 

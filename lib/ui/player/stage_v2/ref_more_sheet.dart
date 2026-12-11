@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:m3_catvod/dev/hls_probe.dart';
 import 'package:m3_catvod/ui/expressive/expressive_tokens.dart';
 import 'package:m3_catvod/ui/player/panels/player_panel.dart';
 
@@ -86,6 +87,32 @@ class RefMoreSheet extends StatelessWidget {
           detail: '重新取一次播放地址',
           onTap: () => onAction(RefMoreAction.reparse),
         ),
+        // P5-3-4-α-R1 §四：调试专用 HLS 测试源。`kHlsProbe` 是编译期常量，
+        // 默认构建里整段被消掉 —— 正式包不会出现任何测试源入口。
+        if (kHlsProbe) ...<Widget>[
+          const PlayerPanelSection('测试源（仅调试构建）'),
+          for (final HlsProbePreset preset in kHlsProbePresets)
+            PlayerPanelRow(
+              label: preset.label,
+              icon: const Icon(Icons.playlist_play_rounded),
+              trailing: hlsProbeSelection.value?.id == preset.id ? '使用中' : null,
+              detail: '加载真实 ${preset.variants} 档 Master Playlist',
+              onTap: () {
+                hlsProbeSelection.value = preset;
+                onAction(RefMoreAction.refreshSession);
+              },
+            ),
+          if (hlsProbeSelection.value != null)
+            PlayerPanelRow(
+              label: '回到真实片源',
+              icon: const Icon(Icons.restart_alt_rounded),
+              detail: '清掉测试源覆盖',
+              onTap: () {
+                hlsProbeSelection.value = null;
+                onAction(RefMoreAction.refreshSession);
+              },
+            ),
+        ],
         const SizedBox(height: ExpressiveTokens.space2),
       ],
     );

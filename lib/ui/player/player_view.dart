@@ -21,6 +21,7 @@ import 'package:m3_catvod/catvod/playback_recovery.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart' show QuarkAuthRequired;
 import 'package:m3_catvod/catvod/route_context.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_bridge.dart';
+import 'package:m3_catvod/dev/hls_probe.dart';
 import 'package:m3_catvod/diag/diag_event.dart';
 import 'package:m3_catvod/diag/diag_log.dart';
 import 'package:m3_catvod/diag/log_safe.dart';
@@ -522,6 +523,24 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     });
     _subtitleCarry.forget();
     sourceLog('SUBTITLE clear reason=user_disable');
+  }
+
+  /// 调试构建里若选了 HLS 测试源，就用它替换真实地址（正式构建恒等于 [url]）。
+  ///
+  /// 只用编译期 `kHlsProbe` + 固定预置源，不提供任意 URL 输入；默认构建里
+  /// 整个分支被消掉，`hlsProbeSelection` 也恒为 null。
+  String _probeUrlOr(String url) {
+    if (!kHlsProbe) {
+      return url;
+    }
+    final HlsProbePreset? probe = hlsProbeSelection.value;
+    if (probe == null) {
+      return url;
+    }
+    sourceLog(
+      'SOURCE_03_B hlsprobe source=${probe.id} variants=${probe.variants}',
+    );
+    return probe.url;
   }
 
   Future<void> _applySubtitleOffer(
@@ -1030,10 +1049,15 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
               'keys=${content.header.keys.join('|')}',
             );
             return PlayerStage(
-              key: ValueKey('$saveFlag|$saveEpisodeId|$_sessionEpoch'),
+              key: ValueKey(
+                '$saveFlag|$saveEpisodeId|$_sessionEpoch|'
+                '${kHlsProbe ? (hlsProbeSelection.value?.id ?? '-') : '-'}',
+              ),
               siteKey: widget.siteKey,
-              url: url,
-              headers: content.header,
+              url: _probeUrlOr(url),
+              headers: kHlsProbe && hlsProbeSelection.value != null
+                  ? const <String, String>{}
+                  : content.header,
               vodName: widget.vodName,
               episodeName: saveEpisodeName,
               flag: saveFlag,

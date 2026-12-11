@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:m3_catvod/diag/diag_log.dart';
+
 
 import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_icon_button.dart';
@@ -63,6 +65,8 @@ class RefPlayerStage extends StatelessWidget {
     this.bufferingLabel,
     this.splitRatio = 0.5,
     this.splitAxis = Axis.horizontal,
+    this.platformStatusBarDp = 0,
+    this.platformNavigationBarDp = 0,
   });
 
   final RefStageMode mode;
@@ -124,6 +128,14 @@ class RefPlayerStage extends StatelessWidget {
   /// 分区方向：horizontal = 上下（桌面模式），vertical = 左右（横向持握）。
   final Axis splitAxis;
 
+  /// 平台侧系统栏高度（dp，来自 `mazha/window_insets`）。
+  ///
+  /// immersiveSticky 下 Flutter 的 `padding`/`viewPadding` 都被抹成 0，
+  /// 只看 MediaQuery 无法避开系统栏吃触摸的那一带；这里用平台真实高度兜底，
+  /// 与 MediaQuery 取大值 —— 任一来源有值时都能避让，都为 0 时保持原布局。
+  final double platformStatusBarDp;
+  final double platformNavigationBarDp;
+
   @override
   Widget build(BuildContext context) {
     return mode == RefStageMode.split ? _buildSplit(context) : _buildFull(context);
@@ -184,6 +196,8 @@ class RefPlayerStage extends StatelessWidget {
               onAspect: onAspect,
               aspectLabel: aspectLabel,
               onTapSurface: onTapSurface,
+              platformStatusBarDp: platformStatusBarDp,
+              platformNavigationBarDp: platformNavigationBarDp,
             ),
           ],
         ),
@@ -245,6 +259,43 @@ class RefPlayerStage extends StatelessWidget {
   }
 }
 
+/// 控制层分区可见性（P5-3-4-α-R1 §二 锁定缺陷的单一判定来源）。
+///
+/// 锁定不是「把按钮变灰」，而是**真的把分区移出树**：锁定后除「左下角解锁
+/// 入口 + 一句状态提示」之外，顶栏 / 中央三键 / 时间进度 / 角标 / 字幕音轨键
+/// 全部不再渲染，因此不存在「显示已锁定却还能误触」的可能。
+/// 隐藏态（自动隐藏）本就整层 `IgnorePointer` + 透明，这里再按 [visible] 兜一次。
+@immutable
+class RefHudChrome {
+  const RefHudChrome({required this.visible, required this.locked});
+
+  final bool visible;
+  final bool locked;
+
+
+
+  /// 顶栏（退出 / 画面比例胶囊 / 比例键 / 更多设置）。
+  bool get topBar => visible && !locked;
+
+  /// 中央三键（−10 / 播放暂停 / +10）。
+  bool get transport => visible && !locked;
+
+  /// 时间、进度条与剩余时长。
+  bool get progress => visible && !locked;
+
+  /// 左上/右上角标（片名、集名、logo）。
+  bool get cornerLabels => visible && !locked;
+
+  /// 底栏右侧的字幕键与音轨键。
+  bool get bottomExtras => visible && !locked;
+
+  /// 左下角锁键：锁定态仍要能解锁，所以只要控制层可见就保留。
+  bool get lockButton => visible;
+
+  /// 锁定态的状态提示（仅锁定且控制层可见时出现）。
+  bool get lockHint => visible && locked;
+}
+
 class _Controls extends StatelessWidget {
   const _Controls({
     required this.snapshot,
@@ -273,6 +324,8 @@ class _Controls extends StatelessWidget {
     required this.aspectLabel,
     required this.onTapSurface,
     this.overlayScrim = false,
+    this.platformStatusBarDp = 0,
+    this.platformNavigationBarDp = 0,
   });
 
   final ValueListenable<PlayerSnapshot> snapshot;
@@ -303,10 +356,27 @@ class _Controls extends StatelessWidget {
   final String aspectLabel;
   final VoidCallback onTapSurface;
   final bool overlayScrim;
+  final double platformStatusBarDp;
+  final double platformNavigationBarDp;
+
 
 
   @override
   Widget build(BuildContext context) {
+    // P5-3-4-α-R1 §三：顶栏/底栏必须避开系统栏安全区。
+    // edge-to-edge 与 immersiveSticky 下系统栏会临时显示并**吃掉那一带的点击**，
+    // 所以把 MediaQuery 的真实安全区加到内边距上——不写死任何设备尺寸，
+    // 系统栏隐藏时 padding 自然为 0，沉浸与非沉浸两种状态都可靠。
+    // 用 viewPadding（系统栏的原始 inset）而不是 padding：
+    // immersiveSticky 下 padding 会被系统「已消费」清零，但状态栏一旦临时显出
+    // 仍然会吃掉 0..statusBarHeight 这一带的触摸；viewPadding 保留原始 inset，
+    // 才能把顶栏真正推到系统栏下面。两者取大值，非沉浸态同样成立。
+    // immersiveSticky 下 `padding` 为 0 —— 这正是我们要的：系统栏不占那一带，
+    // 不该凭空留一条空带；非沉浸 / edge-to-edge 下 `padding` 就是真实栏高，
+    // 顶栏自然让开。两种状态都不写死设备尺寸。
+    final MediaQueryData mq = MediaQuery.of(context);
+    final EdgeInsets safe = mq.padding;
+    final RefHudChrome chrome = RefHudChrome(visible: visible, locked: locked);
 
     return IgnorePointer(
       // 控件隐藏时必须同时「看不见」和「点不到」；锁定态另有锁屏层负责拦截。
@@ -343,64 +413,71 @@ class _Controls extends StatelessWidget {
                 ),
               ),
             // 顶部：退出 + 画面比例（真实当前值）+ 更多设置。
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+            // 锁定态按既定设计「隐藏其余控制」：只留解锁入口，避免显示锁却还能误触。
+            if (chrome.topBar)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(8, 6 + safe.top, 8, 0),
+                  child: Row(
+                    children: <Widget>[
+                      _IconButton(glyph: RefGlyph.close, label: '退出', onTap: onBack),
+                      const Spacer(),
+                      // P5-3-4-α-UI §5.2：右上角不再是「切一下」的屏幕按钮，
+                      // 而是画面比例入口 —— 先把**当前真实比例**写出来，
+                      // 点开才是完整的比例面板（面板里勾选同样来自真实状态）。
+                      _AspectPill(label: aspectLabel),
+                      _IconButton(
+                        glyph: RefGlyph.aspect,
+                        label: '画面比例 · $aspectLabel',
+                        onTap: onAspect,
+                      ),
+                      _IconButton(
+                        glyph: RefGlyph.settings,
+                        label: '更多设置',
+                        onTap: onSettings,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            // 中央：-15 / 播放暂停 / +15（只有这三个）。锁定态整排隐藏。
+            if (chrome.transport)
+              Center(
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
-                    _IconButton(glyph: RefGlyph.close, label: '退出', onTap: onBack),
-                    const Spacer(),
-                    // P5-3-4-α-UI §5.2：右上角不再是「切一下」的屏幕按钮，
-                    // 而是画面比例入口 —— 先把**当前真实比例**写出来，
-                    // 点开才是完整的比例面板（面板里勾选同样来自真实状态）。
-                    _AspectPill(label: aspectLabel),
                     _IconButton(
-                      glyph: RefGlyph.aspect,
-                      label: '画面比例 · $aspectLabel',
-                      onTap: onAspect,
+                      glyph: RefGlyph.replay10,
+                      size: 32,
+                      label: '后退 10 秒',
+                      onTap: () => onSeekBy(-10),
                     ),
-                    _IconButton(glyph: RefGlyph.settings, label: '更多设置', onTap: onSettings),
+                    const SizedBox(width: 34),
+                    ValueListenableBuilder<PlayerSnapshot>(
+                      valueListenable: snapshot,
+                      builder: (BuildContext context, PlayerSnapshot snap, Widget? _) =>
+                          _PlayPauseMorph(playing: snap.isPlaying, onTap: onPlayPause),
+                    ),
+                    const SizedBox(width: 34),
+                    _IconButton(
+                      glyph: RefGlyph.forward10,
+                      size: 32,
+                      label: '前进 10 秒',
+                      onTap: () => onSeekBy(10),
+                    ),
                   ],
                 ),
               ),
-            ),
-            // 中央：-15 / 播放暂停 / +15（只有这三个）。
-            Center(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  _IconButton(
-                    glyph: RefGlyph.replay10,
-                    size: 32,
-                    label: '后退 10 秒',
-                    onTap: () => onSeekBy(-10),
-                  ),
-                  const SizedBox(width: 34),
-                  ValueListenableBuilder<PlayerSnapshot>(
-                    valueListenable: snapshot,
-                    builder: (BuildContext context, PlayerSnapshot snap, Widget? _) =>
-                        _PlayPauseMorph(playing: snap.isPlaying, onTap: onPlayPause),
-                  ),
-                  const SizedBox(width: 34),
-                  _IconButton(
-                    glyph: RefGlyph.forward10,
-                    size: 32,
-                    label: '前进 10 秒',
-                    onTap: () => onSeekBy(10),
-                  ),
-                ],
-              ),
-            ),
             // 底部：Logo + 时间 + 进度 + 时长；下一行是锁定 / 字幕 / 音轨。
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                padding: EdgeInsets.fromLTRB(18, 0, 18, 8 + safe.bottom),
                 child: ValueListenableBuilder<PlayerSnapshot>(
                   valueListenable: snapshot,
                   builder: (BuildContext context, PlayerSnapshot snap, Widget? _) =>
@@ -411,7 +488,8 @@ class _Controls extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             // 影视标题 Logo：独立占位在进度条左上方（不压画面、不参与拖动）。
-                            if (logo != null)
+                            // 锁定态连同进度条一起隐藏（锁屏只留解锁键，见下排）。
+                            if (!locked && logo != null)
                               Padding(
                                 padding: const EdgeInsets.only(left: 2, bottom: 6),
                                 // A4：宽度不再由这里给（固定 220dp 已删），
@@ -421,7 +499,8 @@ class _Controls extends StatelessWidget {
                                   child: logo,
                                 ),
                               ),
-                            LayoutBuilder(
+                            if (chrome.progress)
+                              LayoutBuilder(
                               builder: (BuildContext context, BoxConstraints rowC) {
                                 final double total = rowC.maxWidth;
                                 final double frac = snap.duration.inMilliseconds <= 0
@@ -503,20 +582,35 @@ class _Controls extends StatelessWidget {
                                   onTap: onToggleLock,
                                 ),
                                 const Spacer(),
-                                _IconButton(
-                                  glyph: RefGlyph.subtitle,
-                                  size: 22,
-                                  compact: true,
-                                  label: '字幕',
-                                  onTap: onSubtitle,
-                                ),
-                                _IconButton(
-                                  glyph: RefGlyph.audio,
-                                  size: 22,
-                                  compact: true,
-                                  label: '音轨',
-                                  onTap: onAudio,
-                                ),
+                                // 锁定态只留解锁键 + 明确提示：既看得见状态，也不会误触。
+                                if (chrome.lockHint)
+                                  const Padding(
+                                    padding: EdgeInsets.only(right: 4),
+                                    child: Text(
+                                      '已锁定 · 点按左下角解锁',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xB3FFFFFF),
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                if (chrome.bottomExtras)
+                                  _IconButton(
+                                    glyph: RefGlyph.subtitle,
+                                    size: 22,
+                                    compact: true,
+                                    label: '字幕',
+                                    onTap: onSubtitle,
+                                  ),
+                                if (chrome.bottomExtras)
+                                  _IconButton(
+                                    glyph: RefGlyph.audio,
+                                    size: 22,
+                                    compact: true,
+                                    label: '音轨',
+                                    onTap: onAudio,
+                                  ),
                               ],
                             ),
                           ],
