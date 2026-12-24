@@ -26,31 +26,36 @@ void main() {
       expect(quark.engine, PanQrEngine.native);
     });
 
-    test('P0A-2 阿里：webAssistedQr + webView 引擎，不声明原生二维码', () {
+    test('P0A-2 阿里：P12 起使用官方原生二维码接口', () {
       final ProviderContainer container = ProviderContainer();
       addTearDown(container.dispose);
 
       final PanQrProvider aliyun = container.read(aliyunQrProviderProvider);
       expect(aliyun.id, 'aliyun');
-      expect(aliyun.capability, PanQrCapability.webAssistedQr);
-      expect(aliyun.engine, PanQrEngine.webView);
-      // 阿里没有可公开使用的原生二维码接口，声明里不能出现 native。
-      expect(aliyun.capability, isNot(PanQrCapability.nativeQr));
+      expect(aliyun.capability, PanQrCapability.nativeQr);
+      expect(aliyun.engine, PanQrEngine.native);
     });
 
-    test('P0A-3 注册表：夸克 / 阿里 / 百度都在，且都可用', () {
+    test('P0A-3 注册表：夸克 / 阿里 / 百度 / UC / 115 五家原生协议都在', () {
       final ProviderContainer container = ProviderContainer();
       addTearDown(container.dispose);
 
       final PanQrRegistry registry = container.read(panQrRegistryProvider);
-      expect(registry.byId('quark'), isNotNull);
-      expect(registry.byId('aliyun'), isNotNull);
-      expect(registry.byId('baidu'), isNotNull);
+      for (final String id in <String>[
+        'quark',
+        'aliyun',
+        'baidu',
+        'uc',
+        'pan115',
+      ]) {
+        expect(registry.byId(id), isNotNull, reason: '缺少 $id');
+      }
       expect(registry.usable.map((PanQrProvider p) => p.id).toSet(), <String>{
         'quark',
         'aliyun',
         'baidu',
         'uc',
+        'pan115',
       });
     });
   });

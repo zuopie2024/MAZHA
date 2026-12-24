@@ -9,13 +9,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:m3_catvod/catvod/cloud_drive_playback.dart';
 import 'package:m3_catvod/catvod/cloud_drive_provider.dart';
+import 'package:m3_catvod/catvod/pan_provider.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
 import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:m3_catvod/ui/input.dart';
-import 'package:m3_catvod/ui/pan/aliyun_qr_login_view.dart';
-import 'package:m3_catvod/ui/pan/pan_web_login_view.dart';
+import 'package:m3_catvod/ui/pan/pan_login_center.dart';
 import 'package:m3_catvod/ui/player/player_view.dart';
 import 'package:m3_catvod/ui/typography.dart';
 
@@ -156,20 +156,24 @@ class _CloudDriveViewState extends State<CloudDriveView> {
 
   Future<void> _login() async {
     if (widget.provider != null) return;
+    final PanProvider? provider = switch (_provider.providerId) {
+      'quark' => PanProvider.quark,
+      'aliyun' => PanProvider.aliyun,
+      'baidu' => PanProvider.baidu,
+      'uc' => PanProvider.uc,
+      'pan115' => PanProvider.pan115,
+      _ => null,
+    };
+    if (provider == null) return;
     try {
-      if (_provider.providerId == 'quark') {
-        await Navigator.of(context).push(
-          MaterialPageRoute<bool>(
-            builder: (_) => const PanWebLoginView(embedded: true),
-          ),
-        );
-      } else if (_provider.providerId == 'aliyun') {
-        await showAliyunQrLoginDrawer(context);
+      final bool? ok = await showPanLoginForProvider(context, provider);
+      if (!mounted) return;
+      if (ok == true) {
+        await _refreshSession();
       }
     } on Object catch (error) {
       if (mounted) setState(() => _sessionError = _describe(error));
     }
-    await _refreshSession();
   }
 
   String _describe(Object error) {

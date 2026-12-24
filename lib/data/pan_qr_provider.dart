@@ -45,6 +45,8 @@ class PanQrChallenge {
     required this.payload,
     this.expiresAt = 0,
     this.webLoginUri = '',
+    this.qrImageBytes,
+    this.data = const <String, String>{},
   });
 
   final String providerId;
@@ -58,7 +60,13 @@ class PanQrChallenge {
   final int expiresAt;
   final String webLoginUri;
 
-  bool get hasNativePayload => payload.isNotEmpty;
+  /// 部分官方接口直接返回二维码图片（百度)；由官方接口取得，不裁切网页。
+  final Uint8List? qrImageBytes;
+
+  /// 同一次挑战的附加会话字段（request_id/ck/sign 等），不落盘。
+  final Map<String, String> data;
+
+  bool get hasNativePayload => payload.isNotEmpty || qrImageBytes != null;
 }
 
 @immutable

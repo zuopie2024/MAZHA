@@ -6,17 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:m3_catvod/catvod/pan_provider.dart';
 import 'package:m3_catvod/data/native_quark_qr_backend.dart';
 import 'package:m3_catvod/data/pan_qr_provider.dart';
 import 'package:m3_catvod/data/pan_qr_wiring.dart';
 import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
-import 'package:m3_catvod/ui/pan/pan_login_center.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_drawer.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_shell.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
-import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
 import 'package:m3_catvod/ui/typography.dart';
 
 /// 授权界面的承载形态。[page] 仅用于旧的全屏路由调用点，[sheet] 为竖屏底部面板，
@@ -419,9 +416,12 @@ class _EntranceState extends State<_Entrance>
 ///
 /// 阶段 C 起改为**只弹夸克**（`onlyProviderId`）：从夸克线路进来时不该先看到四家选择器。
 Future<bool?> showQuarkTvLogin(BuildContext context) {
-  return showPanLoginForProvider(
-    context,
-    PanProvider.quark,
-    subtitle: '扫码成功后自动重放刚才那条夸克线路，选集不用重新点',
+  // TV token 是夸克本人网盘（quarkown://）专用的一套授权，不复用网页分享
+  // 扫码的 Cookie Provider；用独立全屏页保持旧调用点的返回语义。
+  return Navigator.of(context).push<bool>(
+    MaterialPageRoute<bool>(
+      builder: (BuildContext _) =>
+          const QuarkTvLoginView(surface: QuarkTvSurface.page),
+    ),
   );
 }

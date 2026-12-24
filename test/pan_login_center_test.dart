@@ -8,24 +8,28 @@ import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 
 void main() {
   group('panLoginKindOf', () {
-    test('原生引擎的夸克 / UC 映射到夸克登录体', () {
-      expect(panLoginKindOf('quark', PanQrEngine.native), PanLoginKind.quark);
-      expect(panLoginKindOf('uc', PanQrEngine.native), PanLoginKind.none);
+    test('原生引擎的五家网盘都映射到统一原生二维码登录体', () {
+      for (final String id in <String>[
+        'quark',
+        'aliyun',
+        'baidu',
+        'uc',
+        'pan115',
+      ]) {
+        expect(
+          panLoginKindOf(id, PanQrEngine.native),
+          PanLoginKind.native,
+          reason: '$id 已有官方原生二维码协议',
+        );
+      }
     });
 
-    test('WebView 引擎的阿里映射到阿里登录体', () {
-      expect(
-        panLoginKindOf('aliyun', PanQrEngine.webView),
-        PanLoginKind.aliyun,
-      );
-    });
-
-    test('WebView 引擎的百度映射到百度登录体（P9 新增）', () {
-      expect(panLoginKindOf('baidu', PanQrEngine.webView), PanLoginKind.baidu);
-    });
-
-    test('WebView 引擎的 UC 映射到 UC 登录体（P9 第二片）', () {
-      expect(panLoginKindOf('uc', PanQrEngine.webView), PanLoginKind.uc);
+    test('旧 WebView 引擎仅作阿里 / 百度 / UC 兼容回退', () {
+      expect(panLoginKindOf('aliyun', PanQrEngine.webView), PanLoginKind.web);
+      expect(panLoginKindOf('baidu', PanQrEngine.webView), PanLoginKind.web);
+      expect(panLoginKindOf('uc', PanQrEngine.webView), PanLoginKind.web);
+      expect(panLoginKindOf('quark', PanQrEngine.webView), PanLoginKind.none);
+      expect(panLoginKindOf('pan115', PanQrEngine.webView), PanLoginKind.none);
     });
 
     test('没有引擎的一律不出现（避免假入口）', () {
@@ -34,9 +38,9 @@ void main() {
       expect(panLoginKindOf('tianyi', PanQrEngine.none), PanLoginKind.none);
     });
 
-    test('引擎与盘不匹配时不生成登录体（不猜测协议）', () {
-      expect(panLoginKindOf('baidu', PanQrEngine.native), PanLoginKind.none);
-      expect(panLoginKindOf('quark', PanQrEngine.webView), PanLoginKind.none);
+    test('原生引擎只认已登记的原生协议，不猜测未知盘', () {
+      expect(panLoginKindOf('tianyi', PanQrEngine.native), PanLoginKind.none);
+      expect(panLoginKindOf('pan123', PanQrEngine.native), PanLoginKind.none);
     });
   });
 
@@ -79,6 +83,7 @@ void main() {
       expect(panLoginProviderId(PanProvider.baidu), 'baidu');
       expect(panLoginProviderId(PanProvider.uc), 'uc');
       expect(panLoginProviderId(PanProvider.aliyun), 'aliyun');
+      expect(panLoginProviderId(PanProvider.pan115), 'pan115');
     });
 
     test('panLoginProviderId：认不出是哪家时返回 null，不猜', () {

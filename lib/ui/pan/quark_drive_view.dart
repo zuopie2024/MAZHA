@@ -1,17 +1,14 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3_catvod/catvod/quark_tv_api.dart';
 import 'package:m3_catvod/ui/context.dart';
 import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
-import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
 import 'package:m3_catvod/ui/player/player_view.dart';
 import 'package:m3_catvod/ui/shape.dart';
 import 'package:m3_catvod/ui/surface.dart';
 import 'package:m3_catvod/ui/expressive/expressive_buttons.dart';
-import 'package:m3_catvod/ui/expressive/expressive_progress.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
@@ -35,6 +32,12 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
 
   /// 防止连点开出多个授权会话。
   bool _authing = false;
+
+  /// 当前目录 fid 与从根目录进入的路径；文件夹可直接下钻，不把「我的云盘」限制在根层。
+  String _fid = '0';
+  final List<MapEntry<String, String>> _trail = <MapEntry<String, String>>[
+    const MapEntry<String, String>('0', '根目录'),
+  ];
 
   /// 主动重新授权：始终可见，不依赖播放失败 / needLogin / 转存返回值。
   ///
@@ -84,7 +87,22 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
       _error = null;
     });
     try {
-      final Map<dynamic, dynamic>? r = await quarkTvApi.listDir('0');
+      await ref.read(quarkTvStatusProvider.notifier).reload();
+      if (!mounted) {
+        return;
+      }
+      if (!ref.read(quarkTvStatusProvider).loggedIn) {
+        setState(() {
+          _files = const <Map<String, dynamic>>[];
+          _error = null;
+          _loading = false;
+        });
+        return;
+      }
+      final Map<dynamic, dynamic>? r = await quarkTvApi.listDir(_fid);
+      if (!mounted) {
+        return;
+      }
       final List<dynamic> raw = (r?['files'] as List<dynamic>?) ?? <dynamic>[];
       setState(() {
         _files = raw
@@ -98,8 +116,14 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
         _loading = false;
       });
     } catch (e) {
+      if (!mounted) {
+        return;
+      }
+      final String raw = '$e';
       setState(() {
-        _error = '$e';
+        _error = raw.contains('not logged in')
+            ? 'TV 授权已失效或未授权，请点击上方「去授权」'
+            : raw;
         _loading = false;
       });
     }
@@ -118,7 +142,17 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
   }
 
   Future<void> _open(Map<String, dynamic> f) async {
+    final String fid = '${f['fid'] ?? ''}';
     if (f['dir'] == true) {
+      if (fid.isEmpty) {
+        return;
+      }
+      ExpressiveHaptics.selection();
+      setState(() {
+        _fid = fid;
+        _trail.add(MapEntry<String, String>(fid, '${f['name'] ?? ''}'));
+      });
+      await _load();
       return;
     }
     ExpressiveHaptics.selection();
@@ -140,6 +174,18 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
     );
   }
 
+  Future<void> _goUp() async {
+    if (_trail.length <= 1) {
+      return;
+    }
+    ExpressiveHaptics.selection();
+    setState(() {
+      _trail.removeLast();
+      _fid = _trail.last.key;
+    });
+    await _load();
+  }
+
   String _size(int bytes) {
     const List<String> u = <String>['B', 'KB', 'MB', 'GB', 'TB'];
     double v = bytes.toDouble();
@@ -156,7 +202,7 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
     final QuarkTvStatus st = ref.watch(quarkTvStatusProvider);
     final String line = st.loggedIn
         ? (st.space.isEmpty ? '已登录' : '已登录 · 空间 ${st.space}')
-        : '未登录（可点右侧重新授权）';
+        : '未登录（可点右侧去授权）';
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
       child: Container(
@@ -205,7 +251,7 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
               ExpressiveButton(
                 variant: ExpressiveButtonVariant.tonal,
                 onPressed: _reauthorize,
-                label: '重新授权',
+                label: st.loggedIn ? '重新授权' : '去授权',
               ),
           ],
         ),
@@ -254,6 +300,7 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
   @override
   Widget build(BuildContext context) {
     final ColorScheme cs = context.colorScheme;
+    final bool loggedIn = ref.watch(quarkTvStatusProvider).loggedIn;
     return Scaffold(
       appBar: AppBar(
         title: const Text('夸克网盘文件'),
@@ -281,9 +328,49 @@ class _QuarkDriveViewState extends ConsumerState<QuarkDriveView> {
       body: Column(
         children: <Widget>[
           _accountHeader(cs),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Row(
+              children: <Widget>[
+                if (_trail.length > 1) ...<Widget>[
+                  ExpressiveButton(
+                    variant: ExpressiveButtonVariant.text,
+                    onPressed: _goUp,
+                    label: '上一级',
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Text(
+                    _trail
+                        .map((MapEntry<String, String> e) => e.value)
+                        .join(' / '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: cs.onSurfaceVariant),
+                  ),
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: _loading
                 ? const ExpressivePageLoading()
+                : !loggedIn
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        '尚未授权夸克 TV 自有盘\n点击上方「去授权」扫码登录',
+                        textAlign: TextAlign.center,
+                        style: AppTextStyle.subheadline
+                            .of(context)
+                            .copyWith(color: cs.onSurfaceVariant),
+                      ),
+                    ),
+                  )
                 : _error != null
                 ? Center(
                     child: Padding(

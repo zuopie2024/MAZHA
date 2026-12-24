@@ -9,6 +9,7 @@ import 'package:m3_catvod/catvod/health_persistence.dart';
 import 'package:m3_catvod/catvod/catvod_api.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/catvod/catvod_repository.dart';
+import 'package:m3_catvod/catvod/cloud_drive_provider.dart';
 import 'package:m3_catvod/catvod/kernel_route.dart';
 import 'package:m3_catvod/catvod/pan_provider.dart';
 import 'package:m3_catvod/catvod/pending_playback.dart';
@@ -945,6 +946,21 @@ final pendingPlaybackProvider =
       PendingPlaybackNotifier.new,
     );
 
+PanProvider? _panProviderFromCloudAuthError(Object error) {
+  final Object? cause = error is SourcePlayException ? error.cause : error;
+  if (cause is CloudDriveException && cause.needsAuth) {
+    return switch (cause.providerId) {
+      'quark' => PanProvider.quark,
+      'aliyun' => PanProvider.aliyun,
+      'baidu' => PanProvider.baidu,
+      'uc' => PanProvider.uc,
+      'pan115' => PanProvider.pan115,
+      _ => null,
+    };
+  }
+  return null;
+}
+
 final playerProvider = FutureProvider.family<PlayerContent, PlayerQuery>((
   ref,
   query,
@@ -1024,17 +1040,34 @@ final playerProvider = FutureProvider.family<PlayerContent, PlayerQuery>((
         return content;
       })
       .catchError((Object error, StackTrace stack) {
-        // E-W1：需要授权时把这次请求原样记下（只记标识），授权回来后由播放页重放。
+        // E-W1/P12：需要授权时把这次请求原样记下（只记标识），授权回来后由播放页重放。
+        // 分享链路在 repo 内会生成临时 clouddrive 句柄，provider 以底层
+        // CloudDriveException.providerId 为准，不能只靠 query.id 猜测。
+        PanProvider? authProvider;
         if (error is QuarkAuthRequired) {
           final PanDetection pan = detectPanProvider(
             id: query.id,
             lineName: query.flag,
           );
+          authProvider = pan.known ? pan.provider : PanProvider.quark;
+        } else {
+          authProvider = _panProviderFromCloudAuthError(error);
+          if (authProvider == null &&
+              error is SourcePlayException &&
+              error.code == 'auth_required') {
+            final PanDetection pan = detectPanProvider(
+              id: query.id,
+              lineName: query.flag,
+            );
+            authProvider = pan.known ? pan.provider : null;
+          }
+        }
+        if (authProvider != null) {
           ref
               .read(pendingPlaybackProvider.notifier)
               .stash(
                 query: query,
-                provider: pan.known ? pan.provider : PanProvider.quark,
+                provider: authProvider,
                 lineName: query.flag,
               );
         }

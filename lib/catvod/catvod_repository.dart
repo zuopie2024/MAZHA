@@ -1645,8 +1645,9 @@ class CatVodRepository {
 
   /// P11: one entry for any provider-owned share URL. Detail pages expand the
   /// share into episodes; this path also covers a Spider that returns a share
-  /// URL directly from `player()`. Quark keeps its QR/TV transfer hand-off,
-  /// while Baidu/UC use the unified provider and opaque playback handle.
+  /// URL directly from `player()`. P12 routes every provider, including
+  /// Quark's PC share cookie flow, through the unified provider and opaque
+  /// playback handle so authorization and retries stay in one place.
   Future<PlayerContent> _playPanShare(
     String id, {
     String flag = '',
@@ -1678,17 +1679,6 @@ class CatVodRepository {
         (CloudDriveFile f) => f.isVideo,
         orElse: () => files.first,
       );
-      if (provider.providerId == 'quark') {
-        final PlayerContent content = await _playQuark(
-          'quark://${share.shareId}/${file.id}',
-        );
-        return await _finalizePlayback(
-          content,
-          content.url,
-          refresh: MediaRefreshSource.panAuthorization,
-          forceProxy: forceProxy,
-        );
-      }
       final String handle = _cloudPlayback.register(
         providerId: provider.providerId,
         share: share,
@@ -2180,6 +2170,13 @@ class CatVodRepository {
     }
     final String pwdId = body.substring(0, slash);
     final String fid = body.substring(slash + 1);
+    // P12：网页扫码写入的是 QuarkCredential（PC Cookie）。先走统一的 PC
+    // 分享链路，避免用户在「网盘账号」完成扫码后仍被旧的 TV token 路径挡住。
+    await QuarkCredential.load();
+    if (QuarkCredential.isLoggedIn) {
+      final PlayerContent? web = await _playQuarkWebShare(pwdId, fid);
+      if (web != null) return web;
+    }
     debugPrint(
       'QUARK play begin pwdId=$pwdId fid=$fid tv=${QuarkCredential.isLoggedIn}',
     );
@@ -2295,6 +2292,46 @@ class CatVodRepository {
         'QUARK play at ${st.toString().split('\n').take(3).join(' | ')}',
       );
       rethrow;
+    }
+  }
+
+  /// P12：用 PC Cookie 走统一 QuarkCloudDriveProvider 转存并取分享直链。
+  ///
+  /// 返回 null 表示该分享未能通过 PC 链路解析（例如需要提取码），调用方
+  /// 再回落到旧 TV 链路；`needsAuth` 必须显式抛出，播放页据此打开原生二维码
+  /// 并在授权后重放同一条请求。
+  Future<PlayerContent?> _playQuarkWebShare(String pwdId, String fid) async {
+    final CloudDriveProvider? provider = _cloudDrives['quark'];
+    if (provider == null) return null;
+    try {
+      final CloudDriveShare share = await provider.resolveShare(
+        'https://pan.quark.cn/s/$pwdId',
+      );
+      final CloudDriveDownload download = await provider.resolveDownload(
+        share,
+        CloudDriveFile(providerId: 'quark', id: fid, name: '', isDir: false),
+        persistToDrive: true,
+      );
+      if (download.url.trim().isEmpty) return null;
+      sourceLog(
+        'SOURCE_03_B pan.quark.web provider=quark hdr=${download.headers.length} '
+        'url.host=${Uri.tryParse(download.url)?.host ?? '-'} '
+        'url.len=${download.url.length}',
+      );
+      return PlayerContent(
+        parse: 0,
+        url: download.url,
+        header: download.headers,
+      );
+    } on CloudDriveException catch (error) {
+      sourceLog(
+        'SOURCE_03_B pan.quark.web_failed code=${error.code} '
+        'needsAuth=${error.needsAuth}',
+      );
+      if (error.needsAuth) {
+        throw QuarkAuthRequired(pwdId: pwdId, fid: fid, detail: error.message);
+      }
+      return null;
     }
   }
 

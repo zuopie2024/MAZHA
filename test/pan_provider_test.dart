@@ -570,6 +570,45 @@ void main() {
       }, reason: '待恢复请求只存标识，没有 token / cookie / stoken 这类凭据字段');
     });
 
+    test(
+      'SourcePlayException 包着 CloudDriveException 时按真实 provider 留请求',
+      () async {
+        final ProviderContainer c = ProviderContainer(
+          overrides: [
+            catVodRepositoryProvider.overrideWithValue(
+              _RepoThrows(
+                const SourcePlayException(
+                  '百度网盘需要授权',
+                  code: 'auth_required',
+                  stage: 'resolve',
+                  cause: CloudDriveException(
+                    'baidu',
+                    'auth_required',
+                    '百度网盘需要授权',
+                    needsAuth: true,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+        addTearDown(c.dispose);
+
+        await expectLater(
+          c.read(playerProvider(query).future),
+          throwsA(isA<SourcePlayException>()),
+        );
+
+        final PendingPlaybackContext? pending = c
+            .read(pendingPlaybackProvider)
+            .current;
+        expect(pending, isNotNull);
+        expect(pending!.provider, PanProvider.baidu);
+        expect(pending.siteKey, '玩偶');
+        expect(pending.id, 'quark://pwd123/fid456');
+      },
+    );
+
     test('解析成功时不留下待恢复请求', () async {
       final ProviderContainer c = ProviderContainer(
         overrides: [catVodRepositoryProvider.overrideWithValue(_RepoOk())],

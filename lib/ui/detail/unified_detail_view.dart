@@ -27,8 +27,10 @@ import 'package:m3_catvod/catvod/pan_line_label.dart';
 import 'package:m3_catvod/ui/detail/line_chips.dart';
 import 'package:m3_catvod/catvod/pan_line_login.dart';
 import 'package:m3_catvod/catvod/pan_provider.dart';
+import 'package:m3_catvod/data/pan_qr_wiring.dart';
 import 'package:m3_catvod/catvod/cloud_provider.dart';
 import 'package:m3_catvod/catvod/quark_pan.dart';
+import 'package:m3_catvod/catvod/quark_tv_api.dart';
 import 'package:m3_catvod/ui/pan/pan_login_center.dart';
 import 'package:m3_catvod/catvod/position_key.dart';
 import 'package:m3_catvod/providers/playback_providers.dart';
@@ -486,9 +488,12 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
   ///
   /// 只有「原生二维码登录」的供应商才在这里弹（[cloudProviderHasNativeLogin]）；
   /// 插件配置中心（玩偶 / 嘟嘟这类）与未接入的供应商不弹，也绝不摆假码。
-  /// 登录态目前只有夸克是同步可读的（`quarkLoginProvider`）——百度 / UC / 阿里
-  /// 要先 await 读 Keystore，等阶段 E 一起接。
+  /// 登录态通过统一账号库/旧单槽异步读取。
   void _maybePromptPanLogin(EpisodeGroup group) {
+    unawaited(_promptPanLoginIfNeeded(group));
+  }
+
+  Future<void> _promptPanLoginIfNeeded(EpisodeGroup group) async {
     final PanDetection pan = group.pan;
     final CloudProviderSpec? spec = panProviderSpec(pan.provider);
     final bool native = spec != null && cloudProviderHasNativeLogin(spec);
@@ -517,14 +522,37 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
       );
       return;
     }
-    if (provider == PanProvider.quark && ref.read(quarkLoginProvider)) {
+    if (await _panLineSignedIn(provider)) {
+      return;
+    }
+    if (!mounted) {
       return;
     }
     _logDetail(
       'DETAIL pan.login.prompt provider=${pan.providerId} '
       'line=${group.lineName} flag=${group.flag}',
     );
-    unawaited(showPanLoginForProvider(context, provider));
+    await showPanLoginForProvider(context, provider);
+  }
+
+  Future<bool> _panLineSignedIn(PanProvider provider) async {
+    if (provider == PanProvider.quarkTv) {
+      return ref.read(quarkTvStatusProvider).loggedIn;
+    }
+    final String? id = panLoginProviderId(provider);
+    if (id == null) {
+      return false;
+    }
+    if (provider == PanProvider.quark) {
+      await QuarkCredential.load();
+      if (QuarkCredential.isLoggedIn || ref.read(quarkLoginProvider)) {
+        return true;
+      }
+    }
+    final String? active = await ref
+        .read(panAccountStoreProvider)
+        .readActiveCredential(id);
+    return active != null && active.isNotEmpty;
   }
 
   /// 这条线路第一条可播地址的 `scheme://host`（不带 query），识别证据用。

@@ -19,8 +19,8 @@ import 'package:m3_catvod/data/pan_qr_wiring.dart';
 import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/ui/pan/aliyun_qr_login_view.dart';
 import 'package:m3_catvod/ui/pan/baidu_login_view.dart';
+import 'package:m3_catvod/ui/pan/pan_native_qr_login_view.dart';
 import 'package:m3_catvod/ui/pan/pan_qr_login_drawer.dart';
-import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
 import 'package:m3_catvod/ui/pan/uc_login_view.dart';
 import 'package:m3_catvod/ui/expressive/expressive_chips.dart';
 import 'package:m3_catvod/ui/expressive/expressive_feedback.dart';
@@ -28,29 +28,49 @@ import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 
-/// 登录体的种类：决定抽屉里放哪一个自有登录协议（互不复用）。
-enum PanLoginKind { quark, aliyun, baidu, uc, none }
+/// 登录体的种类：P12 起五家都走原生二维码，旧 webView 仅作兼容回退。
+enum PanLoginKind { native, web, none }
+
+const Set<String> _nativePanQrIds = <String>{
+  'quark',
+  'aliyun',
+  'baidu',
+  'uc',
+  'pan115',
+};
+
+const Set<String> _legacyWebPanIds = <String>{'aliyun', 'baidu', 'uc'};
 
 /// 由注册表条目映射到登录体种类（纯函数，单测直接覆盖）。
 PanLoginKind panLoginKindOf(String id, PanQrEngine engine) {
   switch (engine) {
     case PanQrEngine.native:
-      return id == 'quark' ? PanLoginKind.quark : PanLoginKind.none;
+      return _nativePanQrIds.contains(id)
+          ? PanLoginKind.native
+          : PanLoginKind.none;
     case PanQrEngine.webView:
-      if (id == 'aliyun') {
-        return PanLoginKind.aliyun;
-      }
-      if (id == 'baidu') {
-        return PanLoginKind.baidu;
-      }
-      // UC 也走网页登录，但校验接口与百度不同（`/1/clouddrive/member`），
-      // 所以是独立的登录体，不能复用到百度那一个。
-      if (id == 'uc') {
-        return PanLoginKind.uc;
-      }
-      return PanLoginKind.none;
+      return _legacyWebPanIds.contains(id)
+          ? PanLoginKind.web
+          : PanLoginKind.none;
     case PanQrEngine.none:
       return PanLoginKind.none;
+  }
+}
+
+String _panLoginLabel(String id, PanQrProvider provider, AppStrings strings) {
+  switch (id) {
+    case 'quark':
+      return strings.id('pan.quark');
+    case 'aliyun':
+      return strings.id('pan.aliyun');
+    case 'baidu':
+      return strings.id('pan.baidu');
+    case 'uc':
+      return strings.id('pan.uc');
+    case 'pan115':
+      return '115网盘';
+    default:
+      return provider.label;
   }
 }
 
@@ -81,53 +101,41 @@ List<PanLoginEntry> buildPanLoginEntries(
 }) {
   final List<PanLoginEntry> entries = <PanLoginEntry>[];
   for (final PanQrProvider provider in providers) {
-    switch (panLoginKindOf(provider.id, provider.engine)) {
-      case PanLoginKind.quark:
-        entries.add(
-          PanLoginEntry(
-            id: provider.id,
-            label: strings.id('pan.quark'),
-            glyph: AppGlyphs.cloudSync,
-            body: const QuarkTvLoginView(
-              surface: QuarkTvSurface.sheet,
-              embedded: true,
-            ),
-          ),
+    final PanLoginKind kind = panLoginKindOf(provider.id, provider.engine);
+    final Widget? body;
+    switch (kind) {
+      case PanLoginKind.native:
+        body = PanNativeQrLoginView(
+          key: ValueKey<String>('pan-native-${provider.id}'),
+          providerId: provider.id,
         );
         break;
-      case PanLoginKind.aliyun:
-        entries.add(
-          PanLoginEntry(
-            id: provider.id,
-            label: strings.id('pan.aliyun'),
-            glyph: AppGlyphs.cloudSync,
-            body: const AliyunQrLoginDrawer(),
-          ),
-        );
-        break;
-      case PanLoginKind.baidu:
-        entries.add(
-          PanLoginEntry(
-            id: provider.id,
-            label: strings.id('pan.baidu'),
-            glyph: AppGlyphs.cloudSync,
-            body: const BaiduLoginView(),
-          ),
-        );
-        break;
-      case PanLoginKind.uc:
-        entries.add(
-          PanLoginEntry(
-            id: provider.id,
-            label: strings.id('pan.uc'),
-            glyph: AppGlyphs.cloudSync,
-            body: const UcLoginView(),
-          ),
-        );
+      case PanLoginKind.web:
+        if (provider.id == 'aliyun') {
+          body = const AliyunQrLoginDrawer();
+        } else if (provider.id == 'baidu') {
+          body = const BaiduLoginView();
+        } else if (provider.id == 'uc') {
+          body = const UcLoginView();
+        } else {
+          body = null;
+        }
         break;
       case PanLoginKind.none:
+        body = null;
         break;
     }
+    if (body == null) {
+      continue;
+    }
+    entries.add(
+      PanLoginEntry(
+        id: provider.id,
+        label: _panLoginLabel(provider.id, provider, strings),
+        glyph: AppGlyphs.cloudSync,
+        body: body,
+      ),
+    );
   }
   return entries;
 }
@@ -186,14 +194,10 @@ String? panLoginProviderId(PanProvider provider) => switch (provider) {
   PanProvider.aliyun => 'aliyun',
   PanProvider.baidu => 'baidu',
   PanProvider.uc => 'uc',
-  // P7：115 / 天翼 / 123 的契约已经在 `cloud_provider.dart` 里登记，
-  // 但登录体本身还没接（谁也不许先摆一个假二维码上去），所以这里仍然返回
-  // null —— 调用方据此显示「该网盘还没接入」而不是弹一个空抽屉。
+  PanProvider.pan115 => 'pan115',
+  // 天翼 / 123 的契约已经在 `cloud_provider.dart` 里登记，登录协议尚未接入；
   // 玩偶/Wex 是插件家族自己的配置中心，MAZHA 侧没有可代替它的登录接口。
-  PanProvider.pan115 ||
-  PanProvider.tianyi ||
-  PanProvider.pan123 ||
-  PanProvider.wex => null,
+  PanProvider.tianyi || PanProvider.pan123 || PanProvider.wex => null,
   PanProvider.unknown => null,
 };
 

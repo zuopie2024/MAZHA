@@ -21,7 +21,10 @@ import 'package:m3_catvod/catvod/playback_error_diagnostics.dart';
 import 'package:m3_catvod/catvod/playback_guard.dart';
 import 'package:m3_catvod/catvod/playback_recovery.dart';
 import 'package:m3_catvod/catvod/playback_refresh.dart';
-import 'package:m3_catvod/catvod/catvod_repository.dart' show QuarkAuthRequired;
+import 'package:m3_catvod/catvod/cloud_drive_provider.dart';
+import 'package:m3_catvod/catvod/pan_provider.dart';
+import 'package:m3_catvod/catvod/catvod_repository.dart'
+    show QuarkAuthRequired, SourcePlayException;
 import 'package:m3_catvod/catvod/route_context.dart';
 import 'package:m3_catvod/dev/fold_probe/fold_probe_bridge.dart';
 import 'package:m3_catvod/dev/hls_probe.dart';
@@ -44,7 +47,8 @@ import 'package:m3_catvod/ui/immersive.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/cat_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
-import 'package:m3_catvod/ui/pan/quark_tv_login_view.dart';
+import 'package:m3_catvod/ui/pan/pan_login_center.dart'
+    show showPanLoginForProvider;
 import 'package:m3_catvod/ui/player/controller/player_facade.dart';
 import 'package:m3_catvod/ui/player/controller/player_orientation.dart';
 import 'package:m3_catvod/ui/player/controller/player_quality.dart';
@@ -273,19 +277,21 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   /// 也就没人负责把方向从横屏恢复回来 —— 这里补一次，且只做一次。
   bool _orientationRestored = false;
 
-  /// 夸克线路缺授权时的动作：弹原生扫码页（不是 WebView），扫码成功回来后
-  /// invalidate 同一个 playerProvider，让它按原 pwdId/fid 原样重放 —— 用户
+  /// 网盘线路缺授权时的动作：弹这一家的原生二维码，扫码成功回来后
+  /// invalidate 同一个 playerProvider，让它按原站点/线路/目标原样重放 —— 用户
   /// 不需要退回列表再点一次。
-  Future<void> _authorizeQuark(
-    QuarkAuthRequired need,
+  Future<void> _authorizePlayback(
+    PanProvider provider,
     PlayerQuery query,
   ) async {
-    debugPrint('QUARK auth open pwdId=${need.pwdId} fid=${need.fid}');
-    final bool? ok = await showQuarkTvLogin(context);
+    debugPrint('PAN auth open provider=${panProviderId(provider)}');
+    final bool? ok = await showPanLoginForProvider(context, provider);
     if (!mounted) {
       return;
     }
-    debugPrint('QUARK auth result ok=${ok == true}');
+    debugPrint(
+      'PAN auth result provider=${panProviderId(provider)} ok=${ok == true}',
+    );
     if (ok == true) {
       // E-W1：授权回来后取出之前记下的同一条待恢复请求（只取同一条，取不到就是
       // 过期/已被别的剧集覆盖 —— 那种情况不重放，避免串集）。
@@ -299,6 +305,23 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       // 用户取消：把请求清掉，后台不会自己再发起。
       ref.read(pendingPlaybackProvider.notifier).clear();
     }
+  }
+
+  /// 从播放错误中取回「哪一家需要授权」。分享播放的 provider 藏在
+  /// [SourcePlayException.cause] 里；错误消息本身不含任何凭据。
+  PanProvider? _panAuthProviderFor(Object error) {
+    final Object? cause = error is SourcePlayException ? error.cause : error;
+    if (cause is! CloudDriveException || !cause.needsAuth) {
+      return null;
+    }
+    return switch (cause.providerId) {
+      'quark' => PanProvider.quark,
+      'aliyun' => PanProvider.aliyun,
+      'baidu' => PanProvider.baidu,
+      'uc' => PanProvider.uc,
+      'pan115' => PanProvider.pan115,
+      _ => null,
+    };
   }
 
   void _restoreOrientation() {
@@ -968,7 +991,9 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       );
       ExpressiveFeedback.info(
         context,
-        error is QuarkAuthRequired ? '目标线路需要授权，已保持当前播放' : '目标线路解析失败，已保持当前播放',
+        error is QuarkAuthRequired || _panAuthProviderFor(error) != null
+            ? '目标线路需要授权，已保持当前播放'
+            : '目标线路解析失败，已保持当前播放',
       );
     } finally {
       _lineSwitchInFlight = false;
@@ -1275,13 +1300,16 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       loading: () => const ExpressivePageLoading(),
       error: (error, _) {
         _restoreOrientation();
-        // 夸克线路缺授权：不给一句「文件找不到」就完事，直接把扫码入口摆在
-        // 错误页上；授权成功后 invalidate 同一个 provider，按原 pwdId/fid 重放。
-        if (error is QuarkAuthRequired) {
+        // 网盘线路缺授权：不给一句「文件找不到」就完事，直接把这一家的扫码入口
+        // 摆在错误页上；授权成功后 invalidate 同一个 provider，按原请求重放。
+        final PanProvider? authProvider = error is QuarkAuthRequired
+            ? PanProvider.quark
+            : _panAuthProviderFor(error);
+        if (authProvider != null) {
           return PlayerErrorView(
             message: '$error',
             actionLabel: '去扫码授权',
-            onAction: () => unawaited(_authorizeQuark(error, query)),
+            onAction: () => unawaited(_authorizePlayback(authProvider, query)),
             onBack: () => Navigator.of(context).maybePop(),
           );
         }
