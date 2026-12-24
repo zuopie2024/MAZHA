@@ -55,9 +55,13 @@ public final class HlsProxy {
             return ProxyDispatch.text(503, "proxy not ready");
         }
 
-        // 站源/内核把请求头放在 `headers`（base64 的 `Key: Value` 多行文本）；自检里也叫 `h`（明文）
-        String rawHeaders = params.containsKey("h") ? params.get("h") : params.get("headers");
-        Map<String, String> headers = parseHeaders(rawHeaders);
+        // 新版 `hc` 是绑定主机的运行期票据；旧版 `h` / `headers` 仅作兼容读取
+        Map<String, String> headers;
+        try {
+            headers = ProxyUrls.headersFor(params, readyRuntime, target);
+        } catch (ProxyUrls.InvalidTicketException e) {
+            return ProxyDispatch.text(403, "invalid or expired proxy ticket");
+        }
         headers = manifestHeaders(headers);
 
         UpstreamTransport.Options options = new UpstreamTransport.Options();
@@ -244,19 +248,7 @@ public final class HlsProxy {
      * <p>两步都做也安全：明文里没有合法 base64 字符集时不尝试解码。
      */
     static Map<String, String> parseHeaders(String raw) {
-        if (raw == null || raw.isEmpty()) return ProxyUrls.decodeHeaders(null);
-        String decoded = ProxyUrls.decodeOnce(raw).trim();
-        if (decoded.isEmpty()) return ProxyUrls.decodeHeaders(null);
-        if (decoded.indexOf(':') >= 0) {
-            // 已经是明文 `Key: Value`
-            return ProxyUrls.decodeHeaders(decoded);
-        }
-        try {
-            byte[] bytes = java.util.Base64.getDecoder().decode(decoded);
-            return ProxyUrls.decodeHeaders(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
-        } catch (IllegalArgumentException e) {
-            return ProxyUrls.decodeHeaders(null);
-        }
+        return ProxyUrls.parseHeaderParam(raw);
     }
 
     /** 读满上限就失败（返回 null），绝不把超大响应堆进内存。 */    private static byte[] readCapped(InputStream in, int cap) throws IOException {

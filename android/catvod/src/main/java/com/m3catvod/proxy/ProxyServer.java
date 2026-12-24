@@ -12,7 +12,10 @@ import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -67,6 +70,8 @@ public final class ProxyServer {
     private final ProxyRuntime.LogSink log;
     private final ProxyRuntime runtime;
     private final Set<ProxyDispatch.CancelToken> activeTokens = ConcurrentHashMap.newKeySet();
+    /** 已提交、尚未确定完成释放的客户端任务（排队中或执行中），stop() 时统一收尾。 */
+    private final Set<ClientTask> pendingTasks = ConcurrentHashMap.newKeySet();
 
     private ServerSocket serverSocket;
     private Thread acceptThread;
@@ -143,20 +148,28 @@ public final class ProxyServer {
 
     void stop() {
         running = false;
-        // 先取消所有在途请求：让阻塞中的上游读立刻抛 SocketException，而不是等 15 s 空闲超时
+        // 先关池引用，阻止新任务提交；再关闭在途与排队任务
+        ThreadPoolExecutor manifest = manifestPool;
+        ThreadPoolExecutor media = mediaPool;
+        manifestPool = null;
+        mediaPool = null;
         for (ProxyDispatch.CancelToken token : activeTokens) {
             token.cancel();
+        }
+        List<Runnable> dropped = new ArrayList<>();
+        dropped.addAll(shutdown(manifest));
+        dropped.addAll(shutdown(media));
+        // 排队任务可能被 shutdownNow 丢弃：逐个解除客户端、取消 token 并归零计数
+        for (ClientTask task : new ArrayList<>(pendingTasks)) {
+            task.release();
+        }
+        for (Runnable r : dropped) {
+            if (r instanceof ClientTask) ((ClientTask) r).release();
         }
         activeTokens.clear();
         ServerSocket socket = serverSocket;
         serverSocket = null;
         closeQuietly(socket);
-        ThreadPoolExecutor manifest = manifestPool;
-        ThreadPoolExecutor media = mediaPool;
-        manifestPool = null;
-        mediaPool = null;
-        shutdown(manifest);
-        shutdown(media);
         Thread thread = acceptThread;
         acceptThread = null;
         if (thread != null && thread != Thread.currentThread()) {
@@ -169,14 +182,15 @@ public final class ProxyServer {
         }
     }
 
-    private static void shutdown(ThreadPoolExecutor pool) {
-        if (pool == null) return;
-        pool.shutdownNow();
+    private static List<Runnable> shutdown(ThreadPoolExecutor pool) {
+        if (pool == null) return Collections.emptyList();
+        List<Runnable> dropped = pool.shutdownNow();
         try {
             pool.awaitTermination(500, TimeUnit.MILLISECONDS);
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         }
+        return dropped == null ? Collections.emptyList() : dropped;
     }
 
     private void acceptLoop() {
@@ -203,6 +217,7 @@ public final class ProxyServer {
     private void route(Socket client) {
         if (runtime != null) runtime.connectionStarted();
         long started = System.currentTimeMillis();
+        boolean handedOff = false;
         try {
             client.setSoTimeout(SOCKET_TIMEOUT_MS);
             InputStream in = client.getInputStream();
@@ -244,29 +259,98 @@ public final class ProxyServer {
             String doValue = params.containsKey("do") ? params.get("do") : "-";
             boolean media = "segment".equals(doValue);
 
-            ProxyDispatch.CancelToken token = new ProxyDispatch.CancelToken();
-            activeTokens.add(token);
-            startClientWatcher(client, in, token);
-
-            Runnable task = () -> handleRequest(client, params, headers, token, started);
             ThreadPoolExecutor pool = media ? mediaPool : manifestPool;
-            if (pool == null) {
+            if (pool == null || !running) {
                 writeSimple(client, 503, "server stopping");
                 return;
             }
+            ProxyDispatch.CancelToken token = new ProxyDispatch.CancelToken();
+            ClientTask task = new ClientTask(client, params, headers, token, started);
+            activeTokens.add(token);
+            pendingTasks.add(task);
             try {
                 pool.execute(task);
-            } catch (RejectedExecutionException e) {
-                log.log("PROXY pool saturated pool=" + (media ? "media" : "manifest")
-                        + " active=" + pool.getActiveCount() + " queue=" + pool.getQueue().size());
-                writeSimple(client, 503, "server busy");
+                handedOff = true;
+                // 只在任务已进入池之后启动读端 watchdog；被拒绝的连接不额外起线程
+                try {
+                    startClientWatcher(client, in, token);
+                } catch (RuntimeException e) {
+                    task.release();
+                }
+            } catch (RuntimeException e) {
+                // 未移交所有权：route 的 finally 负责归零计数
+                token.cancel();
+                activeTokens.remove(token);
+                pendingTasks.remove(task);
+                if (e instanceof RejectedExecutionException) {
+                    log.log("PROXY pool saturated pool=" + (media ? "media" : "manifest")
+                            + " active=" + pool.getActiveCount() + " queue=" + pool.getQueue().size());
+                    writeSimple(client, 503, "server busy");
+                } else {
+                    writeSimple(client, 500, "internal error");
+                }
             }
         } catch (SocketTimeoutException e) {
             closeQuietly(client);
         } catch (IOException e) {
             closeQuietly(client);
         } finally {
-            if (!running) closeQuietly(client);
+            if (!handedOff) {
+                closeQuietly(client);
+                if (runtime != null) runtime.connectionFinished();
+            }
+        }
+    }
+
+    /** 每个客户端请求只释放一次（任务结束或被 stop() 丢弃时）。 */
+    private final class ClientTask implements Runnable {
+        private final Socket client;
+        private final Map<String, String> params;
+        private final Map<String, String> headers;
+        private final ProxyDispatch.CancelToken token;
+        private final long started;
+        private final AtomicBoolean claimed = new AtomicBoolean(false);
+        private final AtomicBoolean released = new AtomicBoolean(false);
+
+        ClientTask(Socket client, Map<String, String> params, Map<String, String> headers,
+                   ProxyDispatch.CancelToken token, long started) {
+            this.client = client;
+            this.params = params;
+            this.headers = headers;
+            this.token = token;
+            this.started = started;
+        }
+
+        @Override
+        public void run() {
+            if (!claimed.compareAndSet(false, true)) return;
+            try {
+                handleRequest(client, params, headers, token, started);
+            } finally {
+                finish();
+            }
+        }
+
+        /** stop()/拒绝路径：排队任务记作已认领并直接释放；执行中的任务只打断、由其 finally 归零。 */
+        void release() {
+            token.cancel();
+            if (claimed.compareAndSet(false, true)) {
+                finish();
+            } else {
+                activeTokens.remove(token);
+                pendingTasks.remove(this);
+                closeQuietly(client);
+            }
+        }
+
+        private void finish() {
+            token.cancel();
+            activeTokens.remove(token);
+            pendingTasks.remove(this);
+            closeQuietly(client);
+            if (released.compareAndSet(false, true) && runtime != null) {
+                runtime.connectionFinished();
+            }
         }
     }
 
@@ -297,10 +381,6 @@ public final class ProxyServer {
             log.log("PROXY request timeout do=" + doValue);
         } catch (Exception e) {
             log.log("PROXY request failed do=" + doValue + " err=" + e.getClass().getSimpleName());
-        } finally {
-            token.cancel();
-            activeTokens.remove(token);
-            if (runtime != null) runtime.connectionFinished();
         }
     }
 

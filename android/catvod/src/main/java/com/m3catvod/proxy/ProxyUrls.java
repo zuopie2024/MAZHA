@@ -19,7 +19,8 @@ import java.util.Map;
  * <ul>
  *   <li>{@code do=m3u8|segment}：能力</li>
  *   <li>{@code url=<percent-encoded 原始上游 URL>}：只解一次即可还原</li>
- *   <li>{@code h=<percent-encoded "K: V\nK2: V2">}：可选的上游请求头上下文</li>
+ *   <li>{@code hc=<运行期票据>}：可选的上游请求头上下文，绑定目标主机且不暴露凭据</li>
+ *   <li>{@code h=}（旧版，仅兼容读取）与 {@code headers=}（base64）：历史请求头参数</li>
  * </ul>
  */
 public final class ProxyUrls {
@@ -108,7 +109,7 @@ public final class ProxyUrls {
         }
     }
 
-    /** 生成清单代理地址：{@code /proxy?do=m3u8&url=…&h=…}。 */
+    /** 生成清单代理地址：{@code /proxy?do=m3u8&url=…&hc=…}。 */
     public static String manifestUrl(ProxyRuntime runtime, String target, Map<String, String> headers) {
         return build(runtime, "m3u8", target, headers);
     }
@@ -119,7 +120,7 @@ public final class ProxyUrls {
         return build(runtime, "m3u8", target, headers, false, parentRequestId);
     }
 
-    /** 生成 DASH MPD 代理地址：{@code /proxy?do=mpd&url=…&h=…}。 */
+    /** 生成 DASH MPD 代理地址：{@code /proxy?do=mpd&url=…&hc=…}。 */
     public static String dashManifestUrl(ProxyRuntime runtime, String target, Map<String, String> headers) {
         return build(runtime, "mpd", target, headers);
     }
@@ -148,7 +149,7 @@ public final class ProxyUrls {
     }
 
     /**
-     * 生成普通媒体流代理地址：{@code /proxy?do=segment&url=…&h=…}。
+     * 生成普通媒体流代理地址：{@code /proxy?do=segment&url=…&hc=…}。
      *
      * <p>与 {@link #segmentUrl} 走同一条 {@code MediaStreamProxy} 通道（Range/206/
      * Content-Range 都在那里校验），区别只在调用方语义：这里是「一个完整媒体文件
@@ -184,8 +185,8 @@ public final class ProxyUrls {
         sb.append("http://").append(runtime.bindAddress()).append(':').append(runtime.port())
                 .append("/proxy?do=").append(doValue)
                 .append("&url=").append(keepTemplateVars ? encodeTemplate(target) : encode(target));
-        String headerParam = encodeHeaders(headers);
-        if (!headerParam.isEmpty()) sb.append("&h=").append(encode(headerParam));
+        String ticket = runtime.headerTicket(target, headers);
+        if (!ticket.isEmpty()) sb.append("&hc=").append(ticket);
         String parentId = parentRequestId == null ? "" : parentRequestId.trim();
         if (parentId.isEmpty()) parentId = ProxyDiag.currentRequestId();
         if (!parentId.isEmpty()) sb.append("&pr=").append(encode(parentId));
@@ -245,6 +246,52 @@ public final class ProxyUrls {
             i += len;
         }
         return sb.toString();
+    }
+
+    /** 请求头参数名：新版运行期票据。 */
+    public static final String PARAM_TICKET = "hc";
+
+    /** 票据无法解析、已过期或与目标主机不匹配。 */
+    public static final class InvalidTicketException extends Exception {
+        public InvalidTicketException() {
+            super("invalid or expired proxy ticket");
+        }
+    }
+
+    /**
+     * 从代理查询参数还原上游请求头。
+     *
+     * <p>存在 {@code hc} 时只走运行期票据（空值或未知票据按 403 处理，fail-closed）；
+     * 不存在 {@code hc} 时才兼容旧版 {@code h} / {@code headers}。
+     */
+    public static Map<String, String> headersFor(Map<String, String> params, ProxyRuntime runtime,
+                                                 String target) throws InvalidTicketException {
+        Map<String, String> out = new LinkedHashMap<>();
+        if (params == null) return out;
+        if (params.containsKey(PARAM_TICKET)) {
+            String ticket = params.get(PARAM_TICKET);
+            Map<String, String> resolved = runtime == null ? null : runtime.resolveHeaderTicket(ticket, target);
+            if (resolved == null) throw new InvalidTicketException();
+            return resolved;
+        }
+        String raw = params.get("h");
+        if (raw == null || raw.isEmpty()) raw = params.get("headers");
+        return parseHeaderParam(raw);
+    }
+
+    /** 解析单个请求头参数（URL 解码一次；冒号文本或 base64 文本）。 */
+    public static Map<String, String> parseHeaderParam(String raw) {
+        if (raw == null || raw.isEmpty()) return new LinkedHashMap<>();
+        String decoded = decodeOnce(raw);
+        if (decoded.trim().isEmpty()) return new LinkedHashMap<>();
+        if (decoded.indexOf(':') >= 0) return decodeHeaders(decoded);
+        try {
+            String b64 = new String(java.util.Base64.getDecoder().decode(decoded.trim()),
+                    StandardCharsets.UTF_8);
+            return decodeHeaders(b64);
+        } catch (IllegalArgumentException e) {
+            return new LinkedHashMap<>();
+        }
     }
 
     /** 头上下文序列化：每行 {@code Key: Value}，用 {@code \n} 分隔；只保留安全键名。 */

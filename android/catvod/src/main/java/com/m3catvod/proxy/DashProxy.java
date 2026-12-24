@@ -37,8 +37,13 @@ public final class DashProxy {
             return ProxyDispatch.text(503, "proxy not ready");
         }
 
-        String rawHeaders = params.containsKey("h") ? params.get("h") : params.get("headers");
-        Map<String, String> headers = HlsProxy.manifestHeaders(HlsProxy.parseHeaders(rawHeaders));
+        Map<String, String> headers;
+        try {
+            headers = ProxyUrls.headersFor(params, readyRuntime, target);
+        } catch (ProxyUrls.InvalidTicketException e) {
+            return ProxyDispatch.text(403, "invalid or expired proxy ticket");
+        }
+        headers = HlsProxy.manifestHeaders(headers);
 
         UpstreamTransport.Options options = new UpstreamTransport.Options();
         options.connectTimeoutMs = CONNECT_TIMEOUT_MS;

@@ -21,6 +21,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.net.ssl.SNIHostName;
 import javax.net.ssl.SSLContext;
@@ -60,6 +68,8 @@ public final class UpstreamTransport {
         /** 仅测试：注入信任本地证书的 SSLContext；生产为 null（系统默认）。 */
         public SSLContext sslContext;
         public AtomicBoolean cancelled = new AtomicBoolean(false);
+        /** 本轮请求的单调时钟截止点（totalBudgetMs&gt;0 时由 open() 设置）。 */
+        long deadlineNanos = Long.MAX_VALUE;
         // TVBox/FongMi 的 OkHttp 默认 UA；站源没有显式给 User-Agent 时沿用它，
         // 避免自定义代理 UA 被只认标准客户端标识的 CDN 直接 403。
         public String userAgent = "okhttp/3.15";
@@ -74,6 +84,7 @@ public final class UpstreamTransport {
             o.allowLoopbackForTest = allowLoopbackForTest;
             o.sslContext = sslContext;
             o.cancelled = cancelled;
+            o.deadlineNanos = deadlineNanos;
             o.userAgent = userAgent;
             return o;
         }
@@ -203,17 +214,25 @@ public final class UpstreamTransport {
                                 HeaderPolicy policy)
             throws IOException, ProxySecurity.UpstreamBlockedException {
         Options o = options == null ? new Options() : options;
+        if (o.totalBudgetMs > 0) {
+            // 每次 open 都是一次独立请求预算；拷贝 options，避免把本次截止点写回调用方
+            o = o.copy();
+            long budgetNanos = TimeUnit.MILLISECONDS.toNanos(o.totalBudgetMs);
+            long now = System.nanoTime();
+            o.deadlineNanos = now + budgetNanos < now ? Long.MAX_VALUE : now + budgetNanos;
+        }
         String current = url;
         Set<String> visited = new LinkedHashSet<>();
         int hops = 0;
         while (true) {
-            if (o.cancelled.get()) throw new IOException("cancelled");
+            checkCancelledOrBudget(o, "request");
             if (!visited.add(current)) throw new IOException("redirect loop: " + safeUrl(current));
             URI uri = parse(current);
             if (uri == null) throw new ProxySecurity.UpstreamBlockedException("invalid url");
             List<InetAddress> targets;
             try {
-                targets = resolveFor(uri, o);
+                final Options resolveOptions = o;
+                targets = runIo("dns lookup", resolveOptions, null, () -> resolveFor(uri, resolveOptions));
             } catch (ProxySecurity.UpstreamBlockedException blocked) {
                 if (hops > 0) {
                     Map<String, String> rj = ProxyDiag.fields();
@@ -280,7 +299,7 @@ public final class UpstreamTransport {
                 Body body = bodyStream(buffered, socket, head, o);
                 return new Response(head.status, current, head.headers, body.stream,
                         socket.getInetAddress(), tls, hops, socket, body.length, body.framing);
-            } catch (IOException | RuntimeException e) {
+            } catch (IOException | RuntimeException | ProxySecurity.UpstreamBlockedException e) {
                 closeQuietly(socket);
                 throw e;
             }
@@ -318,12 +337,25 @@ public final class UpstreamTransport {
     }
 
     /** 依次尝试已校验地址；连上后再核对 peer 就是被校验的那个 IP。 */
-    private static Socket openPinned(List<InetAddress> targets, int port, Options o) throws IOException {
+    private static Socket openPinned(List<InetAddress> targets, int port, Options o)
+            throws IOException, ProxySecurity.UpstreamBlockedException {
         IOException last = null;
         for (InetAddress target : targets) {
+            checkCancelledOrBudget(o, "connect");
             Socket socket = new Socket();
             try {
-                socket.connect(new InetSocketAddress(target, port), o.connectTimeoutMs);
+                long remaining = remainingNanos(o);
+                int connectTimeout = o.connectTimeoutMs;
+                if (remaining != Long.MAX_VALUE) {
+                    long remainingMs = Math.max(1, TimeUnit.NANOSECONDS.toMillis(remaining));
+                    connectTimeout = (int) Math.min(connectTimeout, Math.min(Integer.MAX_VALUE, remainingMs));
+                }
+                final int timeout = Math.max(1, connectTimeout);
+                final Socket connecting = socket;
+                runIo("connect", o, connecting, () -> {
+                    connecting.connect(new InetSocketAddress(target, port), timeout);
+                    return null;
+                });
                 socket.setSoTimeout(o.headerTimeoutMs);
                 socket.setTcpNoDelay(true);
                 InetAddress peer = socket.getInetAddress();
@@ -335,24 +367,32 @@ public final class UpstreamTransport {
             } catch (IOException e) {
                 closeQuietly(socket);
                 last = e;
+                if (o.cancelled.get() || remainingNanos(o) <= 0) throw e;
+            } catch (ProxySecurity.UpstreamBlockedException e) {
+                closeQuietly(socket);
+                throw e;
             }
         }
         throw last == null ? new IOException("no address") : last;
     }
 
-    private static Socket startTls(Socket raw, String host, int port, Options o) throws IOException {
+    private static Socket startTls(Socket raw, String host, int port, Options o)
+            throws IOException, ProxySecurity.UpstreamBlockedException {
         SSLContext ctx = o.sslContext;
         if (ctx == null) ctx = defaultContext();
         SSLSocketFactory factory = ctx.getSocketFactory();
-        SSLSocket ssl = (SSLSocket) factory.createSocket(raw, host, port, true);
+        final SSLSocket ssl = (SSLSocket) factory.createSocket(raw, host, port, true);
         SSLParameters params = ssl.getSSLParameters();
         params.setEndpointIdentificationAlgorithm("HTTPS");
         if (!isIpLiteral(host)) {
             params.setServerNames(Collections.singletonList(new SNIHostName(host)));
         }
         ssl.setSSLParameters(params);
-        ssl.setSoTimeout(o.headerTimeoutMs);
-        ssl.startHandshake();
+        ssl.setSoTimeout(ioTimeoutMs(o, o.headerTimeoutMs));
+        runIo("tls handshake", o, ssl, () -> {
+            ssl.startHandshake();
+            return null;
+        });
         return ssl;
     }
 
@@ -426,7 +466,16 @@ public final class UpstreamTransport {
     }
 
     private static Head readHead(InputStream in, Socket socket, Options o) throws IOException {
-        String statusLine = readLine(in, socket, o);
+        long now = System.nanoTime();
+        long headerDeadline = now + TimeUnit.MILLISECONDS.toNanos(Math.max(1, o.headerTimeoutMs));
+        if (headerDeadline < now) headerDeadline = Long.MAX_VALUE;
+        String timeout = "header timeout";
+        long deadline = headerDeadline;
+        if (o.deadlineNanos < deadline) {
+            deadline = o.deadlineNanos;
+            timeout = "request budget exhausted during response headers";
+        }
+        String statusLine = readLine(in, socket, o, deadline, timeout);
         if (statusLine == null) throw new EOFException("empty response");
         String[] parts = statusLine.split(" ", 3);
         if (parts.length < 2 || !parts[0].startsWith("HTTP/")) throw new IOException("bad status line");
@@ -438,7 +487,7 @@ public final class UpstreamTransport {
         }
         int total = 0;
         while (true) {
-            String line = readLine(in, socket, o);
+            String line = readLine(in, socket, o, deadline, timeout);
             if (line == null) throw new EOFException("truncated headers");
             if (line.isEmpty()) break;
             total += line.length();
@@ -455,18 +504,20 @@ public final class UpstreamTransport {
         return head;
     }
 
-    private static String readLine(InputStream in, Socket socket, Options o) throws IOException {
+    private static String readLine(InputStream in, Socket socket, Options o, long deadline,
+                                   String timeoutMessage) throws IOException {
         ByteArrayOutputStream buf = new ByteArrayOutputStream(128);
-        long deadline = System.currentTimeMillis() + o.headerTimeoutMs;
         while (true) {
             if (o.cancelled.get()) throw new IOException("cancelled");
-            int remaining = (int) Math.max(1, deadline - System.currentTimeMillis());
-            socket.setSoTimeout(remaining);
+            long remaining = deadline - System.nanoTime();
+            if (remaining <= 0) throw new SocketTimeoutException(timeoutMessage);
+            long pollMs = Math.max(1, Math.min(250, TimeUnit.NANOSECONDS.toMillis(remaining) + 1));
+            socket.setSoTimeout((int) pollMs);
             int c;
             try {
                 c = in.read();
             } catch (SocketTimeoutException e) {
-                throw new SocketTimeoutException("header timeout");
+                continue; // 轮询切片到期；回到循环顶部检查取消与总截止点
             }
             if (c < 0) return buf.size() == 0 ? null : buf.toString(StandardCharsets.ISO_8859_1);
             if (c == '\n') {
@@ -552,7 +603,7 @@ public final class UpstreamTransport {
         }
     }
 
-    private static void closeQuietly(Socket socket) {
+    private static void closeQuietly(Closeable socket) {
         if (socket == null) return;
         try {
             socket.close();
@@ -561,11 +612,85 @@ public final class UpstreamTransport {
     }
 
     /**
-     * 读取空闲超时 + 取消。
+     * 阻塞调用的可取消包装：DNS、connect、TLS 握手、读取都在 100 ms 轮询里检查
+     * cancelled 与请求总截止点；超时/取消时关闭底层资源，不等阻塞调用自行返回。
+     */
+    private static final ExecutorService IO_EXEC = Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r, "m3catvod-upstream-io");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private static long remainingNanos(Options o) {
+        if (o.deadlineNanos == Long.MAX_VALUE) return Long.MAX_VALUE;
+        return o.deadlineNanos - System.nanoTime();
+    }
+
+    private static void checkCancelledOrBudget(Options o, String stage) throws IOException {
+        if (o.cancelled.get()) throw new IOException("cancelled during " + stage);
+        if (remainingNanos(o) <= 0) {
+            throw new SocketTimeoutException("request budget exhausted during " + stage);
+        }
+    }
+
+    private static int ioTimeoutMs(Options o, int configuredMs) {
+        int configured = Math.max(1, configuredMs);
+        long remaining = remainingNanos(o);
+        if (remaining == Long.MAX_VALUE) return configured;
+        long remainingMs = Math.max(1, TimeUnit.NANOSECONDS.toMillis(remaining));
+        return (int) Math.min(configured, Math.min(Integer.MAX_VALUE, remainingMs));
+    }
+
+    private static <T> T runIo(String stage, Options o, Closeable closer, Callable<T> task)
+            throws IOException, ProxySecurity.UpstreamBlockedException {
+        Future<T> future = IO_EXEC.submit(task);
+        boolean finished = false;
+        try {
+            while (true) {
+                if (o.cancelled.get()) {
+                    throw new IOException("cancelled during " + stage);
+                }
+                long remaining = remainingNanos(o);
+                if (remaining <= 0) {
+                    throw new SocketTimeoutException("request budget exhausted during " + stage);
+                }
+                long slice = Math.min(TimeUnit.MILLISECONDS.toNanos(100), remaining);
+                try {
+                    T value = future.get(Math.max(1, slice), TimeUnit.NANOSECONDS);
+                    finished = true;
+                    return value;
+                } catch (TimeoutException e) {
+                    // 轮询切片到期；回到循环顶部检查取消/总截止点
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException("interrupted during " + stage);
+                } catch (CancellationException e) {
+                    throw new IOException("cancelled during " + stage);
+                } catch (ExecutionException e) {
+                    finished = true;
+                    Throwable cause = e.getCause();
+                    if (cause instanceof IOException) throw (IOException) cause;
+                    if (cause instanceof ProxySecurity.UpstreamBlockedException) {
+                        throw (ProxySecurity.UpstreamBlockedException) cause;
+                    }
+                    if (cause instanceof RuntimeException) throw (RuntimeException) cause;
+                    if (cause instanceof Error) throw (Error) cause;
+                    throw new IOException(stage + " failed", cause);
+                }
+            }
+        } finally {
+            if (!finished) {
+                future.cancel(true);
+                closeQuietly(closer);
+            }
+        }
+    }
+
+    /**
+     * 读取空闲超时 + 取消 + 请求总预算。
      *
      * <p>阻塞读无法被 AtomicBoolean 立刻唤醒，所以把 SO_TIMEOUT 压到 250 ms 轮询：
-     * 每轮先看取消标志，再判断「距上次读到数据」是否超过 readIdleTimeoutMs。
-     * 这样既不设总时长上限，也能让客户端断开后及时释放。
+     * 每轮先看取消标志与总截止点，再判断「距上次读到数据」是否超过 readIdleTimeoutMs。
      */
     private static final class IdleInputStream extends InputStream {
         private static final int POLL_MS = 250;
@@ -592,18 +717,23 @@ public final class UpstreamTransport {
         public int read(byte[] b, int off, int len) throws IOException {
             while (true) {
                 if (options.cancelled.get()) throw new IOException("cancelled");
+                long remaining = remainingNanos(options);
+                if (remaining <= 0) throw new SocketTimeoutException("request budget exhausted");
                 long idle = System.currentTimeMillis() - lastActivityMs;
                 if (idle > options.readIdleTimeoutMs) {
                     throw new SocketTimeoutException("read idle timeout after " + idle + "ms");
                 }
-                int poll = (int) Math.max(1, Math.min(POLL_MS, options.readIdleTimeoutMs - idle));
+                long idleLeftMs = Math.max(1, options.readIdleTimeoutMs - idle);
+                long budgetLeftMs = remaining == Long.MAX_VALUE ? Long.MAX_VALUE
+                        : Math.max(1, TimeUnit.NANOSECONDS.toMillis(remaining));
+                int poll = (int) Math.max(1, Math.min(POLL_MS, Math.min(idleLeftMs, budgetLeftMs)));
                 socket.setSoTimeout(poll);
                 try {
                     int n = in.read(b, off, len);
                     if (n > 0) lastActivityMs = System.currentTimeMillis();
                     return n;
                 } catch (SocketTimeoutException e) {
-                    // 只是轮询超时：继续循环，由上面的取消/空闲判断决定是否真的结束
+                    // 只是轮询超时：继续循环，由上面的取消/空闲/总预算判断决定是否真的结束
                 }
             }
         }

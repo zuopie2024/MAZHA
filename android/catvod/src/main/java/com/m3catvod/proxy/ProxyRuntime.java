@@ -59,6 +59,7 @@ public final class ProxyRuntime {
     private long lastStopAtMs;
 
     // ---- 资源计数（B2-2a：用于证明"关闭后不遗留 socket / 流 / 看门狗"）
+    private final ProxyHeaderTickets headerTickets = new ProxyHeaderTickets();
     private final AtomicInteger activeConnections = new AtomicInteger();
     private final AtomicInteger activeStreams = new AtomicInteger();
     private final AtomicInteger activeWatchdogs = new AtomicInteger();
@@ -132,6 +133,22 @@ public final class ProxyRuntime {
     }
 
     // ---------------------------------------------------------------- 资源计数
+
+    String headerTicket(String target, java.util.Map<String, String> headers) {
+        // 与 stop()/start() 的 clear 串行：停止过程中绝不能再注册出存活票据。
+        synchronized (lock) {
+            if (!isReady()) throw new ProxyUnavailableException("proxy not ready");
+            return headerTickets.register(target, headers);
+        }
+    }
+
+    java.util.Map<String, String> resolveHeaderTicket(String ticket, String target) {
+        return headerTickets.resolve(ticket, target);
+    }
+
+    int headerTicketCount() {
+        return headerTickets.size();
+    }
 
     void connectionStarted() {
         activeConnections.incrementAndGet();
@@ -210,6 +227,7 @@ public final class ProxyRuntime {
             }
             if (state == State.BINDING) return false;
             state = State.BINDING;
+            headerTickets.clear();
             failureReason = "";
             startCount++;
             lastStartAtMs = System.currentTimeMillis();
@@ -263,6 +281,7 @@ public final class ProxyRuntime {
         synchronized (lock) {
             if (state == State.STOPPED || state == State.UNINIT) {
                 state = State.STOPPED;
+                headerTickets.clear();
                 return;
             }
             releaseLocked();
@@ -278,7 +297,10 @@ public final class ProxyRuntime {
         int previousPort = port;
         port = -1;
         fallbackPort = false;
+        headerTickets.clear();
         if (current != null) current.stop();
+        // stop() 期间可能在途请求收尾时又注册票据；停止完成后绝不能留下存活票据
+        headerTickets.clear();
         state = State.STOPPED;
         if (previousPort > 0) log.log("PROXY release label=" + label + " port=" + previousPort);
     }
@@ -300,22 +322,13 @@ public final class ProxyRuntime {
             throw new ProxyUnavailableException("proxy not ready (state=" + state + ")");
         }
         return "http://" + bindHost + ":" + port + "/proxy?do=" + doOf(cap)
-                + "&url=" + encode(target);
+                + "&url=" + ProxyUrls.encode(target);
     }
 
     private static String doOf(String capability) {
         if (ProxyDispatch.CAP_HLS.equals(capability)) return "m3u8";
         if (ProxyDispatch.CAP_SEGMENT.equals(capability)) return "segment";
         return capability;
-    }
-
-    private static String encode(String raw) {
-        if (raw == null) return "";
-        try {
-            return java.net.URLEncoder.encode(raw, "UTF-8");
-        } catch (Exception e) {
-            return "";
-        }
     }
 
     private static final String REGISTERED_NAMES;

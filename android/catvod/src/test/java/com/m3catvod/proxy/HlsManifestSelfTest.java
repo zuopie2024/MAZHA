@@ -344,7 +344,9 @@ public final class HlsManifestSelfTest {
         withHeaders.put("headers", encoded);
         ProxyDispatch.Result r7 = ProxyDispatch.handle(withHeaders, null, runtime);
         eq("headers: status", "200", String.valueOf(r7.status));
-        check("headers: propagated into rewritten uri", r7.bodyText().contains("&h="));
+        check("headers: opaque ticket propagated into rewritten uri", r7.bodyText().contains("&hc="));
+        check("headers: raw header block absent from rewritten uri",
+                !r7.bodyText().contains("&h=") && !r7.bodyText().contains(encoded));
 
         ProxyDispatch.CancelToken token = new ProxyDispatch.CancelToken();
         token.cancel();

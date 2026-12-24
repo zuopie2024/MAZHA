@@ -108,8 +108,13 @@ final class MediaStreamProxy {
             return ProxyDispatch.StreamReply.of(503, "text/plain; charset=utf-8", "proxy not ready");
         }
 
-        String rawHeaders = params.containsKey("h") ? params.get("h") : params.get("headers");
-        Map<String, String> siteHeaders = HlsProxy.parseHeaders(rawHeaders);
+        Map<String, String> siteHeaders;
+        try {
+            siteHeaders = ProxyUrls.headersFor(params, readyRuntime, target);
+        } catch (ProxyUrls.InvalidTicketException e) {
+            return ProxyDispatch.StreamReply.of(403, "text/plain; charset=utf-8",
+                    "invalid or expired proxy ticket");
+        }
         // 站点声明头只做"去掉与本站语义冲突的项"；身份头是否可带由逐跳策略判定（见 open()）
         Map<String, String> headers = sanitizeHeaders(target, siteHeaders);
 
