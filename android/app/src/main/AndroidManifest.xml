@@ -26,6 +26,14 @@
         android:usesCleartextTraffic="true"
         android:hardwareAccelerated="true">
 
+        <!-- P12 S2: Spider Host.openWeb() internal browser (user closes or cookie login completes). -->
+        <activity
+            android:name=".SpiderWebActivity"
+            android:exported="false"
+            android:label="Web"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|density|uiMode" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

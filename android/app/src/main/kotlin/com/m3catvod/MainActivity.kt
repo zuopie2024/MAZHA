@@ -8,6 +8,7 @@ import androidx.core.view.WindowCompat
 import io.flutter.plugin.common.MethodChannel
 import com.m3catvod.legacy.LegacyProbeBridge
 import com.m3catvod.kernel.KernelBridge
+import com.m3catvod.catvod.spiderhost.SpiderHostService
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
@@ -15,6 +16,9 @@ class MainActivity : FlutterActivity() {
 
     /** D P3：SAF 备份交付（系统选择器导出/选取）。 */
     private val documents: DocumentBridge by lazy { DocumentBridge(this) }
+
+    /** P12 S2: native presenter for FongMi Spider Runtime dialog/openWeb. */
+    private var spiderHostUi: SpiderHostUi? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -64,6 +68,20 @@ class MainActivity : FlutterActivity() {
         // 页面看着正常，点击却被那个窗口吃掉；蜘蛛 10 s 超时后窗口也不会自己关。
         // 本探针只取证（窗口数量/类名/title/所属 Activity），不做拦截——理由见 AppWindowProbe 注释。
         AppWindowGuard.start()
+        // P12 S2: Spider dialog / openWeb presenter (real Activity required, fail-closed without it).
+        val hostUi = SpiderHostUi(this)
+        spiderHostUi = hostUi
+        SpiderHostService.get().setPresenter(hostUi)
+    }
+
+    override fun onDestroy() {
+        val hostUi = spiderHostUi
+        if (hostUi != null) {
+            SpiderHostService.get().detachPresenter(hostUi)
+            hostUi.release()
+        }
+        spiderHostUi = null
+        super.onDestroy()
     }
 
     /**

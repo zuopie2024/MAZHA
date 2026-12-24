@@ -7,14 +7,20 @@ import com.github.catvod.crawler.Spider;
 import com.github.catvod.net.Net;
 import com.fongmi.quickjs.crawler.Loader;
 import com.fongmi.quickjs.host.Host;
+import com.m3catvod.catvod.spiderhost.OpenWebResult;
+import com.m3catvod.catvod.spiderhost.SpiderHostException;
+import com.m3catvod.catvod.spiderhost.SpiderHostService;
 
 import org.json.JSONObject;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * P10-E JS compatibility wrapper.
@@ -33,8 +39,10 @@ final class HybridJsSpider extends Spider {
     /** A per-instance cookie jar keeps one site's JS cookies out of every other site. */
     private static final class SiteHost implements Host {
         private final Map<String, String> cookies = new ConcurrentHashMap<>();
+        private final Set<CompletableFuture<String>> dialogs = ConcurrentHashMap.newKeySet();
         private final long callTimeout;
         private final String userAgent;
+        private volatile boolean closed;
 
         SiteHost(long callTimeout, String userAgent) {
             this.callTimeout = callTimeout;
@@ -62,6 +70,42 @@ final class HybridJsSpider extends Spider {
         @Override
         public String getUserAgent() {
             return userAgent;
+        }
+
+        @Override
+        public boolean openWeb(String options) {
+            if (closed) return false;
+            OpenWebResult result = SpiderHostService.get().openWeb(options);
+            if (!result.isOk()) {
+                Log.w(TAG, "openWeb rejected code=" + result.getCode() + " message=" + result.getMessage());
+            }
+            return result.isOk();
+        }
+
+        @Override
+        public CompletableFuture<String> dialog(String options) {
+            return dialog(options, null);
+        }
+
+        @Override
+        public CompletableFuture<String> dialog(
+                String options, Function<String, CompletableFuture<String>> callback) {
+            if (closed) {
+                return CompletableFuture.failedFuture(new SpiderHostException(
+                        SpiderHostException.LIFECYCLE_CANCELLED, "Spider host is destroyed"));
+            }
+            CompletableFuture<String> future = SpiderHostService.get().dialog(options, callback);
+            dialogs.add(future);
+            future.whenComplete((value, error) -> dialogs.remove(future));
+            if (closed) future.cancel(true);
+            return future;
+        }
+
+        /** Destroy hook: cancel pending dialogs so their windows close and JS callers see the error. */
+        void close() {
+            closed = true;
+            for (CompletableFuture<String> future : dialogs) future.cancel(true);
+            dialogs.clear();
         }
     }
 
@@ -188,6 +232,13 @@ final class HybridJsSpider extends Spider {
 
     @Override
     public void destroy() {
+        if (host != null) {
+            try {
+                host.close();
+            } catch (Throwable error) {
+                Log.w(TAG, "js host close failed: " + error);
+            }
+        }
         if (primary != null) {
             try {
                 primary.destroy();

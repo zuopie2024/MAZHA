@@ -8,6 +8,7 @@ import android.os.Looper
 import android.util.Log
 import android.view.View
 import android.view.WindowManager
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * R0-1：第三方站点（jar / JS）会往**宿主进程**里塞原生窗口（例如「请输入Token」的 AlertDialog）。
@@ -39,6 +40,17 @@ object AppWindowGuard {
     private var lastSignature = ""
     private var lastRecreateAt = 0L
     private var recreates = 0
+    /** Windows that belong to our own Spider host (dialogs / internal web activity). */
+    private val ownedWindows = AtomicInteger(0)
+
+    /** Called before showing a host-owned dialog so the stray-window detector ignores it. */
+    fun enterOwnedWindow() {
+        ownedWindows.incrementAndGet()
+    }
+
+    fun exitOwnedWindow() {
+        ownedWindows.updateAndGet { value -> if (value > 0) value - 1 else 0 }
+    }
 
     private val tick = object : Runnable {
         override fun run() {
@@ -64,6 +76,10 @@ object AppWindowGuard {
     }
 
     private fun inspect() {
+        if (ownedWindows.get() > 0) {
+            strayTicks = 0
+            return
+        }
         val views = viewsOf() ?: return
         val signature = describe(views)
         if (signature != lastSignature) {

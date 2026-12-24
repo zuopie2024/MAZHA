@@ -7,6 +7,8 @@ import android.util.Log;
 import com.github.catvod.Proxy;
 import com.github.catvod.Runtime;
 import com.github.catvod.crawler.Spider;
+import com.m3catvod.catvod.spiderhost.SpiderHostException;
+import com.m3catvod.catvod.spiderhost.SpiderHostService;
 import com.m3catvod.proxy.ProxyRuntime;
 
 import org.json.JSONArray;
@@ -252,10 +254,10 @@ public final class CatVodEngine {
             return null;
         });
         Runtime.setToast(message -> Log.i(TAG, "JAR TOAST: " + message));
-        Runtime.setDialog((title, action) -> {
-            Log.i(TAG, "JAR DIALOG title=" + title);
-            return java.util.concurrent.CompletableFuture.completedFuture("");
-        });
+        // P12 S2: real Spider dialog bridge (options/callback). The presenter is attached by
+        // MainActivity; when absent the service fails synchronously with SPIDER_HOST_UNAVAILABLE.
+        Runtime.setDialog((options, callback) ->
+                SpiderHostService.get().dialog(options, callback));
         // 应用侧代理（Batch A：生命周期 + 端口绑定 + 能力注册，不做上游转发）。
         // 必须在 loadGuardLibs() 之前起来：guard 运行期会读 Proxy.getUrl()。
         // 失败不阻塞引擎：直连播放与普通搜索继续可用，只是不再生成代理 URL。
@@ -1331,6 +1333,12 @@ public final class CatVodEngine {
     }
 
     public synchronized void destroyAll() {
+        // P12 S2: no dialog survives an engine teardown; pending JS/JAR callers get a stable error.
+        try {
+            SpiderHostService.get().cancelAll(SpiderHostException.LIFECYCLE_CANCELLED);
+        } catch (Throwable t) {
+            Log.w(TAG, "spider host cancelAll failed: " + t);
+        }
         for (Spider spider : spiders.values()) {
             try {
                 spider.destroy();
