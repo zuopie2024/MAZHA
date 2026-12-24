@@ -1,0 +1,223 @@
+JAVAC_EXIT=0
+===== SpiderHostServiceSelfTest =====
+== parse: defaults produce implicit OK button
+  ok   one presented
+  ok   id nonempty
+  ok   title
+  ok   message
+  ok   defaultButtons
+  ok   cancelable default
+  ok   copyable default
+  ok   qrcodeSize default 220
+  ok   one implicit ok
+  ok   inputEvent button
+  ok   inputEvent empty values
+  ok   dismissed after completion
+== parse: invalid options fail with INVALID_OPTIONS
+  ok   invalid: null
+  ok   invalid: 
+  ok   invalid: []
+  ok   invalid: not json
+  ok   invalid: {"inputs":"x"}
+  ok   invalid: {"inputs":[{"name":""}]}
+  ok   invalid: {"inputs":[{"name":"a"},{"name":"a"}]}
+  ok   invalid: {"inputs":[{"name":"a","type":"bogus"}]}
+  ok   invalid: {"inputs":[{"name":"a","type":"select"}]}
+  ok   invalid: {"inputs":[{"name":"a","type":"select","optio...
+  ok   invalid: {"inputs":[{"name":"a","type":"select","optio...
+  ok   invalid: {"inputs":[{"name":"a","maxLength":2,"minLeng...
+  ok   invalid: {"inputs":[{"name":"a","value":1}]}
+  ok   invalid: {"buttons":[]}
+  ok   invalid: {"buttons":[{"id":"a","label":"A"},{"id":"a",...
+  ok   invalid: {"buttons":[{"id":"a","label":""}]}
+  ok   invalid: {"buttons":[{"id":"a","label":"A"},{"id":"b",...
+  ok   invalid: {"buttons":[{"id":"a","label":"A","close":fal...
+  ok   invalid: {"buttons":[{"id":"a","label":"A","validate":...
+  ok   invalid: {"qrcodeSize":0}
+  ok   invalid: {"qrcodeSize":221}
+  ok   invalid: {"qrcode":1}
+  ok   invalid: {"image":"https://example.com/a.png"}
+  ok   invalid: {"image":"data:image/png;base64,AAAA","cancel...
+  ok   nothing presented for invalid
+  ok   no pending sessions
+== submit: required validation keeps dialog open
+  ok   blank required keeps open
+  ok   required error code
+  ok   value kept
+  ok   refresh fired
+  ok   min_length error code
+  ok   max_length error code
+  ok   still open
+  ok   values echoed
+== submit: unknown input value fails SUBMIT_INVALID
+  ok   unknown select value fails SUBMIT_INVALID
+  ok   dismissed after error
+  ok   no pending after error
+== submit: select stays empty until chosen; multiselect normalizes order
+  ok   select initial empty
+  ok   select has choices
+  ok   multiselect empty array
+  ok   number initial
+  ok   select echoed
+  ok   multiselect order normalized
+== callback: busy, update patch, close
+  ok   callback dialog presented
+  ok   not default buttons
+  ok   result pending while callback runs
+  ok   callback invoked off main caller thread
+  ok   callback sees button
+  ok   callback sees submitted value
+  ok   busy true
+  ok   activeButton set
+  ok   inputs disabled while busy
+  ok   buttons disabled while busy
+  ok   submit ignored while busy
+  ok   completes with inputEvent
+  ok   values from session state
+  ok   dismissed once
+  ok   no pending
+  ok   callback latch unused
+== callback: null update keeps nonclosing dialog open
+  ok   second action closes
+  ok   empty update keeps open when close:false
+  ok   busy cleared after update
+  ok   unknown button ignored
+  ok   owner cancel finishes silently
+== callback: invalid JSON / throwing / null / failed future
+  ok   throwing callback -> CALLBACK_FAILED
+  ok   null future -> CALLBACK_FAILED
+  ok   non-object update -> CALLBACK_INVALID
+  ok   non-json update -> CALLBACK_INVALID
+  ok   failed future -> CALLBACK_FAILED
+  ok   typed failure preserves code
+  ok   all callback failures dismissed
+== callback: custom errors keep dialog open
+  ok   dialog still open after errors patch
+  ok   custom error exposed
+  ok   second action closes
+  ok   two callback invocations
+== service: unavailable without presenter
+  ok   dialog unavailable code
+  ok   openWeb no activity code
+  ok   unavailable when presenter reports unavailable
+  ok   openWeb no activity when unavailable
+== service: timeout fails TIMEOUT and dismisses
+  ok   timeout code
+  ok   timeout fired promptly
+  ok   timed-out session removed
+  ok   timed-out session dismissed
+== service: detach cancels pending LIFECYCLE_CANCELLED
+  ok   two pending
+  ok   a cancelled
+  ok   b cancelled
+  ok   pending cleared
+  ok   both dismissed
+  ok   stale detach keeps presenter
+  ok   new session presented
+  ok   new session completes null
+== service: owner cancel cleans up
+  ok   pending before cancel
+  ok   cancel accepted
+  ok   pending removed after cancel
+  ok   dismissed after cancel
+  ok   in-flight callback future cancelled
+  ok   pending cleared
+== service: user dismiss completes null
+  ok   user dismiss completes null
+  ok   finished
+  ok   dismissed
+  ok   pending cleared
+  ok   double dismiss ignored
+== service: presenter failures surface stable codes
+  ok   present throw -> PRESENTER_FAILED
+  ok   failed present removed
+  ok   refresh throw -> PRESENTER_FAILED
+  ok   null presenter openWeb -> OPENWEB_NO_HANDLER
+  ok   throwing presenter openWeb -> PRESENTER_FAILED
+  ok   presenter openWeb success passthrough
+  ok   invalid openWeb options code
+== service: concurrent dialogs are independent
+  ok   two presented
+  ok   two pending
+  ok   distinct ids
+  ok   A completed
+  ok   B still pending
+  ok   B completed
+  ok   both dismissed
+== service: disabled button ignores submit
+  ok   button snapshot disabled
+  ok   disabled submit ignored
+  ok   can dismiss
+== service: openWeb result passthrough and failure codes
+  ok   ok=accepted
+  ok   presenter received options
+
+ALL PASSED (133 checks)
+SpiderHostServiceSelfTest exit=0
+===== SpiderWebOptionsSelfTest =====
+== minimal payload
+  ok   parsed
+  ok   url
+  ok   default mode browser
+  ok   no cookies
+  ok   isComplete false without cookies
+  ok   view mode
+== invalid payloads
+  ok   rejected: null
+  ok   rejected: 
+  ok   rejected:    
+  ok   rejected: []
+  ok   rejected: null
+  ok   rejected: not json
+  ok   rejected: {}
+  ok   rejected: {"url":null}
+  ok   rejected: {"url":123}
+  ok   rejected: {"url":"ftp://example.com/a"}
+  ok   rejected: {"url":"/relative"}
+  ok   rejected: {"url":"https://"}
+  ok   rejected: {"url":"http://example.com","mode":"web"...
+  ok   rejected: {"url":"http://example.com","mode":1}
+  ok   rejected: {"url":"http://example.com","cookie":{}}
+  ok   rejected: {"url":"http://example.com","cookie":[1]...
+  ok   rejected: {"url":"http://example.com","cookie":[{"...
+  ok   rejected: {"url":"http://example.com","cookie":[{"...
+  ok   rejected: {"url":"http://example.com","cookie":[{"...
+  ok   rejected: {"url":"http://example.com","cookie":[{"...
+  ok   rejected: {"url":"http://example.com","cookie":[{"...
+  ok   rejected: {"url":"http://example.com","cookie":[{"...
+  ok   rejected: {"url":"http://example.com","cookie":[{"...
+  ok   rejected: {"url":"http://example.com","cookie":[{"...
+== cookie completion
+  ok   parsed with cookies
+  ok   snapshot reader url
+  ok   not complete when unchanged
+  ok   complete on same origin changed
+  ok   same origin default port 443
+  ok   different scheme not complete
+  ok   different host not complete
+  ok   different port not complete
+  ok   null page not complete
+  ok   missing key not complete
+  ok   absent key not complete
+  ok   null reader not complete
+  ok   order independent
+== multiple cookie groups / default group url
+  ok   parsed
+  ok   first group complete
+  ok   second group not yet
+  ok   second group (default url) complete
+== toJson round trip
+  ok   round trip parsed
+  ok   url preserved
+  ok   mode preserved
+  ok   cookies preserved
+  ok   minimal round trip
+== cookie header parsing
+  ok   a
+  ok   token with spaces/equals
+  ok   empty value
+  ok   no broken key
+  ok   null header empty
+
+ALL PASSED (57 checks)
+SpiderWebOptionsSelfTest exit=0
