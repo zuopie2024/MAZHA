@@ -20,9 +20,14 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -61,6 +66,16 @@ public final class CatVodEngine {
 
     private final Map<String, Site> sites = new ConcurrentHashMap<>();
     private final Map<String, Spider> spiders = new ConcurrentHashMap<>();
+    /** P13：Dart 侧同步来的各网盘会话（provider → cookie）；只驻留进程内，不写入日志。 */
+    private final Map<String, String> panCookies = new ConcurrentHashMap<>();
+    /** P13：最近一次进入 playerContent 的真实 Guard 类加载器，用于核对本地代理归属。 */
+    /**
+     * P13：真实 Guard playerContent 最近返回的回环媒体地址。Guard 的播放器返回
+     * 地址与 ProxyOrigin.getUrl() 可能不是同一个本地端口；只允许原生侧确认过的
+     * 同一地址放行，避免把任意 localhost 当成可访问媒体。
+     */
+    private final java.util.concurrent.ConcurrentLinkedDeque<String> guardPlayerUrls =
+            new java.util.concurrent.ConcurrentLinkedDeque<>();
 
     /**
      * P10-H：内置自动探针默认开启；仅兼容性认证构建通过桥接显式关闭，
@@ -70,6 +85,30 @@ public final class CatVodEngine {
 
     public void setAutoProbeEnabled(boolean enabled) {
         autoProbeEnabled = enabled;
+    }
+
+    /** P13：兼容旧调用方，默认写入夸克会话。 */
+    public void setPanCookie(String cookie) {
+        setPanCookie("quark", cookie);
+    }
+
+    /** P13：Dart 侧在进入通用 player 前同步网盘会话（provider → cookie）。 */
+    public void setPanCookie(String provider, String cookie) {
+        String key = provider == null ? "" : provider.trim().toLowerCase();
+        String next = cookie == null ? "" : cookie.trim();
+        if (key.isEmpty()) return;
+        String previous = panCookies.getOrDefault(key, "");
+        if (next.equals(previous)) return;
+        if (next.isEmpty()) {
+            panCookies.remove(key);
+            Log.i(TAG, "pan cookie cleared provider=" + key);
+            return;
+        }
+        panCookies.put(key, next);
+        Log.i(TAG, "pan cookie ready provider=" + key + " len=" + next.length()
+                + " pus=" + next.contains("__pus")
+                + " puus=" + next.contains("__puus")
+                + " uid=" + next.contains("__uid"));
     }
 
     /** 给 spider 调用做硬超时用的线程池。 */
@@ -1229,15 +1268,204 @@ public final class CatVodEngine {
     }
 
 
+    /**
+     * P13：真实 Guard 壳把网盘登录态保存在自身加载器里的单例中；把 MAZHA 的
+     * 各网盘 web 会话同步进去，避免 playerContent 再触发壳内原生扫码弹窗。
+     */
+    private void injectGuardPanCookie(Spider spider) {
+        if (spider == null) return;
+        if (!spider.getClass().getSimpleName().endsWith("Guard")) return;
+        String quarkCookie = panCookies.getOrDefault("quark", "");
+        String ucCookie = panCookies.getOrDefault("uc", "");
+        String baiduCookie = panCookies.getOrDefault("baidu", "");
+        try {
+            Object real = spider;
+            for (Class<?> c = spider.getClass(); c != null && c != Spider.class && c != Object.class; c = c.getSuperclass()) {
+                for (Field field : c.getDeclaredFields()) {
+                    if (Modifier.isStatic(field.getModifiers())) continue;
+                    if (!Spider.class.isAssignableFrom(field.getType())) continue;
+                    field.setAccessible(true);
+                    Object value = field.get(spider);
+                    if (value instanceof Spider && value != spider) {
+                        real = value;
+                        break;
+                    }
+                }
+                if (real != spider) break;
+            }
+            ClassLoader loader = real.getClass().getClassLoader();
+            if (loader == null) loader = Thread.currentThread().getContextClassLoader();
+            if (loader == null) {
+                Log.i(TAG, "guard cookie skip: no classloader site=" + spider.getClass().getName());
+                return;
+            }
+            if (!quarkCookie.isEmpty()) {
+                try {
+                    Class<?> jClass = Class.forName("com.github.catvod.spider.merge.J", true, loader);
+                    Object j = jClass.getMethod("g1").invoke(null);
+                    if (j != null) {
+                        try {
+                            Method cS = jClass.getMethod("cS", String.class, List.class);
+                            cS.invoke(j, quarkCookie, new ArrayList<>(Arrays.asList("夸父原", "夸父智")));
+                        } catch (Throwable error) {
+                            Log.i(TAG, "guard cookie cS failed: " + error.getClass().getSimpleName());
+                        }
+                        Field w = jClass.getField("W");
+                        w.set(j, quarkCookie);
+                        Field ee = jClass.getField("ee");
+                        ee.set(j, quarkCookie);
+                        Object valid = jClass.getMethod("v").invoke(j);
+                        Log.i(TAG, "guard quark cookie injected site=" + spider.getClass().getSimpleName()
+                                + " real=" + real.getClass().getSimpleName()
+                                + " W.len=" + String.valueOf(w.get(j)).length()
+                                + " ee.len=" + String.valueOf(ee.get(j)).length()
+                                + " valid=" + valid);
+                    }
+                } catch (Throwable error) {
+                    Log.i(TAG, "guard quark cookie inject failed site=" + spider.getClass().getSimpleName()
+                            + " :: " + error.getClass().getSimpleName() + " " + error.getMessage());
+                }
+            }
+            if (!ucCookie.isEmpty()) {
+                try {
+                    Class<?> lfClass = Class.forName("com.github.catvod.spider.merge.lF", true, loader);
+                    Object lf = lfClass.getMethod("Zm").invoke(null);
+                    if (lf != null) {
+                        Field gc = lfClass.getField("Gc");
+                        gc.set(lf, "");
+                        try {
+                            lfClass.getMethod("C7", String.class, List.class)
+                                    .invoke(lf, ucCookie,
+                                            new ArrayList<>(Arrays.asList("优汐智", "优汐无限")));
+                        } catch (Throwable error) {
+                            Log.i(TAG, "guard uc C7 failed: " + error.getClass().getSimpleName());
+                        }
+                        if (String.valueOf(gc.get(lf)).isEmpty()) {
+                            gc.set(lf, ucCookie);
+                        }
+                        Field ow = lfClass.getField("OW");
+                        Log.i(TAG, "guard uc cookie injected site=" + spider.getClass().getSimpleName()
+                                + " real=" + real.getClass().getSimpleName()
+                                + " Gc.len=" + String.valueOf(gc.get(lf)).length()
+                                + " OW.len=" + String.valueOf(ow.get(lf)).length());
+                    }
+                } catch (Throwable error) {
+                    Log.i(TAG, "guard uc cookie inject failed site=" + spider.getClass().getSimpleName()
+                            + " :: " + error.getClass().getSimpleName() + " " + error.getMessage());
+                }
+            }
+            if (!baiduCookie.isEmpty()) {
+                try {
+                    Class<?> baidu = Class.forName("com.github.catvod.spider.Cloud_baidu", true, loader);
+                    Field zh = baidu.getDeclaredField("zH");
+                    zh.setAccessible(true);
+                    zh.set(null, baiduCookie);
+                    try {
+                        Field flag = baidu.getDeclaredField("i");
+                        flag.setAccessible(true);
+                        flag.setBoolean(null, true);
+                    } catch (Throwable ignored) {
+                    }
+                    Class<?> stateClass = Class.forName("com.github.catvod.spider.merge.N0", true, loader);
+                    Object state = stateClass.getMethod("Nl").invoke(null);
+                    Class<?> sessionClass = Class.forName("com.github.catvod.spider.merge.B1", true, loader);
+                    Object session = sessionClass.getConstructor().newInstance();
+                    String bduss = cookieValue(baiduCookie, "BDUSS", "BDUSS_BFESS");
+                    String stoken = cookieValue(baiduCookie, "STOKEN");
+                    setPrivateField(sessionClass, session, "yq", bduss);
+                    setPrivateField(sessionClass, session, "N", stoken);
+                    setPrivateField(sessionClass, session, "SN", cookieValue(baiduCookie, "BAIDUID"));
+                    setPrivateField(sessionClass, session, "i", cookieValue(baiduCookie, "devuid"));
+                    setPrivateField(sessionClass, session, "tF", cookieValue(baiduCookie, "bdstoken", "BDSTOKEN"));
+                    setPrivateField(sessionClass, session, "zH", cookieValue(baiduCookie, "PTOKEN", "ptoken"));
+                    Field w = stateClass.getField("W");
+                    w.set(state, session);
+                    Log.i(TAG, "guard baidu cookie injected site=" + spider.getClass().getSimpleName()
+                            + " real=" + real.getClass().getSimpleName()
+                            + " zH.len=" + baiduCookie.length()
+                            + " bduss=" + !bduss.isEmpty()
+                            + " stoken=" + !stoken.isEmpty());
+                } catch (Throwable error) {
+                    Log.i(TAG, "guard baidu cookie inject failed site=" + spider.getClass().getSimpleName()
+                            + " :: " + error.getClass().getSimpleName() + " " + error.getMessage());
+                }
+            }
+        } catch (Throwable error) {
+            Log.i(TAG, "guard cookie inject failed site=" + spider.getClass().getSimpleName()
+                    + " :: " + error.getClass().getSimpleName() + " " + error.getMessage());
+        }
+    }
+
+    private static String cookieValue(String cookie, String... names) {
+        if (cookie == null || cookie.isEmpty()) return "";
+        for (String part : cookie.split(";")) {
+            int split = part.indexOf('=');
+            if (split <= 0) continue;
+            String key = part.substring(0, split).trim();
+            for (String name : names) {
+                if (name.equalsIgnoreCase(key)) return part.substring(split + 1).trim();
+            }
+        }
+        return "";
+    }
+
+    private static void setPrivateField(Class<?> type, Object target, String name, String value)
+            throws Exception {
+        if (value.isEmpty()) return;
+        Field field = type.getDeclaredField(name);
+        field.setAccessible(true);
+        field.set(target, value);
+    }
+
+    private static boolean isLoopbackHttp(String url) {
+        try {
+            URI target = new URI(url);
+            String host = target.getHost();
+            return "http".equalsIgnoreCase(target.getScheme()) && host != null
+                    && ("127.0.0.1".equals(host) || "localhost".equalsIgnoreCase(host));
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** P13：记住真实 Guard 本次 playerContent 返回的回环媒体地址（有界，不落盘）。 */
+    private void rememberGuardPlayerUrl(String raw, Spider spider) {
+        if (spider == null || !spider.getClass().getSimpleName().endsWith("Guard")) return;
+        if (raw == null || raw.isEmpty()) return;
+        try {
+            JSONObject root = new JSONObject(raw);
+            String url = root.optString("url", "").trim();
+            if (!isLoopbackHttp(url)) return;
+            guardPlayerUrls.remove(url);
+            guardPlayerUrls.addFirst(url);
+            while (guardPlayerUrls.size() > 32) guardPlayerUrls.pollLast();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** P13：只有本次真实 Guard playerContent 返回过的精确回环地址才可放行。 */
+    public boolean isGuardProxyUrl(String url) {
+        if (url == null || url.trim().isEmpty()) return false;
+        String targetUrl = url.trim();
+        if (!isLoopbackHttp(targetUrl)) return false;
+        boolean match = guardPlayerUrls.contains(targetUrl);
+        Log.i(TAG, "guard proxy check " + LogSafe.describe(targetUrl)
+                + " base=returned match=" + match);
+        return match;
+    }
+
     public String player(String key, String flag, String id, List<String> vipFlags)
             throws Exception {
         // P2-08A：id 常是整条播放 URL（含 hash/sign 等临时凭据），只输出结构描述。
         Log.i(TAG, LogSafe.playerRequest(key, flag, id, vipFlags));
         try {
-            String raw = withTimeout(key, true,
-                    () -> spider(key).playerContent(flag, id,
-                            vipFlags == null ? new ArrayList<>() : vipFlags),
-                    PAGE_BUDGET_SECONDS);
+            Spider current = spider(key);
+            String raw = withTimeout(key, true, () -> {
+                injectGuardPanCookie(current);
+                return current.playerContent(flag, id,
+                        vipFlags == null ? new ArrayList<>() : vipFlags);
+            }, PAGE_BUDGET_SECONDS);
+            rememberGuardPlayerUrl(raw, current);
             // P2-08A：不再打印 playerContent 原文（内含 url），只留长度与结构。
             Log.i(TAG, LogSafe.playerResult(key, raw));
             return raw;
@@ -1747,11 +1975,15 @@ Log.w(TAG, "spider Init.init skipped: " + root + " @ " + firstFrame(root));
             final boolean guarded = bare.endsWith("Guard");
             if (guarded) {
                 bare = bare.substring(0, bare.length() - "Guard".length());
-                // 加固类在别的 App 里必挂，先试未加固的裸名
-                candidates.add(bare);
-                candidates.add("csp_" + bare);
+                // P13-R2: csp_XXXGuard 必须先加载真正的加固壳。壳会在
+                // Init.init(Application) 后从订阅 jar 的 classloader 资源里
+                // 解出配套 native 库并委托到加密实现；过去先试裸名会被
+                // gao/fallback 里的旧同名类截胡（如 Wogg -> 旧 Ali），
+                // 既丢详情里的真实播放参数，也绕过真实扫码交互协议。
                 candidates.add(simple);
                 candidates.add("csp_" + bare + "Guard");
+                candidates.add(bare);
+                candidates.add("csp_" + bare);
             } else {
                 candidates.add(simple);
                 candidates.add(bare);
@@ -1912,6 +2144,28 @@ Log.w(TAG, "spider Init.init skipped: " + root + " @ " + firstFrame(root));
         return null;
     }
     private Class<?> loadSpiderClass(String className, DexClassLoader siteLoader) throws ClassNotFoundException {
+        // A requested *Guard class must first resolve its real subscription wrapper.
+        // The wrapper's Init.init() path loads the encrypted payload from the same
+        // jar; only if that exact class is absent do we fall back to legacy aliases.
+        // P13-R2: a subscription spider jar is usually configured globally via
+        // `spider`, not per-site.  In that case siteLoader is null while the
+        // real *Guard wrapper lives in dexLoader and initJarContext(dexLoader)
+        // has already run.  Try every subscription loader before any legacy
+        // alias, otherwise gao's old Wogg hides the interactive guard wrapper.
+        if (className.endsWith("Guard")) {
+            DexClassLoader[] guardLoaders = {siteLoader, dexLoader, fallbackLoader};
+            String[] guardSources = {"site", "primary", "fallback"};
+            for (int i = 0; i < guardLoaders.length; i++) {
+                DexClassLoader loader = guardLoaders[i];
+                if (loader == null) continue;
+                try {
+                    Class<?> guard = loader.loadClass(className);
+                    Log.i(TAG, "GUARD exact " + className + " (" + guardSources[i] + ")");
+                    return guard;
+                } catch (ClassNotFoundException ignored) {
+                }
+            }
+        }
         // Wogg must come from the gao jar: the copy inside the subscription jar still
         // points at wogg.xxooo.cf (now resolves to [::]). gao's one uses www.wogg.net.
         {

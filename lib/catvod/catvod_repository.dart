@@ -27,6 +27,7 @@ import 'package:m3_catvod/catvod/js/js_site_client.dart';
 import 'package:m3_catvod/catvod/js/js_spider_engine.dart';
 import 'package:m3_catvod/catvod/media_plan.dart';
 import 'package:m3_catvod/catvod/playback_resolver.dart';
+import 'package:m3_catvod/catvod/pan_account_store.dart';
 import 'package:m3_catvod/catvod/pan_provider.dart';
 import 'package:m3_catvod/catvod/cloud_drive_playback.dart';
 import 'package:m3_catvod/catvod/cloud_drive_provider.dart';
@@ -143,6 +144,8 @@ class CatVodRepository {
   final bool _injectedDio;
   final bool _preferNativeJs;
   final CatVodApi _api;
+  final PanAccountStore _panAccounts = PanAccountStore();
+  final Map<String, String> _pushedGuardCookies = <String, String>{};
   final TvBoxHttpSiteRuntime _httpRuntime;
   final ParseEngine _parseEngine;
   late final PlaybackResolver _playbackResolver;
@@ -1435,6 +1438,113 @@ class CatVodRepository {
     );
   });
 
+  /// P13：识别真实 Guard 为玩偶等插件生成的家族线路。
+  ///
+  /// 只在 Guard 返回的 episode JSON 上使用；不改变通用 PanDetection 对
+  /// 「夸父/优汐/嘟嘟」等插件家族名不作品牌强证据的原则。
+  String? _guardPanProviderForEpisode(String siteKey, String id, String flag) {
+    if (!id.trimLeft().startsWith('{') && !siteKey.contains('玩偶')) {
+      return null;
+    }
+    if (flag.contains('夸父')) {
+      return 'quark';
+    }
+    if (flag.contains('优汐')) {
+      return 'uc';
+    }
+    if (flag.contains('嘟嘟')) {
+      return 'baidu';
+    }
+    return null;
+  }
+
+  String _guardPanLabel(String providerId) => switch (providerId) {
+    'quark' => '夸克网盘',
+    'uc' => 'UC 网盘',
+    'baidu' => '百度网盘',
+    _ => '网盘',
+  };
+
+  /// P13：把指定网盘的 P12 会话同步给原生真实 Guard spider。
+  ///
+  /// 凭据只从多账号安全索引读取，不落日志；相同值不重复跨通道发送。
+  Future<bool> _syncGuardPanSession(String providerId, String cookie) async {
+    if (cookie == _pushedGuardCookies[providerId]) {
+      return true;
+    }
+    try {
+      await _api.setPanCookie(providerId, cookie);
+      _pushedGuardCookies[providerId] = cookie;
+      return true;
+    } on Object catch (error) {
+      debugPrint(
+        'GUARD $providerId credential push failed: ${error.runtimeType}',
+      );
+      return false;
+    }
+  }
+
+  /// P13：进入通用 player 前确认 Guard 线路的 P12 会话。
+  ///
+  /// 缺登录时抛出带 `needsAuth` 的 CloudDriveException，由播放页现有
+  /// `_panAuthProviderFor` → P12 二维码 → 原请求重放链路接管；绝不把
+  /// 未登录请求送进 Guard 的 native AlertDialog。
+  Future<void> _prepareGuardPanSession(
+    String siteKey,
+    String id,
+    String flag,
+  ) async {
+    final String? providerId = _guardPanProviderForEpisode(siteKey, id, flag);
+    if (providerId == null) {
+      // 兼容：尚未识别到家族名的 Guard episode 仍同步夸克会话，保持既有行为。
+      if (id.trimLeft().startsWith('{')) {
+        try {
+          final String quark =
+              await _panAccounts.readActiveCredential('quark') ?? '';
+          if (quark.isNotEmpty) {
+            await _syncGuardPanSession('quark', quark);
+          }
+        } on Object catch (error) {
+          debugPrint(
+            'GUARD quark credential read failed: ${error.runtimeType}',
+          );
+        }
+      }
+      return;
+    }
+    String cookie;
+    try {
+      cookie = await _panAccounts.readActiveCredential(providerId) ?? '';
+    } on Object catch (error) {
+      debugPrint(
+        'GUARD $providerId credential read failed: ${error.runtimeType}',
+      );
+      cookie = '';
+    }
+    if (cookie.trim().isEmpty) {
+      final String message = '需要扫码登录${_guardPanLabel(providerId)}后才能播放这条线路。';
+      throw SourcePlayException(
+        message,
+        code: 'auth_required',
+        stage: 'prepare',
+        cause: CloudDriveException(
+          providerId,
+          'auth_required',
+          message,
+          needsAuth: true,
+        ),
+      );
+    }
+    final bool synced = await _syncGuardPanSession(providerId, cookie);
+    if (!synced) {
+      throw SourcePlayException(
+        '无法把${_guardPanLabel(providerId)}登录态交给插件内核，请重试。',
+        code: 'guard_session_sync_failed',
+        stage: 'prepare',
+      );
+    }
+  }
+
   Future<PlayerContent> player({
     required String siteKey,
     required String flag,
@@ -1558,6 +1668,7 @@ class CatVodRepository {
         '可到「我的 → 网盘账号」查看当前支持范围。',
       );
     }
+    await _prepareGuardPanSession(siteKey, id, flag);
     final content = PlayerContent.fromJson(
       decodeKernelJson(
         await _api.player(
@@ -1798,6 +1909,18 @@ class CatVodRepository {
       sourceLog('SOURCE_03_C media.handoff ${handoff.summary()}');
       return content.withTransport(handoff);
     }
+    // P13：真实 Guard spider 自带的本机媒体代理（ProxyOrigin，端口由内核分配）。
+    // 它和上面的 M3 清单代理一样是「内核 → 播放器」的交接地址；只有原生侧确认
+    // 该回环地址确实等于当前 Guard 的 ProxyOrigin.getUrl() 才放行。
+    final MediaTransportPlan? guardHandoff = await _guardProxyHandoffPlan(
+      url,
+      headers: content.header,
+      refresh: refresh,
+    );
+    if (guardHandoff != null) {
+      sourceLog('SOURCE_03_C media.guard_handoff ${guardHandoff.summary()}');
+      return content.withTransport(guardHandoff);
+    }
     // P10-D：在任何直连探测之前先走统一决策（含 SSRF 校验）。
     final ProxyDecision? preDecision = await _api.proxyDecision(
       url,
@@ -1878,6 +2001,53 @@ class CatVodRepository {
         : status.hasDash && status.hasSegment;
     if (!routeReady) {
       return null;
+    }
+    return MediaTransportPlan(
+      kind: kind,
+      url: url,
+      headers: Map<String, String>.unmodifiable(headers),
+      needsProxy: false,
+      proxyReason: '',
+      refresh: refresh,
+    );
+  }
+
+  /// P13：真实 Guard 自己的本机媒体代理交接地址（ProxyOrigin）。
+  ///
+  /// 只接受原生侧确认归属当前 Guard 的回环地址；M3 自己的 `/proxy` 仍由上一个
+  /// 函数处理。上游访问校验由 Guard 代理自身负责，Dart 侧不再二次代理。
+  Future<MediaTransportPlan?> _guardProxyHandoffPlan(
+    String url, {
+    required Map<String, String> headers,
+    required MediaRefreshSource refresh,
+  }) async {
+    final Uri? uri = Uri.tryParse(url.trim());
+    if (uri == null || uri.scheme.toLowerCase() != 'http') {
+      return null;
+    }
+    final String host = uri.host.toLowerCase();
+    if (host != '127.0.0.1' && host != 'localhost') {
+      return null;
+    }
+    if (!await _api.isGuardProxyUrl(url)) {
+      return null;
+    }
+    final String path = uri.path.toLowerCase();
+    final MediaKind kind;
+    if (path.endsWith('.m3u8')) {
+      kind = MediaKind.hls;
+    } else if (path.endsWith('.mpd')) {
+      kind = MediaKind.dash;
+    } else if (path.endsWith('.mp4') ||
+        path.endsWith('.mkv') ||
+        path.endsWith('.flv') ||
+        path.endsWith('.ts') ||
+        path.endsWith('.mov') ||
+        path.endsWith('.avi') ||
+        path.endsWith('.m4v')) {
+      kind = MediaKind.directFile;
+    } else {
+      kind = MediaKind.unknown;
     }
     return MediaTransportPlan(
       kind: kind,

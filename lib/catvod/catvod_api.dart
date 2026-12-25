@@ -144,6 +144,33 @@ class CatVodApi {
         '{}';
   }
 
+  /// P13：把 MAZHA 指定网盘的会话同步给真实 Guard spider。
+  ///
+  /// 空串表示清除该 provider；原生侧只保存在进程内，不写回日志或明文存储。
+  Future<void> setPanCookie(String provider, String cookie) async {
+    await _channel.invokeMethod<void>('setPanCookie', {
+      'provider': provider,
+      'cookie': cookie,
+    });
+  }
+
+  /// P13：回环地址是否属于真实 Guard 内核自己启动的媒体代理。
+  ///
+  /// 只做归属核对，不放行任意 localhost；失败按 false 处理。
+  Future<bool> isGuardProxyUrl(String url) async {
+    if (url.isEmpty) {
+      return false;
+    }
+    try {
+      return await _channel.invokeMethod<bool>('isGuardProxyUrl', {
+            'url': url,
+          }) ??
+          false;
+    } on Object {
+      return false;
+    }
+  }
+
   /// P10-E6: 直播 Spider 入口。返回 JSON/M3U/TXT 原文，由 LiveSourceManager 解析。
   Future<String> liveContent({
     required String siteKey,

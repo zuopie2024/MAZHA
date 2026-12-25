@@ -107,6 +107,20 @@ class CatVodBridge(private val activity: Activity) : MethodChannel.MethodCallHan
                 )
             }
 
+            // P13：把 MAZHA 各网盘会话同步给真实 Guard spider；只保存于进程内。
+            "setPanCookie" -> {
+                engine.setPanCookie(
+                    call.argument<String>("provider") ?: "quark",
+                    call.argument<String>("cookie") ?: "",
+                )
+                result.success(null)
+            }
+
+            // P13：核对回环媒体地址是否属于真实 Guard 自己的 ProxyOrigin。
+            "isGuardProxyUrl" -> runAsync(result) {
+                engine.isGuardProxyUrl(call.argument<String>("url") ?: "")
+            }
+
             "liveContent" -> runAsync(result) {
                 engine.liveContent(
                     requireArg(call, "site"),
