@@ -196,4 +196,10 @@ $adb='D:\dev\android-sdk\platform-tools\adb.exe'
 
 ## 6. 提交与同步
 
-（待最终 commit/push 后补记：commit SHA、标题、`HEAD = origin/main` 三方比对、`git status` 中仅剩 P9 修改。）
+- 主提交：`eddf23a2888e9909af6258b1cf6d21196818fc65` — `P13-R2: real Guard playback with MAZHA auth handoff`。
+- 仓库/分支：`https://github.com/zuopie2024/MAZHA.git` / `main`。
+- 推送前：`ahead 1, behind 0`；`git push origin main` 输出 `0cb1a1f..eddf23a  main -> main`。
+- 推送后三方：`LOCAL=eddf23a2888e9909af6258b1cf6d21196818fc65`、`TRACKING=eddf23a2888e9909af6258b1cf6d21196818fc65`、`REMOTE=eddf23a2888e9909af6258b1cf6d21196818fc65`，`MATCH=True`。
+- 暂存隔离：主提交 32 个文件，全部为 P13 相关的 4 个源文件 + 1 份报告 + `docs/evidence/p13_r2/` 证据；未使用 `git add -A/.`。
+- P9 保护：提交前后 `docs/evidence/p13_r2/p9_hashes_before_commit.txt` 中的 27 个文件 SHA-256 全部一致（`P13_SNAPSHOT_MISMATCH=0`）；`git status --short` 仅剩既有 P9 工作区修改，未将其暂存或提交。
+- 本记录更新提交为同一阶段的 docs-only 跟进提交，随后推送并再次核对 `HEAD = origin/main`。
