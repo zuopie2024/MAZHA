@@ -19,7 +19,7 @@ import 'package:m3_catvod/ui/onboarding/start_view.dart';
 import 'package:m3_catvod/ui/shell/shell_inset.dart';
 export 'package:m3_catvod/ui/shell/shell_inset.dart'
     show kFloatingDockMinWidth, verticalDockFor;
-import 'package:m3_catvod/ui/home/home_view.dart';
+import 'package:m3_catvod/ui/home/lumora_home_view.dart';
 import 'package:m3_catvod/ui/discover/discover_view.dart';
 import 'package:m3_catvod/ui/icons/app_glyphs.dart';
 import 'package:m3_catvod/ui/icons/glyph.dart';
@@ -65,7 +65,7 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   static final List<Widget> _pages = <Widget>[
-    const HomeView(),
+    const HomeSwitchView(),
     const DiscoverView(),
     const HistoryView(),
     const SearchView(),
@@ -311,10 +311,7 @@ class _AppShellState extends ConsumerState<AppShell>
               // 页面宽度/滚动范围不变）；外屏底部横栏由 Shell 统一给整段
               // 占位（Dock 本体 + 底边距 + 阴影），页面只消费这一份 inset。
               child: BottomInsetScope(
-                inset: shellPageBottomInset(
-                  context,
-                  floatingDock: floating,
-                ),
+                inset: shellPageBottomInset(context, floatingDock: floating),
                 child: FadeTransition(
                   opacity: _pageEnter,
                   child: ScaleTransition(

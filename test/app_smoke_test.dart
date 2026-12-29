@@ -1,9 +1,11 @@
 import 'dart:ui' show Size;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:m3_catvod/app.dart';
 import 'package:m3_catvod/catvod/catvod_models.dart';
 import 'package:m3_catvod/config/tvbox_config.dart';
+import 'package:m3_catvod/l10n/app_strings.dart';
 import 'package:m3_catvod/providers/app_providers.dart';
 import 'package:m3_catvod/providers/catvod_providers.dart';
 import 'package:m3_catvod/theme/dynamic_accent.dart';
@@ -14,7 +16,8 @@ import 'package:m3_catvod/ui/navigation_dock.dart';
 /// 这个用例只验证「外壳 + 首页 + 侧边栏 + 底部栏」能真正 build 出来不炸。
 class _GlassOffAppearance extends AppearanceNotifier {
   @override
-  AppearanceSettings build() => const AppearanceSettings(liquidGlassMode: LiquidGlassMode.none);
+  AppearanceSettings build() =>
+      const AppearanceSettings(liquidGlassMode: LiquidGlassMode.none);
 }
 
 void main() {
@@ -45,9 +48,7 @@ void main() {
                 VodCategory(typeId: '1', typeName: '电影'),
                 VodCategory(typeId: '2', typeName: '剧集'),
               ],
-              list: [
-                Vod(vodId: '1', vodName: '测试影片', vodRemarks: '更新至 12 集'),
-              ],
+              list: [Vod(vodId: '1', vodName: '测试影片', vodRemarks: '更新至 12 集')],
             ),
           ),
           categoryProvider.overrideWith(
@@ -72,7 +73,13 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('示例源'), findsWidgets);
     expect(find.text('电影'), findsWidgets);
-    expect(find.text('查看全部'), findsWidgets);
+    expect(
+      find.text(
+        AppStrings.of(tester.element(find.byType(NavigationDock)))
+            .id('home.seeAll'),
+      ),
+      findsWidgets,
+    );
 
     // 点底部栏的一格（dock 已有 5 格，搜索在最右）：标签是画出来的，
     // `find.text('搜索')` 找不到东西；直接读 dock 的选中态才是这一下点击真正的结果。

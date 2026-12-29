@@ -27,6 +27,7 @@ import 'package:m3_catvod/ui/icons/glyph.dart';
 import 'package:m3_catvod/ui/icons/glyph_icon.dart';
 import 'package:m3_catvod/ui/live/live_view.dart';
 import 'package:m3_catvod/ui/pan/pan_accounts_view.dart';
+import 'package:m3_catvod/ui/home/lumora_home_view.dart';
 import 'package:m3_catvod/ui/settings/player_settings_view.dart';
 import 'package:m3_catvod/ui/settings/site_runtime_view.dart';
 import 'package:m3_catvod/ui/settings/tmdb_source_view.dart';
@@ -146,10 +147,7 @@ class _MineViewState extends ConsumerState<MineView> {
               '${s.id('mine.regionFollow')} (${appearance.language.defaultRegion})',
         ),
         for (final String code in _kRegionCodes)
-          ChoiceMenuOption<String>(
-            value: code,
-            label: _regionLabel(s, code),
-          ),
+          ChoiceMenuOption<String>(value: code, label: _regionLabel(s, code)),
       ],
     );
     if (picked != null) {
@@ -178,7 +176,9 @@ class _MineViewState extends ConsumerState<MineView> {
     final String? customTitle = ref.watch(appearanceProvider).mainScreenTitle;
     final String languageCode = ref.watch(appearanceProvider).localeCode;
     final String? regionCode = ref.watch(
-      appearanceProvider.select((AppearanceSettings settings) => settings.regionCode),
+      appearanceProvider.select(
+        (AppearanceSettings settings) => settings.regionCode,
+      ),
     );
     final String regionTrailing = regionCode == null
         ? s.id('mine.regionFollow')
@@ -374,6 +374,18 @@ class _MineViewState extends ConsumerState<MineView> {
                 const SizedBox(height: 8),
                 _SettingsGroup(
                   children: <Widget>[
+                    _SettingsRow(
+                      glyph: AppGlyphs.dashboard,
+                      title: s.id('home.settingsTitle'),
+                      onTap: () {
+                        ExpressiveHaptics.press();
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const LumoraHomeSettingsPage(),
+                          ),
+                        );
+                      },
+                    ),
                     Builder(
                       builder: (BuildContext anchorContext) => _SettingsRow(
                         glyph: AppGlyphs.language,
