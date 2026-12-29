@@ -406,6 +406,7 @@ void main() {
     );
     expect(find.textContaining('正在'), findsOneWidget);
     expect(find.textContaining('「x」'), findsOneWidget);
+    expect(find.byKey(const ValueKey('search-skeleton-grid')), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
@@ -450,6 +451,20 @@ void main() {
     await tester.pump(const Duration(milliseconds: 120));
     expect(tester.takeException(), isNull);
     expect(find.byType(GridView), findsOneWidget);
+  });
+
+  testWidgets('结果海报在手机宽度为 3 列、展开宽度为 5 列', (WidgetTester tester) async {
+    await _pumpSearch(tester, intent: 'x', size: const Size(368, 900));
+    final double phoneFirst = tester.getTopLeft(find.text('电影甲')).dy;
+    final double phoneFifth = tester.getTopLeft(find.text('电影戊')).dy;
+    expect(phoneFifth, greaterThan(phoneFirst + 50));
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    await _pumpSearch(tester, intent: 'x', size: const Size(707, 900));
+    final double unfoldedFirst = tester.getTopLeft(find.text('电影甲')).dy;
+    final double unfoldedFifth = tester.getTopLeft(find.text('电影戊')).dy;
+    expect((unfoldedFifth - unfoldedFirst).abs(), lessThan(20));
   });
 
   testWidgets('从搜索打开统一详情并返回后保留输入、范围和站源', (WidgetTester tester) async {

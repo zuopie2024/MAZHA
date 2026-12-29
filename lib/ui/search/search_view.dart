@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
-import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/widgets/vod_image.dart';
 import 'package:m3_catvod/ui/detail/unified_detail_view.dart';
 import 'package:m3_catvod/ui/detail/unified_open.dart';
@@ -49,7 +48,7 @@ AppStrings _s(BuildContext context) => AppStrings.of(context);
 /// 只看窗口高度和键盘占用后的剩余空间，不按机型或固定分辨率分支。
 const double _kSearchCompactHeight = 480;
 
-/// 搜索页：边打边搜（400ms 防抖）+ 空框时的「实时热词」。
+/// 搜索页：边打边搜（250ms 防抖）+ 空框时的「实时热词」。
 ///
 /// 热词两部分：
 /// 1. **最近搜索**（本地记录，最多 12 条）
@@ -1053,12 +1052,11 @@ class _SearchViewState extends ConsumerState<SearchView> {
             ),
           )
         : null;
-    // 列数由可用宽度决定：折叠态约 3 列，展开态自动多列。
-    // 固定 crossAxisCount: 3 在展开态会把海报拉得过大，一屏只
-    // 剩一行，读起来像「不能多行预览」。
+    // 列数由可用宽度决定，不写机型分支；同一套栅格也用于加载骨架：
+    // 336dp 可用宽度为 3 列，展开内屏约 675dp 可用宽度为 5 列。
     const SliverGridDelegateWithMaxCrossAxisExtent gridDelegate =
         SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 132,
+          maxCrossAxisExtent: 140,
           mainAxisSpacing: 14,
           crossAxisSpacing: 10,
           childAspectRatio: 0.56,
@@ -1236,6 +1234,9 @@ class _FilterPill extends StatelessWidget {
 }
 
 /// 首批结果还没回来时的进度态。
+///
+/// 用与真实结果相同列宽节奏的海报骨架占住结果区，避免先出现一个居中
+/// 转圈、结果到达后整片布局再跳一次；进度文字仍保留真实源状态与耗时。
 class _SearchProgress extends StatelessWidget {
   const _SearchProgress({
     required this.keyword,
@@ -1249,30 +1250,66 @@ class _SearchProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const ExpressivePageLoading(size: 32),
-          const SizedBox(height: 12),
-          Text(
-            _s(context).idf('search.progress', <String, String>{
-              'status': status.isEmpty
-                  ? _s(context).id('search.searching')
-                  : status,
-              'keyword': keyword,
-            }),
-            textAlign: TextAlign.center,
-            style: AppTextStyle.caption1.of(context),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Column(
+            children: <Widget>[
+              Text(
+                _s(context).idf('search.progress', <String, String>{
+                  'status': status.isEmpty
+                      ? _s(context).id('search.searching')
+                      : status,
+                  'keyword': keyword,
+                }),
+                textAlign: TextAlign.center,
+                style: AppTextStyle.caption1.of(context),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                _s(context).idf('search.elapsed', <String, String>{
+                  'seconds': '${elapsedMs ~/ 1000}',
+                }),
+                style: AppTextStyle.caption2.of(context),
+              ),
+            ],
           ),
-          Text(
-            _s(context).idf('search.elapsed', <String, String>{
-              'seconds': '${elapsedMs ~/ 1000}',
-            }),
-            style: AppTextStyle.caption2.of(context),
+        ),
+        Expanded(
+          child: GridView.builder(
+            key: const ValueKey<String>('search-skeleton-grid'),
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            itemCount: 10,
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 140,
+              mainAxisSpacing: 14,
+              crossAxisSpacing: 10,
+              childAspectRatio: 0.56,
+            ),
+            itemBuilder: (BuildContext context, int index) {
+              return const ExcludeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: ExpressiveSkeleton(
+                        width: double.infinity,
+                        height: double.infinity,
+                        radius: ExpressiveTokens.cornerMd,
+                      ),
+                    ),
+                    SizedBox(height: 8),
+                    ExpressiveSkeleton(width: 66, height: 12),
+                  ],
+                ),
+              );
+            },
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
