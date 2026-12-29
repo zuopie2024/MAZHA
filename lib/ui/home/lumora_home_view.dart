@@ -391,113 +391,127 @@ class _HeroCarousel extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme cs = context.colorScheme;
     final AppStrings s = AppStrings.of(context);
-    final double width = MediaQuery.sizeOf(context).width;
     final double scale = MediaQuery.textScalerOf(context)
         .scale(1)
         .clamp(1.0, 2.0);
-    final bool wide = width >= 640;
-    final double height = wide
-        ? width * 0.46 + (scale - 1) * 64
-        : width * 0.98 + (scale - 1) * 52;
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Column(
-        children: <Widget>[
-          SizedBox(
-            key: const ValueKey('home-hero'),
-            height: height,
-            child: PageView.builder(
-              controller: controller,
-              itemCount: items.length,
-              itemBuilder: (BuildContext context, int i) {
-                final Vod vod = items[i];
-                final WatchRecord? record = _recordFor(vod);
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: _HeroCard(
-                    vod: vod,
-                    siteKey: siteKey,
-                    record: record,
-                    wide: wide,
-                    onOpen: () => unawaited(
-                      openVodDetail(
-                        context,
-                        siteKey: siteKey,
-                        vodId: vod.vodId,
-                        vodName: vod.vodName,
-                      ),
-                    ),
-                    onResume: record == null
-                        ? null
-                        : () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => PlayerView(
-                                siteKey: record.siteKey,
-                                flag: record.flag,
-                                episodeId: record.episodeUrl,
-                                episodeUrl: record.episodeUrl,
-                                vodName: record.vodName,
-                                episodeName: record.episodeName,
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        // 以实际可用宽度决定 Hero 的节奏，并被 620dp 卡片上限约束在容器内；
+        // 折叠/分屏/自由窗口只改变这里的约束，不重建页面状态。
+        final double pageWidth = constraints.maxWidth;
+        final double heroWidth = pageWidth.clamp(0.0, 705.0);
+        final bool wide = pageWidth >= 600;
+        final double height = wide
+            ? heroWidth * 0.46 + (scale - 1) * 64
+            : heroWidth * 0.98 + (scale - 1) * 52;
+        return Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Column(
+            children: <Widget>[
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 705),
+                  child: SizedBox(
+                    key: const ValueKey('home-hero'),
+                    height: height,
+                    child: PageView.builder(
+                      controller: controller,
+                      itemCount: items.length,
+                      itemBuilder: (BuildContext context, int i) {
+                        final Vod vod = items[i];
+                        final WatchRecord? record = _recordFor(vod);
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: _HeroCard(
+                            vod: vod,
+                            siteKey: siteKey,
+                            record: record,
+                            wide: wide,
+                            onOpen: () => unawaited(
+                              openVodDetail(
+                                context,
+                                siteKey: siteKey,
+                                vodId: vod.vodId,
+                                vodName: vod.vodName,
                               ),
                             ),
+                            onResume: record == null
+                                ? null
+                                : () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => PlayerView(
+                                        siteKey: record.siteKey,
+                                        flag: record.flag,
+                                        episodeId: record.episodeUrl,
+                                        episodeUrl: record.episodeUrl,
+                                        vodName: record.vodName,
+                                        episodeName: record.episodeName,
+                                      ),
+                                    ),
+                                  ),
                           ),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              for (int i = 0; i < items.length; i++)
-                AnimatedContainer(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : AppMotion.fast,
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  width: i == index ? 18 : 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: i == index
-                        ? cs.primary
-                        : cs.onSurfaceVariant.withValues(alpha: 0.35),
-                    borderRadius: AppRadius.full,
+                        );
+                      },
+                    ),
                   ),
                 ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  for (int i = 0; i < items.length; i++)
+                    AnimatedContainer(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : AppMotion.fast,
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: i == index ? 18 : 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: i == index
+                            ? cs.primary
+                            : cs.onSurfaceVariant.withValues(alpha: 0.35),
+                        borderRadius: AppRadius.full,
+                      ),
+                    ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        s.id('home.recommended'),
+                        style: AppTextStyle.caption1
+                            .of(context)
+                            .copyWith(color: cs.onSurfaceVariant),
+                      ),
+                    ),
+                    ExpressiveButton(
+                      key: const ValueKey('home-see-all'),
+                      label: s.id('home.seeAll'),
+                      variant: ExpressiveButtonVariant.text,
+                      size: ExpressiveButtonSize.small,
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => VodAllView(
+                              siteKey: siteKey,
+                              siteName: siteName,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    s.id('home.recommended'),
-                    style: AppTextStyle.caption1
-                        .of(context)
-                        .copyWith(color: cs.onSurfaceVariant),
-                  ),
-                ),
-                ExpressiveButton(
-                  key: const ValueKey('home-see-all'),
-                  label: s.id('home.seeAll'),
-                  variant: ExpressiveButtonVariant.text,
-                  size: ExpressiveButtonSize.small,
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            VodAllView(siteKey: siteKey, siteName: siteName),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -693,6 +707,7 @@ class _MoodBar extends StatelessWidget {
               itemBuilder: (BuildContext context, int i) {
                 final String? value = i == 0 ? null : options[i - 1];
                 return ExpressiveChip(
+                  key: ValueKey<String>('home-mood-${value ?? 'all'}'),
                   label: value ?? s.id('home.moodAll'),
                   role: ExpressiveChipRole.filter,
                   selected: selected == value,

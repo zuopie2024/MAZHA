@@ -143,4 +143,77 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('home-hero')), findsNothing);
   });
+
+  testWidgets('首页随窗口宽度重排，并在折叠式改尺寸后保留滚动状态', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(320, 800);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          subscriptionProvider.overrideWith(
+            (Ref ref) async => const TvBoxConfig(sites: <TvBoxSite>[_site]),
+          ),
+          homeContentProvider.overrideWith(
+            (Ref ref, String siteKey) async => const HomeContent(
+              categories: <VodCategory>[
+                VodCategory(typeId: 'movie', typeName: '电影'),
+              ],
+              list: <Vod>[_action, _drama],
+            ),
+          ),
+          categoryProvider.overrideWith(
+            (Ref ref, CategoryQuery query) async => const CategoryContent(
+              page: 1,
+              pageCount: 1,
+              limit: 2,
+              total: 2,
+              list: <Vod>[_action, _drama],
+            ),
+          ),
+          visibleWatchHistoryProvider.overrideWithValue(const <WatchRecord>[]),
+        ],
+        child: _app(const Scaffold(body: LumoraHomeView())),
+      ),
+    );
+    for (int i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+    expect(tester.takeException(), isNull);
+    final Size narrowHero = tester.getSize(
+      find.byKey(const ValueKey('home-hero')),
+    );
+    expect(narrowHero.width, lessThanOrEqualTo(320));
+    expect(find.byKey(const ValueKey('home-mood-all')), findsOneWidget);
+
+    final ScrollableState page = tester.state<ScrollableState>(
+      find.byType(Scrollable).first,
+    );
+    page.position.jumpTo(160);
+    await tester.pump();
+    final double offsetBefore = page.position.pixels;
+
+    // 外屏→内屏：只改可用宽度，页面不重建、不丢滚动偏移。
+    tester.view.physicalSize = const Size(1000, 500);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(tester.takeException(), isNull);
+    final Size wideHero = tester.getSize(
+      find.byKey(const ValueKey('home-hero')),
+    );
+    expect(wideHero.width, lessThanOrEqualTo(705));
+    expect(wideHero.height, greaterThan(narrowHero.height));
+    expect(page.position.pixels, closeTo(offsetBefore, 1));
+
+    // 宽+矮窗口叠加 200% 字号仍需可滚动且不溢出。
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    tester.view.physicalSize = const Size(1000, 360);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(LumoraHomeView), findsOneWidget);
+  });
 }
