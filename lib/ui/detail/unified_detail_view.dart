@@ -730,6 +730,21 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
     );
   }
 
+  /// 清除「本集」的上次进度再起播，明确实现详情页的从头播放。
+  Future<void> _startOver(
+    ({int index, Episode episode, EpisodeGroup group, int ms}) target,
+  ) async {
+    unawaited(ExpressiveHaptics.press());
+    final String key = playbackPositionKey(
+      siteKey: _hit.site.key,
+      flag: target.group.flag,
+      episodeUrl: target.episode.url,
+    );
+    await ref.read(playbackSettingsProvider.notifier).savePosition(key, 0);
+    if (!mounted) return;
+    _playResume(target);
+  }
+
   Future<void> _primaryAction(TmdbInfo? tmdb) async {
     unawaited(ExpressiveHaptics.press());
     final List<EpisodeGroup> groups = _vod.episodeGroups;
@@ -1511,6 +1526,19 @@ class _UnifiedDetailViewState extends ConsumerState<UnifiedDetailView> {
               metaCapsules,
               const SizedBox(height: 12),
               primaryActions,
+              if (resume != null) ...<Widget>[
+                const SizedBox(height: 4),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: ExpressiveButton(
+                    key: const ValueKey<String>('detail-start-over'),
+                    variant: ExpressiveButtonVariant.text,
+                    size: ExpressiveButtonSize.small,
+                    label: _s(context).id('detail.startOver'),
+                    onPressed: () => unawaited(_startOver(resume)),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               ratingRow,
               const SizedBox(height: 12),

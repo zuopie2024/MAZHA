@@ -671,6 +671,15 @@ kDetailStrings = <String, Map<String, String>>{
     'ko': '보던 곳에서 이어보기',
     'ru': 'Продолжить с места остановки',
   },
+  'detail.startOver': <String, String>{
+    'zh': '从头播放本集',
+    'en': 'Start over',
+    'es': 'Empezar de nuevo',
+    'fr': 'Recommencer',
+    'ja': '最初から再生',
+    'ko': '처음부터 재생',
+    'ru': 'Начать сначала',
+  },
   'detail.switchSourceCount': <String, String>{
     'zh': '换源（{n}）',
     'en': 'Switch source ({n})',
