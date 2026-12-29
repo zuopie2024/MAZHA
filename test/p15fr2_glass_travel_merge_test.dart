@@ -3,6 +3,8 @@ import 'package:m3_catvod/ui/goo.dart';
 import 'package:m3_catvod/ui/liquid_glass.dart';
 import 'package:m3_catvod/ui/material_glass_components.dart';
 import 'package:m3_catvod/ui/material_glass_motion.dart';
+import 'package:m3_catvod/ui/player/stage_v2/ref_hud_buttons.dart';
+import 'package:m3_catvod/ui/player/stage_v2/ref_hud_surface.dart';
 import 'package:material_ui/material_ui.dart';
 
 Widget _host({required Widget child, bool disableAnimations = false}) {
@@ -120,4 +122,40 @@ void main() {
     expect(find.bySemanticsLabel('播放'), findsOneWidget);
     semantics.dispose();
   });
+
+  testWidgets(
+    'formal player playback group uses SDF controls when glass is on',
+    (WidgetTester tester) async {
+      final List<String> events = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(useMaterial3: true),
+          home: LiquidGlassScope(
+            enabled: true,
+            quality: LiquidGlassQuality.standard,
+            child: Scaffold(
+              body: Center(
+                child: PlayerPlaybackGroup(
+                  playing: true,
+                  buffering: false,
+                  onPlayPause: () => events.add('playPause'),
+                  onSeekBy: (int seconds) => events.add('seek $seconds'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(MaterialGlassMediaControls), findsOneWidget);
+      expect(find.byType(PlayerHudSurface), findsNothing);
+      expect(find.byType(GooSurface), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('后退 10 秒'));
+      await tester.tap(find.bySemanticsLabel('暂停'));
+      await tester.tap(find.bySemanticsLabel('前进 10 秒'));
+      await tester.pump();
+      expect(events, <String>['seek -10', 'playPause', 'seek 10']);
+    },
+  );
 }

@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
+import 'package:m3_catvod/ui/material_glass_components.dart'
+    show MaterialGlassMediaControls;
 import 'package:m3_catvod/ui/material_glass_motion.dart';
 import 'package:m3_catvod/ui/motion.dart';
 
@@ -382,6 +384,18 @@ class PlayerPlaybackGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final bool glass = PlayerHudSurface.glassOf(context);
+    // 正式播放器启用液态玻璃时走 SDF 并集控制条（MaterialGlassMediaControls）：
+    // 侧键随播放/暂停展开与收拢，途中通过 GooSurface 融合；停止/禁用玻璃时保留下方实色回退。
+    if (glass) {
+      return MaterialGlassMediaControls(
+        key: const ValueKey<String>('player-sdf-media-controls'),
+        playing: playing,
+        buffering: buffering,
+        onPlayingChanged: (_) => onPlayPause(),
+        onReplay: () => onSeekBy(-10),
+        onForward: () => onSeekBy(10),
+      );
+    }
     final bool reduce = ExpressiveSpringProfile.reduceMotionOf(context);
     final Duration fade = ExpressiveSpringProfile.durationFor(context);
     final Radius outer = Radius.circular(PlayerHudTokens.groupRadius);

@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/physics.dart';
 import 'package:m3_catvod/ui/expressive/expressive_haptics.dart';
+import 'package:m3_catvod/ui/expressive/expressive_loading.dart';
 import 'package:m3_catvod/ui/expressive/expressive_spring_profile.dart';
 import 'package:m3_catvod/ui/goo.dart';
 import 'package:m3_catvod/ui/liquid_glass.dart';
@@ -1064,7 +1065,8 @@ class _MaterialGlassRadialOverlayState
 /// 96dp 高、64dp 侧键、128dp 主键和 8dp 间距；暂停时侧键收在播放键后，
 /// 播放时向两侧展开。三个按钮在同一 [GooSurface] 中，展开途中按
 /// `60dp × 4t(1−t)` 合并成一张平滑并集玻璃，停稳后恢复各自轮廓。
-/// 播放器 HUD 仍由既有 P9 播放架构承载，本组件不替换它。
+/// 正式播放器的 `PlayerPlaybackGroup` 在液态玻璃开启时使用本组件；
+/// 玻璃关闭时仍保留 M3 实色三段控制组。
 class MaterialGlassMediaControls extends StatelessWidget {
   const MaterialGlassMediaControls({
     super.key,
@@ -1072,6 +1074,7 @@ class MaterialGlassMediaControls extends StatelessWidget {
     required this.onPlayingChanged,
     required this.onReplay,
     required this.onForward,
+    this.buffering = false,
     this.forceFallback = false,
   });
 
@@ -1087,6 +1090,7 @@ class MaterialGlassMediaControls extends StatelessWidget {
   final ValueChanged<bool> onPlayingChanged;
   final VoidCallback onReplay;
   final VoidCallback onForward;
+  final bool buffering;
   final bool forceFallback;
 
   @override
@@ -1199,16 +1203,25 @@ class MaterialGlassMediaControls extends StatelessWidget {
                         width: playWidth,
                         height: height,
                         borderRadius: playRadius,
-                        label: playing ? '暂停' : '播放',
+                        label: buffering ? '缓冲中' : (playing ? '暂停' : '播放'),
                         selected: playing,
                         onTap: () => onPlayingChanged(!playing),
-                        child: Icon(
-                          playing
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
-                          size: playIconSize,
-                          color: scheme.onSurface,
-                        ),
+                        child: buffering
+                            ? SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: ExpressiveLoadingIndicator(
+                                  size: 22,
+                                  color: scheme.onSurface,
+                                ),
+                              )
+                            : Icon(
+                                playing
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                                size: playIconSize,
+                                color: scheme.onSurface,
+                              ),
                       ),
                     ),
                   ),
