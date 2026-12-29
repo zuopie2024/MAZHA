@@ -257,6 +257,15 @@ kSearchStrings = <String, Map<String, String>>{
     'ko': '검색 기록이 없습니다',
     'ru': 'История поиска пуста',
   },
+  'search.removeHistory': <String, String>{
+    'zh': '删除这条搜索记录',
+    'en': 'Remove this search from history',
+    'es': 'Quitar esta búsqueda del historial',
+    'fr': 'Retirer cette recherche de l’historique',
+    'ja': 'この検索履歴を削除',
+    'ko': '이 검색 기록 삭제',
+    'ru': 'Удалить этот поисковый запрос',
+  },
   'search.sourceHotWords': <String, String>{
     'zh': '本源热词',
     'en': 'Hot words from this source',

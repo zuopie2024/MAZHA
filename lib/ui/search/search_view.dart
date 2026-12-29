@@ -285,6 +285,15 @@ class _SearchViewState extends ConsumerState<SearchView> {
     }
   }
 
+  Future<void> _removeHistory(String keyword) async {
+    final next = [..._history.where((item) => item != keyword)];
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_historyKey, next);
+    if (mounted) {
+      setState(() => _history = next);
+    }
+  }
+
   void _onInputChanged() {
     final text = _controller.text.trim();
     _debounce?.cancel();
@@ -299,8 +308,8 @@ class _SearchViewState extends ConsumerState<SearchView> {
       }
       return;
     }
-    // 边打边搜：400ms 内没有新输入才发请求
-    _debounce = Timer(const Duration(milliseconds: 400), () {
+    // 边打边搜：输入停顿 250ms 才发请求；前一次请求随 provider 换代被取消。
+    _debounce = Timer(const Duration(milliseconds: 250), () {
       unawaited(_search(text, remember: false));
     });
   }
@@ -756,6 +765,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
         history: _history,
         siteKey: _siteKey ?? fallbackKey,
         onPick: _submit,
+        onRemoveHistory: (String keyword) => unawaited(_removeHistory(keyword)),
         onClearHistory: () async {
           unawaited(ExpressiveHaptics.press());
           final prefs = await SharedPreferences.getInstance();
@@ -1090,8 +1100,10 @@ class _SearchViewState extends ConsumerState<SearchView> {
         slivers: <Widget>[
           SliverToBoxAdapter(child: scopeFilter),
           const SliverToBoxAdapter(child: SizedBox(height: 2)),
-          SliverToBoxAdapter(child: resultFilter),
+          // 来源筛选保持在首屏；本地年份/类型/排序紧随其后，
+          // 矮窗下下滚即可到达，不挤掉现有来源筛选入口。
           SliverToBoxAdapter(child: sourceFilter),
+          SliverToBoxAdapter(child: resultFilter),
           if (status != null) SliverToBoxAdapter(child: status),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
@@ -1112,8 +1124,8 @@ class _SearchViewState extends ConsumerState<SearchView> {
       children: [
         scopeFilter,
         const SizedBox(height: 2),
-        resultFilter,
         sourceFilter,
+        resultFilter,
         if (status != null) status,
         const SizedBox(height: 6),
         Expanded(
@@ -1583,12 +1595,14 @@ class _HotWords extends ConsumerWidget {
     required this.history,
     required this.siteKey,
     required this.onPick,
+    required this.onRemoveHistory,
     required this.onClearHistory,
   });
 
   final List<String> history;
   final String siteKey;
   final ValueChanged<String> onPick;
+  final ValueChanged<String> onRemoveHistory;
   final VoidCallback onClearHistory;
 
   @override
@@ -1603,6 +1617,36 @@ class _HotWords extends ConsumerWidget {
         .take(12)
         .toList(growable: false);
 
+    Widget wordChip(String word, {Widget? trailing}) {
+      return Material(
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: AppRadius.full,
+        clipBehavior: Clip.antiAlias,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InkWell(
+              borderRadius: AppRadius.full,
+              onTap: () => onPick(word),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  14,
+                  12,
+                  trailing == null ? 14 : 4,
+                  12,
+                ),
+                child: Text(
+                  word,
+                  style: AppTextStyle.footnote.of(context, emphasized: true),
+                ),
+              ),
+            ),
+            ?trailing,
+          ],
+        ),
+      );
+    }
+
     Widget chips(List<String> words, {String? emptyHint}) {
       if (words.isEmpty) {
         return Text(
@@ -1615,24 +1659,33 @@ class _HotWords extends ConsumerWidget {
       return Wrap(
         spacing: 8,
         runSpacing: 8,
+        children: [for (final word in words) wordChip(word)],
+      );
+    }
+
+    Widget historyChips() {
+      if (history.isEmpty) {
+        return Text(
+          _s(context).id('search.noHistory'),
+          style: AppTextStyle.caption1
+              .of(context)
+              .copyWith(color: colorScheme.onSurfaceVariant),
+        );
+      }
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: [
-          for (final word in words)
-            Material(
-              color: colorScheme.surfaceContainerHighest,
-              borderRadius: AppRadius.full,
-              child: InkWell(
-                borderRadius: AppRadius.full,
-                onTap: () => onPick(word),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  child: Text(
-                    word,
-                    style: AppTextStyle.footnote.of(context, emphasized: true),
-                  ),
-                ),
+          for (final word in history)
+            wordChip(
+              word,
+              trailing: expressive_icon.ExpressiveIconButton(
+                key: ValueKey<String>('search-history-remove-$word'),
+                icon: const GlyphIcon(AppGlyphs.close, size: 16),
+                label: _s(context).id('search.removeHistory'),
+                tooltip: _s(context).id('search.removeHistory'),
+                visualSize: 36,
+                onPressed: () => onRemoveHistory(word),
               ),
             ),
         ],
@@ -1660,7 +1713,7 @@ class _HotWords extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 6),
-        chips(history, emptyHint: _s(context).id('search.noHistory')),
+        historyChips(),
         const SizedBox(height: 20),
         Text(
           _s(context).id('search.sourceHotWords'),

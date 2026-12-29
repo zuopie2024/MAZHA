@@ -342,7 +342,7 @@ void main() {
     }
   });
 
-  testWidgets('400ms 防抖只查询最后一次输入，清空后不再请求', (WidgetTester tester) async {
+  testWidgets('250ms 防抖只查询最后一次输入，清空后不再请求', (WidgetTester tester) async {
     final List<String> requests = <String>[];
     await _pumpSearch(
       tester,
@@ -354,14 +354,14 @@ void main() {
     final Finder input = find.byKey(const ValueKey('search-input'));
 
     await tester.enterText(input, 'mat');
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 200));
     expect(requests, isEmpty);
 
     await tester.enterText(input, 'matrix');
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 200));
     expect(requests, isEmpty);
 
-    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(milliseconds: 60));
     await tester.pump();
     expect(requests, <String>['matrix']);
 

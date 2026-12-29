@@ -385,4 +385,26 @@ void main() {
     expect(started, <String>['mat', 'matrix']);
     expect(cancelled, contains('mat'));
   });
+
+  testWidgets('历史记录可逐条删除并持久化', (WidgetTester tester) async {
+    await _pumpSearch(
+      tester,
+      initialPrefs: <String, Object>{
+        'search_history': <String>['dune', 'matrix'],
+      },
+      size: const Size(700, 900),
+    );
+    expect(find.text('dune'), findsOneWidget);
+    expect(find.text('matrix'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('search-history-remove-dune')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('dune'), findsNothing);
+    expect(find.text('matrix'), findsOneWidget);
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('search_history'), <String>['matrix']);
+  });
 }
