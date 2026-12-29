@@ -88,8 +88,10 @@
 | `6abd3e0eff5e0944954a1cf0f05673d1df46361c` | Home 响应式英雄与状态保留 |
 | `07db1484010ad38b94b30047780b7ad4ab418ee0` | 正式播放器玻璃 SDF 控件接入 |
 | `db3b620d54b8572a718b5c43d8d29b0c0e9db9ce` | 设计文档更新（D-20/D-21/Token） |
+| `d5568f58bc71eb807940bd42b3446f908668c5d2` | 移植报告、研究文档、构建与设备阻塞证据 |
+| `ff22eaaffaa34bdbc5a0b5e028f9838ba96e63e3` | 补入自动化测试/分析/构建日志 |
 
-最终 HEAD/远端 SHA 与报告/证据提交见 §8 的同步记录；每次提交前 P9 27 文件 SHA-256 复核 `P9_MATCH=27 P9_DIFF=0 P9_MISSING=0`。
+上述提交均已推送；随后仅报告同步说明的文档提交不改变代码/测试/构建结论。每次提交前 P9 27 文件 SHA-256 复核 `P9_MATCH=27 P9_DIFF=0 P9_MISSING=0`。
 
 ## 6. P9/P10 工作区保护
 
@@ -107,4 +109,6 @@
 
 - 证据目录：`docs/evidence/lumora_port/`
 - 研究：`docs/migration/lumora_port/_research_*.md`
-- 待补充：最终 commit/push SHA 与三方比对结果写入本节并由提交后的报告版本记录。
+- 已核验的代码/证据最终同步点（报告同步提交之前）：`HEAD = origin/main = ls-remote origin refs/heads/main = ff22eaaffaa34bdbc5a0b5e028f9838ba96e63e3`，`git push origin main` exit 0，`FETCH_EXIT=0`，`ahead/behind = 0/0`，三方比对 `SYNC_OK`。
+- 同步时的仓库地址：`https://github.com/zuopie2024/MAZHA.git`；分支 `main`。推送采用显式文件提交，未使用 `--force`，未 reset/clean/rebase。
+- 真机仍为 **BLOCKED**：`docs/evidence/lumora_port/lumora_device_state.txt` 记录 `adb devices -l` 为空且 `adb get-state` 返回 `no devices/emulators found`；没有伪造或复用的 Fold6 截图/录像。
